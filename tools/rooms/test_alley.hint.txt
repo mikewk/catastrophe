@@ -1,0 +1,3 @@
+ALLEY TEST - generated art (tools/art/alley_art.py)
+Fire escapes, cardboard soft blocks (need Dig), props and parallax sky
+F1 unlock all abilities   F3 refill   F4 switch test room   Esc/Start pause

@@ -27,6 +27,22 @@ func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> 
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode == KEY_F4:
+		_cycle_test_room()
+		return
 	if event.is_action_pressed(&"pause"):
 		get_tree().paused = not get_tree().paused
 		hud.set_paused(get_tree().paused)
+
+
+## Debug builds: F4 switches between the test rooms (house mechanics room,
+## alley art room).
+const TEST_ROOMS := ["res://scenes/rooms/test_room.tscn", "res://scenes/rooms/test_alley.tscn"]
+
+
+func _cycle_test_room() -> void:
+	var current := TEST_ROOMS.find(current_room.scene_file_path) if current_room else -1
+	var next: String = TEST_ROOMS[(current + 1) % TEST_ROOMS.size()]
+	if ResourceLoader.exists(next):
+		load_room(load(next))

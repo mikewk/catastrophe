@@ -46,7 +46,7 @@ scripts/
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
   effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
   world/         rooms, soft blocks, spikes, pickups
-tools/           project setup and room-baking tools
+tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
 
@@ -65,6 +65,21 @@ tiles are drawn at 2x so the furniture is in proportion with the cat; the art
 is visual only and collision always comes from the text map.
 `tools/build_house_tileset.gd` rebuilds the house tileset after tiles are added
 to `assets/tilesets/house/House/`.
+
+Zone art can also be generated. `tools/art/alley_art.py` (Python 3 with
+Pillow) draws the Alley's ground tiles, fire-escape platforms, back walls,
+cardboard soft blocks, props and parallax backgrounds from a palette and style
+settings at the top of the file. After changing it:
+
+```
+python3 tools/art/alley_art.py
+godot --headless --script res://tools/build_zone_tileset.gd -- alley
+godot --headless res://tools/bake_room.tscn -- test_alley
+```
+
+Rooms use it with `tileset alley` and `background alley` in their decor file;
+`tools/rooms/test_alley.decor.txt` shows every wallpaper and prop. In debug
+builds **F4** switches between the test rooms.
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

@@ -15,14 +15,22 @@ extends Node
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
 ## line, cell coordinates, # starts a comment:
-##   tileset house                       draw the room with the house tiles
+##   tileset house|alley                 draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
-##                                       cells, e.g. Wallpaper2 (later lines win)
-##   <Asset> x y [dx dy]                 a decoration from house/Furniture or
-##                                       house/House (drawn at 2x), standing on
-##                                       the bottom of cell (x, y), nudged by
+##                                       cells, e.g. Wallpaper2 (house) or
+##                                       BrickBack (alley). Later lines win
+##   background alley                    parallax sky and skyline layers behind
+##                                       everything (alley only so far)
+##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
+##                                       zone's art folders, standing on the
+##                                       bottom of cell (x, y), nudged by
 ##                                       (dx, dy) pixels
+##
+## Alley rooms: walls with no wallpaper show the parallax sky; alley
+## wallpapers are BrickBack, BrickStained, Concrete and Planks. Props are in
+## assets/tilesets/alley/Props/ (made by tools/art/alley_art.py), and soft
+## blocks are drawn as cardboard boxes.
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -46,7 +54,23 @@ const FLYER_HEIGHT := 56.0
 const RAT_IDS := ["rat_grey", "rat_plague"]
 
 const HOUSE_TILESET := "res://resources/tilesets/house_tileset.tres"
-const HOUSE_DIRS := ["res://assets/tilesets/house/Furniture/", "res://assets/tilesets/house/House/"]
+const ALLEY_TILESET := "res://resources/tilesets/alley_tileset.tres"
+## Where each zone's decorations are looked up (its own first, then all).
+const DECOR_DIRS := {
+	"house": ["res://assets/tilesets/house/Furniture/", "res://assets/tilesets/house/House/"],
+	"alley": ["res://assets/tilesets/alley/Props/"],
+}
+const ALLEY_SOFT_BLOCKS := "res://assets/tilesets/alley/SoftBlocks/Boxes_%d.png"
+## Parallax layers per zone: [image, scroll scale, z index]. Scale 0 stays
+## fixed on screen; small values drift slowly, so they look far away.
+const BACKGROUNDS := {
+	"alley": [
+		["res://assets/backgrounds/alley/Sky.png", 0.0, -10],
+		["res://assets/backgrounds/alley/Far.png", 0.15, -9],
+		["res://assets/backgrounds/alley/Mid.png", 0.35, -8],
+	],
+}
+const VIEW := Vector2(640, 360)
 const DEFAULT_WALLPAPER := "Wallpaper1"
 ## House art is drawn at this scale so it's in proportion with the cat.
 const HOUSE_SCALE := 2.0
@@ -159,6 +183,7 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 	var wallpapers: Array = []  # [name, Rect2i] in file order
 	var decorations: Array = []  # [asset, cell, offset]
 	var style := ""
+	var background := ""
 	for raw in FileAccess.get_file_as_string(path).split("\n"):
 		var line := raw.get_slice("#", 0).strip_edges()
 		if line.is_empty():
@@ -167,6 +192,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 		match parts[0]:
 			"tileset":
 				style = parts[1]
+			"background":
+				background = parts[1]
 			"wallpaper":
 				var r := Rect2i(int(parts[2]), int(parts[3]), 0, 0)
 				r.end = Vector2i(int(parts[4]) + 1, int(parts[5]) + 1)
@@ -179,13 +206,17 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 
 	if style == "house":
 		_paint_house(root, terrain, lines, wallpapers)
+	elif style == "alley":
+		_paint_alley(root, terrain, lines, wallpapers)
+	if not background.is_empty():
+		_add_background(root, terrain, background)
 	var decor := Node2D.new()
 	decor.name = "Decor"
 	decor.z_index = -1
 	_add(root, root, decor)
 	root.move_child(decor, terrain.get_index() + 1)
 	for d: Array in decorations:
-		_place_decoration(root, decor, d[0], d[1], d[2])
+		_place_decoration(root, decor, d[0], d[1], d[2], style)
 
 
 ## Draws the room with the house tiles. The house art is drawn for small
@@ -247,7 +278,126 @@ func _paint_house(root: Node2D, terrain: TileMapLayer, lines: PackedStringArray,
 				_set_tile(structure, ids, cell, piece)
 
 
-func _art_layer(root: Node2D, terrain: TileMapLayer, layer_name: String, ts: TileSet, z: int, tint: Color) -> TileMapLayer:
+## The map characters as a flat byte grid (reading the strings directly is slow).
+class Grid:
+	var w := 0
+	var h := 0
+	var bytes := PackedByteArray()
+
+	func _init(lines: PackedStringArray) -> void:
+		for line in lines:
+			w = maxi(w, line.length())
+		h = lines.size()
+		bytes.resize(w * h)
+		for y in h:
+			var row := lines[y].to_ascii_buffer()
+			for x in row.size():
+				bytes[y * w + x] = row[x]
+
+	func is_char(x: int, y: int, c: int) -> bool:
+		return x >= 0 and y >= 0 and x < w and y < h and bytes[y * w + x] == c
+
+	## Solid ground; cells off the map count as solid so room edges get no kerb.
+	func solid(x: int, y: int) -> bool:
+		return x < 0 or y < 0 or x >= w or y >= h or bytes[y * w + x] == HASH
+
+
+## Draws the room with the generated alley tiles (tools/art/alley_art.py), at
+## 2x like the house. Solid ground is brick, picked by which sides are open
+## (a kerb on top, dark edges on the sides and underneath) with a few random
+## variants; one-way platforms are fire-escape walkways with a railing in the
+## cell above. Wallpaper is only drawn where the decor file asks for it, so
+## the rest of the room shows the parallax sky.
+func _paint_alley(root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array) -> void:
+	var ts: TileSet = load(ALLEY_TILESET)
+	var ids := {}
+	for i in ts.get_source_count():
+		var sid := ts.get_source_id(i)
+		ids[ts.get_source(sid).resource_name] = sid
+	terrain.visible = false  # Collision only from here on.
+	var wallpaper := _art_layer(root, terrain, "Wallpaper", ts, -3, Color.WHITE, 0)
+	var rails := _art_layer(root, terrain, "Rails", ts, -1, Color.WHITE, 1)
+	var structure := _art_layer(root, terrain, "Structure", ts, 0, Color.WHITE, 2)
+	var grid := Grid.new(lines)
+	for y in grid.h:
+		for x in grid.w:
+			var cell := Vector2i(x, y)
+			var variant := _cell_hash(cell)
+			for i in range(wallpapers.size() - 1, -1, -1):
+				if (wallpapers[i][1] as Rect2i).has_point(cell):
+					_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [wallpapers[i][0], variant % 3])
+					break
+			if grid.solid(x, y):
+				var mask := 0
+				if not grid.solid(x, y - 1): mask |= 1
+				if not grid.solid(x + 1, y): mask |= 2
+				if not grid.solid(x, y + 1): mask |= 4
+				if not grid.solid(x - 1, y): mask |= 8
+				# Crack variant (3) only now and then.
+				var v := variant % 3 if variant % 13 != 0 else 3
+				_set_tile(structure, ids, cell, "Ground_%02d_%d" % [mask, v])
+			elif grid.is_char(x, y, DASH):
+				var piece := _platform_piece(grid.is_char(x - 1, y, DASH), grid.is_char(x + 1, y, DASH))
+				_set_tile(structure, ids, cell, "Grate_" + piece)
+				if not grid.solid(x, y - 1) and not grid.is_char(x, y - 1, DASH):
+					_set_tile(rails, ids, cell + Vector2i.UP, "Rail_" + piece)
+
+	# Soft blocks become stacks of cardboard boxes.
+	for node in root.get_node("Entities").get_children():
+		if node is SoftBlock:
+			var cell := Vector2i((node.position / TILE).floor())
+			node.texture = load(ALLEY_SOFT_BLOCKS % (_cell_hash(cell) % 3 + 1))
+
+
+static func _platform_piece(left: bool, right: bool) -> String:
+	if not left and not right:
+		return "Single"
+	if not left:
+		return "Left"
+	if not right:
+		return "Right"
+	return "Middle"
+
+
+## A stable pseudo-random number per cell, so re-baking gives the same art.
+static func _cell_hash(cell: Vector2i) -> int:
+	var n := cell.x * 73856093 ^ cell.y * 19349663
+	return absi(n) % 9973
+
+
+## Parallax layers that follow the camera at a fraction of its speed. Each is
+## placed so its bottom edge stays below the screen wherever the camera is in
+## this room, and repeats sideways.
+func _add_background(root: Node2D, terrain: TileMapLayer, zone: String) -> void:
+	if not BACKGROUNDS.has(zone):
+		push_warning("No background called " + zone)
+		return
+	var room := Rect2(Vector2(terrain.get_used_rect().position * TILE), Vector2(terrain.get_used_rect().size * TILE))
+	var camera_max := (room.end - VIEW).max(room.position)
+	for layer: Array in BACKGROUNDS[zone]:
+		var tex: Texture2D = load(layer[0])
+		var scroll: float = layer[1]
+		var size := tex.get_size() * HOUSE_SCALE
+		var parallax := Parallax2D.new()
+		parallax.name = (layer[0] as String).get_file().get_basename() + "Layer"
+		parallax.scroll_scale = Vector2(scroll, scroll)
+		parallax.repeat_size = Vector2(size.x, 0)
+		parallax.repeat_times = 3
+		parallax.z_index = layer[2]
+		var sprite := Sprite2D.new()
+		sprite.name = "Image"
+		sprite.texture = tex
+		sprite.centered = false
+		sprite.scale = Vector2(HOUSE_SCALE, HOUSE_SCALE)
+		# On screen the layer sits at (position - scroll * camera); keep its
+		# bottom at the screen's bottom edge when the camera is lowest.
+		sprite.position = Vector2(0, VIEW.y - size.y + scroll * camera_max.y)
+		_add(root, root, parallax)
+		root.move_child(parallax, 0)
+		_add(root, parallax, sprite)
+
+
+func _art_layer(root: Node2D, terrain: TileMapLayer, layer_name: String, ts: TileSet, z: int, tint: Color, order := -1) -> TileMapLayer:
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
 	layer.tile_set = ts
@@ -256,7 +406,9 @@ func _art_layer(root: Node2D, terrain: TileMapLayer, layer_name: String, ts: Til
 	layer.collision_enabled = false
 	layer.scale = Vector2(HOUSE_SCALE, HOUSE_SCALE)
 	_add(root, root, layer)
-	root.move_child(layer, terrain.get_index() + 1 + ["Wallpaper", "Backing", "Structure"].find(layer_name))
+	if order < 0:
+		order = ["Wallpaper", "Backing", "Structure"].find(layer_name)
+	root.move_child(layer, terrain.get_index() + 1 + order)
 	return layer
 
 
@@ -278,9 +430,14 @@ func _run(solid: Callable, x: int, y: int, step: Vector2i) -> int:
 	return n
 
 
-func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, offset: Vector2) -> void:
+func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, offset: Vector2, style: String) -> void:
 	var tex: Texture2D = null
-	for dir: String in HOUSE_DIRS:
+	var dirs: Array = DECOR_DIRS.get(style, []).duplicate()
+	for zone: String in DECOR_DIRS:
+		for dir: String in DECOR_DIRS[zone]:
+			if dir not in dirs:
+				dirs.append(dir)
+	for dir: String in dirs:
 		if ResourceLoader.exists(dir + asset + ".png"):
 			tex = load(dir + asset + ".png")
 			break
