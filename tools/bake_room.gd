@@ -32,8 +32,9 @@ extends Node
 ## Alley rooms: walls with no wallpaper show the parallax sky; alley
 ## wallpapers are BrickBack, BrickStained, Concrete and Planks. Props are in
 ## assets/tilesets/alley/Props/ (made by tools/art/alley_art.py). Soft
-## blocks are drawn as cardboard boxes; hazards on floors are rusty nails and
-## hazards on walls and ceilings are broken glass.
+## blocks are drawn as cardboard boxes. Hazards are broken glass, except in
+## pit traps (a run of floor hazards with solid ground at both ends, level
+## with it), which are rusty nails.
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -64,8 +65,8 @@ const DECOR_DIRS := {
 	"alley": ["res://assets/tilesets/alley/Props/"],
 }
 const ALLEY_SOFT_BLOCKS := "res://assets/tilesets/alley/SoftBlocks/Boxes_%d.png"
-const ALLEY_FLOOR_HAZARD := "res://assets/tilesets/alley/Hazards/Nails_%d.png"
-const ALLEY_WALL_HAZARD := "res://assets/tilesets/alley/Hazards/Glass_%d.png"
+const ALLEY_PIT_HAZARD := "res://assets/tilesets/alley/Hazards/Nails_%d.png"
+const ALLEY_HAZARD := "res://assets/tilesets/alley/Hazards/Glass_%d.png"
 ## Parallax layers per zone: [image, scroll scale, z index]. Scale 0 stays
 ## fixed on screen; small values drift slowly, so they look far away.
 const BACKGROUNDS := {
@@ -81,6 +82,7 @@ const DEFAULT_WALLPAPER := "Wallpaper1"
 const HOUSE_SCALE := 2.0
 const HASH := 35  # "#"
 const DASH := 45  # "-"
+const CARET := 94  # "^"
 ## Wallpaper is dimmed so the cat and enemies stand out against it.
 const WALLPAPER_TINT := Color(0.5, 0.48, 0.58)
 ## Solid areas get a dark backing so the seams between beams read as shadow.
@@ -350,15 +352,15 @@ func _paint_alley(root: Node2D, terrain: TileMapLayer, lines: PackedStringArray,
 				if not grid.solid(x, y - 1) and not grid.is_char(x, y - 1, DASH):
 					_set_tile(rails, ids, cell + Vector2i.UP, "Rail_" + piece)
 
-	# Soft blocks become stacks of cardboard boxes; hazards become rusty nails
-	# on floors and broken glass on walls and ceilings.
+	# Soft blocks become stacks of cardboard boxes. Hazards are rusty nails in
+	# pit traps and broken glass everywhere else (flat floors, walls, ceilings).
 	for node in root.get_node("Entities").get_children():
 		var cell := Vector2i((node.position / TILE).floor())
 		if node is SoftBlock:
 			node.texture = load(ALLEY_SOFT_BLOCKS % (_cell_hash(cell) % 3 + 1))
 		elif node is Spikes:
-			var on_floor := is_zero_approx(node.rotation)
-			node.texture = load((ALLEY_FLOOR_HAZARD if on_floor else ALLEY_WALL_HAZARD) % (_cell_hash(cell) % 2 + 1))
+			var in_pit := is_zero_approx(node.rotation) and _in_pit(grid, cell)
+			node.texture = load((ALLEY_PIT_HAZARD if in_pit else ALLEY_HAZARD) % (_cell_hash(cell) % 2 + 1))
 
 
 ## Hazards are built pointing up; turn one to point away from the solid
@@ -375,6 +377,19 @@ static func _hazard_rotation(lines: PackedStringArray, x: int, y: int) -> float:
 	if solid.call(x + 1, y):
 		return -PI / 2.0  # on a wall to its right: points left
 	return 0.0
+
+
+## A floor hazard is in a pit trap when the run of floor hazards it belongs
+## to (along its row) is boxed in by solid ground at both ends, level with it.
+## A run on flat ground, or at the edge of a drop, isn't a pit.
+static func _in_pit(grid: Grid, cell: Vector2i) -> bool:
+	var ends: Array[bool] = []
+	for dir: int in [-1, 1]:
+		var x := cell.x
+		while grid.is_char(x + dir, cell.y, CARET) and grid.solid(x + dir, cell.y + 1):
+			x += dir
+		ends.append(grid.solid(x + dir, cell.y))
+	return ends[0] and ends[1]
 
 
 static func _platform_piece(left: bool, right: bool) -> String:

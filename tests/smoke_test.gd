@@ -285,33 +285,29 @@ func _run() -> void:
 	_check(player.global_position.distance_to(player.spawn_position) < 2.0, "the cat respawns at the spawn point")
 	_check(GameState.hearts == GameState.max_hearts, "respawning refills hearts")
 
-	# Alley hazards: rusty nails on floors, broken glass on walls and ceilings,
-	# each turned to face away from what it's fixed to.
+	# Alley hazards: rusty nails only in pit traps, broken glass on flat
+	# floors, walls and ceilings, each turned to face away from what it's on.
 	game.load_room(load("res://scenes/rooms/test_alley.tscn"))
 	await _frames(5)
-	var by_side := {"floor": 0, "ceiling": 0, "wall": 0, "wrong": 0}
+	var kinds := {"pit nails": 0, "floor glass": 0, "ceiling glass": 0, "wall glass": 0, "other": 0}
 	var nails: Spikes = null
 	var ceiling_glass: Spikes = null
 	for n in game.current_room.get_node("Entities").get_children():
 		if n is not Spikes:
 			continue
 		var art: String = n.texture.resource_path.get_file() if n.texture else ""
-		if is_zero_approx(n.rotation):
-			by_side["floor"] += 1
+		var side := "floor" if is_zero_approx(n.rotation) else ("ceiling" if is_equal_approx(absf(n.rotation), PI) else "wall")
+		if art.begins_with("Nails") and side == "floor":
+			kinds["pit nails"] += 1
 			nails = n
-			if not art.begins_with("Nails"):
-				by_side["wrong"] += 1
-		elif is_equal_approx(absf(n.rotation), PI):
-			by_side["ceiling"] += 1
-			ceiling_glass = n
-			if not art.begins_with("Glass"):
-				by_side["wrong"] += 1
+		elif art.begins_with("Glass"):
+			kinds[side + " glass"] += 1
+			if side == "ceiling":
+				ceiling_glass = n
 		else:
-			by_side["wall"] += 1
-			if not art.begins_with("Glass"):
-				by_side["wrong"] += 1
-	_check(by_side["floor"] == 3 and by_side["ceiling"] == 7 and by_side["wall"] == 9 and by_side["wrong"] == 0,
-			"alley hazards face out with nails on floors and glass elsewhere %s" % by_side)
+			kinds["other"] += 1
+	_check(kinds == {"pit nails": 3, "floor glass": 2, "ceiling glass": 7, "wall glass": 9, "other": 0},
+			"alley hazards: nails only in the pit, glass elsewhere, all facing out %s" % kinds)
 	for hazard: Spikes in [nails, ceiling_glass]:
 		if hazard == null:
 			continue

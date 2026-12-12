@@ -26,15 +26,15 @@ Ladder 6 24 0 -2
 Dumpster 9 30
 TrashBags 3 30
 
-# Middle of the alley (rusty nails on the ground at 40-42, broken glass under
-# the brick ledge, on the high ledge's left face and on the left wall)
+# Middle of the alley (a rusty nail pit at 40-42; broken glass under the brick
+# ledge, on top of and beside the high ledge, and on the left wall)
 FishBones 13 30
 TrashCan 22 30
 TrashCanTipped 24 30
 Newspaper 28 30
 Tyres 31 30
 StreetLamp 36 30
-Puddle 39 30 0 2
+Puddle 37 30 0 2
 TinCan 38 30
 Pallet 44 30
 PalletLeaning 46 30
@@ -47,7 +47,7 @@ Poster 44 28
 # On the brick ledge and the high ledge
 Crate 31 20
 TrashBags 37 20
-Box 55 12
+Box 56 12
 TrashCan 57 12
 
 # Right building
