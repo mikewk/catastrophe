@@ -32,13 +32,13 @@ abilities, **F3** refill hearts and energy.
 assets/          art and audio packs (see assets/README.md)
 BESTIARY/        enemy sprite pack; must stay at the project root (see its README)
 scenes/          player, enemies, world objects, rooms, UI, main game scene
-shaders/         claw slash, claw impact and enemy hit flash
+shaders/         attack effects (claw slash, energy specials, impacts) and enemy hit flash
 scripts/
   autoload/      GameState: abilities, hearts, energy
   combat/        Hitbox / Hurtbox
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
-  effects/       ShaderBurst: one-shot effects drawn by a shader on a blank quad
+  effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
   world/         rooms, soft blocks, spikes, pickups
 tools/           project setup and room-baking tools
 tests/           scripted playtest

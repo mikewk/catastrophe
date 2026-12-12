@@ -1,10 +1,13 @@
 extends Node2D
-## Drives the cat's AnimatedSprite2D from the Player's state, and draws effects
-## for moves the sprite sheets don't cover (spin, pounce, dash attack).
-##
-## Scratches get shader effects: a claw slash that rakes through the hitbox
-## (shaders/claw_slash.gdshader) and, where it lands, gashes and sparks on the
-## target (shaders/claw_impact.gdshader).
+## Drives the cat's AnimatedSprite2D from the Player's state, and spawns the
+## shader effects for its attacks (see ShaderBurst):
+##   Scratch      claw slash through the hitbox (claw_slash.gdshader)
+##   Spin         whirling ring of energy (energy_spin.gdshader)
+##   Pounce       chevron and speed streaks for the dive (energy_pounce), then
+##                a shockwave on landing (energy_shockwave)
+##   Dash attack  bow of energy and speed streaks (energy_dash.gdshader)
+## Wherever an attack lands, gashes and sparks appear on the target
+## (claw_impact.gdshader): cream for scratches, cyan energy for specials.
 ##
 ## The sheets face left, so the sprite is flipped when facing right. Moves
 ## without their own animation reuse frames: climbing rotates the run cycle
@@ -13,7 +16,10 @@ extends Node2D
 
 ## The sprite pivots around the cat's body centre (feet are at y = 0).
 const BODY_CENTER := Vector2(0, -14)
-const SPECIAL := Color("7fd8ff")
+## Colour bands for the specials: core, energy, glow.
+const ENERGY_CORE := Color.WHITE
+const ENERGY := Color("7fd8ff")
+const ENERGY_GLOW := Color("3d9be9bf")
 const SPIN_SPEED := 22.0
 const POUNCE_TILT := deg_to_rad(60.0)
 const SLASH_SHADER := preload("res://shaders/claw_slash.gdshader")
@@ -23,10 +29,25 @@ const IMPACT_SIZE := Vector2i(28, 28)
 ## Extra time the slash lingers after the scratch's hitbox closes.
 const SLASH_LINGER := 0.06
 const IMPACT_DURATION := 0.24
+const SPIN_SHADER := preload("res://shaders/energy_spin.gdshader")
+const POUNCE_SHADER := preload("res://shaders/energy_pounce.gdshader")
+const DASH_SHADER := preload("res://shaders/energy_dash.gdshader")
+const SHOCKWAVE_SHADER := preload("res://shaders/energy_shockwave.gdshader")
+const SPIN_SIZE := Vector2i(64, 64)
+const POUNCE_SIZE := Vector2i(32, 56)
+const DASH_SIZE := Vector2i(72, 32)
+const SHOCKWAVE_SIZE := Vector2i(72, 24)
+const SHOCKWAVE_DURATION := 0.3
+## Pixels from the shockwave quad's centre down to the floor line.
+const SHOCKWAVE_GROUND := 6.0
+## How long a special's effect takes to fade once the move ends.
+const SPECIAL_FADE := 0.08
 
 var _last_state := -1
 var _attacking := false
 var _spin_angle := 0.0
+## The effect for the special move in progress, if any.
+var _special_fx: ShaderBurst
 
 @onready var player: Player = get_parent()
 @onready var sprite: AnimatedSprite2D = $Sprite
@@ -34,22 +55,25 @@ var _spin_angle := 0.0
 
 
 func _ready() -> void:
-	effects.draw.connect(_draw_effects)
 	player.scratch_started.connect(_on_scratch_started)
 	# The Player's @onready vars aren't set yet (children are ready first).
 	(player.get_node(^"ScratchHitbox") as Hitbox).hit_landed.connect(_on_scratch_landed)
+	for special in [^"SpinHitbox", ^"PounceHitbox", ^"DashAttackHitbox"]:
+		var hitbox := player.get_node(special) as Hitbox
+		hitbox.hit_landed.connect(_on_special_landed.bind(hitbox))
 	sprite.animation_finished.connect(func() -> void: _attacking = false)
 
 
 func _process(delta: float) -> void:
 	var entered := player.state != _last_state
+	if entered:
+		_on_state_changed(_last_state, player.state)
 	_last_state = player.state
 	_update_sprite(delta, entered)
 
 	# Flicker while invulnerable; fade while dead.
 	visible = not (player.is_invulnerable() and int(Time.get_ticks_msec() / 60.0) % 2 == 0)
 	modulate = Color(1, 1, 1, 0.4) if player.state == Player.State.DEAD else Color.WHITE
-	effects.queue_redraw()
 
 
 func _update_sprite(delta: float, entered: bool) -> void:
@@ -130,21 +154,6 @@ func _hold(anim: StringName, frame: int) -> void:
 	sprite.frame = frame
 
 
-func _draw_effects() -> void:
-	var f := float(player.facing)
-	match player.state:
-		Player.State.SPIN:
-			var a := Time.get_ticks_msec() / 40.0
-			effects.draw_arc(BODY_CENTER, 26, a, a + TAU * 0.75, 20, SPECIAL, 2.0)
-		Player.State.POUNCE:
-			effects.draw_line(Vector2(-8, 4), Vector2(0, 14), SPECIAL, 2.0)
-			effects.draw_line(Vector2(8, 4), Vector2(0, 14), SPECIAL, 2.0)
-		Player.State.DASH_ATTACK:
-			for i in 3:
-				var y := -18.0 + i * 5.0
-				effects.draw_line(Vector2(-f * 14, y), Vector2(-f * 32, y), SPECIAL, 1.0)
-
-
 # --- Scratch shader effects ---------------------------------------------------
 
 ## The slash is a child of the effects layer, so it travels with the cat.
@@ -166,21 +175,25 @@ func _spawn_slash(dir: Player.ScratchDir) -> void:
 	effects.add_child(fx)
 
 
-## The impact stays where it landed, so it goes in the world, not on the cat.
 func _on_scratch_landed(target: Node) -> void:
-	if target is not Node2D:
-		return
-	var hit_from := player.scratch_hitbox.global_position
-	var point := _target_center(target).lerp(hit_from, 0.35)
 	var angle := 0.9 * player.facing
 	match player.scratch_dir:
 		Player.ScratchDir.UP, Player.ScratchDir.DOWN:
 			angle = PI / 2.0 - 0.5 * player.facing
+	_spawn_impact(target, player.scratch_hitbox, angle)
+
+
+## The impact stays where it landed, so it goes in the world, not on the cat.
+func _spawn_impact(target: Node, hitbox: Hitbox, angle: float) -> ShaderBurst:
+	if target is not Node2D:
+		return null
+	var point := _target_center(target).lerp(hitbox.global_position, 0.35)
 	var fx := ShaderBurst.create(IMPACT_SHADER, IMPACT_SIZE, IMPACT_DURATION) \
 			.with(&"gash_angle", angle) \
 			.with(&"seed", randf() * TAU)
 	player.get_parent().add_child(fx)
 	fx.global_position = point.round()
+	return fx
 
 
 static func _target_center(target: Node2D) -> Vector2:
@@ -188,3 +201,63 @@ static func _target_center(target: Node2D) -> Vector2:
 		if child is CollisionShape2D:
 			return child.global_position
 	return target.global_position
+
+
+# --- Special move shader effects ---------------------------------------------
+
+func _on_state_changed(old_state: int, new_state: int) -> void:
+	if _special_fx and is_instance_valid(_special_fx):
+		_special_fx.finish(SPECIAL_FADE)
+	_special_fx = null
+	var f := float(player.facing)
+	match new_state:
+		Player.State.SPIN:
+			# Turn with the sprite: as many turns as it makes, the same way.
+			_special_fx = _spawn_special(SPIN_SHADER, SPIN_SIZE, player.spin_duration) \
+					.with(&"turns", player.spin_duration * SPIN_SPEED / TAU)
+			_special_fx.scale.x = -f
+		Player.State.POUNCE:
+			_special_fx = _spawn_special(POUNCE_SHADER, POUNCE_SIZE, 1.0)
+			# Lean the streaks along the dive (a little forward of straight down).
+			_special_fx.rotation = -f * atan2(90.0, player.pounce_speed)
+		Player.State.POUNCE_LAND:
+			if old_state == Player.State.POUNCE:
+				_spawn_shockwave()
+		Player.State.DASH_ATTACK:
+			_special_fx = _spawn_special(DASH_SHADER, DASH_SIZE, player.dash_attack_duration)
+			_special_fx.scale.x = f
+
+
+## A special's effect rides on the cat and lasts until the move ends.
+func _spawn_special(shader: Shader, size: Vector2i, life: float) -> ShaderBurst:
+	var fx := _energy(ShaderBurst.create(shader, size, life, true))
+	fx.position = BODY_CENTER
+	effects.add_child(fx)
+	return fx
+
+
+func _spawn_shockwave() -> void:
+	var fx := _energy(ShaderBurst.create(SHOCKWAVE_SHADER, SHOCKWAVE_SIZE, SHOCKWAVE_DURATION)) \
+			.with(&"seed", randf() * TAU) \
+			.with(&"ground_y", SHOCKWAVE_GROUND)
+	player.get_parent().add_child(fx)
+	# Put the shader's floor line on the cat's feet.
+	fx.global_position = (player.global_position - Vector2(0.0, SHOCKWAVE_GROUND)).round()
+
+
+func _on_special_landed(target: Node, hitbox: Hitbox) -> void:
+	var angle := randf_range(-0.4, 0.4) + 0.9 * player.facing
+	if hitbox == player.pounce_hitbox:
+		angle = PI / 2.0 - 0.3 * player.facing
+	elif hitbox == player.dash_attack_hitbox:
+		angle = 0.25 * player.facing
+	var fx := _spawn_impact(target, hitbox, angle)
+	if fx:
+		_energy(fx)
+
+
+static func _energy(fx: ShaderBurst) -> ShaderBurst:
+	return fx.with(&"core_color", ENERGY_CORE) \
+			.with(&"claw_color", ENERGY) \
+			.with(&"energy_color", ENERGY) \
+			.with(&"glow_color", ENERGY_GLOW)
