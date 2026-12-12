@@ -285,6 +285,48 @@ func _run() -> void:
 	_check(player.global_position.distance_to(player.spawn_position) < 2.0, "the cat respawns at the spawn point")
 	_check(GameState.hearts == GameState.max_hearts, "respawning refills hearts")
 
+	# Alley hazards: rusty nails on floors, broken glass on walls and ceilings,
+	# each turned to face away from what it's fixed to.
+	game.load_room(load("res://scenes/rooms/test_alley.tscn"))
+	await _frames(5)
+	var by_side := {"floor": 0, "ceiling": 0, "wall": 0, "wrong": 0}
+	var nails: Spikes = null
+	var ceiling_glass: Spikes = null
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is not Spikes:
+			continue
+		var art: String = n.texture.resource_path.get_file() if n.texture else ""
+		if is_zero_approx(n.rotation):
+			by_side["floor"] += 1
+			nails = n
+			if not art.begins_with("Nails"):
+				by_side["wrong"] += 1
+		elif is_equal_approx(absf(n.rotation), PI):
+			by_side["ceiling"] += 1
+			ceiling_glass = n
+			if not art.begins_with("Glass"):
+				by_side["wrong"] += 1
+		else:
+			by_side["wall"] += 1
+			if not art.begins_with("Glass"):
+				by_side["wrong"] += 1
+	_check(by_side["floor"] == 3 and by_side["ceiling"] == 7 and by_side["wall"] == 9 and by_side["wrong"] == 0,
+			"alley hazards face out with nails on floors and glass elsewhere %s" % by_side)
+	for hazard: Spikes in [nails, ceiling_glass]:
+		if hazard == null:
+			continue
+		GameState.refill()
+		player._invulnerable_timer = 0.0
+		player._change_state(Player.State.NORMAL)
+		await _frames(2)
+		var before := GameState.hearts
+		# Put the cat's body over the sharp side of the hazard.
+		player.global_position = hazard.global_position + Vector2(0, 2 if hazard == nails else 12)
+		player.velocity = Vector2.ZERO
+		await _frames(3)
+		_check(GameState.hearts == before - 1, "%s cost a heart" % ("rusty nails" if hazard == nails else "ceiling glass"))
+		await _frames(40)
+
 
 # --- Helpers ---------------------------------------------------------------------
 

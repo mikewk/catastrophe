@@ -5,7 +5,9 @@ extends Node
 ##
 ## Map legend (one character per 16x16 tile):
 ##   #  solid ground          -  one-way platform
-##   S  soft block (Dig)      ^  spikes
+##   S  soft block (Dig)      ^  hazard: faces away from the solid ground it
+##                               touches (checked below, above, left, right),
+##                               so it can line floors, ceilings and walls
 ##   P  default spawn point   R  rat (BESTIARY grey and plague rats, alternating)
 ##   1-5  ability pickup: 1 Dash, 2 Double Jump, 3 Wall Jump, 4 Wall Climb, 5 Dig
 ##   E  bestiary creature slot: slots are filled with every creature in
@@ -29,8 +31,9 @@ extends Node
 ##
 ## Alley rooms: walls with no wallpaper show the parallax sky; alley
 ## wallpapers are BrickBack, BrickStained, Concrete and Planks. Props are in
-## assets/tilesets/alley/Props/ (made by tools/art/alley_art.py), and soft
-## blocks are drawn as cardboard boxes.
+## assets/tilesets/alley/Props/ (made by tools/art/alley_art.py). Soft
+## blocks are drawn as cardboard boxes; hazards on floors are rusty nails and
+## hazards on walls and ceilings are broken glass.
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -61,6 +64,8 @@ const DECOR_DIRS := {
 	"alley": ["res://assets/tilesets/alley/Props/"],
 }
 const ALLEY_SOFT_BLOCKS := "res://assets/tilesets/alley/SoftBlocks/Boxes_%d.png"
+const ALLEY_FLOOR_HAZARD := "res://assets/tilesets/alley/Hazards/Nails_%d.png"
+const ALLEY_WALL_HAZARD := "res://assets/tilesets/alley/Hazards/Glass_%d.png"
 ## Parallax layers per zone: [image, scroll scale, z index]. Scale 0 stays
 ## fixed on screen; small values drift slowly, so they look far away.
 const BACKGROUNDS := {
@@ -133,8 +138,11 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					terrain.set_cell(cell, 0, SOLID)
 				"-":
 					terrain.set_cell(cell, 0, ONE_WAY)
-				"S", "^":
+				"S":
 					_spawn(root, entities, _scenes[c], center)
+				"^":
+					var hazard := _spawn(root, entities, _scenes[c], center)
+					hazard.rotation = _hazard_rotation(lines, x, y)
 				"R":
 					var rat := _spawn(root, entities, _scenes["E"], feet)
 					rat.name = "Rat%d" % (rats_placed + 1)
@@ -342,11 +350,31 @@ func _paint_alley(root: Node2D, terrain: TileMapLayer, lines: PackedStringArray,
 				if not grid.solid(x, y - 1) and not grid.is_char(x, y - 1, DASH):
 					_set_tile(rails, ids, cell + Vector2i.UP, "Rail_" + piece)
 
-	# Soft blocks become stacks of cardboard boxes.
+	# Soft blocks become stacks of cardboard boxes; hazards become rusty nails
+	# on floors and broken glass on walls and ceilings.
 	for node in root.get_node("Entities").get_children():
+		var cell := Vector2i((node.position / TILE).floor())
 		if node is SoftBlock:
-			var cell := Vector2i((node.position / TILE).floor())
 			node.texture = load(ALLEY_SOFT_BLOCKS % (_cell_hash(cell) % 3 + 1))
+		elif node is Spikes:
+			var on_floor := is_zero_approx(node.rotation)
+			node.texture = load((ALLEY_FLOOR_HAZARD if on_floor else ALLEY_WALL_HAZARD) % (_cell_hash(cell) % 2 + 1))
+
+
+## Hazards are built pointing up; turn one to point away from the solid
+## ground next to it: a floor below wins, then a ceiling, then a wall.
+static func _hazard_rotation(lines: PackedStringArray, x: int, y: int) -> float:
+	var solid := func(cx: int, cy: int) -> bool:
+		return cy >= 0 and cy < lines.size() and cx >= 0 and cx < lines[cy].length() and lines[cy][cx] == "#"
+	if solid.call(x, y + 1):
+		return 0.0
+	if solid.call(x, y - 1):
+		return PI
+	if solid.call(x - 1, y):
+		return PI / 2.0  # on a wall to its left: points right
+	if solid.call(x + 1, y):
+		return -PI / 2.0  # on a wall to its right: points left
+	return 0.0
 
 
 static func _platform_piece(left: bool, right: bool) -> String:

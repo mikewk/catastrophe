@@ -19,6 +19,9 @@ Output:
   assets/tilesets/alley/Tiles/      8x8 tiles, one PNG per tile (the tileset)
   assets/tilesets/alley/Props/      decorations, named for decor files
   assets/tilesets/alley/SoftBlocks/ cardboard box blocks (Dig breaks them)
+  assets/tilesets/alley/Hazards/    rusty nails (floors) and broken glass
+                                    (walls and ceilings), drawn pointing up;
+                                    the game turns them to face out
   assets/backgrounds/alley/         Sky, Far and Mid parallax layers
 """
 
@@ -31,6 +34,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TILES = os.path.join(ROOT, "assets/tilesets/alley/Tiles")
 PROPS = os.path.join(ROOT, "assets/tilesets/alley/Props")
 SOFT = os.path.join(ROOT, "assets/tilesets/alley/SoftBlocks")
+HAZARDS = os.path.join(ROOT, "assets/tilesets/alley/Hazards")
 BACKGROUNDS = os.path.join(ROOT, "assets/backgrounds/alley")
 
 STYLE = {
@@ -51,10 +55,12 @@ PALETTE = {
     "g5": (134, 128, 125), "g6": (160, 154, 149), "g7": (188, 183, 176),
     "b1": (52, 40, 34), "b2": (74, 57, 46), "b3": (98, 76, 60), "b4": (124, 98, 76),
     "b5": (150, 122, 94),
-    "rust": (112, 70, 48),
+    "rust": (112, 70, 48), "rust_light": (150, 96, 64),
     "card1": (104, 80, 54), "card2": (136, 106, 72), "card3": (164, 132, 92),
     "tape": (190, 172, 132),
     "glass": (52, 52, 58),
+    # Broken glass: cold greys, bright edges so it reads as sharp.
+    "shard_dark": (96, 104, 104), "shard": (138, 146, 145), "shard_light": (196, 204, 200),
     # Foreground walls and ground.
     "bricks": [(92, 82, 78), (100, 88, 80), (86, 80, 79), (106, 94, 84), (80, 72, 70)],
     "mortar": (56, 50, 51),
@@ -312,6 +318,63 @@ def make_soft_blocks():
             px(img, 6, 2, P["card1"])
             px(img, 0, 0, P["card3"])
         save(img, SOFT, "Boxes_%d" % (v + 1))
+
+
+# --- Hazards ----------------------------------------------------------------------------
+#
+# Hazards fill one 16x16 cell (8x8 here) and are drawn pointing up from the
+# bottom edge, the side they're fixed to. The game rotates them for walls
+# and ceilings. Only the lower part of the cell hurts, so the art stays low.
+
+def nails(variant):
+    """A rotten plank with rusty nails sticking up out of it."""
+    rng = random.Random(STYLE["seed"] + 600 + variant)
+    img = new(8, 8)
+    rect(img, 0, 6, 8, 2, P["b3"])
+    hline(img, 0, 7, 6, P["b4"])
+    hline(img, 0, 7, 7, P["b1"])
+    px(img, rng.randrange(8), 6, P["b2"])
+    xs = (1, 3, 6) if variant == 0 else (0, 2, 5, 7)
+    for i, x in enumerate(xs):
+        top = 1 + (i + variant) % 2  # nails of slightly different heights
+        bent = variant == 1 and i == 2
+        for y in range(top, 6):
+            nx = x + (1 if bent and y < top + 2 else 0)
+            px(img, nx, y, P["rust_light"] if (y + i) % 3 else P["rust"])
+        px(img, x + (1 if bent else 0), top, P["g7"])  # glinting tip
+        px(img, x, 5, P["outline"])  # where it goes into the wood
+    return img
+
+
+def glass(variant):
+    """Jagged shards of a broken bottle or window, stuck in grime: triangles
+    leaning different ways, lit on one edge and dark on the other."""
+    img = new(8, 8)
+    hline(img, 0, 7, 7, P["g2"])
+    if variant == 0:
+        shards = [((0, 7), (3, 7), (1, 3)), ((2, 7), (6, 7), (4, 1)), ((5, 7), (8, 7), (7, 4))]
+    else:
+        shards = [((0, 7), (4, 7), (0, 2)), ((3, 7), (6, 7), (5, 3)), ((5, 7), (8, 7), (8, 5))]
+    for (ax, ay), (bx, by), (tx, ty) in shards:
+        for y in range(ty, 7):
+            t = (y - ty) / max(1, 7 - ty)
+            left = round(tx + (ax - tx) * t)
+            right = round(tx + (bx - 1 - tx) * t)
+            for x in range(min(left, right), max(left, right) + 1):
+                c = P["shard"]
+                if x == min(left, right):
+                    c = P["shard_light"]
+                elif x == max(left, right) and right != left:
+                    c = P["shard_dark"]
+                px(img, x, y, c)
+        px(img, min(tx, 7), ty, P["shard_light"])
+    return img
+
+
+def make_hazards():
+    for v in range(2):
+        save(nails(v), HAZARDS, "Nails_%d" % (v + 1))
+        save(glass(v), HAZARDS, "Glass_%d" % (v + 1))
 
 
 # --- Props -------------------------------------------------------------------------------
@@ -695,6 +758,7 @@ def make_backgrounds():
 if __name__ == "__main__":
     make_tiles()
     make_soft_blocks()
+    make_hazards()
     make_props()
     make_backgrounds()
     print("Alley art written to assets/tilesets/alley and assets/backgrounds/alley")

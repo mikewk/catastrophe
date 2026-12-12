@@ -68,7 +68,8 @@ to `assets/tilesets/house/House/`.
 
 Zone art can also be generated. `tools/art/alley_art.py` (Python 3 with
 Pillow) draws the Alley's ground tiles, fire-escape platforms, back walls,
-cardboard soft blocks, props and parallax backgrounds from a palette and style
+cardboard soft blocks, hazards (rusty nails on floors, broken glass on walls
+and ceilings), props and parallax backgrounds from a palette and style
 settings at the top of the file. After changing it:
 
 ```
@@ -76,6 +77,9 @@ python3 tools/art/alley_art.py
 godot --headless --script res://tools/build_zone_tileset.gd -- alley
 godot --headless res://tools/bake_room.tscn -- test_alley
 ```
+
+In room maps a hazard (`^`) turns to face away from the ground it touches, so
+it can line floors, ceilings and walls.
 
 Rooms use it with `tileset alley` and `background alley` in their decor file;
 `tools/rooms/test_alley.decor.txt` shows every wallpaper and prop. In debug
