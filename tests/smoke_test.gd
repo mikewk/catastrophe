@@ -264,6 +264,17 @@ func _run() -> void:
 	await _frames(30)
 	_check(player.global_position.y <= 10 * TILE + 1, "climbing hops onto the top of the wall (y=%.0f)" % player.global_position.y)
 
+	# Sprinting up a wall: faster, same stamina per pixel, needs Dash.
+	var normal_rate := await _climb_for(30, false)
+	var sprint_rate := await _climb_for(30, true)
+	_check(sprint_rate.x > normal_rate.x * 1.5, "holding Dash climbs faster (%.0f vs %.0f px)" % [sprint_rate.x, normal_rate.x])
+	_check(absf(sprint_rate.y / sprint_rate.x - normal_rate.y / normal_rate.x) < 0.002,
+			"sprint climbing uses the same stamina per pixel (%.4f vs %.4f)" % [sprint_rate.y / sprint_rate.x, normal_rate.y / normal_rate.x])
+	GameState._abilities.erase(GameState.DASH)
+	var no_dash_rate := await _climb_for(30, true)
+	_check(absf(no_dash_rate.x - normal_rate.x) < 2.0, "no sprint climbing without Dash (%.0f px)" % no_dash_rate.x)
+	GameState.unlock_ability(GameState.DASH)
+
 	# Dying returns the cat to the spawn point with full hearts.
 	GameState.hearts = 1
 	await _frames(70)
@@ -276,6 +287,28 @@ func _run() -> void:
 
 
 # --- Helpers ---------------------------------------------------------------------
+
+## Clings to the tall wall, climbs for `n` frames (holding Dash if `sprint`) and
+## returns (pixels climbed, stamina used).
+func _climb_for(n: int, sprint: bool) -> Vector2:
+	_teleport(69, 41)
+	await _frames(10)
+	Input.action_press(&"move_left")
+	await _tap(&"jump")
+	await _frames(10)
+	Input.action_release(&"move_left")
+	GameState.refill()
+	var y0 := player.global_position.y
+	if sprint:
+		Input.action_press(&"dash")
+	Input.action_press(&"move_up")
+	await _frames(n)
+	Input.action_release(&"move_up")
+	Input.action_release(&"dash")
+	var result := Vector2(y0 - player.global_position.y, GameState.max_stamina - GameState.stamina)
+	await _frames(5)
+	return result
+
 
 func _check(ok: bool, what: String) -> void:
 	print(("  ok   " if ok else "  FAIL ") + what)

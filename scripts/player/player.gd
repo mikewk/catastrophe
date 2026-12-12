@@ -46,6 +46,9 @@ const ONE_WAY_LAYER := 7
 ## jump can't scale a single wall, which keeps Wall Climb meaningful.
 @export var wall_jump_input_lock := 0.2
 @export var climb_speed := 90.0
+## Speed climbing up while holding Dash (needs the Dash ability). Stamina is
+## used per pixel climbed, so sprinting up a wall costs no more for the height.
+@export var climb_sprint_speed := 156.0
 @export var ledge_hop_speed := 230.0
 
 @export_group("Combat")
@@ -277,10 +280,16 @@ func _state_wall(delta: float) -> void:
 		if y < 0.0 and not _wall_at_head(_wall_dir):
 			_ledge_hop(_wall_dir)
 			return
+		var speed := climb_speed
 		var climb := y
 		if y < 0.0:
-			climb *= GameState.drain_stamina(GameState.CLIMB_STAMINA_PER_SECOND * delta)
-		velocity.y = climb * climb_speed
+			if GameState.has_ability(GameState.DASH) and Input.is_action_pressed(&"dash"):
+				speed = climb_sprint_speed
+			# CLIMB_STAMINA_PER_SECOND is for climb_speed; scale it with the
+			# speed so the cost per pixel climbed stays the same.
+			var cost := GameState.CLIMB_STAMINA_PER_SECOND * delta * speed / climb_speed
+			climb *= GameState.drain_stamina(cost)
+		velocity.y = climb * speed
 	else:
 		if x != float(_wall_dir):
 			_change_state(State.NORMAL)  # Sliding needs the stick held toward the wall.

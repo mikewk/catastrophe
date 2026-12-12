@@ -25,7 +25,9 @@ Specials: **Spin** (press Special), **Pounce** (down + Special in the air),
 
 Stamina (yellow bar, shown once Double Jump or Wall Climb is found): a double
 jump costs 5, climbing up a wall costs 4 a second, and it comes back at 10 a
-second only while standing on the ground. The cat starts with 20.
+second only while standing on the ground. The cat starts with 20. With Dash,
+hold Sprint while climbing to go up faster; it costs the same stamina for the
+height gained.
 
 Debug keys (debug builds only): **F1** unlock all abilities, **F2** remove
 abilities, **F3** refill hearts, energy and stamina.
