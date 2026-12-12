@@ -178,6 +178,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_track_safe_ground(delta)
+	_regen_stamina(delta)
 
 
 func _tick_timers(delta: float) -> void:
@@ -230,7 +231,8 @@ func _state_normal(delta: float) -> void:
 			_jump(_jump_velocity)
 		elif _wall_dir != 0 and GameState.has_ability(GameState.WALL_JUMP):
 			_wall_jump(_wall_dir)
-		elif GameState.has_ability(GameState.DOUBLE_JUMP) and _air_jumps_used < 1:
+		elif GameState.has_ability(GameState.DOUBLE_JUMP) and _air_jumps_used < 1 \
+				and GameState.try_spend_stamina(GameState.DOUBLE_JUMP_STAMINA):
 			_air_jumps_used += 1
 			_jump(_double_jump_velocity)
 
@@ -269,10 +271,16 @@ func _state_wall(delta: float) -> void:
 
 	velocity.x = _wall_dir * 20.0  # Keep pressed against the wall.
 	if state == State.WALL_CLIMB:
-		# Climbing holds indefinitely; up/down moves along the wall.
-		velocity.y = y * climb_speed
+		# Clinging holds indefinitely and moving down is free; climbing up
+		# uses stamina and slows to a stop as it runs out. Pulling up over a
+		# ledge at the top is always free.
 		if y < 0.0 and not _wall_at_head(_wall_dir):
 			_ledge_hop(_wall_dir)
+			return
+		var climb := y
+		if y < 0.0:
+			climb *= GameState.drain_stamina(GameState.CLIMB_STAMINA_PER_SECOND * delta)
+		velocity.y = climb * climb_speed
 	else:
 		if x != float(_wall_dir):
 			_change_state(State.NORMAL)  # Sliding needs the stick held toward the wall.
@@ -434,6 +442,12 @@ func _standing_on_one_way_only() -> bool:
 	var on_solid := test_move(global_transform, Vector2(0.0, 1.0))
 	set_collision_mask_value(ONE_WAY_LAYER, true)
 	return not on_solid
+
+
+## Stamina only comes back while standing on the ground (never on a wall).
+func _regen_stamina(delta: float) -> void:
+	if is_on_floor() and state not in [State.WALL_SLIDE, State.WALL_CLIMB, State.DEAD]:
+		GameState.regen_stamina(delta)
 
 
 func _track_safe_ground(delta: float) -> void:

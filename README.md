@@ -23,8 +23,12 @@ each of the 53 BESTIARY creatures (two floors; stairs at the far end).
 Specials: **Spin** (press Special), **Pounce** (down + Special in the air),
 **Dash attack** (Special while sprinting).
 
+Stamina (yellow bar, shown once Double Jump or Wall Climb is found): a double
+jump costs 5, climbing up a wall costs 4 a second, and it comes back at 10 a
+second only while standing on the ground. The cat starts with 20.
+
 Debug keys (debug builds only): **F1** unlock all abilities, **F2** remove
-abilities, **F3** refill hearts and energy.
+abilities, **F3** refill hearts, energy and stamina.
 
 ## Layout
 
@@ -34,7 +38,7 @@ BESTIARY/        enemy sprite pack; must stay at the project root (see its READM
 scenes/          player, enemies, world objects, rooms, UI, main game scene
 shaders/         attack effects (claw slash, energy specials, impacts) and enemy hit flash
 scripts/
-  autoload/      GameState: abilities, hearts, energy
+  autoload/      GameState: abilities, hearts, energy, stamina
   combat/        Hitbox / Hurtbox
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)

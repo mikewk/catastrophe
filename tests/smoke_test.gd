@@ -53,6 +53,39 @@ func _run() -> void:
 	var peak_dj := await _jump_peak(true)
 	_check(peak_dj > 115, "Double Jump reaches the 112 px ledge height (got %.0f)" % peak_dj)
 
+	# Stamina: double jumps cost 5, and it only comes back on the ground.
+	_teleport(5, 41)
+	await _frames(10)
+	GameState.refill()
+	Input.action_press(&"jump")
+	await _frames(20)
+	Input.action_release(&"jump")
+	await _frames(1)
+	await _tap(&"jump")
+	await _frames(5)
+	_check(is_equal_approx(GameState.stamina, GameState.max_stamina - 5.0),
+			"a double jump costs 5 stamina (%.1f left)" % GameState.stamina)
+	await _frames(15)
+	_check(not player.is_on_floor() and GameState.stamina < GameState.max_stamina - 4.9,
+			"stamina doesn't come back in the air")
+	await _frames(90)
+	GameState.stamina = 0.0
+	await _frames(30)
+	_check(absf(GameState.stamina - 5.0) < 0.6, "stamina comes back at 10 a second on the ground (%.1f after 0.5 s)" % GameState.stamina)
+	_teleport(5, 41)
+	await _frames(10)
+	GameState.stamina = 4.0
+	var peak_tired := await _jump_peak(true)
+	_check(peak_tired < 85, "no double jump with less than 5 stamina (got %.0f)" % peak_tired)
+	GameState.add_stamina_cost_reduction(0.25)
+	_check(is_equal_approx(GameState.stamina_cost(5.0), 3.75), "a cost upgrade makes a double jump cheaper")
+	GameState.add_stamina_regen_bonus(0.5)
+	GameState.stamina = 0.0
+	await _frames(30)
+	_check(absf(GameState.stamina - 7.5) < 0.6, "a regen upgrade speeds up stamina coming back (%.1f)" % GameState.stamina)
+	GameState.stamina_cost_multiplier = 1.0
+	GameState.stamina_regen_multiplier = 1.0
+
 	# Scratching a rat to death.
 	var rat := _nearest_rat(Vector2(22 * TILE, 42 * TILE))
 	if rat:
@@ -196,6 +229,7 @@ func _run() -> void:
 	GameState.unlock_ability(GameState.WALL_CLIMB)
 	_teleport(69, 41)
 	await _frames(10)
+	GameState.refill()  # The wall jump checks above spent stamina on double jumps.
 	Input.action_press(&"move_left")
 	await _tap(&"jump")
 	await _frames(10)
@@ -203,8 +237,29 @@ func _run() -> void:
 	_check(player.state == Player.State.WALL_CLIMB, "with Wall Climb the cat clings to the wall")
 	await _frames(60)
 	_check(player.state == Player.State.WALL_CLIMB, "the cat stays on the wall with no input")
+	_check(is_equal_approx(GameState.stamina, GameState.max_stamina), "clinging without climbing uses no stamina")
+
+	# Climbing up uses 4 stamina a second; 20 isn't enough for this tall wall.
+	var climb_start := player.global_position.y
 	Input.action_press(&"move_up")
-	await _frames(400)
+	await _frames(60)
+	_check(absf(GameState.stamina - 16.0) < 0.3, "climbing uses 4 stamina a second (%.1f left)" % GameState.stamina)
+	await _frames(240)
+	var stuck_y := player.global_position.y
+	await _frames(30)
+	_check(player.state == Player.State.WALL_CLIMB and GameState.stamina == 0.0
+			and absf(player.global_position.y - stuck_y) < 0.5, "climbing stops when stamina runs out")
+	_check(absf(climb_start - stuck_y - 450.0) < 20.0, "20 stamina climbs about 450 px (%.0f)" % (climb_start - stuck_y))
+	Input.action_release(&"move_up")
+	await _frames(60)
+	_check(GameState.stamina == 0.0 and player.state == Player.State.WALL_CLIMB,
+			"stamina doesn't come back while holding the wall")
+
+	# A stamina upgrade gets the cat the rest of the way.
+	GameState.add_max_stamina(10.0)
+	_check(GameState.max_stamina == 30.0 and GameState.stamina == 30.0, "a stamina upgrade adds to and refills the bar")
+	Input.action_press(&"move_up")
+	await _frames(200)
 	Input.action_release(&"move_up")
 	await _frames(30)
 	_check(player.global_position.y <= 10 * TILE + 1, "climbing hops onto the top of the wall (y=%.0f)" % player.global_position.y)

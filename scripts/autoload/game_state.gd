@@ -1,6 +1,6 @@
 extends Node
-## Global run state, autoloaded as `GameState`: unlocked abilities, hearts and
-## energy. Gameplay nodes read and change the run through this node and listen
+## Global run state, autoloaded as `GameState`: unlocked abilities, hearts,
+## energy and stamina. Gameplay nodes read and change the run through this node and listen
 ## to its signals (the HUD, ability gates, pickups).
 
 signal hearts_changed(current: int, maximum: int)
@@ -8,6 +8,8 @@ signal energy_changed(current: float, maximum: float)
 signal ability_unlocked(ability: StringName)
 signal abilities_reset
 signal energy_denied  ## A special was attempted without enough energy.
+signal stamina_changed(current: float, maximum: float)
+signal stamina_denied  ## A move was attempted without enough stamina.
 
 # Traversal abilities, in the order the zones hand them out.
 const DASH := &"dash"
@@ -28,6 +30,16 @@ const STARTING_HEARTS := 4
 const STARTING_ENERGY := 50.0
 const SPECIAL_COST := 25.0
 
+# Stamina powers Double Jump and climbing with Wall Climb. Regaining it is
+# driven by the cat (only while standing on the ground), not by this node.
+const STAMINA_ABILITIES: Array[StringName] = [DOUBLE_JUMP, WALL_CLIMB]
+const STARTING_STAMINA := 20.0
+const DOUBLE_JUMP_STAMINA := 5.0
+## Stamina used per second while climbing up a wall.
+const CLIMB_STAMINA_PER_SECOND := 4.0
+## Stamina regained per second on the ground, before upgrades.
+const STAMINA_REGEN_PER_SECOND := 10.0
+
 ## Energy regained per second.
 @export var energy_regen_per_second := 10.0
 
@@ -35,6 +47,14 @@ var max_hearts := STARTING_HEARTS
 var hearts := STARTING_HEARTS
 var max_energy := STARTING_ENERGY
 var energy := STARTING_ENERGY
+var stamina := STARTING_STAMINA
+## Stamina upgrades (see add_max_stamina and the two below it).
+var bonus_stamina := 0.0
+var stamina_regen_multiplier := 1.0
+var stamina_cost_multiplier := 1.0
+var max_stamina: float:
+	get:
+		return STARTING_STAMINA + bonus_stamina
 var _abilities: Dictionary[StringName, bool] = {}
 
 
@@ -47,6 +67,9 @@ func _process(delta: float) -> void:
 func new_game() -> void:
 	max_hearts = STARTING_HEARTS
 	max_energy = STARTING_ENERGY
+	bonus_stamina = 0.0
+	stamina_regen_multiplier = 1.0
+	stamina_cost_multiplier = 1.0
 	_abilities.clear()
 	abilities_reset.emit()
 	refill()
@@ -111,8 +134,79 @@ func add_max_energy(amount: float = SPECIAL_COST) -> void:
 func refill() -> void:
 	hearts = max_hearts
 	energy = max_energy
+	stamina = max_stamina
 	hearts_changed.emit(hearts, max_hearts)
 	energy_changed.emit(energy, max_energy)
+	stamina_changed.emit(stamina, max_stamina)
+
+
+# --- Stamina ---------------------------------------------------------------------
+
+## Whether the cat has any ability that uses stamina (the HUD shows the bar then).
+func uses_stamina() -> bool:
+	for ability in STAMINA_ABILITIES:
+		if has_ability(ability):
+			return true
+	return false
+
+
+## The stamina a move really costs once cost upgrades are applied.
+func stamina_cost(base_cost: float) -> float:
+	return base_cost * stamina_cost_multiplier
+
+
+## Spends stamina for a one-off move such as a double jump. Returns false (and
+## emits stamina_denied) if there isn't enough; nothing is spent then.
+func try_spend_stamina(base_cost: float) -> bool:
+	var cost := stamina_cost(base_cost)
+	if stamina < cost:
+		stamina_denied.emit()
+		return false
+	stamina -= cost
+	stamina_changed.emit(stamina, max_stamina)
+	return true
+
+
+## Spends stamina for a move that runs continuously, such as climbing. Spends
+## what it can and returns the fraction of `base_cost` that was covered (1 when
+## there was enough, 0 when stamina is empty) so the move can scale itself.
+func drain_stamina(base_cost: float) -> float:
+	var cost := stamina_cost(base_cost)
+	if cost <= 0.0:
+		return 1.0
+	if stamina <= 0.0:
+		return 0.0
+	var spent := minf(cost, stamina)
+	stamina -= spent
+	stamina_changed.emit(stamina, max_stamina)
+	return spent / cost
+
+
+## Regains stamina over `delta` seconds. The cat calls this while on the ground.
+func regen_stamina(delta: float) -> void:
+	if stamina >= max_stamina:
+		return
+	stamina = minf(stamina + STAMINA_REGEN_PER_SECOND * stamina_regen_multiplier * delta, max_stamina)
+	stamina_changed.emit(stamina, max_stamina)
+
+
+## Upgrade: more stamina. Also refills it.
+func add_max_stamina(amount: float = 5.0) -> void:
+	bonus_stamina += amount
+	stamina = max_stamina
+	stamina_changed.emit(stamina, max_stamina)
+
+
+## Upgrade: faster regaining, e.g. 0.5 for +50%. Bonuses add together.
+func add_stamina_regen_bonus(fraction: float) -> void:
+	stamina_regen_multiplier += fraction
+
+
+## Upgrade: cheaper moves, e.g. 0.25 for 25% less. Reductions multiply, so
+## stacking them never brings costs to zero.
+func add_stamina_cost_reduction(fraction: float) -> void:
+	stamina_cost_multiplier *= clampf(1.0 - fraction, 0.0, 1.0)
+	stamina_changed.emit(stamina, max_stamina)  # The HUD's tick marks move.
 
 
 # --- Debug shortcuts (debug builds only) -------------------------------------------
