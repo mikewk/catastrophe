@@ -5,7 +5,8 @@ extends Enemy
 ## worked out from the creature's artwork.
 ##
 ## Animations: move/idle while patrolling, attack when the cat comes close,
-## hit when struck, and death before the enemy is removed.
+## hit when struck, and death before the enemy is removed. A hit also washes
+## the sprite with a flash (shaders/hit_flash.gdshader).
 
 enum Movement { WALK, FLY, STATIC }
 
@@ -13,6 +14,7 @@ enum Movement { WALK, FLY, STATIC }
 const FLYING_PREFIXES := ["bat_", "crow_", "ghost_", "imp_", "wisp_", "eye_", "jelly_",
 		"skull_", "shade_", "wraith_"]
 const STATIC_PREFIXES := ["mimic_", "fungus_", "hand_", "bonepile_"]
+const HIT_FLASH_SHADER := preload("res://shaders/hit_flash.gdshader")
 
 @export var creature_id := "rat_grey"
 @export var movement := Movement.WALK
@@ -31,6 +33,7 @@ var _home := Vector2.ZERO
 var _attack_timer := 0.0
 var _bob_time := 0.0
 var _player: Node2D
+var _flash_material: ShaderMaterial
 
 
 ## The usual way a creature moves, from its id.
@@ -66,6 +69,9 @@ func _ready() -> void:
 	sprite.start_state = &"idle"
 	_sprite_offset = Vector2(cell.x / 2.0 - used.get_center().x, cell.y / 2.0 - used.end.y)
 	sprite.position = _sprite_offset
+	_flash_material = ShaderMaterial.new()
+	_flash_material.shader = HIT_FLASH_SHADER
+	sprite.material = _flash_material
 	add_child(sprite)
 
 	# Collision shapes sized from the artwork.
@@ -89,6 +95,11 @@ static func _opaque_bounds(id: String, frames: SpriteFrames) -> Rect2:
 		var image := frames.get_frame_texture(&"idle", 0).get_image()
 		_bounds_cache[id] = Rect2(image.get_used_rect())
 	return _bounds_cache[id]
+
+
+func _process(_delta: float) -> void:
+	if _flash_material:
+		_flash_material.set_shader_parameter(&"flash", 1.0 if is_flashing() else 0.0)
 
 
 func _behave(delta: float) -> void:

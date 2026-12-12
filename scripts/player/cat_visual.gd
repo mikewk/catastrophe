@@ -1,7 +1,10 @@
 extends Node2D
 ## Drives the cat's AnimatedSprite2D from the Player's state, and draws effects
-## for moves the sprite sheets don't cover (spin, pounce, dash attack, up/down
-## scratch).
+## for moves the sprite sheets don't cover (spin, pounce, dash attack).
+##
+## Scratches get shader effects: a claw slash that rakes through the hitbox
+## (shaders/claw_slash.gdshader) and, where it lands, gashes and sparks on the
+## target (shaders/claw_impact.gdshader).
 ##
 ## The sheets face left, so the sprite is flipped when facing right. Moves
 ## without their own animation reuse frames: climbing rotates the run cycle
@@ -11,9 +14,15 @@ extends Node2D
 ## The sprite pivots around the cat's body centre (feet are at y = 0).
 const BODY_CENTER := Vector2(0, -14)
 const SPECIAL := Color("7fd8ff")
-const CLAW := Color("fff4d6")
 const SPIN_SPEED := 22.0
 const POUNCE_TILT := deg_to_rad(60.0)
+const SLASH_SHADER := preload("res://shaders/claw_slash.gdshader")
+const IMPACT_SHADER := preload("res://shaders/claw_impact.gdshader")
+const SLASH_SIZE := Vector2i(28, 32)
+const IMPACT_SIZE := Vector2i(28, 28)
+## Extra time the slash lingers after the scratch's hitbox closes.
+const SLASH_LINGER := 0.06
+const IMPACT_DURATION := 0.24
 
 var _last_state := -1
 var _attacking := false
@@ -27,6 +36,8 @@ var _spin_angle := 0.0
 func _ready() -> void:
 	effects.draw.connect(_draw_effects)
 	player.scratch_started.connect(_on_scratch_started)
+	# The Player's @onready vars aren't set yet (children are ready first).
+	(player.get_node(^"ScratchHitbox") as Hitbox).hit_landed.connect(_on_scratch_landed)
 	sprite.animation_finished.connect(func() -> void: _attacking = false)
 
 
@@ -97,6 +108,7 @@ func _update_normal() -> void:
 
 
 func _on_scratch_started(dir: Player.ScratchDir) -> void:
+	_spawn_slash(dir)
 	if dir == Player.ScratchDir.SIDE:
 		# Start at the reach pose so the sheet's slash lines up with the hitbox.
 		_attacking = true
@@ -131,8 +143,48 @@ func _draw_effects() -> void:
 			for i in 3:
 				var y := -18.0 + i * 5.0
 				effects.draw_line(Vector2(-f * 14, y), Vector2(-f * 32, y), SPECIAL, 1.0)
-	if player.is_scratching() and player.scratch_dir != Player.ScratchDir.SIDE:
-		var c := player.scratch_hitbox.position
-		for i in 3:
-			var dx := -6.0 + i * 6.0
-			effects.draw_line(c + Vector2(dx - 3, -5), c + Vector2(dx + 3, 5), CLAW, 1.0)
+
+
+# --- Scratch shader effects ---------------------------------------------------
+
+## The slash is a child of the effects layer, so it travels with the cat.
+func _spawn_slash(dir: Player.ScratchDir) -> void:
+	var fx := ShaderBurst.create(SLASH_SHADER, SLASH_SIZE, player.scratch_duration + SLASH_LINGER)
+	var f := float(player.facing)
+	fx.position = player.scratch_hitbox.position
+	# The shader draws the claws facing +x, raking top to bottom.
+	match dir:
+		Player.ScratchDir.SIDE:
+			fx.scale = Vector2(f, 1.0)
+			fx.position.y -= 3.0  # Keep the lower claw tips out of the floor.
+		Player.ScratchDir.UP:
+			fx.rotation = -PI / 2.0
+			fx.scale = Vector2(1.0, -f)
+		Player.ScratchDir.DOWN:
+			fx.rotation = PI / 2.0
+			fx.scale = Vector2(1.0, f)
+	effects.add_child(fx)
+
+
+## The impact stays where it landed, so it goes in the world, not on the cat.
+func _on_scratch_landed(target: Node) -> void:
+	if target is not Node2D:
+		return
+	var hit_from := player.scratch_hitbox.global_position
+	var point := _target_center(target).lerp(hit_from, 0.35)
+	var angle := 0.9 * player.facing
+	match player.scratch_dir:
+		Player.ScratchDir.UP, Player.ScratchDir.DOWN:
+			angle = PI / 2.0 - 0.5 * player.facing
+	var fx := ShaderBurst.create(IMPACT_SHADER, IMPACT_SIZE, IMPACT_DURATION) \
+			.with(&"gash_angle", angle) \
+			.with(&"seed", randf() * TAU)
+	player.get_parent().add_child(fx)
+	fx.global_position = point.round()
+
+
+static func _target_center(target: Node2D) -> Vector2:
+	for child in target.get_children():
+		if child is CollisionShape2D:
+			return child.global_position
+	return target.global_position
