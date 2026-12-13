@@ -69,6 +69,10 @@ const ONE_WAY_LAYER := 7
 @export var hazard_respawn_delay := 0.35
 @export var death_respawn_delay := 1.2
 
+@export_group("Cobwebs")
+## Running and falling speed are multiplied by this while caught in a cobweb.
+@export var web_slow := 0.4
+
 var state := State.NORMAL
 var facing := 1
 var scratch_dir := ScratchDir.SIDE
@@ -99,6 +103,8 @@ var _invulnerable_timer := 0.0
 var _hazard_pending := false
 var _safe_ground_timer := 0.0
 var _last_safe_position := Vector2.ZERO
+## Cobwebs the cat is touching (see Cobweb).
+var _webs: Array[Node] = []
 
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var scratch_hitbox: Hitbox = $ScratchHitbox
@@ -152,6 +158,20 @@ func is_scratching() -> bool:
 
 func is_sprinting() -> bool:
 	return _sprinting
+
+
+## Called by a Cobweb when the cat touches it, and when it lets go.
+func enter_web(web: Node) -> void:
+	if web not in _webs:
+		_webs.append(web)
+
+
+func exit_web(web: Node) -> void:
+	_webs.erase(web)
+
+
+func is_in_web() -> bool:
+	return not _webs.is_empty()
 
 
 # --- Main loop ---------------------------------------------------------------
@@ -383,6 +403,8 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 	if _input_lock_timer > 0.0:
 		return
 	var speed := sprint_speed if _sprinting else run_speed
+	if is_in_web():
+		speed *= web_slow
 	var accel: float
 	if grounded:
 		accel = ground_accel if x != 0.0 else ground_decel
@@ -395,7 +417,8 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 
 func _apply_gravity(delta: float) -> void:
 	var g := _gravity if velocity.y < 0.0 else _gravity * fall_gravity_multiplier
-	velocity.y = minf(velocity.y + g * delta, max_fall_speed)
+	var max_fall := max_fall_speed * (web_slow if is_in_web() else 1.0)
+	velocity.y = minf(velocity.y + g * delta, max_fall)
 
 
 func _jump(jump_velocity: float) -> void:

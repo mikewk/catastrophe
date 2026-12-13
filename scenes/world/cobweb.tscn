@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cobweb.gd" id="1_web"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="2_hurt"]
+
+[sub_resource type="RectangleShape2D" id="web_shape"]
+size = Vector2(14, 14)
+
+[sub_resource type="RectangleShape2D" id="tear_shape"]
+size = Vector2(16, 16)
+
+[node name="Cobweb" type="Area2D"]
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("1_web")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("web_shape")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_hurt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("tear_shape")

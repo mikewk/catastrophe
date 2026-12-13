@@ -37,12 +37,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Debug builds: F4 switches between the test rooms (house mechanics room,
-## alley art room).
-const TEST_ROOMS := ["res://scenes/rooms/test_room.tscn", "res://scenes/rooms/test_alley.tscn"]
+## then one art room per zone). Rooms that haven't been baked are skipped.
+const TEST_ROOMS := [
+	"res://scenes/rooms/test_room.tscn",
+	"res://scenes/rooms/test_alley.tscn",
+	"res://scenes/rooms/test_basement.tscn",
+]
 
 
 func _cycle_test_room() -> void:
 	var current := TEST_ROOMS.find(current_room.scene_file_path) if current_room else -1
-	var next: String = TEST_ROOMS[(current + 1) % TEST_ROOMS.size()]
-	if ResourceLoader.exists(next):
-		load_room(load(next))
+	for i in range(1, TEST_ROOMS.size() + 1):
+		var next: String = TEST_ROOMS[(current + i) % TEST_ROOMS.size()]
+		if ResourceLoader.exists(next):
+			load_room(load(next))
+			return

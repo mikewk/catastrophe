@@ -45,7 +45,7 @@ scripts/
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
   effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
-  world/         rooms, soft blocks, spikes, pickups
+  world/         rooms, soft blocks, spikes, pickups, pulley crates, cobwebs
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
@@ -66,26 +66,50 @@ is visual only and collision always comes from the text map.
 `tools/build_house_tileset.gd` rebuilds the house tileset after tiles are added
 to `assets/tilesets/house/House/`.
 
-Zone art can also be generated. `tools/art/alley_art.py` (Python 3 with
-Pillow) draws the Alley's ground tiles, fire-escape platforms, back walls,
-cardboard soft blocks, hazards (rusty nails in pit traps, broken glass on flat
-floors, walls and ceilings), props and parallax backgrounds from a palette and style
-settings at the top of the file. After changing it:
+Zone art can also be generated. Each zone without an asset pack has a Python
+script (Python 3 with Pillow) that draws its ground tiles, one-way platforms,
+back walls, soft blocks, hazards, mechanics, props and parallax backgrounds
+from a palette and style settings at the top of the file:
+
+| Script | Zone look |
+|---|---|
+| `tools/art/alley_art.py` | Overcast alley: brick and concrete kerbs, fire-escape grates, cardboard boxes, rusty nails in pit traps and broken glass elsewhere, sky and city skyline |
+| `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
+
+After changing one (here the basement):
 
 ```
-python3 tools/art/alley_art.py
-godot --headless --script res://tools/build_zone_tileset.gd -- alley
-godot --headless res://tools/bake_room.tscn -- test_alley
+python3 tools/art/basement_art.py
+godot --headless --import            # picks up new images and scripts
+godot --headless --script res://tools/build_zone_tileset.gd -- basement
+godot --headless res://tools/bake_room.tscn -- test_basement
 ```
+
+To review art without Godot, `tools/art/contact_sheet.py <zone> out.png`
+lays every image out on one sheet, and `tools/art/preview_room.py <room>
+out.png` draws a room from its map and decor file roughly as the baker
+paints it. Shared drawing helpers are in `tools/art/pixelkit.py`.
 
 In room maps a hazard (`^`) turns to face away from the ground it touches, so
 it can line floors, ceilings and walls. A row of floor hazards with solid
 ground at both ends, level with it, counts as a pit trap; in the Alley only
 pit traps get rusty nails.
 
-Rooms use it with `tileset alley` and `background alley` in their decor file;
-`tools/rooms/test_alley.decor.txt` shows every wallpaper and prop. In debug
-builds **F4** switches between the test rooms.
+Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
+file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. In
+debug builds **F4** switches between the test rooms.
+
+Basement mechanics:
+
+- **Pulley crate** (`C` in maps): a block of `C` cells is a crate resting in a
+  low passage; it's hauled up into the shaft of open cells above it (3 cells
+  or more) and dropped again. The gap stays open just long enough for a
+  sprinting cat (Dash), worked out from the crate's width and the cat's run
+  and sprint speeds. It's harmless: a cat that's too slow is shoved back out
+  the side it came in from.
+- **Cobweb** (`W`): slows running and falling to 40% while touching it
+  (`web_slow` on the player). Any scratch or special tears it down; it's back
+  when the room is entered again.
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

@@ -1,0 +1,92 @@
+# Art for the basement test room. Commands are described at the top of tools/bake_room.gd.
+# The floor surface is the bottom of row 30.
+tileset basement
+background basement
+
+# Back walls: cinder block on the left with a wood-panelled rec-room corner
+# by the spawn point, brick in the passage and on the right. The upper right
+# is left bare, so the dark depths of the basement (parallax) show there.
+wallpaper CinderBlock 2 2 32 30
+wallpaper WoodPanel 2 23 13 30
+wallpaper Brick 26 29 40 30
+wallpaper Brick 31 26 34 28
+wallpaper Brick 35 2 59 30
+wallpaper CinderBlock 60 23 77 30
+wallpaper CinderBlock 71 11 77 30
+
+# Light: bare bulbs, a warm haze around each and a pool on the floor below.
+Bulb 9 2
+BulbGlow 9 4 0 4
+Bulb 16 23
+BulbGlow 16 25 0 4
+LightPool 16 30 0 2
+Bulb 47 27
+BulbGlow 47 29 0 4
+LightPool 47 30 0 2
+Bulb 52 22
+BulbGlow 52 24 0 4
+Bulb 74 2
+BulbGlow 74 4 0 4
+
+# Cobwebs in the upper corners (decoration only)
+WebCornerL 2 2 2 4
+WebCornerR 77 2 -2 4
+WebCornerR 32 2 -2 4
+
+# Workbench corner by the spawn point
+Workbench 9 30
+Pegboard 9 27
+Toolbox 13 30
+PaintCans 18 30
+Stepladder 24 30
+BasementWindow 14 5
+
+# On the left shelves
+Box 5 17
+PaintCan 8 17
+Jars 14 13
+XmasBox 17 13
+BoxStack 7 25
+
+# On top of the big block: the stairs up to the house
+Stairs 29 19
+Trunk 36 19
+BoxStack 39 19
+
+# Furnace corner
+Furnace 43 30
+WaterHeater 49 30
+CopperPipeV 49 26
+CopperPipeElbow 49 23
+CopperPipeH 52 23 0 -4
+FuseBox 41 27 6 0
+Meter 54 28
+Duct 46 2 0 0
+Duct 50 2 0 0
+Duct 54 2 0 0
+PipeH 40 3
+PipeH 44 3
+
+# On the shelves on the right
+PaintCans 45 25
+Jars 52 20
+Box 46 15
+Toolbox 48 15
+Jars 55 10
+Box 64 11
+
+# On top of the second block
+JarShelf 61 21
+Jars 64 21
+XmasBox 66 21
+
+# Old junk under dust sheets, past the second crate
+SheetChair 72 30
+Trunk 74 30
+SheetWardrobe 76 30
+Bike 61 30
+Box 69 30
+
+# High ledge
+RolledRug 72 9
+Bike 76 9
