@@ -164,6 +164,10 @@ func is_sprinting() -> bool:
 func enter_web(web: Node) -> void:
 	if web not in _webs:
 		_webs.append(web)
+	# Webs grab at once: no carrying full speed into them.
+	var run := (sprint_speed if _sprinting else run_speed) * web_slow
+	velocity.x = clampf(velocity.x, -run, run)
+	velocity.y = minf(velocity.y, max_fall_speed * web_slow)
 
 
 func exit_web(web: Node) -> void:
@@ -411,6 +415,8 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 	else:
 		accel = air_accel if x != 0.0 else air_decel
 	velocity.x = move_toward(velocity.x, x * speed, accel * control * delta)
+	if is_in_web():
+		velocity.x = clampf(velocity.x, -speed, speed)  # Webs grab at once.
 	if x != 0.0 and not is_scratching():
 		_set_facing(int(x))
 

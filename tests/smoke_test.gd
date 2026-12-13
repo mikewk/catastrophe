@@ -323,6 +323,99 @@ func _run() -> void:
 		_check(GameState.hearts == before - 1, "%s cost a heart" % ("rusty nails" if hazard == nails else "ceiling glass"))
 		await _frames(40)
 
+	await _basement_checks()
+
+
+## Basement: the pulley crate only lets a sprinting cat through and never
+## hurts; cobwebs slow the cat and a scratch tears them down.
+func _basement_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_basement.tscn"))
+	await _frames(5)
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is Enemy:
+			n.queue_free()
+	GameState.new_game()
+	await _frames(2)
+
+	# The 4x2 crate rests in cells 31-34 of the floor passage (rows 29-30).
+	var crate: PulleyCrate = game.current_room.get_node("Entities/PulleyCrate1")
+	var crate_left := 31 * TILE
+	var crate_right := 35 * TILE
+	_check(crate != null and crate.size_cells == Vector2i(4, 2) and is_equal_approx(crate.travel, 32.0),
+			"the basement crate is 4x2 and rises 32 px")
+
+	# Running at it for several cycles: it always shoves the cat back.
+	_teleport(27, 30)
+	var hearts := GameState.hearts
+	var furthest := 0.0
+	var shoved := false
+	Input.action_press(&"move_right")
+	for i in 420:
+		await _frames(1)
+		furthest = maxf(furthest, player.global_position.x)
+		if player.global_position.x > crate_left + 10.0:
+			shoved = true  # It got partly under at some point.
+	Input.action_release(&"move_right")
+	await _frames(20)
+	_check(player.global_position.x < crate_left, "a running cat can't get past the crate (x=%d)" % player.global_position.x)
+	_check(shoved, "a running cat gets under the crate but is shoved back (furthest x=%d)" % furthest)
+	_check(GameState.hearts == hearts, "the crate never hurts the cat")
+
+	# Sprinting from a standstill against the crate gets through.
+	GameState.unlock_ability(GameState.DASH)
+	_teleport(29, 30)
+	Input.action_press(&"move_right")
+	Input.action_press(&"dash")
+	var passed_at := -1
+	for i in 420:
+		await _frames(1)
+		if player.global_position.x > crate_right + 10.0:
+			passed_at = i
+			break
+	Input.action_release(&"dash")
+	Input.action_release(&"move_right")
+	_check(passed_at >= 0, "a sprinting cat gets past the crate (frame %d)" % passed_at)
+	_check(GameState.hearts == hearts, "still no damage after sprinting under")
+	await _frames(10)
+
+	# Cobwebs at cells 51-53, rows 29-30: running through them is slow.
+	_teleport(48, 30)
+	await _frames(5)
+	var webs_before := _count(Cobweb)
+	Input.action_press(&"move_right")
+	var web_speed := 0.0
+	var in_web := false
+	for i in 60:
+		await _frames(1)
+		if player.is_in_web():
+			in_web = true
+			web_speed = maxf(web_speed, absf(player.velocity.x))
+		if player.global_position.x > 53 * TILE:
+			break
+	Input.action_release(&"move_right")
+	_check(in_web, "walking into a cobweb catches the cat")
+	_check(in_web and web_speed <= player.run_speed * player.web_slow + 1.0,
+			"the cat runs at 40%% speed in a cobweb (%d px/s)" % web_speed)
+
+	# A scratch tears the web the cat is in.
+	_teleport(52, 30)
+	player._set_facing(1)
+	await _frames(3)
+	_tap(&"attack")
+	await _frames(25)
+	_check(_count(Cobweb) < webs_before, "a scratch tears cobwebs down (%d -> %d)" % [webs_before, _count(Cobweb)])
+
+	# The column of webs under the gap in the high ledge (x=74, rows 12-18)
+	# slows a fall.
+	_teleport(74, 11)
+	var fall := 0.0
+	for i in 40:
+		await _frames(1)
+		if player.is_in_web():
+			fall = maxf(fall, player.velocity.y)
+	_check(fall > 0.0 and fall <= player.max_fall_speed * player.web_slow + 1.0,
+			"falling through cobwebs is slow (%d px/s)" % fall)
+
 
 # --- Helpers ---------------------------------------------------------------------
 
@@ -404,6 +497,14 @@ func _nearest_rat(pos: Vector2) -> Node2D:
 		if n is Enemy and (best == null or n.global_position.distance_to(pos) < best.global_position.distance_to(pos)):
 			best = n
 	return best
+
+
+func _count(type: Variant) -> int:
+	var n := 0
+	for node in game.current_room.get_node("Entities").get_children():
+		if is_instance_of(node, type) and not node.is_queued_for_deletion():
+			n += 1
+	return n
 
 
 func _block_at(cell_x: int, cell_y: int) -> Node2D:
