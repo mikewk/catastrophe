@@ -18,6 +18,7 @@ each of the 53 BESTIARY creatures (two floors; stairs at the far end).
 | Scratch (+up, +down in air) | X | J / X |
 | Special (25 energy) | Y | K / C |
 | Sprint (needs Dash) | B / RT (hold) | Shift / L |
+| Look around | Right stick | — |
 | Pause | Start | Esc |
 
 Specials: **Spin** (press Special), **Pounce** (down + Special in the air),

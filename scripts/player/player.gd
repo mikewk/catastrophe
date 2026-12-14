@@ -139,7 +139,7 @@ var _slope_normal := Vector2.ZERO
 @onready var spin_hitbox: Hitbox = $SpinHitbox
 @onready var pounce_hitbox: Hitbox = $PounceHitbox
 @onready var dash_attack_hitbox: Hitbox = $DashAttackHitbox
-@onready var camera: Camera2D = $Camera2D
+@onready var camera: LookCamera = $Camera2D
 
 
 func _ready() -> void:
@@ -167,7 +167,7 @@ func place_at(spawn: Vector2) -> void:
 	spawn_position = spawn
 	_last_safe_position = spawn
 	velocity = Vector2.ZERO
-	camera.reset_smoothing()
+	camera.snap()
 
 
 func set_camera_limits(bounds: Rect2) -> void:
@@ -501,7 +501,7 @@ func _state_hurt(delta: float) -> void:
 		if _state_timer <= 0.0:
 			_hazard_pending = false
 			global_position = _last_safe_position
-			camera.reset_smoothing()
+			camera.snap()
 			_change_state(State.NORMAL)
 		return
 	velocity.x = move_toward(velocity.x, 0.0, air_decel * delta)
@@ -800,6 +800,6 @@ func _respawn() -> void:
 	_last_safe_position = spawn_position
 	velocity = Vector2.ZERO
 	_invulnerable_timer = invulnerable_time
-	camera.reset_smoothing()
+	camera.snap()
 	_change_state(State.NORMAL)
 	respawned.emit()

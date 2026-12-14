@@ -63,6 +63,11 @@ func _set_input_map() -> void:
 	_action("dash", [_key(KEY_SHIFT), _key(KEY_L), _pad(JOY_BUTTON_B),
 			_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_action("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
+	# Look around with the right stick (see LookCamera).
+	_action("look_left", [_axis(JOY_AXIS_RIGHT_X, -1.0)])
+	_action("look_right", [_axis(JOY_AXIS_RIGHT_X, 1.0)])
+	_action("look_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
+	_action("look_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
 
 
 func _action(action_name: String, events: Array) -> void:

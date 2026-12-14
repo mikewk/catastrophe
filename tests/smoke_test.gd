@@ -565,6 +565,7 @@ func _sewer_checks() -> void:
 	await _park_checks()
 	await _dark_forest_checks()
 	await _test_room_switching()
+	await _camera_look_checks()
 
 
 ## Barn: the cat pushes hay bales; hoists lower under weight (the cat or a
@@ -903,6 +904,40 @@ func _dark_forest_checks() -> void:
 	for hive: BeeHive in _all(BeeHive):
 		alive += hive.get_child_count()
 	_check(most <= 3 and alive <= 4, "swarms disperse after flying their distance (at most %d at once)" % most)
+
+
+## The right stick looks around: up to 60% of the screen, easing in, and
+## springing back quickly when released; never past the room's edges.
+func _camera_look_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_alley.tscn"))
+	await _frames(30)
+	var cam: LookCamera = player.camera
+	var limit := 640.0 * cam.look_fraction
+	# The easing runs on real time, so sample by time rather than by frame.
+	Input.action_press(&"look_right", 1.0)
+	var at_quarter := await _look_after(cam, 0.25)
+	var at_half := await _look_after(cam, 0.25)
+	var held := await _look_after(cam, 1.5)
+	_check(absf(held - limit) < limit * 0.05, "the right stick looks up to 60%% of the screen (%d of %d px)" % [held, limit])
+	_check(at_half - at_quarter < at_quarter * 0.6, "the look eases in, slowing near its limit (%d px, then +%d px)" % [at_quarter, at_half - at_quarter])
+	Input.action_release(&"look_right")
+	var back := await _look_after(cam, 0.25)
+	_check(absf(back) < limit * 0.1, "and springs back quickly when the stick is let go (%d px left after 0.25 s)" % back)
+	# At the room's left edge the view can't be pushed any further left.
+	Input.action_press(&"look_left", 1.0)
+	await _look_after(cam, 1.0)
+	var left_edge := cam.get_screen_center_position().x - 320.0
+	Input.action_release(&"look_left")
+	var rest := await _look_after(cam, 0.5)
+	_check(left_edge >= cam.limit_left - 0.5 and absf(rest) < 0.5, "looking never shows past the room's edge (view starts at x=%d)" % left_edge)
+
+
+## Waits `seconds` of real time, then returns the camera's sideways look.
+func _look_after(cam: LookCamera, seconds: float) -> float:
+	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	return cam.look.x
 
 
 ## Debug builds: RB goes to the next test room, LB to the previous one
