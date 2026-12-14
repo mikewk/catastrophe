@@ -26,6 +26,13 @@ extends Node
 ##   D  drain valve (blue): a scratch drains the nearest pool of water
 ##   U  steam vent: carries the cat up a column of steam that rises from
 ##      this cell to the ceiling above it
+##   H  hoist platform: each run of H cells along a row is a platform, and
+##      platforms are linked in pairs, left to right (1st with 2nd, 3rd with
+##      4th...), on a rope over pulleys hanging from the ceiling above each.
+##      Weight (the cat, hay bales) on one lowers it and raises the other.
+##      Leave open cells below and above each (at least 2 above, for the
+##      pulley); that's how far they can travel
+##   B  hay bale: blocks of B cells are cut into 2x2 bales the cat can push
 ##   E  bestiary creature slot: slots are filled with every creature in
 ##      BESTIARY/creatures.json, in the pack's order, bottom row first and left
 ##      to right, each labelled with its id. Flyers hover above their slot.
@@ -33,12 +40,14 @@ extends Node
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
 ## line, cell coordinates, # starts a comment:
-##   tileset house|alley|basement|sewer  draw the room with a zone's tiles
+##   tileset house|alley|basement|sewer|barn
+##                                       draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
 ##                                       cells, e.g. Wallpaper2 (house) or
 ##                                       BrickBack (alley). Later lines win
-##   background alley|basement|sewer     parallax layers behind everything
+##   background alley|basement|sewer|barn
+##                                       parallax layers behind everything
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -66,6 +75,13 @@ extends Node
 ## FungusGlow and SlimeGlow for light. One-way platforms are pipes, soft
 ## blocks soggy cardboard boxes, and hazards toxic slime (puddles on
 ## floors, drips on walls and ceilings).
+##
+## Barn rooms: a working farm at golden hour. Barn wallpapers are RedPlanks
+## and HoneyPlanks; leave gaps (open doors, missing boards) where the
+## parallax sky and fields should show. Props are in
+## assets/tilesets/barn/Props/ (made by tools/art/barn_art.py), including
+## Sunbeam, Lantern and LanternGlow for light. One-way platforms are
+## rafters, soft blocks cardboard boxes and hazards barbed wire.
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -90,6 +106,8 @@ var _scenes := {
 	"G": preload("res://scenes/world/sluice_gate.tscn"),
 	"V": preload("res://scenes/world/valve.tscn"),
 	"U": preload("res://scenes/world/updraft.tscn"),
+	"H": preload("res://scenes/world/hoist_pair.tscn"),
+	"B": preload("res://scenes/world/hay_bale.tscn"),
 	"ladder": preload("res://scenes/world/ladder.tscn"),
 }
 ## Decorations the cat can climb: each gets a Ladder over it.
@@ -105,6 +123,7 @@ const DECOR_DIRS := {
 	"alley": ["res://assets/tilesets/alley/Props/"],
 	"basement": ["res://assets/tilesets/basement/Props/"],
 	"sewer": ["res://assets/tilesets/sewer/Props/"],
+	"barn": ["res://assets/tilesets/barn/Props/"],
 }
 ## Art for the generated zones (tools/art/<zone>_art.py), drawn by
 ## _paint_zone(). Every zone has Ground_<mask>_<variant> tiles for solid
@@ -118,7 +137,8 @@ const DECOR_DIRS := {
 ##   wall_hazard   hazards on walls and ceilings }
 ##   mechanics     folder with the zone's mechanics art: Crate_<w>x<h>, Rope,
 ##                 Pulley, Cobweb_<n>, WaterTop, Water, Gate, GateBottom,
-##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>. Missing
+##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>,
+##                 HayBale, Hoist_<piece> (Rope and Pulley shared). Missing
 ##                 art (or "") makes them draw placeholders
 const ZONE_ART := {
 	"alley": {
@@ -151,6 +171,16 @@ const ZONE_ART := {
 		"wall_hazard": ["res://assets/tilesets/sewer/Hazards/SlimeDrip_%d.png", 2],
 		"mechanics": "res://assets/tilesets/sewer/Mechanics/",
 	},
+	"barn": {
+		"tileset": "res://resources/tilesets/barn_tileset.tres",
+		"platform": "Beam",
+		"rail": "",
+		"soft": ["res://assets/tilesets/barn/SoftBlocks/Boxes_%d.png", 3],
+		"pit_hazard": ["res://assets/tilesets/barn/Hazards/BarbedWire_%d.png", 2],
+		"floor_hazard": ["res://assets/tilesets/barn/Hazards/BarbedWire_%d.png", 2],
+		"wall_hazard": ["res://assets/tilesets/barn/Hazards/BarbedWire_%d.png", 2],
+		"mechanics": "res://assets/tilesets/barn/Mechanics/",
+	},
 }
 ## Cobweb art variants in a zone's mechanics folder.
 const COBWEB_VARIANTS := 3
@@ -173,6 +203,11 @@ const BACKGROUNDS := {
 		["res://assets/backgrounds/sewer/Back.png", 0.0, -10],
 		["res://assets/backgrounds/sewer/Far.png", 0.15, -9],
 		["res://assets/backgrounds/sewer/Mid.png", 0.35, -8],
+	],
+	"barn": [
+		["res://assets/backgrounds/barn/Sky.png", 0.0, -10],
+		["res://assets/backgrounds/barn/Far.png", 0.15, -9],
+		["res://assets/backgrounds/barn/Mid.png", 0.35, -8],
 	],
 }
 const VIEW := Vector2(640, 360)
@@ -231,6 +266,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var raft_cells: Array[Vector2i] = []
 	var gate_cells: Array[Vector2i] = []
 	var valves: Array = []  # [cell, kind]
+	var hoist_cells: Array[Vector2i] = []
+	var bale_cells: Array[Vector2i] = []
 	var rats_placed := 0
 	for y in lines.size():
 		var line := lines[y]
@@ -279,6 +316,10 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					valves.append([cell, Valve.Kind.GATE])
 				"D":
 					valves.append([cell, Valve.Kind.DRAIN])
+				"H":
+					hoist_cells.append(cell)
+				"B":
+					bale_cells.append(cell)
 				"U":
 					var vent := _spawn(root, entities, _scenes[c], feet)
 					vent.set("height_cells", _open_cells_up(lines, x, y))
@@ -292,6 +333,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var pools := _place_water(root, entities, water_cells, raft_cells)
 	var gates := _place_gates(root, entities, gate_cells)
 	_place_valves(root, entities, valves, gates, pools)
+	_place_hoists(root, entities, lines, hoist_cells)
+	_place_bales(root, entities, bale_cells)
 	_apply_decor(room_name, root, terrain, lines)
 
 	# Test rooms are exempt from the 3x4 screen limit on game rooms.
@@ -525,6 +568,17 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 				if tex:
 					pieces.append(tex)
 			node.textures = pieces
+		elif node is HoistPair and not mechanics.is_empty():
+			var hoist_art: Array[Texture2D] = []
+			for piece in ["Left", "Middle", "Right", "Single"]:
+				var tex := _mechanic_texture(mechanics, "Hoist_" + piece)
+				if tex:
+					hoist_art.append(tex)
+			node.platform_textures = hoist_art
+			node.rope_texture = _mechanic_texture(mechanics, "Rope")
+			node.pulley_texture = _mechanic_texture(mechanics, "Pulley")
+		elif node is HayBale and not mechanics.is_empty():
+			node.texture = _mechanic_texture(mechanics, "HayBale")
 
 
 ## A zone's mechanics art by name, or null (the mechanic then draws a placeholder).
@@ -800,6 +854,69 @@ static func _blocks(cells: Array[Vector2i]) -> Array[Rect2i]:
 					stack.append(c + d)
 		out.append(rect)
 	return out
+
+
+# --- Barn: hoists and hay bales ---------------------------------------------------
+
+## Runs of H cells become hoist platforms, linked in pairs left to right.
+func _place_hoists(root: Node, parent: Node, lines: PackedStringArray, cells: Array[Vector2i]) -> void:
+	var platforms := _blocks(cells)
+	platforms.sort_custom(func(a: Rect2i, b: Rect2i) -> bool:
+		return a.position.x < b.position.x if a.position.x != b.position.x else a.position.y < b.position.y)
+	if platforms.size() % 2 == 1:
+		push_warning("Hoist platform at %s has no partner" % platforms[-1].position)
+	var grid := Grid.new(lines)
+	for i in range(0, platforms.size() - 1, 2):
+		var a := platforms[i]
+		var b := platforms[i + 1]
+		var room_a := _hoist_room(grid, a)  # [cells down, cells up, ceiling row]
+		var room_b := _hoist_room(grid, b)
+		var pair := _spawn(root, parent, _scenes["H"], Vector2.ZERO)
+		pair.name = "Hoist%d" % (i / 2 + 1)
+		pair.set("a_start", Vector2(a.position * TILE))
+		pair.set("b_start", Vector2(b.position * TILE))
+		pair.set("a_width", a.size.x)
+		pair.set("b_width", b.size.x)
+		pair.set("a_pulley_y", float(room_a[2] * TILE))
+		pair.set("b_pulley_y", float(room_b[2] * TILE))
+		# A goes down as far as B can go up, and the other way round.
+		pair.set("max_offset", float(mini(room_a[0], room_b[1]) * TILE))
+		pair.set("min_offset", -float(mini(room_a[1], room_b[0]) * TILE))
+
+
+## How far a hoist platform can travel: open cells below it, open cells
+## above it less two (room for the pulley and the cat), and the row just
+## under the ceiling, where the pulley hangs.
+static func _hoist_room(grid: Grid, rect: Rect2i) -> Array:
+	var down := 1 << 20
+	var up := 1 << 20
+	var ceiling := 0
+	for x in range(rect.position.x, rect.end.x):
+		var d := 0
+		while rect.position.y + d + 1 < grid.h and not grid.solid(x, rect.position.y + d + 1) \
+				and not grid.is_char(x, rect.position.y + d + 1, DASH):
+			d += 1
+		var u := 0
+		while rect.position.y - u - 1 >= 0 and not grid.solid(x, rect.position.y - u - 1):
+			u += 1
+		down = mini(down, d)
+		up = mini(up, u)
+		if x == rect.position.x + rect.size.x / 2:
+			ceiling = rect.position.y - u
+	return [down, maxi(0, up - 2), ceiling]
+
+
+## Blocks of B cells are cut into 2x2 hay bales.
+func _place_bales(root: Node, parent: Node, cells: Array[Vector2i]) -> void:
+	var count := 0
+	for rect in _blocks(cells):
+		if rect.size.x % 2 or rect.size.y % 2:
+			push_warning("Hay bales at %s: a block of B cells should be a multiple of 2x2" % rect.position)
+		for y in range(rect.position.y, rect.end.y - 1, 2):
+			for x in range(rect.position.x, rect.end.x - 1, 2):
+				count += 1
+				var bale := _spawn(root, parent, _scenes["B"], Vector2(x, y) * TILE)
+				bale.name = "HayBale%d" % count
 
 
 # --- Creatures -------------------------------------------------------------------

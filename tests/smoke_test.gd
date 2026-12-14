@@ -560,6 +560,76 @@ func _sewer_checks() -> void:
 	_check(player.is_on_floor() and absf(player.global_position.y - 13 * TILE) < 2.0,
 			"and the cat can step off it onto the ledge (y=%d)" % player.global_position.y)
 
+	await _barn_checks()
+
+
+## Barn: the cat pushes hay bales; hoists lower under weight (the cat or a
+## bale) and raise their partner, and stay put when balanced.
+func _barn_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_barn.tscn"))
+	await _frames(5)
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is Enemy:
+			n.queue_free()
+	GameState.new_game()
+	await _frames(20)
+	var bales := _all(HayBale)
+	var hoists := _all(HoistPair)
+	_check(bales.size() == 3 and hoists.size() == 1, "the barn room has 3 hay bales and a hoist")
+
+	# Pushing: walk into the bale at cells 10-11; it slides until the ledge at 16.
+	var bale: HayBale = bales[0]
+	for b: HayBale in bales:
+		if absf(b.global_position.x - 10 * TILE) < 1.0:
+			bale = b
+	_teleport(7, 27)
+	await _hold(&"move_right", 60)
+	_check(bale.global_position.x > 12 * TILE, "walking into a hay bale pushes it (x=%d)" % bale.global_position.x)
+	await _hold(&"move_right", 120)
+	_check(absf(bale.global_position.x - 14 * TILE) < 2.0, "the bale stops against the ledge (x=%d)" % bale.global_position.x)
+	await _hold(&"move_left", 20)
+	_check(absf(bale.global_position.x - 14 * TILE) < 2.0, "walking away doesn't pull it")
+
+	# The hoist: A is flush with the floor at cells 28-30, B hangs at row 20.
+	var hoist: HoistPair = hoists[0]
+	_teleport(29, 27)
+	await _frames(90)
+	_check(is_equal_approx(hoist.offset, hoist.max_offset) and hoist.max_offset > 0.0,
+			"the cat's weight lowers its platform all the way (%d px)" % hoist.offset)
+	var b_top := hoist.b_start.y - hoist.offset
+	_check(is_equal_approx(b_top, hoist.b_start.y - hoist.max_offset), "and raises the other one as far")
+	await _hold(&"jump", 20)
+	await _hold(&"move_left", 30)
+	await _frames(60)
+	_check(is_equal_approx(hoist.offset, hoist.max_offset), "with no weight on either, the hoist stays where it is")
+
+	# A bale pushed onto the low platform holds it down.
+	game.load_room(load("res://scenes/rooms/test_barn.tscn"))
+	await _frames(20)
+	hoist = _all(HoistPair)[0]
+	var cart: HayBale = null
+	for b: HayBale in _all(HayBale):
+		if absf(b.global_position.x - 26 * TILE) < 1.0:
+			cart = b
+	_teleport(24, 27)
+	Input.action_press(&"move_right")
+	for i in 120:
+		await _frames(1)
+		if cart.global_position.x >= 28 * TILE + 8:
+			break
+	Input.action_release(&"move_right")
+	await _hold(&"move_left", 10)
+	await _frames(90)
+	_check(is_equal_approx(hoist.offset, hoist.max_offset), "a hay bale on a hoist lowers it (%d px)" % hoist.offset)
+
+	# The cat on the raised platform balances the bale: it stays up.
+	var raised := hoist.b_start - Vector2(0.0, hoist.offset)
+	player.global_position = raised + Vector2(24.0, -1.0)
+	_teleport_hold()
+	await _frames(60)
+	_check(player.is_on_floor() and is_equal_approx(hoist.offset, hoist.max_offset),
+			"the cat on the other side balances the bale, so it stays up")
+
 
 ## Stands the cat just left of `target` facing it, and scratches.
 func _scratch(target: Node2D) -> void:

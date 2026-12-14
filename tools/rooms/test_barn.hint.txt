@@ -1,0 +1,3 @@
+BARN TEST - generated art (tools/art/barn_art.py)
+Push hay bales by walking into them. A hoist lowers under weight (you or a bale) and raises its partner
+F1 unlock all abilities   F3 refill   F4 switch test room   Esc/Start pause

@@ -1,0 +1,57 @@
+# Art for the barn test room. Commands are described at the top of tools/bake_room.gd.
+# The floor surface is the bottom of row 27.
+tileset barn
+background barn
+
+# Walls: red planks outside, honey planks inside the hayloft and stalls.
+# The big hayloft door above the high ledge is open (no wallpaper), and so
+# is a gap over the hoist, so the golden-hour sky and fields show through.
+wallpaper RedPlanks 2 2 24 27
+wallpaper RedPlanks 25 10 39 27
+wallpaper RedPlanks 36 2 39 9
+wallpaper RedPlanks 40 16 55 27
+wallpaper HoneyPlanks 2 14 15 27
+wallpaper HoneyPlanks 56 2 77 27
+wallpaper HoneyPlanks 28 28 30 31
+
+# Light: sunbeams through the open door and the window, lanterns under rafters
+Sunbeam 42 8 0 0
+Sunbeam 48 8 0 0
+BarnWindow 70 7
+Sunbeam 71 11 0 0
+Lantern 6 19 0 -6
+LanternGlow 6 20 0 4
+Lantern 61 13 0 -6
+LanternGlow 61 14 0 4
+Lantern 20 2 0 -4
+LanternGlow 20 3 0 4
+
+# Tools and feed
+ToolHooks 7 23
+Bucket 3 27
+FeedSacks 19 22
+MilkChurn 22 22
+Wheelbarrow 34 27
+Pitchfork 56 27 0 0
+
+# Hayloft clutter
+LooseHay 13 12
+BaleStack 43 15
+LooseHay 47 15
+LooseHay 21 22
+
+# A ladder up to the hayloft rafters (climbable, no stamina)
+Ladder 57 27
+Ladder 57 23
+Ladder 57 19
+Ladder 57 15
+
+# Stalls and animals
+HorseHead 64 27 -2 -20
+Stall 64 27
+Stall 68 27
+Cow 74 27
+Sheep 52 27
+Chicken 45 27
+Chicken 47 27 0 0
+Chicken 38 27

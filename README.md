@@ -46,7 +46,8 @@ scripts/
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
   effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
   world/         rooms, soft blocks, spikes, pickups and zone mechanics
-                 (pulley crates, cobwebs, water, rafts, gates, valves, vents)
+                 (pulley crates, cobwebs, water, rafts, gates, valves, vents,
+                 ladders, hay bales, hoists)
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
@@ -76,6 +77,7 @@ from a palette and style settings at the top of the file:
 |---|---|
 | `tools/art/alley_art.py` | Overcast alley: brick and concrete kerbs, fire-escape grates, cardboard boxes, rusty nails in pit traps and broken glass elsewhere, sky and city skyline |
 | `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
+| `tools/art/barn_art.py` | Working farm at golden hour: timber floors with straw, rafters, red and honey plank walls with open doors onto sunlit fields, cardboard boxes, barbed wire, hay bales and hoists, stalls and animals, tools and feed, hayloft clutter, sunbeams and lanterns |
 | `tools/art/sewer_art.py` | Concrete storm drain lit by glowing slime and fungi: slimy concrete, pipes to stand on, drain concrete / mossy concrete / culvert walls, soggy cardboard boxes, toxic slime puddles and drips, water, sluice gates, valves, steam vents and rafts, tunnel mouths in the dark |
 
 After changing one (here the basement):
@@ -140,6 +142,16 @@ Sewer mechanics:
 - **Steam vent** (`U`): a column of steam from the vent up to the ceiling
   above it carries the cat upwards (`updraft_speed` on the player); it
   hovers at the top and can step off sideways.
+
+Barn mechanics:
+
+- **Hay bale** (`B`, 2x2 cells): the cat pushes it by walking into it on the
+  ground; it falls off ledges, can be stood on and counts as weight on a
+  hoist.
+- **Hoist** (`H`): runs of `H` cells are platforms, linked in pairs left to
+  right on a rope over pulleys. Weight on one (the cat or a bale) lowers it
+  and raises the other by the same amount; balanced, they stay put. Each
+  travels as far as the open cells below it and above its partner allow.
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

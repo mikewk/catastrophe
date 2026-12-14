@@ -18,6 +18,10 @@ func _ready() -> void:
 
 func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> void:
 	if current_room:
+		# Out of the world at once: freed only at the end of the frame, its
+		# bodies would still be there and shove the new room's (re-entering
+		# the same room puts everything in the same places).
+		rooms.remove_child(current_room)
 		current_room.queue_free()
 	current_room = room_scene.instantiate()
 	rooms.add_child(current_room)
@@ -43,6 +47,7 @@ const TEST_ROOMS := [
 	"res://scenes/rooms/test_alley.tscn",
 	"res://scenes/rooms/test_basement.tscn",
 	"res://scenes/rooms/test_sewer.tscn",
+	"res://scenes/rooms/test_barn.tscn",
 ]
 
 
