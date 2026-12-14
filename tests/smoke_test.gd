@@ -93,12 +93,23 @@ func _run() -> void:
 		player.global_position = rat.global_position + Vector2(-20, 0)
 		player.facing = 1
 		_teleport_hold()
+		_check(not (rat as Enemy).health_bar.visible, "an unhurt enemy shows no health bar")
 		for i in 3:
 			await _tap(&"attack")
 			await _frames(20)
+			if i == 0:
+				var bar := (rat as Enemy).health_bar
+				_check(bar.visible and is_equal_approx(bar.ratio, 2.0 / 3.0),
+						"once hurt, its health bar shows the health left (%.2f)" % bar.ratio)
 		_check(not is_instance_valid(rat) or rat.dead, "three scratches defeat a rat")
+		_check(not is_instance_valid(rat) or not (rat as Enemy).health_bar.visible, "and its health bar goes")
 	else:
 		_check(false, "found a rat to test against")
+	_check(EnemyHealthBar.color_for(1.0).is_equal_approx(EnemyHealthBar.GREEN)
+			and EnemyHealthBar.color_for(0.5).is_equal_approx(EnemyHealthBar.YELLOW)
+			and EnemyHealthBar.color_for(0.0).is_equal_approx(EnemyHealthBar.RED)
+			and EnemyHealthBar.color_for(0.75).is_equal_approx(EnemyHealthBar.YELLOW.lerp(EnemyHealthBar.GREEN, 0.5)),
+			"health bars shade green to yellow to red")
 
 	# Sprint.
 	_teleport(5, 41)
@@ -205,6 +216,18 @@ func _run() -> void:
 	_check(GameState.hearts == hearts - 1 and player.is_on_floor()
 			and player.global_position.x <= 27 * TILE - player.safe_ground_margin,
 			"walking into the pit puts the cat back well clear of the edge (x %d, edge %d)" % [player.global_position.x, 27 * TILE])
+
+	# Pit spikes hurt enemies too: a rat dropped into the pit takes damage,
+	# hops, and is worn down; spikes elsewhere leave enemies alone.
+	var pit_rat := load("res://scenes/enemies/bestiary_enemy.tscn").instantiate() as BestiaryEnemy
+	pit_rat.creature_id = "rat_grey"
+	pit_rat.position = Vector2(29 * TILE + 8, 42 * TILE)
+	game.current_room.get_node("Entities").add_child(pit_rat)
+	await _frames(30)
+	_check(pit_rat.health < pit_rat.max_health and pit_rat.health_bar.visible,
+			"pit spikes hurt an enemy that lands in the pit (%d of %d)" % [pit_rat.health, pit_rat.max_health])
+	await _frames(240)
+	_check(not is_instance_valid(pit_rat) or pit_rat.dead, "and wear it down until it's defeated")
 
 	# Wall jumping up the shaft (walls at x 58-59 and 66-67).
 	GameState.unlock_ability(GameState.WALL_JUMP)

@@ -7,12 +7,24 @@ extends Hitbox
 ## room baker rotates it to face away from whatever it's fixed to (floor,
 ## ceiling or wall), so the collision and art turn with it. Zones give it art
 ## through `texture`, drawn pointing up; without one it draws plain spikes.
+##
+## Hazards at the bottom of a pit also hurt enemies knocked into it (the
+## baker sets `hurts_enemies` on them); others only hurt the cat.
 
 const COLOR := Color("c9ced6")
 
 ## The hazard's art, drawn pointing up at `texture_scale` and centred. Optional.
 @export var texture: Texture2D
 @export var texture_scale := 2.0
+## Also hurt enemies (pit hazards only; see tools/bake_room.gd).
+@export var hurts_enemies := false
+
+const ENEMY_HURTBOX_LAYER := 32
+
+
+func _ready() -> void:
+	if hurts_enemies:
+		collision_mask |= ENEMY_HURTBOX_LAYER
 
 
 func _draw() -> void:

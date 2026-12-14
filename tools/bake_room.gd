@@ -8,6 +8,8 @@ extends Node
 ##   S  soft block (Dig)      ^  hazard: faces away from the solid ground it
 ##                               touches (checked below, above, left, right),
 ##                               so it can line floors, ceilings and walls
+##                               (floor hazards in a pit trap, with solid
+##                               ground level at both ends, hurt enemies too)
 ##   P  default spawn point   R  rat (BESTIARY grey and plague rats, alternating)
 ##   1-5  ability pickup: 1 Dash, 2 Double Jump, 3 Wall Jump, 4 Wall Climb, 5 Dig
 ##   /  slope rising to the right, \  slope falling to the right: steep
@@ -21,7 +23,7 @@ extends Node
 ##      (as far as the open cells above, up to 8) and tosses the cat up
 ##   L  lily pad on the water (also counts as water): each run of L cells is
 ##      one pad; it sinks a set time after the cat first lands (sink_delay in
-##      scripts/world/floating_platform.gd, 2 s), then bobs back up
+##      scripts/world/floating_platform.gd, 1 s), then bobs back up
 ##   Z  thorn wall: each block of Z cells is a wall of thorny vines. It
 ##      sinks into the ground while the cat stands on a pressure root, so
 ##      put solid ground under it at least as deep as the wall is tall
@@ -387,6 +389,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var root_cells: Array[Vector2i] = []
 	var bouncer_cells := {"M": [] as Array[Vector2i], "J": [] as Array[Vector2i]}
 	var rats_placed := 0
+	var map_grid := Grid.new(lines)
 	for y in lines.size():
 		var line := lines[y]
 		for x in line.length():
@@ -410,6 +413,9 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 				"^":
 					var hazard := _spawn(root, entities, _scenes[c], center)
 					hazard.rotation = _hazard_rotation(lines, x, y)
+					# Pit hazards hurt enemies knocked into the pit too.
+					if is_zero_approx(hazard.rotation) and _in_pit(map_grid, cell):
+						hazard.set("hurts_enemies", true)
 				"R":
 					var rat := _spawn(root, entities, _scenes["E"], feet)
 					rat.name = "Rat%d" % (rats_placed + 1)

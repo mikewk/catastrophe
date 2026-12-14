@@ -3,11 +3,20 @@ extends CharacterBody2D
 ## Base class for enemies: health, taking hits, knockback, hit flash and
 ## contact damage. Subclasses override `_behave(delta)` to move.
 ##
+## Once hurt, a small health bar shows over it (EnemyHealthBar); its border
+## shows the enemy's rank. Pit hazards (spikes at the bottom of a pit) hurt
+## enemies too: a heart's worth of damage and a hop, then a moment before the
+## next.
+##
 ## Defeating an enemy has a chance to restore a heart (see `heal_chance`).
 ## Subclasses can override `_on_defeated()` to play a death animation before
 ## removing themselves.
 
 signal defeated
+
+## Power level, shown by the health bar's border: plain for normal, silver
+## for elite, gold for ultra. (It doesn't change the enemy's stats.)
+enum Rank { NORMAL, ELITE, ULTRA }
 
 @export var max_health := 3
 @export var move_speed := 40.0
@@ -18,12 +27,19 @@ signal defeated
 @export var gravity := 900.0
 ## Flying enemies ignore gravity and move freely in _behave().
 @export var flying := false
+@export var rank := Rank.NORMAL
+## After a hazard hurts it, the enemy hops and can't be hurt by hazards again
+## for this long (spikes would otherwise hit every frame).
+@export var hazard_cooldown := 0.6
+@export var hazard_hop := 220.0
 
 var health := 0
 var dead := false
 var facing := -1
 var _flash_timer := 0.0
 var _knockback := 0.0
+var _hazard_timer := 0.0
+var health_bar: EnemyHealthBar
 
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var contact_hitbox: Hitbox = $ContactHitbox
@@ -32,10 +48,24 @@ var _knockback := 0.0
 func _ready() -> void:
 	health = max_health
 	hurtbox.hit_received.connect(_on_hit_received)
+	health_bar = EnemyHealthBar.new()
+	health_bar.name = "HealthBar"
+	health_bar.rank = rank
+	var hurt_shape := $Hurtbox/CollisionShape2D as CollisionShape2D
+	var top := -16.0
+	var bar_width := 18.0
+	if hurt_shape.shape is RectangleShape2D:
+		var size := (hurt_shape.shape as RectangleShape2D).size
+		top = hurt_shape.position.y - size.y / 2.0
+		bar_width = clampf(size.x, 16.0, 32.0)
+	health_bar.width = int(bar_width / 2.0) * 2
+	health_bar.position = Vector2(0.0, roundf(top) - 5.0)
+	add_child(health_bar)
 
 
 func _physics_process(delta: float) -> void:
 	_flash_timer -= delta
+	_hazard_timer -= delta
 	if dead:
 		velocity = Vector2.ZERO
 		return
@@ -67,16 +97,25 @@ func is_flashing() -> bool:
 func _on_hit_received(hitbox: Hitbox) -> void:
 	if dead:
 		return
+	if hitbox.is_hazard:
+		if _hazard_timer > 0.0:
+			return
+		_hazard_timer = hazard_cooldown
+		if not flying:
+			velocity.y = -hazard_hop
+	else:
+		var away := signf(global_position.x - hitbox.global_position.x)
+		_knockback = away * hitbox.knockback_force * (1.0 - knockback_resistance)
 	health -= hitbox.damage
 	_flash_timer = 0.1
-	var away := signf(global_position.x - hitbox.global_position.x)
-	_knockback = away * hitbox.knockback_force * (1.0 - knockback_resistance)
+	health_bar.show_health(health, max_health, false)
 	if health <= 0:
 		_die()
 
 
 func _die() -> void:
 	dead = true
+	health_bar.show_health(0, max_health, true)
 	hurtbox.invulnerable = true
 	contact_hitbox.deactivate()
 	if randf() < heal_chance:

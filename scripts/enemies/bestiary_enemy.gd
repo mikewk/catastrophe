@@ -143,8 +143,9 @@ func _update_sprite() -> void:
 
 
 func _on_hit_received(hitbox: Hitbox) -> void:
+	var before := health
 	super._on_hit_received(hitbox)
-	if not dead:
+	if not dead and health < before:
 		sprite.hurt()
 
 

@@ -31,7 +31,7 @@ extends AnimatableBody2D
 ## after the cat is off the sunk pad.
 @export var sinks := false
 ## Change it here to change every lily pad (rooms don't override it).
-@export var sink_delay := 2.0
+@export var sink_delay := 1.0
 @export var sink_depth := 28.0
 @export var rise_delay := 0.8
 @export_group("Art")
