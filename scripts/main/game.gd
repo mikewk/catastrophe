@@ -31,7 +31,7 @@ func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> 
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if OS.is_debug_build():
+	if GameState.test_tools_enabled():
 		var step := _test_room_step(event)
 		if step != 0:
 			_cycle_test_room(step)
@@ -42,8 +42,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.set_paused(get_tree().paused)
 
 
-## Debug builds: RB or F4 goes to the next test room, LB or Shift+F4 to the
-## previous one (the house mechanics room, then one art room per zone).
+## With the test tools on (GameState.test_tools_enabled: debug builds, and
+## release builds while catastrophe/debug/test_tools is set): RB or F4 goes
+## to the next test room, LB or Shift+F4 to the previous one (the house mechanics room, then one art room per zone).
 ## Rooms that haven't been baked are skipped.
 const TEST_ROOMS := [
 	"res://scenes/rooms/test_room.tscn",

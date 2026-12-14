@@ -29,9 +29,11 @@ second only while standing on the ground. The cat starts with 20. With Dash,
 hold Sprint while climbing to go up faster; it costs the same stamina for the
 height gained.
 
-Debug keys (debug builds only): **F1** unlock all abilities, **F2** remove
-abilities, **F3** refill hearts, energy and stamina. **RB** / **F4** next
-test room, **LB** / **Shift+F4** previous test room.
+Test tools: **F1** unlock all abilities, **F2** remove abilities, **F3**
+refill hearts, energy and stamina. **RB** / **F4** next test room, **LB** /
+**Shift+F4** previous test room. They work in debug builds, and in release
+exports (such as a web build) while the project setting
+`catastrophe/debug/test_tools` is on; turn it off before shipping.
 
 ## Layout
 
@@ -116,9 +118,9 @@ ground at both ends, level with it, counts as a pit trap; in the Alley only
 pit traps get rusty nails.
 
 Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
-file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. In
-debug builds **RB** or **F4** goes to the next test room and **LB** or
-**Shift+F4** to the previous one.
+file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **RB** or
+**F4** goes to the next test room and **LB** or **Shift+F4** to the previous
+one (see Test tools above).
 
 Basement mechanics:
 

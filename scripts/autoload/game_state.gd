@@ -223,10 +223,18 @@ func add_stamina_cost_reduction(fraction: float) -> void:
 	stamina_changed.emit(stamina, max_stamina)  # The HUD's tick marks move.
 
 
-# --- Debug shortcuts (debug builds only) -------------------------------------------
+# --- Debug shortcuts --------------------------------------------------------------
+
+## Whether the test tools are on: the F1-F3 keys below and test room
+## switching (scripts/main/game.gd). Always in debug builds; in release
+## exports too while the project setting catastrophe/debug/test_tools is on
+## (turn it off before shipping).
+func test_tools_enabled() -> bool:
+	return OS.is_debug_build() or ProjectSettings.get_setting("catastrophe/debug/test_tools", false)
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not OS.is_debug_build() or not event is InputEventKey or not event.pressed or event.echo:
+	if not test_tools_enabled() or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
 		KEY_F1:

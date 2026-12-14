@@ -19,6 +19,10 @@ config/icon="res://icon.svg"
 
 GameState="*res://scripts/autoload/game_state.gd"
 
+[catastrophe]
+
+debug/test_tools=true
+
 [display]
 
 window/size/viewport_width=640

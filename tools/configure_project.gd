@@ -35,6 +35,9 @@ func _set_display() -> void:
 	ProjectSettings.set_setting("rendering/textures/canvas_textures/default_texture_filter", 0)
 	ProjectSettings.set_setting("rendering/2d/snap/snap_2d_transforms_to_pixel", true)
 	ProjectSettings.set_setting("rendering/environment/defaults/default_clear_color", Color("1d1b26"))
+	# Test tools (F1-F3 debug keys, F4/LB/RB test room switching) in every
+	# build, release exports included. Turn off before shipping.
+	ProjectSettings.set_setting("catastrophe/debug/test_tools", true)
 
 
 func _set_physics_layers() -> void:
