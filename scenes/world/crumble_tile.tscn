@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/crumble_tile.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="tile_shape"]
+size = Vector2(16, 16)
+
+[node name="CrumbleTile" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("tile_shape")

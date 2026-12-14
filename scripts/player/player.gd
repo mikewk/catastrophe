@@ -73,6 +73,15 @@ const ONE_WAY_LAYER := 7
 ## Climbing speed on ladders. Ladders never use stamina.
 @export var ladder_speed := 100.0
 
+@export_group("Roofs")
+## Slopes steeper than this can't be stood on: the cat slides down them
+## (it can still jump while sliding). The rooftop slopes are 45 degrees.
+@export var max_floor_degrees := 40.0
+## How hard a jump off a slope pushes away from it.
+@export var slope_jump_push := 150.0
+## Wind pushes the cat less while it's on the ground.
+@export var wind_ground_factor := 0.6
+
 @export_group("Updrafts")
 ## Upward speed a steam updraft carries the cat to, and how quickly.
 @export var updraft_speed := 170.0
@@ -120,6 +129,10 @@ var _updrafts: Array[Node] = []
 ## stepping off one when it can't grab another.
 var _ladders: Array[Node] = []
 var _ladder_lock_timer := 0.0
+## Wind zones the cat is in (see WindZone).
+var _winds: Array[Node] = []
+## The slope the cat is sliding down (its surface normal), or zero.
+var _slope_normal := Vector2.ZERO
 
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var scratch_hitbox: Hitbox = $ScratchHitbox
@@ -131,6 +144,7 @@ var _ladder_lock_timer := 0.0
 
 func _ready() -> void:
 	add_to_group(&"player")
+	floor_max_angle = deg_to_rad(max_floor_degrees)
 	_recalculate_jump_physics()
 	hurtbox.hit_received.connect(_on_hit_received)
 	scratch_hitbox.hit_landed.connect(_on_scratch_landed)
@@ -207,6 +221,28 @@ func is_in_updraft() -> bool:
 	return not _updrafts.is_empty()
 
 
+## Called by a WindZone when the cat enters and leaves it.
+func enter_wind(zone: Node) -> void:
+	if zone not in _winds:
+		_winds.append(zone)
+
+
+func exit_wind(zone: Node) -> void:
+	_winds.erase(zone)
+
+
+## The wind's push on the cat right now (+ right, - left), in pixels per second.
+func wind_push() -> float:
+	var push := 0.0
+	for zone: Node in _winds:
+		push += (zone as WindZone).push()
+	return push * (wind_ground_factor if is_on_floor() else 1.0)
+
+
+func is_sliding() -> bool:
+	return _slope_normal != Vector2.ZERO
+
+
 ## Called by a Ladder when the cat touches it, and when it lets go.
 func enter_ladder(ladder: Node) -> void:
 	if ladder not in _ladders:
@@ -245,6 +281,7 @@ func _physics_process(delta: float) -> void:
 			_state_ladder(delta)
 
 	move_and_slide()
+	_find_slope()
 	_track_safe_ground(delta)
 	_regen_stamina(delta)
 
@@ -294,6 +331,14 @@ func _state_normal(delta: float) -> void:
 		position.y += 1.0
 
 	_wall_dir = 0 if grounded else _get_wall_dir()
+
+	if is_sliding() and not grounded:
+		_air_jumps_used = 0  # Sliding counts as touching the roof.
+		if _jump_buffer_timer > 0.0:
+			# Leap off the slope, pushed away from it.
+			_jump(_jump_velocity)
+			velocity.x = _slope_normal.x * slope_jump_push / absf(_slope_normal.x) if _slope_normal.x != 0.0 else 0.0
+			_input_lock_timer = 0.12
 
 	if _jump_buffer_timer > 0.0:
 		if _coyote_timer > 0.0:
@@ -500,7 +545,8 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 		accel = ground_accel if x != 0.0 else ground_decel
 	else:
 		accel = air_accel if x != 0.0 else air_decel
-	velocity.x = move_toward(velocity.x, x * speed, accel * control * delta)
+	# Wind shifts the speed the cat settles at: standing still, it drifts.
+	velocity.x = move_toward(velocity.x, x * speed + wind_push(), accel * control * delta)
 	if is_in_web():
 		velocity.x = clampf(velocity.x, -speed, speed)  # Webs grab at once.
 	if x != 0.0 and not is_scratching():
@@ -551,13 +597,28 @@ func _set_facing(dir: int) -> void:
 
 ## -1 if a wall is touching the cat's left side, 1 for the right, 0 for none.
 ## The side a wall the cat could cling to is on (1 right, -1 left), or 0.
-## Things in the "no_wall_grab" group (hay bales) don't count.
+## Only upright walls count: not slopes, and not things in the
+## "no_wall_grab" group (hay bales).
 func _get_wall_dir() -> int:
 	for dir: int in [1, -1]:
 		var hit := move_and_collide(Vector2(dir * 2.0, 0.0), true)
-		if hit and not (hit.get_collider() as Node).is_in_group(&"no_wall_grab"):
+		if hit and absf(hit.get_normal().y) < 0.3 \
+				and not (hit.get_collider() as Node).is_in_group(&"no_wall_grab"):
 			return dir
 	return 0
+
+
+## Notes a steep slope the cat is up against (too steep to stand on, so it
+## slides), from this frame's collisions.
+func _find_slope() -> void:
+	_slope_normal = Vector2.ZERO
+	if is_on_floor():
+		return
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if n.y < -0.3 and n.y > -0.95:
+			_slope_normal = n
+			return
 
 
 ## Whether there is still wall in front of the cat's head (false at a ledge top).

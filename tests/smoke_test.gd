@@ -561,6 +561,7 @@ func _sewer_checks() -> void:
 			"and the cat can step off it onto the ledge (y=%d)" % player.global_position.y)
 
 	await _barn_checks()
+	await _rooftop_checks()
 	await _test_room_switching()
 
 
@@ -678,6 +679,90 @@ func _barn_checks() -> void:
 	_teleport_hold()
 	await _hold(&"move_right", 40)
 	_check(is_equal_approx(stack.global_position.x, stack_x), "walking into strapped bales doesn't push them")
+
+
+## Rooftop: the cat slides down steep roofs (and can jump while sliding, but
+## not cling to them), crumbling tiles fall and grow back, wind pushes.
+func _rooftop_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_rooftop.tscn"))
+	await _frames(5)
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is Enemy:
+			n.queue_free()
+	GameState.new_game()
+	GameState.unlock_ability(GameState.WALL_JUMP)
+	GameState.unlock_ability(GameState.WALL_CLIMB)
+	await _frames(5)
+
+	# The left gable: "/" from cell 8 (row 27) up to the ridge at row 22.
+	player.global_position = Vector2(11 * TILE + 8, 23 * TILE)
+	_teleport_hold()
+	var slid := false
+	var clung := false
+	Input.action_press(&"move_right")  # Pressing into the slope.
+	for i in 90:
+		await _frames(1)
+		slid = slid or player.is_sliding()
+		clung = clung or player.state in [Player.State.WALL_CLIMB, Player.State.WALL_SLIDE]
+	Input.action_release(&"move_right")
+	_check(slid, "the cat slides on a steep roof")
+	_check(not clung, "and can't cling to it, even with Wall Climb")
+	await _frames(60)
+	_check(player.is_on_floor() and player.global_position.x < 9 * TILE and absf(player.global_position.y - 28 * TILE) < 2.0,
+			"it ends up at the bottom of the roof (%s)" % player.global_position)
+
+	# Jumping while sliding leaps up and away from the slope.
+	player.global_position = Vector2(11 * TILE + 8, 23 * TILE)
+	_teleport_hold()
+	for i in 30:
+		await _frames(1)
+		if player.is_sliding():
+			break
+	var slide_y := player.global_position.y
+	await _hold(&"jump", 10)
+	_check(player.global_position.y < slide_y - 20.0 and player.velocity.x < 0.0,
+			"jumping while sliding leaps up and away (rose %d px)" % (slide_y - player.global_position.y))
+	await _frames(90)
+
+	# Crumbling tiles: the bridge (cells 25-32, row 21) gives way under the cat
+	# and grows back a few seconds later.
+	var tile: CrumbleTile = null
+	for t: CrumbleTile in _all(CrumbleTile):
+		if absf(t.global_position.x - (28 * TILE + 8)) < 1.0:
+			tile = t
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	player.global_position = Vector2(28 * TILE + 8, 21 * TILE)
+	_teleport_hold()
+	await _frames(10)
+	_check(tile.phase == CrumbleTile.Phase.SHAKING, "a crumbling tile starts to shake when the cat lands on it")
+	await _frames(40)
+	_check(tile.phase == CrumbleTile.Phase.FALLEN, "then falls away")
+	_teleport(18, 27)
+	await _frames(200)
+	_check(tile.phase == CrumbleTile.Phase.SOLID, "and grows back after a few seconds")
+
+	# Steady wind over the bridge blows left: standing still on the tower
+	# top at cell 35 (row 20), the cat drifts left.
+	player.global_position = Vector2(35 * TILE + 8, 21 * TILE)
+	_teleport_hold()
+	await _frames(10)
+	var x0 := player.global_position.x
+	await _frames(40)
+	_check(player.global_position.x < x0 - 10.0, "steady wind pushes the cat (drifted %d px)" % (x0 - player.global_position.x))
+
+	# Gusts come and go: calm (no push), then a gust (a strong push).
+	var gust: WindZone = null
+	for z: WindZone in _all(WindZone):
+		if z.gusting:
+			gust = z
+	var seen_calm := false
+	var seen_gust := false
+	for i in 400:
+		await _frames(1)
+		seen_calm = seen_calm or (gust.phase == WindZone.Phase.CALM and gust.push() == 0.0)
+		seen_gust = seen_gust or (gust.phase == WindZone.Phase.GUST and gust.push() > 100.0)
+	_check(seen_calm and seen_gust, "gusts come and go")
 
 
 ## Debug builds: RB goes to the next test room, LB to the previous one

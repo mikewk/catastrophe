@@ -10,6 +10,10 @@ extends Node
 ##                               so it can line floors, ceilings and walls
 ##   P  default spawn point   R  rat (BESTIARY grey and plague rats, alternating)
 ##   1-5  ability pickup: 1 Dash, 2 Double Jump, 3 Wall Jump, 4 Wall Climb, 5 Dig
+##   /  slope rising to the right, \  slope falling to the right: steep
+##      45-degree roofs the cat slides down (it can jump while sliding)
+##   X  crumbling tile: solid until the cat lands on it, then falls away and
+##      grows back a few seconds later
 ##   C  pulley crate (Basement Dash gate): a block of C cells is the crate
 ##      where it rests on the floor. It's hauled up into the shaft of open
 ##      cells above it, so leave a shaft at least 3 cells tall (the pulley
@@ -43,14 +47,19 @@ extends Node
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
 ## line, cell coordinates, # starts a comment:
-##   tileset house|alley|basement|sewer|barn
+##   tileset house|alley|basement|sewer|barn|rooftop
 ##                                       draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
 ##                                       cells, e.g. Wallpaper2 (house) or
 ##                                       BrickBack (alley). Later lines win
-##   background alley|basement|sewer|barn
+##   background alley|basement|sewer|barn|rooftop
 ##                                       parallax layers behind everything
+##   wind left|right steady|gust x0 y0 x1 y1
+##                                       a wind zone over a block of cells (not
+##                                       art, but set here as it overlaps
+##                                       other map cells): steady wind always
+##                                       blows, gusts come and go
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -85,6 +94,13 @@ extends Node
 ## assets/tilesets/barn/Props/ (made by tools/art/barn_art.py), including
 ## Sunbeam, Lantern and LanternGlow for light. One-way platforms are
 ## rafters, soft blocks cardboard boxes and hazards barbed wire.
+##
+## Rooftop rooms: old terraced roofs at sunset. Rooftop wallpapers are Brick,
+## Slates and Render; leave most of the room bare so the sunset city shows.
+## Props are in assets/tilesets/rooftop/Props/ (made by
+## tools/art/rooftop_art.py). Slopes (/ and \) are drawn as slate roof
+## pitches, one-way platforms are gutters, soft blocks cardboard boxes,
+## floor hazards hot chimney vents and wall or ceiling hazards sparking wires.
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -95,6 +111,8 @@ const TILESET_PATH := "res://resources/tilesets/placeholder_tileset.tres"
 const ATLAS_PATH := "res://assets/tilesets/common/placeholder_tiles.png"
 const SOLID := Vector2i(0, 0)
 const ONE_WAY := Vector2i(1, 0)
+const SLOPE_UP := Vector2i(2, 0)
+const SLOPE_DOWN := Vector2i(3, 0)
 const ABILITIES := ["dash", "double_jump", "wall_jump", "wall_climb", "dig"]
 
 var _scenes := {
@@ -111,6 +129,8 @@ var _scenes := {
 	"U": preload("res://scenes/world/updraft.tscn"),
 	"H": preload("res://scenes/world/hoist_pair.tscn"),
 	"B": preload("res://scenes/world/hay_bale.tscn"),
+	"X": preload("res://scenes/world/crumble_tile.tscn"),
+	"wind": preload("res://scenes/world/wind_zone.tscn"),
 	"ladder": preload("res://scenes/world/ladder.tscn"),
 }
 ## Decorations the cat can climb: each gets a Ladder over it.
@@ -127,6 +147,7 @@ const DECOR_DIRS := {
 	"basement": ["res://assets/tilesets/basement/Props/"],
 	"sewer": ["res://assets/tilesets/sewer/Props/"],
 	"barn": ["res://assets/tilesets/barn/Props/"],
+	"rooftop": ["res://assets/tilesets/rooftop/Props/"],
 }
 ## Art for the generated zones (tools/art/<zone>_art.py), drawn by
 ## _paint_zone(). Every zone has Ground_<mask>_<variant> tiles for solid
@@ -141,7 +162,8 @@ const DECOR_DIRS := {
 ##   mechanics     folder with the zone's mechanics art: Crate_<w>x<h>, Rope,
 ##                 Pulley, Cobweb_<n>, WaterTop, Water, Gate, GateBottom,
 ##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>,
-##                 HayBale, Hoist_<piece> (Rope and Pulley shared). Missing
+##                 HayBale, StrappedBales, Hoist_<piece> (Rope and Pulley
+##                 shared), Crumble, Leaf, Streak. Missing
 ##                 art (or "") makes them draw placeholders
 const ZONE_ART := {
 	"alley": {
@@ -184,6 +206,16 @@ const ZONE_ART := {
 		"wall_hazard": ["res://assets/tilesets/barn/Hazards/BarbedWire_%d.png", 2],
 		"mechanics": "res://assets/tilesets/barn/Mechanics/",
 	},
+	"rooftop": {
+		"tileset": "res://resources/tilesets/rooftop_tileset.tres",
+		"platform": "Gutter",
+		"rail": "",
+		"soft": ["res://assets/tilesets/rooftop/SoftBlocks/Boxes_%d.png", 3],
+		"pit_hazard": ["res://assets/tilesets/rooftop/Hazards/HotVent_%d.png", 2],
+		"floor_hazard": ["res://assets/tilesets/rooftop/Hazards/HotVent_%d.png", 2],
+		"wall_hazard": ["res://assets/tilesets/rooftop/Hazards/Wires_%d.png", 2],
+		"mechanics": "res://assets/tilesets/rooftop/Mechanics/",
+	},
 }
 ## Cobweb art variants in a zone's mechanics folder.
 const COBWEB_VARIANTS := 3
@@ -212,6 +244,11 @@ const BACKGROUNDS := {
 		["res://assets/backgrounds/barn/Far.png", 0.15, -9],
 		["res://assets/backgrounds/barn/Mid.png", 0.35, -8],
 	],
+	"rooftop": [
+		["res://assets/backgrounds/rooftop/Sky.png", 0.0, -10],
+		["res://assets/backgrounds/rooftop/Far.png", 0.15, -9],
+		["res://assets/backgrounds/rooftop/Mid.png", 0.35, -8],
+	],
 }
 const VIEW := Vector2(640, 360)
 const DEFAULT_WALLPAPER := "Wallpaper1"
@@ -220,6 +257,8 @@ const HOUSE_SCALE := 2.0
 const HASH := 35  # "#"
 const DASH := 45  # "-"
 const CARET := 94  # "^"
+const SLASH := 47  # "/"
+const BACKSLASH := 92  # "\\"
 ## Wallpaper is dimmed so the cat and enemies stand out against it.
 const WALLPAPER_TINT := Color(0.5, 0.48, 0.58)
 ## Solid areas get a dark backing so the seams between beams read as shadow.
@@ -285,6 +324,12 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					terrain.set_cell(cell, 0, SOLID)
 				"-":
 					terrain.set_cell(cell, 0, ONE_WAY)
+				"/":
+					terrain.set_cell(cell, 0, SLOPE_UP)
+				"\\":
+					terrain.set_cell(cell, 0, SLOPE_DOWN)
+				"X":
+					_spawn(root, entities, _scenes[c], center)
 				"S":
 					_spawn(root, entities, _scenes[c], center)
 				"^":
@@ -384,6 +429,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				var r := Rect2i(int(parts[2]), int(parts[3]), 0, 0)
 				r.end = Vector2i(int(parts[4]) + 1, int(parts[5]) + 1)
 				wallpapers.append([parts[1], r])
+			"wind":
+				_place_wind(root, parts)
 			_:
 				var offset := Vector2.ZERO
 				if parts.size() >= 5:
@@ -487,6 +534,32 @@ class Grid:
 	func solid(x: int, y: int) -> bool:
 		return x < 0 or y < 0 or x >= w or y >= h or bytes[y * w + x] == HASH
 
+	## 1 for a slope rising to the right ("/"), -1 for "\", else 0.
+	func slope(x: int, y: int) -> int:
+		if is_char(x, y, SLASH):
+			return 1
+		if is_char(x, y, BACKSLASH):
+			return -1
+		return 0
+
+	## Whether the side of solid cell (x, y) facing `dir` is hidden by its
+	## neighbour: solid ground, or a slope whose full edge meets it.
+	func covered(x: int, y: int, dir: Vector2i) -> bool:
+		var nx := x + dir.x
+		var ny := y + dir.y
+		if solid(nx, ny):
+			return true
+		var s := slope(nx, ny)
+		if s == 0:
+			return false
+		if dir == Vector2i.UP:
+			return true  # A slope's bottom edge is full.
+		if dir == Vector2i.RIGHT:
+			return s == -1  # "\" has a full left edge.
+		if dir == Vector2i.LEFT:
+			return s == 1  # "/" has a full right edge.
+		return false
+
 
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
 ## see ZONE_ART), at 2x like the house. Solid ground is picked by which sides
@@ -518,12 +591,15 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 				if (wallpapers[i][1] as Rect2i).has_point(cell):
 					_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [wallpapers[i][0], variant % 3])
 					break
-			if grid.solid(x, y):
+			var slope := grid.slope(x, y)
+			if slope != 0:
+				_set_tile(structure, ids, cell, "SlopeUp" if slope > 0 else "SlopeDown")
+			elif grid.solid(x, y):
 				var mask := 0
-				if not grid.solid(x, y - 1): mask |= 1
-				if not grid.solid(x + 1, y): mask |= 2
-				if not grid.solid(x, y + 1): mask |= 4
-				if not grid.solid(x - 1, y): mask |= 8
+				if not grid.covered(x, y, Vector2i.UP): mask |= 1
+				if not grid.covered(x, y, Vector2i.RIGHT): mask |= 2
+				if not grid.covered(x, y, Vector2i.DOWN): mask |= 4
+				if not grid.covered(x, y, Vector2i.LEFT): mask |= 8
 				# Crack variant (3) only now and then.
 				var v := variant % 3 if variant % 13 != 0 else 3
 				_set_tile(structure, ids, cell, "Ground_%02d_%d" % [mask, v])
@@ -584,6 +660,11 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			node.platform_textures = hoist_art
 			node.rope_texture = _mechanic_texture(mechanics, "Rope")
 			node.pulley_texture = _mechanic_texture(mechanics, "Pulley")
+		elif node is CrumbleTile and not mechanics.is_empty():
+			node.texture = _mechanic_texture(mechanics, "Crumble")
+		elif node is WindZone and not mechanics.is_empty():
+			node.leaf_texture = _mechanic_texture(mechanics, "Leaf")
+			node.streak_texture = _mechanic_texture(mechanics, "Streak")
 		elif node is HayBale and not mechanics.is_empty():
 			node.texture = _mechanic_texture(mechanics, "StrappedBales" if node.weight > 1 else "HayBale")
 
@@ -863,6 +944,28 @@ static func _blocks(cells: Array[Vector2i]) -> Array[Rect2i]:
 	return out
 
 
+# --- Rooftop: wind ----------------------------------------------------------------
+
+## A decor file line: wind left|right steady|gust x0 y0 x1 y1
+func _place_wind(root: Node, parts: PackedStringArray) -> void:
+	if parts.size() < 7:
+		push_warning("wind needs: left|right steady|gust x0 y0 x1 y1")
+		return
+	var entities := root.get_node("Entities")
+	var start := Vector2i(int(parts[3]), int(parts[4]))
+	var size := Vector2i(int(parts[5]), int(parts[6])) - start + Vector2i.ONE
+	var zone := _spawn(root, entities, _scenes["wind"], Vector2(start * TILE))
+	var count := 0
+	for n in entities.get_children():
+		if n is WindZone:
+			count += 1
+	zone.name = "Wind%d" % count
+	zone.set("size_cells", size)
+	zone.set("direction", -1 if parts[1] == "left" else 1)
+	zone.set("gusting", parts[2] == "gust")
+	zone.set("phase_offset", (count - 1) * 1.3)
+
+
 # --- Barn: hoists and hay bales ---------------------------------------------------
 
 ## Runs of H cells become hoist platforms, linked in pairs left to right.
@@ -1003,6 +1106,8 @@ func _get_or_build_tileset() -> TileSet:
 	source.texture_region_size = Vector2i(TILE, TILE)
 	source.create_tile(SOLID)
 	source.create_tile(ONE_WAY)
+	source.create_tile(SLOPE_UP)
+	source.create_tile(SLOPE_DOWN)
 	ts.add_source(source, 0)
 
 	var h := TILE / 2.0
@@ -1015,6 +1120,12 @@ func _get_or_build_tileset() -> TileSet:
 	one_way.set_collision_polygon_points(1, 0, PackedVector2Array([
 		Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 4), Vector2(-h, -h + 4)]))
 	one_way.set_collision_polygon_one_way(1, 0, true)
+	var up := source.get_tile_data(SLOPE_UP, 0)
+	up.add_collision_polygon(0)
+	up.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, h), Vector2(h, -h), Vector2(h, h)]))
+	var down := source.get_tile_data(SLOPE_DOWN, 0)
+	down.add_collision_polygon(0)
+	down.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, h), Vector2(-h, h)]))
 
 	DirAccess.make_dir_recursive_absolute("res://resources/tilesets")
 	var err := ResourceSaver.save(ts, TILESET_PATH)

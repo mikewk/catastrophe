@@ -48,7 +48,7 @@ scripts/
   effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
   world/         rooms, soft blocks, spikes, pickups and zone mechanics
                  (pulley crates, cobwebs, water, rafts, gates, valves, vents,
-                 ladders, hay bales, hoists)
+                 ladders, hay bales, hoists, crumbling tiles, wind)
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
@@ -79,6 +79,7 @@ from a palette and style settings at the top of the file:
 | `tools/art/alley_art.py` | Overcast alley: brick and concrete kerbs, fire-escape grates, cardboard boxes, rusty nails in pit traps and broken glass elsewhere, sky and city skyline |
 | `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
 | `tools/art/barn_art.py` | Working farm at golden hour: timber floors with straw, rafters, red and honey plank walls with open doors onto sunlit fields, cardboard boxes, barbed wire, hay bales and hoists, stalls and animals, tools and feed, hayloft clutter, sunbeams and lanterns |
+| `tools/art/rooftop_art.py` | Old terraced roofs at sunset: slate roofs (flat and 45-degree slopes) with lit ridges, gutters, brick / slate / render walls, cardboard boxes, hot chimney vents and sparking wires, crumbling tiles, wind leaves and streaks, chimneys, aerials, dishes, pigeons, nests, dormers and skylights, a sunset city skyline |
 | `tools/art/sewer_art.py` | Concrete storm drain lit by glowing slime and fungi: slimy concrete, pipes to stand on, drain concrete / mossy concrete / culvert walls, soggy cardboard boxes, toxic slime puddles and drips, water, sluice gates, valves, steam vents and rafts, tunnel mouths in the dark |
 
 After changing one (here the basement):
@@ -157,6 +158,20 @@ Barn mechanics:
   other by the same amount; balanced, they stay put. The cat weighs 1, and
   everything piled up counts (the cat on a bale on a platform is 2). Each
   travels as far as the open cells below it and above its partner allow.
+
+Rooftop mechanics:
+
+- **Slopes** (`/` and `\`): 45-degree roofs, too steep to stand on (the
+  cat can't stand on anything steeper than `max_floor_degrees`, 40). The
+  cat slides down; it can jump while sliding (pushed away from the slope)
+  but can't wall climb or wall jump off one.
+- **Crumbling tile** (`X`): solid until the cat lands on it, then shakes,
+  falls away and grows back a few seconds later. Not remembered as safe
+  ground.
+- **Wind** (`wind left|right steady|gust x0 y0 x1 y1` in the decor file):
+  steady wind always pushes; gusts are calm, then blow leaves as a warning,
+  then push hard for a couple of seconds. Standing still, the cat drifts;
+  wind pushes less on the ground (`wind_ground_factor`).
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

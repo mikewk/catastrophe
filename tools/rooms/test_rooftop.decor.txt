@@ -1,0 +1,39 @@
+# Art for the rooftop test room. Commands are described at the top of tools/bake_room.gd.
+# The street-level roofs are the bottom of row 27.
+tileset rooftop
+background rooftop
+
+# Wind: a steady wind blowing left over the crumbling bridge, and gusts
+# blowing right towards the chimney tower.
+wind left steady 21 14 36 20
+wind right gust 38 6 48 22
+
+# Back walls: only a few houses behind; the rest is the sunset city.
+wallpaper Brick 2 19 7 27
+wallpaper Render 37 22 49 27
+wallpaper Brick 54 17 59 27
+wallpaper Render 72 19 77 27
+
+# Chimneys, aerials and dishes
+ChimneyStack 13 21 8 0
+ChimneyPot 23 20
+ChimneyPot 35 20
+Aerial 67 21
+SatelliteDish 52 11
+Downpipe 54 27
+Downpipe 54 23
+
+# Pigeons and a nest
+Pigeon 51 11
+PigeonPecking 22 20
+Pigeon 34 20
+Nest 53 11
+Pigeon 5 17
+
+# Dormers, skylights and hatches
+Dormer 44 27
+WindowGlow 44 26 0 4
+Dormer 4 27
+WindowGlow 4 26 0 4
+Skylight 34 20 0 0
+RoofHatch 57 15
