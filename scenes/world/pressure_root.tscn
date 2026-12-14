@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/pressure_root.gd" id="1_script"]
+
+[node name="PressureRoot" type="Node2D"]
+script = ExtResource("1_script")

@@ -21,6 +21,11 @@ extends Node
 ##      (as far as the open cells above, up to 8) and tosses the cat up
 ##   L  lily pad on the water (also counts as water): each run of L cells is
 ##      one pad; it sinks a moment after the cat lands, then bobs back up
+##   Z  thorn wall: each block of Z cells is a wall of thorny vines. It
+##      sinks into the ground while the cat stands on a pressure root, so
+##      put solid ground under it at least as deep as the wall is tall
+##   O  pressure root: holds the nearest thorn wall open while the cat
+##      stands on it (the wall closes a moment after the cat steps off)
 ##   C  pulley crate (Basement Dash gate): a block of C cells is the crate
 ##      where it rests on the floor. It's hauled up into the shaft of open
 ##      cells above it, so leave a shaft at least 3 cells tall (the pulley
@@ -54,19 +59,24 @@ extends Node
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
 ## line, cell coordinates, # starts a comment:
-##   tileset house|alley|basement|sewer|barn|rooftop|park
+##   tileset house|alley|basement|sewer|barn|rooftop|park|dark_forest
 ##                                       draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
 ##                                       cells, e.g. Wallpaper2 (house) or
 ##                                       BrickBack (alley). Later lines win
-##   background alley|basement|sewer|barn|rooftop|park
+##   background alley|basement|sewer|barn|rooftop|park|dark_forest
 ##                                       parallax layers behind everything
 ##   wind left|right steady|gust x0 y0 x1 y1
 ##                                       a wind zone over a block of cells (not
 ##                                       art, but set here as it overlaps
 ##                                       other map cells): steady wind always
 ##                                       blows, gusts come and go
+##   bees left|right|up|down x y length [interval]
+##                                       a bees' nest at cell (x, y) sending
+##                                       out a swarm every `interval` seconds
+##                                       (3 if left out) that flies `length`
+##                                       cells that way and disperses
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -115,6 +125,13 @@ extends Node
 ## Lamp and LampGlow. One-way platforms are tree branches, soft blocks leaf
 ## piles, floor hazards stinging nettles and wall or ceiling hazards
 ## brambles; the pond is deep water (~) with lily pads (L).
+##
+## Dark Forest rooms: an ancient, overgrown forest at night, moonlit and
+## misty. Dark Forest wallpapers are Trunks, Roots and Ruins. Props are in
+## assets/tilesets/dark_forest/Props/ (made by tools/art/dark_forest_art.py),
+## including Eyes/EyeGlow, Wisp/WispGlow and Mist. One-way platforms are
+## old ruin ledges (stable), soft blocks rotten logs, floor hazards sticky
+## sap and wall or ceiling hazards brambles.
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -146,6 +163,9 @@ var _scenes := {
 	"X": preload("res://scenes/world/crumble_tile.tscn"),
 	"M": preload("res://scenes/world/bouncer.tscn"),
 	"Y": preload("res://scenes/world/fountain_jet.tscn"),
+	"Z": preload("res://scenes/world/thorn_wall.tscn"),
+	"O": preload("res://scenes/world/pressure_root.tscn"),
+	"bees": preload("res://scenes/world/bee_hive.tscn"),
 	"wind": preload("res://scenes/world/wind_zone.tscn"),
 	"ladder": preload("res://scenes/world/ladder.tscn"),
 }
@@ -165,6 +185,7 @@ const DECOR_DIRS := {
 	"barn": ["res://assets/tilesets/barn/Props/"],
 	"rooftop": ["res://assets/tilesets/rooftop/Props/"],
 	"park": ["res://assets/tilesets/park/Props/"],
+	"dark_forest": ["res://assets/tilesets/dark_forest/Props/"],
 }
 ## Art for the generated zones (tools/art/<zone>_art.py), drawn by
 ## _paint_zone(). Every zone has Ground_<mask>_<variant> tiles for solid
@@ -181,7 +202,8 @@ const DECOR_DIRS := {
 ##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>,
 ##                 HayBale, StrappedBales, Hoist_<piece> (Rope and Pulley
 ##                 shared), Crumble, Leaf, Streak, Lily_<piece>, Mushroom,
-##                 Trampoline, JetNozzle, JetWater, Spray. Missing
+##                 Trampoline, JetNozzle, JetWater, Spray, ThornWall,
+##                 ThornWallTop, Root, RootPressed, Hive, Bee. Missing
 ##                 art (or "") makes them draw placeholders
 const ZONE_ART := {
 	"alley": {
@@ -244,6 +266,16 @@ const ZONE_ART := {
 		"wall_hazard": ["res://assets/tilesets/park/Hazards/Brambles_%d.png", 2],
 		"mechanics": "res://assets/tilesets/park/Mechanics/",
 	},
+	"dark_forest": {
+		"tileset": "res://resources/tilesets/dark_forest_tileset.tres",
+		"platform": "Ledge",
+		"rail": "",
+		"soft": ["res://assets/tilesets/dark_forest/SoftBlocks/Log_%d.png", 3],
+		"pit_hazard": ["res://assets/tilesets/dark_forest/Hazards/Sap_%d.png", 2],
+		"floor_hazard": ["res://assets/tilesets/dark_forest/Hazards/Sap_%d.png", 2],
+		"wall_hazard": ["res://assets/tilesets/dark_forest/Hazards/Brambles_%d.png", 2],
+		"mechanics": "res://assets/tilesets/dark_forest/Mechanics/",
+	},
 }
 ## Cobweb art variants in a zone's mechanics folder.
 const COBWEB_VARIANTS := 3
@@ -281,6 +313,11 @@ const BACKGROUNDS := {
 		["res://assets/backgrounds/park/Sky.png", 0.0, -10],
 		["res://assets/backgrounds/park/Far.png", 0.15, -9],
 		["res://assets/backgrounds/park/Mid.png", 0.35, -8],
+	],
+	"dark_forest": [
+		["res://assets/backgrounds/dark_forest/Sky.png", 0.0, -10],
+		["res://assets/backgrounds/dark_forest/Far.png", 0.15, -9],
+		["res://assets/backgrounds/dark_forest/Mid.png", 0.35, -8],
 	],
 }
 const VIEW := Vector2(640, 360)
@@ -345,6 +382,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var bale_cells: Array[Vector2i] = []
 	var stack_cells: Array[Vector2i] = []
 	var lily_cells: Array[Vector2i] = []
+	var thorn_cells: Array[Vector2i] = []
+	var root_cells: Array[Vector2i] = []
 	var bouncer_cells := {"M": [] as Array[Vector2i], "J": [] as Array[Vector2i]}
 	var rats_placed := 0
 	for y in lines.size():
@@ -409,6 +448,10 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 				"L":
 					water_cells.append(cell)
 					lily_cells.append(cell)
+				"Z":
+					thorn_cells.append(cell)
+				"O":
+					root_cells.append(cell)
 				"M", "J":
 					(bouncer_cells[c] as Array[Vector2i]).append(cell)
 				"Y":
@@ -426,6 +469,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	_place_crates(root, entities, lines, crate_cells)
 	var pools := _place_water(root, entities, water_cells, raft_cells, lily_cells)
 	_place_bouncers(root, entities, bouncer_cells)
+	_place_thorn_walls(root, entities, thorn_cells, root_cells)
 	var gates := _place_gates(root, entities, gate_cells)
 	_place_valves(root, entities, valves, gates, pools)
 	_place_hoists(root, entities, lines, hoist_cells)
@@ -475,6 +519,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				wallpapers.append([parts[1], r])
 			"wind":
 				_place_wind(root, parts)
+			"bees":
+				_place_hive(root, parts)
 			_:
 				var offset := Vector2.ZERO
 				if parts.size() >= 5:
@@ -704,6 +750,15 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			node.platform_textures = hoist_art
 			node.rope_texture = _mechanic_texture(mechanics, "Rope")
 			node.pulley_texture = _mechanic_texture(mechanics, "Pulley")
+		elif node is ThornWall and not mechanics.is_empty():
+			node.wall_texture = _mechanic_texture(mechanics, "ThornWall")
+			node.top_texture = _mechanic_texture(mechanics, "ThornWallTop")
+		elif node is PressureRoot and not mechanics.is_empty():
+			node.texture = _mechanic_texture(mechanics, "Root")
+			node.pressed_texture = _mechanic_texture(mechanics, "RootPressed")
+		elif node is BeeHive and not mechanics.is_empty():
+			node.hive_texture = _mechanic_texture(mechanics, "Hive")
+			node.bee_texture = _mechanic_texture(mechanics, "Bee")
 		elif node is Bouncer and not mechanics.is_empty():
 			node.texture = _mechanic_texture(mechanics, "Trampoline" if node.kind == Bouncer.Kind.TRAMPOLINE else "Mushroom")
 		elif node is FountainJet and not mechanics.is_empty():
@@ -1003,6 +1058,60 @@ static func _blocks(cells: Array[Vector2i]) -> Array[Rect2i]:
 					stack.append(c + d)
 		out.append(rect)
 	return out
+
+
+# --- Dark Forest: thorn walls, pressure roots, bees -------------------------------
+
+## Blocks of Z cells become thorn walls; each O cell a pressure root holding
+## the nearest one open.
+func _place_thorn_walls(root: Node, parent: Node, wall_cells: Array[Vector2i], root_cells: Array[Vector2i]) -> void:
+	var walls: Array[Node2D] = []
+	for rect in _blocks(wall_cells):
+		var wall := _spawn(root, parent, _scenes["Z"], Vector2(rect.position * TILE))
+		wall.name = "ThornWall%d" % (walls.size() + 1)
+		wall.set("size_cells", rect.size)
+		walls.append(wall)
+	var count := 0
+	for cell in root_cells:
+		count += 1
+		var feet := Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE)
+		var r := _spawn(root, parent, _scenes["O"], feet)
+		r.name = "PressureRoot%d" % count
+		var best: Node2D = null
+		var best_distance := INF
+		for w in walls:
+			var d := feet.distance_to(w.position + Vector2(w.get("size_cells")) * TILE / 2.0)
+			if d < best_distance:
+				best = w
+				best_distance = d
+		if best:
+			r.set("target", NodePath("../" + best.name))
+		else:
+			push_warning("Pressure root at %s has no thorn wall" % cell)
+
+
+## A decor file line: bees left|right|up|down x y length [interval]
+func _place_hive(root: Node, parts: PackedStringArray) -> void:
+	if parts.size() < 5:
+		push_warning("bees needs: left|right|up|down x y length [interval]")
+		return
+	var dirs := {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
+	if not dirs.has(parts[1]):
+		push_warning("bees: unknown direction " + parts[1])
+		return
+	var entities := root.get_node("Entities")
+	var cell := Vector2i(int(parts[2]), int(parts[3]))
+	var hive := _spawn(root, entities, _scenes["bees"], Vector2(cell) * TILE + Vector2.ONE * TILE / 2.0)
+	var count := 0
+	for n in entities.get_children():
+		if n is BeeHive:
+			count += 1
+	hive.name = "BeeHive%d" % count
+	hive.set("direction", dirs[parts[1]])
+	hive.set("length_cells", int(parts[4]))
+	if parts.size() >= 6:
+		hive.set("interval", float(parts[5]))
+	hive.set("phase_offset", (count - 1) * 1.1)
 
 
 # --- Park: bouncers ----------------------------------------------------------------

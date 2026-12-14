@@ -563,6 +563,7 @@ func _sewer_checks() -> void:
 	await _barn_checks()
 	await _rooftop_checks()
 	await _park_checks()
+	await _dark_forest_checks()
 	await _test_room_switching()
 
 
@@ -828,6 +829,80 @@ func _bounce_height(feet: Vector2) -> float:
 		top = minf(top, player.global_position.y)
 	await _frames(60)
 	return start - top
+
+
+## Dark Forest: a pressure root sinks its thorn wall (which closes again a
+## moment after the cat steps off, and hurts if it closes on it); bee swarms
+## stream out of their nests and hurt like a hazard.
+func _dark_forest_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_dark_forest.tscn"))
+	await _frames(5)
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is Enemy:
+			n.queue_free()
+	GameState.new_game()
+	await _frames(5)
+	var wall: ThornWall = _all(ThornWall)[0]
+
+	# The closed wall (cells 20-21, rows 23-27) blocks the way.
+	_teleport(17, 27)
+	await _hold(&"move_right", 50)
+	_check(player.global_position.x < 20 * TILE and wall.phase == ThornWall.Phase.CLOSED, "a closed thorn wall blocks the way")
+
+	# Standing on the root (cell 14) opens it; running from there gets through.
+	_teleport(14, 27)
+	await _frames(40)
+	_check(wall.is_open(), "standing on the pressure root sinks the thorn wall")
+	var hearts := GameState.hearts
+	await _hold(&"move_right", 70)
+	_check(player.global_position.x > 22 * TILE and GameState.hearts == hearts,
+			"the wall stays open long enough to run through (x=%d)" % player.global_position.x)
+	await _frames(120)
+	_check(wall.phase == ThornWall.Phase.CLOSED, "then grows shut again")
+
+	# Closing on the cat hurts it and sends it back to safe ground.
+	_teleport(14, 27)
+	await _frames(40)
+	_teleport(10, 27)  # Safe ground away from the wall.
+	await _frames(20)
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	player.global_position = Vector2(20 * TILE + 16, 28 * TILE)
+	_teleport_hold()
+	await _frames(150)
+	_check(GameState.hearts == hearts - 1 and player.global_position.x < 20 * TILE,
+			"a thorn wall growing back through the cat hurts it (%s)" % player.global_position)
+
+	# Bees: the nest at cell 31 sends swarms down to the floor.
+	GameState.refill()
+	_teleport(31, 27)
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	var hit := false
+	var saw_swarm := false
+	for i in 360:
+		await _frames(1)
+		for hive: BeeHive in _all(BeeHive):
+			saw_swarm = saw_swarm or hive.get_child_count() > 0
+		if GameState.hearts < hearts:
+			hit = true
+			break
+	_check(saw_swarm and hit, "a bee swarm streams out of its nest and stings the cat")
+	await _frames(60)
+	_check(player.state != Player.State.DEAD and absf(player.global_position.y - 28 * TILE) < 2.0,
+			"and the cat is put back on safe ground")
+
+	# Swarms disperse at the end of their flight.
+	_teleport(10, 27)
+	var most := 0
+	for i in 300:
+		await _frames(1)
+		for hive: BeeHive in _all(BeeHive):
+			most = maxi(most, hive.get_child_count())
+	var alive := 0
+	for hive: BeeHive in _all(BeeHive):
+		alive += hive.get_child_count()
+	_check(most <= 3 and alive <= 4, "swarms disperse after flying their distance (at most %d at once)" % most)
 
 
 ## Debug builds: RB goes to the next test room, LB to the previous one

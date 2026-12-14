@@ -49,7 +49,7 @@ scripts/
   world/         rooms, soft blocks, spikes, pickups and zone mechanics
                  (pulley crates, cobwebs, water, rafts, gates, valves, vents,
                  ladders, hay bales, hoists, crumbling tiles, wind,
-                 bouncers, fountain jets)
+                 bouncers, fountain jets, thorn walls, pressure roots, bees)
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
@@ -82,6 +82,7 @@ from a palette and style settings at the top of the file:
 | `tools/art/barn_art.py` | Working farm at golden hour: timber floors with straw, rafters, red and honey plank walls with open doors onto sunlit fields, cardboard boxes, barbed wire, hay bales and hoists, stalls and animals, tools and feed, hayloft clutter, sunbeams and lanterns |
 | `tools/art/rooftop_art.py` | Old terraced roofs at sunset: slate roofs (flat and 45-degree slopes) with lit ridges, gutters, brick / slate / render walls, cardboard boxes, hot chimney vents and sparking wires, crumbling tiles, wind leaves and streaks, chimneys, aerials, dishes, pigeons, nests, dormers and skylights, a sunset city skyline |
 | `tools/art/park_art.py` | Formal gardens on a spring morning: lawn-topped earth, tree branches, hedge / garden wall / trellis backdrops, leaf piles, stinging nettles and brambles, a pond with lily pads, bouncy mushrooms, trampolines and fountain jets, benches, lamps, bins, signs, flower beds, planters, topiary, a cat statue and a fountain, avenue trees and a glasshouse |
+| `tools/art/dark_forest_art.py` | Ancient, overgrown forest at night, moonlit and misty: mossy earth, crumbling ruin ledges, trunk / root / ruin backdrops, rotten logs, sticky sap and brambles, thorn walls, pressure roots and bee nests, trees with faces, stumps, toadstool rings, glowing eyes, owls, ravens, will-o'-wisps, hanging vines and mist, a moon over misty pines |
 | `tools/art/sewer_art.py` | Concrete storm drain lit by glowing slime and fungi: slimy concrete, pipes to stand on, drain concrete / mossy concrete / culvert walls, soggy cardboard boxes, toxic slime puddles and drips, water, sluice gates, valves, steam vents and rafts, tunnel mouths in the dark |
 
 After changing one (here the basement):
@@ -184,6 +185,18 @@ Park mechanics:
   while it's on, touching it tosses the cat high.
 - **Pond**: deep water (`~`) like the Sewer's, with **lily pads** (`L`) that
   float on it and sink a moment after the cat lands, then bob back up.
+
+Dark Forest mechanics:
+
+- **Thorn wall** (`Z`) and **pressure root** (`O`): while the cat stands on
+  a root, the nearest thorn wall sinks into the ground (put solid ground
+  under it at least as deep as the wall is tall). When the cat steps off
+  it stays open for 1.2 s, then grows back; growing up through the cat
+  hurts it. The closed wall just blocks.
+- **Bees** (`bees left|right|up|down x y length [interval]` in the decor
+  file): a nest that shakes, then sends out a swarm that flies `length`
+  cells in a straight line and disperses. A swarm hurts like a hazard (a
+  heart, back to safe ground).
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

@@ -1,0 +1,43 @@
+# Art for the dark forest test room. Commands are described at the top of tools/bake_room.gd.
+# The forest floor is the bottom of row 27.
+tileset dark_forest
+background dark_forest
+
+# Bees: one nest under the roof sending swarms straight down to the floor,
+# one under the low ledge sending them along the floor at cat height.
+bees down 31 2 25 3.5
+bees left 56 26 20 3
+
+# Back walls: crowded trunks on the left, an old ruin in the middle, roots
+# on the right. The rest shows the moonlit forest.
+wallpaper Trunks 2 2 19 27
+wallpaper Ruins 22 20 40 27
+wallpaper Roots 59 19 77 27
+
+# Trees with faces, a stump, toadstools
+FacedTree 8 27
+Stump 17 27
+ToadstoolRing 26 27
+ToadstoolRing 50 27
+
+# Eyes in the dark, will-o'-wisps
+Eyes 6 15
+EyeGlow 6 15 0 2
+Eyes 74 22
+EyeGlow 74 22 0 2
+Wisp 42 23
+WispGlow 42 24 0 6
+Wisp 12 10
+WispGlow 12 11 0 6
+
+# Owls and ravens
+Owl 38 18
+Raven 50 14
+Raven 9 21
+
+# Vines and mist
+HangingVines 64 19 0 0
+HangingVines 25 24 0 0
+Mist 30 27 0 2
+Mist 64 27 0 2
+Mist 10 27 0 2
