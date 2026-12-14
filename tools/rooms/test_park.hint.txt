@@ -1,0 +1,3 @@
+PARK TEST - generated art (tools/art/park_art.py)
+Mushrooms and trampolines bounce you, fountain jets toss you up. Lily pads sink a moment after you land
+F1 unlock all abilities   F3 refill   F4/LB/RB switch test room   Esc/Start pause

@@ -221,6 +221,19 @@ func is_in_updraft() -> bool:
 	return not _updrafts.is_empty()
 
 
+## Launched straight up by a Bouncer or a FountainJet: like a jump that
+## can't be cut short, and it gives back the double jump.
+func bounce(speed: float) -> void:
+	if state in [State.DEAD, State.HURT]:
+		return
+	if state != State.NORMAL:
+		_change_state(State.NORMAL)
+	velocity.y = -speed
+	_jump_cuttable = false
+	_air_jumps_used = 0
+	_coyote_timer = 0.0
+
+
 ## Called by a WindZone when the cat enters and leaves it.
 func enter_wind(zone: Node) -> void:
 	if zone not in _winds:
@@ -657,6 +670,11 @@ func _on_unsafe_ground() -> bool:
 	for pool: Node in get_tree().get_nodes_in_group(&"water"):
 		if (pool as Water).area().has_point(global_position + Vector2(0.0, -2.0)):
 			return true
+	# What's right under the feet (slide collisions aren't reported every
+	# frame while riding a moving platform, so probe for it).
+	var below := move_and_collide(Vector2(0.0, 2.0), true)
+	if below and (below.get_collider() as Node).is_in_group(&"unsafe_ground"):
+		return true
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
 		var body := hit.get_collider() as Node

@@ -1,0 +1,34 @@
+# Art for the park test room. Commands are described at the top of tools/bake_room.gd.
+# The lawn is the bottom of row 27; the pond is rows 28-30.
+tileset park
+background park
+
+# Back walls: a hedge on the left, a trellis under the ledge, an old garden
+# wall on the right. The rest is open spring sky.
+wallpaper Hedge 2 22 17 27
+wallpaper Trellis 21 19 27 27
+wallpaper GardenWall 56 14 77 27
+
+# A blossom tree under its branch, benches, lamps and bins
+BlossomTree 11 27
+Lamp 7 27
+LampGlow 7 25 0 -40
+Bench 15 27
+Bin 13 27
+Lamp 39 27
+LampGlow 39 25 0 -40
+Ducks 37 27
+
+# Flower beds, planters and topiary
+FlowerBed 23 27
+FlowerBed 34 27
+Planter 29 27
+Planter 57 27
+TopiaryBall 59 27
+TopiaryCone 63 27
+TopiaryCone 71 27
+Sign 26 27
+
+# Statues and a fountain (decoration: the jets are the low nozzles)
+Fountain 24 17
+Statue 67 17

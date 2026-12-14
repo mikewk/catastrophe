@@ -14,6 +14,13 @@ extends Node
 ##      45-degree roofs the cat slides down (it can jump while sliding)
 ##   X  crumbling tile: solid until the cat lands on it, then falls away and
 ##      grows back a few seconds later
+##   M  bouncy mushroom, J  garden trampoline: each run of M (or J) cells
+##      along a row is cut into 2-cell bouncers that launch the cat when it
+##      lands on them (a trampoline launches higher)
+##   Y  fountain jet: a nozzle whose water column pulses up from this cell
+##      (as far as the open cells above, up to 8) and tosses the cat up
+##   L  lily pad on the water (also counts as water): each run of L cells is
+##      one pad; it sinks a moment after the cat lands, then bobs back up
 ##   C  pulley crate (Basement Dash gate): a block of C cells is the crate
 ##      where it rests on the floor. It's hauled up into the shaft of open
 ##      cells above it, so leave a shaft at least 3 cells tall (the pulley
@@ -47,13 +54,13 @@ extends Node
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
 ## line, cell coordinates, # starts a comment:
-##   tileset house|alley|basement|sewer|barn|rooftop
+##   tileset house|alley|basement|sewer|barn|rooftop|park
 ##                                       draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
 ##                                       cells, e.g. Wallpaper2 (house) or
 ##                                       BrickBack (alley). Later lines win
-##   background alley|basement|sewer|barn|rooftop
+##   background alley|basement|sewer|barn|rooftop|park
 ##                                       parallax layers behind everything
 ##   wind left|right steady|gust x0 y0 x1 y1
 ##                                       a wind zone over a block of cells (not
@@ -101,6 +108,13 @@ extends Node
 ## tools/art/rooftop_art.py). Slopes (/ and \) are drawn as slate roof
 ## pitches, one-way platforms are gutters, soft blocks cardboard boxes,
 ## floor hazards hot chimney vents and wall or ceiling hazards sparking wires.
+##
+## Park rooms: formal gardens on a spring morning. Park wallpapers are
+## Hedge, GardenWall and Trellis; leave plenty of sky. Props are in
+## assets/tilesets/park/Props/ (made by tools/art/park_art.py), including
+## Lamp and LampGlow. One-way platforms are tree branches, soft blocks leaf
+## piles, floor hazards stinging nettles and wall or ceiling hazards
+## brambles; the pond is deep water (~) with lily pads (L).
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -130,6 +144,8 @@ var _scenes := {
 	"H": preload("res://scenes/world/hoist_pair.tscn"),
 	"B": preload("res://scenes/world/hay_bale.tscn"),
 	"X": preload("res://scenes/world/crumble_tile.tscn"),
+	"M": preload("res://scenes/world/bouncer.tscn"),
+	"Y": preload("res://scenes/world/fountain_jet.tscn"),
 	"wind": preload("res://scenes/world/wind_zone.tscn"),
 	"ladder": preload("res://scenes/world/ladder.tscn"),
 }
@@ -148,6 +164,7 @@ const DECOR_DIRS := {
 	"sewer": ["res://assets/tilesets/sewer/Props/"],
 	"barn": ["res://assets/tilesets/barn/Props/"],
 	"rooftop": ["res://assets/tilesets/rooftop/Props/"],
+	"park": ["res://assets/tilesets/park/Props/"],
 }
 ## Art for the generated zones (tools/art/<zone>_art.py), drawn by
 ## _paint_zone(). Every zone has Ground_<mask>_<variant> tiles for solid
@@ -163,7 +180,8 @@ const DECOR_DIRS := {
 ##                 Pulley, Cobweb_<n>, WaterTop, Water, Gate, GateBottom,
 ##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>,
 ##                 HayBale, StrappedBales, Hoist_<piece> (Rope and Pulley
-##                 shared), Crumble, Leaf, Streak. Missing
+##                 shared), Crumble, Leaf, Streak, Lily_<piece>, Mushroom,
+##                 Trampoline, JetNozzle, JetWater, Spray. Missing
 ##                 art (or "") makes them draw placeholders
 const ZONE_ART := {
 	"alley": {
@@ -216,6 +234,16 @@ const ZONE_ART := {
 		"wall_hazard": ["res://assets/tilesets/rooftop/Hazards/Wires_%d.png", 2],
 		"mechanics": "res://assets/tilesets/rooftop/Mechanics/",
 	},
+	"park": {
+		"tileset": "res://resources/tilesets/park_tileset.tres",
+		"platform": "Branch",
+		"rail": "",
+		"soft": ["res://assets/tilesets/park/SoftBlocks/Leaves_%d.png", 3],
+		"pit_hazard": ["res://assets/tilesets/park/Hazards/Nettles_%d.png", 2],
+		"floor_hazard": ["res://assets/tilesets/park/Hazards/Nettles_%d.png", 2],
+		"wall_hazard": ["res://assets/tilesets/park/Hazards/Brambles_%d.png", 2],
+		"mechanics": "res://assets/tilesets/park/Mechanics/",
+	},
 }
 ## Cobweb art variants in a zone's mechanics folder.
 const COBWEB_VARIANTS := 3
@@ -248,6 +276,11 @@ const BACKGROUNDS := {
 		["res://assets/backgrounds/rooftop/Sky.png", 0.0, -10],
 		["res://assets/backgrounds/rooftop/Far.png", 0.15, -9],
 		["res://assets/backgrounds/rooftop/Mid.png", 0.35, -8],
+	],
+	"park": [
+		["res://assets/backgrounds/park/Sky.png", 0.0, -10],
+		["res://assets/backgrounds/park/Far.png", 0.15, -9],
+		["res://assets/backgrounds/park/Mid.png", 0.35, -8],
 	],
 }
 const VIEW := Vector2(640, 360)
@@ -311,6 +344,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var hoist_cells: Array[Vector2i] = []
 	var bale_cells: Array[Vector2i] = []
 	var stack_cells: Array[Vector2i] = []
+	var lily_cells: Array[Vector2i] = []
+	var bouncer_cells := {"M": [] as Array[Vector2i], "J": [] as Array[Vector2i]}
 	var rats_placed := 0
 	for y in lines.size():
 		var line := lines[y]
@@ -371,6 +406,14 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					bale_cells.append(cell)
 				"T":
 					stack_cells.append(cell)
+				"L":
+					water_cells.append(cell)
+					lily_cells.append(cell)
+				"M", "J":
+					(bouncer_cells[c] as Array[Vector2i]).append(cell)
+				"Y":
+					var jet := _spawn(root, entities, _scenes[c], feet)
+					jet.set("height_cells", mini(8, _open_cells_up(lines, x, y)))
 				"U":
 					var vent := _spawn(root, entities, _scenes[c], feet)
 					vent.set("height_cells", _open_cells_up(lines, x, y))
@@ -381,7 +424,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 
 	_place_creatures(root, entities, creature_slots)
 	_place_crates(root, entities, lines, crate_cells)
-	var pools := _place_water(root, entities, water_cells, raft_cells)
+	var pools := _place_water(root, entities, water_cells, raft_cells, lily_cells)
+	_place_bouncers(root, entities, bouncer_cells)
 	var gates := _place_gates(root, entities, gate_cells)
 	_place_valves(root, entities, valves, gates, pools)
 	_place_hoists(root, entities, lines, hoist_cells)
@@ -647,7 +691,7 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 		elif node is FloatingPlatform and not mechanics.is_empty():
 			var pieces: Array[Texture2D] = []
 			for piece in ["Left", "Middle", "Right", "Single"]:
-				var tex := _mechanic_texture(mechanics, "Raft_" + piece)
+				var tex := _mechanic_texture(mechanics, ("Lily_" if node.sinks else "Raft_") + piece)
 				if tex:
 					pieces.append(tex)
 			node.textures = pieces
@@ -660,6 +704,12 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			node.platform_textures = hoist_art
 			node.rope_texture = _mechanic_texture(mechanics, "Rope")
 			node.pulley_texture = _mechanic_texture(mechanics, "Pulley")
+		elif node is Bouncer and not mechanics.is_empty():
+			node.texture = _mechanic_texture(mechanics, "Trampoline" if node.kind == Bouncer.Kind.TRAMPOLINE else "Mushroom")
+		elif node is FountainJet and not mechanics.is_empty():
+			node.nozzle_texture = _mechanic_texture(mechanics, "JetNozzle")
+			node.water_texture = _mechanic_texture(mechanics, "JetWater")
+			node.spray_texture = _mechanic_texture(mechanics, "Spray")
 		elif node is CrumbleTile and not mechanics.is_empty():
 			node.texture = _mechanic_texture(mechanics, "Crumble")
 		elif node is WindZone and not mechanics.is_empty():
@@ -848,7 +898,7 @@ func _place_crates(root: Node, parent: Node, lines: PackedStringArray, cells: Ar
 
 ## Each connected block of water cells becomes one Water pool; each run of
 ## raft cells along a row becomes a raft on the pool it's in.
-func _place_water(root: Node, parent: Node, water_cells: Array[Vector2i], raft_cells: Array[Vector2i]) -> Array[Node2D]:
+func _place_water(root: Node, parent: Node, water_cells: Array[Vector2i], raft_cells: Array[Vector2i], lily_cells: Array[Vector2i]) -> Array[Node2D]:
 	var pools: Array[Node2D] = []
 	for rect in _blocks(water_cells):
 		var pool := _spawn(root, parent, _scenes["~"], Vector2(rect.position * TILE))
@@ -862,13 +912,24 @@ func _place_water(root: Node, parent: Node, water_cells: Array[Vector2i], raft_c
 		if filled != rect.get_area():
 			push_warning("Water at %s isn't a rectangle; it fills its whole bounding box" % rect.position)
 	var count := 0
+	var floaters: Array = []
 	for rect in _blocks(raft_cells):
+		floaters.append([rect, false])
+	for rect in _blocks(lily_cells):
+		floaters.append([rect, true])
+	for f: Array in floaters:
+		var rect: Rect2i = f[0]
+		var lily: bool = f[1]
 		count += 1
 		if rect.size.y > 1:
 			push_warning("Raft at %s is more than one row tall" % rect.position)
 		var raft := _spawn(root, parent, _scenes["F"], Vector2(rect.position * TILE))
-		raft.name = "Raft%d" % count
+		raft.name = ("LilyPad%d" if lily else "Raft%d") % count
 		raft.set("width_cells", rect.size.x)
+		if lily:
+			raft.set("sinks", true)
+			raft.set("freeboard", 3.0)
+			raft.set("sink", 1.0)
 		for pool in pools:
 			var area := Rect2i(Vector2i(pool.position / TILE), pool.get("size_cells"))
 			if area.encloses(rect):
@@ -942,6 +1003,23 @@ static func _blocks(cells: Array[Vector2i]) -> Array[Rect2i]:
 					stack.append(c + d)
 		out.append(rect)
 	return out
+
+
+# --- Park: bouncers ----------------------------------------------------------------
+
+## Runs of M (mushroom) or J (trampoline) cells, cut into 2-cell bouncers.
+func _place_bouncers(root: Node, parent: Node, cells: Dictionary) -> void:
+	var count := 0
+	for key: String in cells:
+		var cells_of: Array[Vector2i] = cells[key]
+		for rect in _blocks(cells_of):
+			if rect.size.y > 1 or rect.size.x % 2:
+				push_warning("Bouncer at %s: use runs of 2, 4... cells along one row" % rect.position)
+			for x in range(rect.position.x, rect.end.x - 1, 2):
+				count += 1
+				var b := _spawn(root, parent, _scenes["M"], Vector2(x, rect.position.y) * TILE)
+				b.name = "Bouncer%d" % count
+				b.set("kind", Bouncer.Kind.TRAMPOLINE if key == "J" else Bouncer.Kind.MUSHROOM)
 
 
 # --- Rooftop: wind ----------------------------------------------------------------

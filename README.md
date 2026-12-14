@@ -1,7 +1,7 @@
 # Cat-astrophe
 
 A 2D metroidvania in Godot 4.7 starring a cat. Abilities gate progress across
-seven zones (Alley, Basement, Sewer, House, Barn, Rooftop, Park); combat is a
+zones (Alley, Basement, Sewer, House, Barn, Rooftop, Park, Dark Forest); combat is a
 scratch attack plus energy-powered specials.
 
 ## Running
@@ -48,7 +48,8 @@ scripts/
   effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
   world/         rooms, soft blocks, spikes, pickups and zone mechanics
                  (pulley crates, cobwebs, water, rafts, gates, valves, vents,
-                 ladders, hay bales, hoists, crumbling tiles, wind)
+                 ladders, hay bales, hoists, crumbling tiles, wind,
+                 bouncers, fountain jets)
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
@@ -80,6 +81,7 @@ from a palette and style settings at the top of the file:
 | `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
 | `tools/art/barn_art.py` | Working farm at golden hour: timber floors with straw, rafters, red and honey plank walls with open doors onto sunlit fields, cardboard boxes, barbed wire, hay bales and hoists, stalls and animals, tools and feed, hayloft clutter, sunbeams and lanterns |
 | `tools/art/rooftop_art.py` | Old terraced roofs at sunset: slate roofs (flat and 45-degree slopes) with lit ridges, gutters, brick / slate / render walls, cardboard boxes, hot chimney vents and sparking wires, crumbling tiles, wind leaves and streaks, chimneys, aerials, dishes, pigeons, nests, dormers and skylights, a sunset city skyline |
+| `tools/art/park_art.py` | Formal gardens on a spring morning: lawn-topped earth, tree branches, hedge / garden wall / trellis backdrops, leaf piles, stinging nettles and brambles, a pond with lily pads, bouncy mushrooms, trampolines and fountain jets, benches, lamps, bins, signs, flower beds, planters, topiary, a cat statue and a fountain, avenue trees and a glasshouse |
 | `tools/art/sewer_art.py` | Concrete storm drain lit by glowing slime and fungi: slimy concrete, pipes to stand on, drain concrete / mossy concrete / culvert walls, soggy cardboard boxes, toxic slime puddles and drips, water, sluice gates, valves, steam vents and rafts, tunnel mouths in the dark |
 
 After changing one (here the basement):
@@ -172,6 +174,16 @@ Rooftop mechanics:
   steady wind always pushes; gusts are calm, then blow leaves as a warning,
   then push hard for a couple of seconds. Standing still, the cat drifts;
   wind pushes less on the ground (`wind_ground_factor`).
+
+Park mechanics:
+
+- **Bouncers** (`M` mushroom, `J` trampoline; 2 cells wide): land on one to
+  be launched up (a trampoline higher). It's a one-way platform, so the cat
+  can jump up through it from below.
+- **Fountain jet** (`Y`): a nozzle whose water column pulses on and off;
+  while it's on, touching it tosses the cat high.
+- **Pond**: deep water (`~`) like the Sewer's, with **lily pads** (`L`) that
+  float on it and sink a moment after the cat lands, then bob back up.
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

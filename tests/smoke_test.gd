@@ -562,6 +562,7 @@ func _sewer_checks() -> void:
 
 	await _barn_checks()
 	await _rooftop_checks()
+	await _park_checks()
 	await _test_room_switching()
 
 
@@ -763,6 +764,70 @@ func _rooftop_checks() -> void:
 		seen_calm = seen_calm or (gust.phase == WindZone.Phase.CALM and gust.push() == 0.0)
 		seen_gust = seen_gust or (gust.phase == WindZone.Phase.GUST and gust.push() > 100.0)
 	_check(seen_calm and seen_gust, "gusts come and go")
+
+
+## Park: mushrooms and trampolines launch the cat (trampolines higher),
+## fountain jets toss it up when on, lily pads sink under it.
+func _park_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_park.tscn"))
+	await _frames(5)
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is Enemy:
+			n.queue_free()
+	GameState.new_game()
+	await _frames(5)
+
+	var mushroom_rise := await _bounce_height(Vector2(11 * TILE, 27 * TILE))
+	_check(mushroom_rise > 100.0, "a mushroom launches the cat (%d px)" % mushroom_rise)
+	var trampoline_rise := await _bounce_height(Vector2(19 * TILE, 27 * TILE))
+	_check(trampoline_rise > mushroom_rise + 30.0, "a trampoline launches it higher (%d px)" % trampoline_rise)
+
+	# Fountain jet at cell 31: standing on its nozzle, the cat is tossed up
+	# when it comes on.
+	var jet: FountainJet = _all(FountainJet)[0]
+	_teleport(31, 27)
+	var ground := player.global_position.y
+	var top := ground
+	var was_off := false
+	for i in 300:
+		await _frames(1)
+		was_off = was_off or jet.phase == FountainJet.Phase.OFF
+		top = minf(top, player.global_position.y)
+	_check(was_off and ground - top > 100.0, "a fountain jet tosses the cat up when it comes on (%d px)" % (ground - top))
+
+	# Lily pads: the cat can land on one, but it sinks a moment later and the
+	# cat ends up in the pond (a heart, back to the bank). Then it floats again.
+	var pad: FloatingPlatform = null
+	for f: FloatingPlatform in _all(FloatingPlatform):
+		if f.sinks and absf(f.global_position.x - 44 * TILE) < 1.0:
+			pad = f
+	_teleport(38, 27)
+	await _frames(20)
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	player.global_position = pad.global_position + Vector2(16.0, -1.0)
+	_teleport_hold()
+	await _frames(15)
+	_check(player.is_on_floor() and GameState.hearts == hearts, "the cat can land on a lily pad")
+	await _frames(90)
+	_check(GameState.hearts == hearts - 1 and player.global_position.x < 40 * TILE,
+			"the pad sinks and the cat ends up in the water, back on the bank (%s)" % player.global_position)
+	await _frames(120)
+	_check(not pad.is_sunk(), "the pad floats back up")
+
+
+## Drops the cat onto a bouncer just below `feet` and returns how high it flew.
+func _bounce_height(feet: Vector2) -> float:
+	player.global_position = feet - Vector2(0, 8)
+	_teleport_hold()
+	var start := feet.y
+	var top := start
+	for i in 80:
+		await _frames(1)
+		top = minf(top, player.global_position.y)
+	await _frames(60)
+	return start - top
 
 
 ## Debug builds: RB goes to the next test room, LB to the previous one
