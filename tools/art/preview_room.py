@@ -21,6 +21,12 @@ VIEW_H = 360
 
 # Mirrors ZONE_ART and BACKGROUNDS in tools/bake_room.gd.
 ZONES = {
+    "house": {
+        "platform": "Bookshelf", "rail": "",
+        "soft": ("SoftBlocks/Boxes_%d", 3), "pit": ("Hazards/Bricks_%d", 2),
+        "floor": ("Hazards/Bricks_%d", 2), "wall": ("Hazards/Cactus_%d", 2),
+        "backgrounds": [("Sky", 0.0), ("Far", 0.15), ("Mid", 0.35)],
+    },
     "alley": {
         "platform": "Grate", "rail": "Rail",
         "soft": ("SoftBlocks/Boxes_%d", 3), "pit": ("Hazards/Nails_%d", 2),
@@ -109,6 +115,7 @@ def main():
     lines = [l for l in lines if l]
     m = Map(lines)
     style, background, papers, decor = None, None, [], []
+    grounds, platforms = [], []  # (name, x0, y0, x1, y1), later lines win
     for raw in open(os.path.join(ROOT, "tools/rooms", name + ".decor.txt")):
         line = raw.split("#")[0].strip()
         if not line:
@@ -118,8 +125,9 @@ def main():
             style = p[1]
         elif p[0] == "background":
             background = p[1]
-        elif p[0] == "wallpaper":
-            papers.append((p[1], int(p[2]), int(p[3]), int(p[4]), int(p[5])))
+        elif p[0] in ("wallpaper", "ground", "platform"):
+            area = (p[1], int(p[2]), int(p[3]), int(p[4]), int(p[5]))
+            {"wallpaper": papers, "ground": grounds, "platform": platforms}[p[0]].append(area)
         else:
             off = (float(p[3]), float(p[4])) if len(p) >= 5 else (0.0, 0.0)
             decor.append((p[0], int(p[1]), int(p[2]), off))
@@ -145,16 +153,21 @@ def main():
             for tx in range(0, W, tex.width):
                 img.alpha_composite(tex, (tx, top))
 
+    def material(areas, x, y, fallback):
+        for a in reversed(areas):
+            if a[1] <= x <= a[3] and a[2] <= y <= a[4]:
+                return a[0]
+        return fallback
+
     def tile(name, cx, cy):
         img.alpha_composite(load(os.path.join(tiles, name + ".png")), (cx * TILE, cy * TILE))
 
     for y in range(m.h):
         for x in range(m.w):
             v = cell_hash(x, y)
-            for paper in reversed(papers):
-                if paper[1] <= x <= paper[3] and paper[2] <= y <= paper[4]:
-                    tile("%s_Tile%d" % (paper[0], v % 3), x, y)
-                    break
+            paper = material(papers, x, y, "none")
+            if paper != "none":  # "none" is a hole, e.g. for a window
+                tile("%s_Tile%d" % (paper, v % 3), x, y)
     for y in range(m.h):
         for x in range(m.w):
             v = cell_hash(x, y)
@@ -164,10 +177,11 @@ def main():
                 mask |= 2 if not m.solid(x + 1, y) else 0
                 mask |= 4 if not m.solid(x, y + 1) else 0
                 mask |= 8 if not m.solid(x - 1, y) else 0
-                tile("Ground_%02d_%d" % (mask, v % 3 if v % 13 else 3), x, y)
+                ground = material(grounds, x, y, "Ground")
+                tile("%s_%02d_%d" % (ground, mask, v % 3 if v % 13 else 3), x, y)
             elif m.ch(x, y) == "-":
                 pc = piece(m.ch(x - 1, y) == "-", m.ch(x + 1, y) == "-")
-                tile(z["platform"] + "_" + pc, x, y)
+                tile(material(platforms, x, y, z["platform"]) + "_" + pc, x, y)
                 if z["rail"] and not m.solid(x, y - 1) and m.ch(x, y - 1) != "-":
                     tile(z["rail"] + "_" + pc, x, y - 1)
 

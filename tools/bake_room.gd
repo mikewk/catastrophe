@@ -66,9 +66,19 @@ extends Node
 ##                                       draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
-##                                       cells, e.g. Wallpaper2 (house) or
-##                                       BrickBack (alley). Later lines win
-##   background alley|basement|sewer|barn|rooftop|park|dark_forest
+##                                       cells, e.g. Damask (house) or
+##                                       BrickBack (alley); "none" leaves a
+##                                       hole (a window onto the parallax).
+##                                       Later lines win
+##   ground <Name> x0 y0 x1 y1           solid ground in a block of cells
+##                                       drawn with <Name>_<mask>_<v> tiles
+##                                       instead of Ground_ (e.g. Carpet in
+##                                       the house). Later lines win
+##   platform <Name> x0 y0 x1 y1         one-way platforms in a block of
+##                                       cells drawn with <Name>_<piece>
+##                                       tiles instead of the zone's own
+##                                       (e.g. Worktop in the house)
+##   background house|alley|basement|sewer|barn|rooftop|park|dark_forest
 ##                                       parallax layers behind everything
 ##   wind left|right steady|gust x0 y0 x1 y1
 ##                                       a wind zone over a block of cells (not
@@ -86,6 +96,17 @@ extends Node
 ##                                       (dx, dy) pixels. Ladder decorations
 ##                                       can be climbed (no stamina); stack
 ##                                       them to make a taller ladder
+##
+## House rooms: a Victorian terrace on a sunny morning. House wallpapers are
+## Damask, Floral, Dado (the rail on top of the panelling), Panelling,
+## KitchenTiles and KitchenBorder; leave holes (wallpaper none) for windows,
+## framed by SashWindow, so the back gardens show. Ground is floorboards, or
+## Carpet or Quarry tiles with "ground" lines; platforms are bookshelves, or
+## Shelf or Worktop with "platform" lines. Props are in
+## assets/tilesets/house/Props/ (made by tools/art/house_art.py), including
+## Sunbeam, SunbeamShort, Pendant, Sconce and DeskLamp/LampGlow for light,
+## and Ladder (a library ladder) to climb. Soft blocks are cardboard boxes;
+## floor hazards are toy bricks and wall or ceiling hazards cacti in pots.
 ##
 ## Alley rooms: walls with no wallpaper show the parallax sky; alley
 ## wallpapers are BrickBack, BrickStained, Concrete and Planks. Props are in
@@ -178,10 +199,9 @@ const CLIMBABLE := ["Ladder"]
 const FLYER_HEIGHT := 56.0
 const RAT_IDS := ["rat_grey", "rat_plague"]
 
-const HOUSE_TILESET := "res://resources/tilesets/house_tileset.tres"
 ## Where each zone's decorations are looked up (its own first, then all).
 const DECOR_DIRS := {
-	"house": ["res://assets/tilesets/house/Furniture/", "res://assets/tilesets/house/House/"],
+	"house": ["res://assets/tilesets/house/Props/"],
 	"alley": ["res://assets/tilesets/alley/Props/"],
 	"basement": ["res://assets/tilesets/basement/Props/"],
 	"sewer": ["res://assets/tilesets/sewer/Props/"],
@@ -209,6 +229,16 @@ const DECOR_DIRS := {
 ##                 ThornWallTop, Root, RootPressed, Hive, Bee. Missing
 ##                 art (or "") makes them draw placeholders
 const ZONE_ART := {
+	"house": {
+		"tileset": "res://resources/tilesets/house_tileset.tres",
+		"platform": "Bookshelf",
+		"rail": "",
+		"soft": ["res://assets/tilesets/house/SoftBlocks/Boxes_%d.png", 3],
+		"pit_hazard": ["res://assets/tilesets/house/Hazards/Bricks_%d.png", 2],
+		"floor_hazard": ["res://assets/tilesets/house/Hazards/Bricks_%d.png", 2],
+		"wall_hazard": ["res://assets/tilesets/house/Hazards/Cactus_%d.png", 2],
+		"mechanics": "",
+	},
 	"alley": {
 		"tileset": "res://resources/tilesets/alley_tileset.tres",
 		"platform": "Grate",
@@ -287,6 +317,11 @@ const PULLEY_ROOM := 16.0
 ## Parallax layers per zone: [image, scroll scale, z index]. Scale 0 stays
 ## fixed on screen; small values drift slowly, so they look far away.
 const BACKGROUNDS := {
+	"house": [
+		["res://assets/backgrounds/house/Sky.png", 0.0, -10],
+		["res://assets/backgrounds/house/Far.png", 0.15, -9],
+		["res://assets/backgrounds/house/Mid.png", 0.35, -8],
+	],
 	"alley": [
 		["res://assets/backgrounds/alley/Sky.png", 0.0, -10],
 		["res://assets/backgrounds/alley/Far.png", 0.15, -9],
@@ -324,18 +359,14 @@ const BACKGROUNDS := {
 	],
 }
 const VIEW := Vector2(640, 360)
-const DEFAULT_WALLPAPER := "Wallpaper1"
-## House art is drawn at this scale so it's in proportion with the cat.
+## Zone art is drawn at half size and shown at this scale, so it's in
+## proportion with the cat.
 const HOUSE_SCALE := 2.0
 const HASH := 35  # "#"
 const DASH := 45  # "-"
 const CARET := 94  # "^"
 const SLASH := 47  # "/"
 const BACKSLASH := 92  # "\\"
-## Wallpaper is dimmed so the cat and enemies stand out against it.
-const WALLPAPER_TINT := Color(0.5, 0.48, 0.58)
-## Solid areas get a dark backing so the seams between beams read as shadow.
-const BACKING_TINT := Color("2b1630")
 
 
 func _ready() -> void:
@@ -507,6 +538,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 	if not FileAccess.file_exists(path):
 		return
 	var wallpapers: Array = []  # [name, Rect2i] in file order
+	var grounds: Array = []  # [tile prefix, Rect2i] in file order
+	var platforms: Array = []  # [tile prefix, Rect2i] in file order
 	var decorations: Array = []  # [asset, cell, offset]
 	var style := ""
 	var background := ""
@@ -524,6 +557,10 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				var r := Rect2i(int(parts[2]), int(parts[3]), 0, 0)
 				r.end = Vector2i(int(parts[4]) + 1, int(parts[5]) + 1)
 				wallpapers.append([parts[1], r])
+			"ground", "platform":
+				var area := Rect2i(int(parts[2]), int(parts[3]), 0, 0)
+				area.end = Vector2i(int(parts[4]) + 1, int(parts[5]) + 1)
+				(grounds if parts[0] == "ground" else platforms).append([parts[1], area])
 			"wind":
 				_place_wind(root, parts)
 			"bees":
@@ -534,10 +571,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 					offset = Vector2(float(parts[3]), float(parts[4]))
 				decorations.append([parts[0], Vector2i(int(parts[1]), int(parts[2])), offset])
 
-	if style == "house":
-		_paint_house(root, terrain, lines, wallpapers)
-	elif ZONE_ART.has(style):
-		_paint_zone(style, root, terrain, lines, wallpapers)
+	if ZONE_ART.has(style):
+		_paint_zone(style, root, terrain, lines, wallpapers, grounds, platforms)
 	if not background.is_empty():
 		_add_background(root, terrain, background)
 	var decor := Node2D.new()
@@ -547,62 +582,6 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 	root.move_child(decor, terrain.get_index() + 1)
 	for d: Array in decorations:
 		_place_decoration(root, decor, d[0], d[1], d[2], style)
-
-
-## Draws the room with the house tiles. The house art is drawn for small
-## characters, so it's shown at 2x: each 8x8 tile fills one 16x16 map cell and
-## furniture keeps sensible proportions next to the cat. Solid areas become
-## stacked beams (horizontal on wide runs, vertical on tall ones) over a dark
-## backing, one-way platforms become shelves, and everything sits on wallpaper.
-func _paint_house(root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array) -> void:
-	var ts: TileSet = load(HOUSE_TILESET)
-	var ids := tile_ids(ts)
-	terrain.visible = false  # Collision only from here on.
-
-	var wallpaper := _art_layer(root, terrain, "Wallpaper", ts, -3, WALLPAPER_TINT)
-	var backing := _art_layer(root, terrain, "Backing", ts, -2, BACKING_TINT)
-	var structure := _art_layer(root, terrain, "Structure", ts, 0, Color.WHITE)
-
-	var w := 0
-	for line in lines:
-		w = maxi(w, line.length())
-	var h := lines.size()
-	# Map characters as a flat byte grid (reading the strings directly is slow).
-	var grid := PackedByteArray()
-	grid.resize(w * h)
-	for y in h:
-		var bytes := lines[y].to_ascii_buffer()
-		for x in bytes.size():
-			grid[y * w + x] = bytes[x]
-	var is_char := func(x: int, y: int, c: int) -> bool:
-		return x >= 0 and y >= 0 and x < w and y < h and grid[y * w + x] == c
-	var solid := func(x: int, y: int) -> bool: return is_char.call(x, y, HASH)
-
-	for y in h:
-		for x in w:
-			var cell := Vector2i(x, y)
-			var paper := DEFAULT_WALLPAPER
-			for wp: Array in wallpapers:
-				if (wp[1] as Rect2i).has_point(cell):
-					paper = wp[0]
-			_set_tile(wallpaper, ids, cell, paper + "_Tile")
-
-			if solid.call(x, y):
-				_set_tile(backing, ids, cell, DEFAULT_WALLPAPER + "_Tile")
-				var h_run := _run(solid, x, y, Vector2i(1, 0))
-				var v_run := _run(solid, x, y, Vector2i(0, 1))
-				_set_tile(structure, ids, cell, "OuterWall_Tile13_Left" if h_run >= v_run else "OuterWall_Tile10_Left")
-			elif is_char.call(x, y, DASH):
-				var left: bool = is_char.call(x - 1, y, DASH)
-				var right: bool = is_char.call(x + 1, y, DASH)
-				var piece := "Platform_Middle"
-				if not left and not right:
-					piece = "Platform_Single"
-				elif not left:
-					piece = "Platform_Left"
-				elif not right:
-					piece = "Platform_Right"
-				_set_tile(structure, ids, cell, piece)
 
 
 ## The map characters as a flat byte grid (reading the strings directly is slow).
@@ -660,12 +639,20 @@ class Grid:
 		return false
 
 
-## The wallpaper covering a cell (later decor lines win), or "" for none.
+## The wallpaper covering a cell (later decor lines win), or "" for none
+## (including a "wallpaper none" hole, e.g. for a window to look through).
 static func _wallpaper_at(wallpapers: Array, cell: Vector2i) -> String:
-	for i in range(wallpapers.size() - 1, -1, -1):
-		if (wallpapers[i][1] as Rect2i).has_point(cell):
-			return wallpapers[i][0]
-	return ""
+	var paper := _material_at(wallpapers, cell, "")
+	return "" if paper == "none" else paper
+
+
+## The material named for a cell by "ground", "platform" or "wallpaper" decor
+## lines (later lines win), or `fallback` if none covers it.
+static func _material_at(areas: Array, cell: Vector2i, fallback: String) -> String:
+	for i in range(areas.size() - 1, -1, -1):
+		if (areas[i][1] as Rect2i).has_point(cell):
+			return areas[i][0]
+	return fallback
 
 
 ## The wallpaper nearest a cell: along its row first (left, then right), then
@@ -682,16 +669,19 @@ static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
 
 
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
-## see ZONE_ART), at 2x like the house. Solid ground is picked by which sides
+## see ZONE_ART), at 2x. Solid ground is picked by which sides
 ## are open (a top surface, dark edges on the sides and underneath) with a
-## few random variants; one-way platforms get the zone's platform tiles, and a
+## few random variants (Ground_ tiles, or another finish where "ground" decor
+## lines ask); one-way platforms get the zone's platform tiles (or others
+## where "platform" lines ask), and a
 ## railing in the cell above if the zone has one. Wallpaper is only drawn
 ## where the decor file asks for it, so the rest of the room shows the
 ## parallax background, and behind moving walls (thorn walls, sluice gates,
 ## pulley crates), which get the nearest wallpaper if the decor file left
 ## them bare. Soft blocks, hazards, cobwebs and pulley crates get
 ## the zone's art too.
-func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array) -> void:
+func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array,
+		grounds: Array = [], platforms: Array = []) -> void:
 	var art: Dictionary = ZONE_ART[zone]
 	var ts: TileSet = load(art["tileset"])
 	var ids := tile_ids(ts)
@@ -722,10 +712,11 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 				if not grid.covered(x, y, Vector2i.LEFT): mask |= 8
 				# Crack variant (3) only now and then.
 				var v := variant % 3 if variant % 13 != 0 else 3
-				_set_tile(structure, ids, cell, "Ground_%02d_%d" % [mask, v])
+				var ground := _material_at(grounds, cell, "Ground")
+				_set_tile(structure, ids, cell, "%s_%02d_%d" % [ground, mask, v])
 			elif grid.is_char(x, y, DASH):
 				var piece := _platform_piece(grid.is_char(x - 1, y, DASH), grid.is_char(x + 1, y, DASH))
-				_set_tile(structure, ids, cell, platform + "_" + piece)
+				_set_tile(structure, ids, cell, _material_at(platforms, cell, platform) + "_" + piece)
 				if not rail.is_empty() and not grid.solid(x, y - 1) and not grid.is_char(x, y - 1, DASH):
 					_set_tile(rails, ids, cell + Vector2i.UP, rail + "_" + piece)
 
@@ -911,8 +902,8 @@ func _art_layer(root: Node2D, terrain: TileMapLayer, layer_name: String, ts: Til
 
 ## Every tile in a tileset by name: name -> [source id, atlas coords].
 ## Zone tilesets (tools/build_zone_tileset.gd) are one atlas with a "tiles"
-## map of names to atlas coords; the house tileset has one source per tile,
-## named after it.
+## map of names to atlas coords; other tilesets (the placeholder tiles) have
+## one source per tile, named after it.
 static func tile_ids(ts: TileSet) -> Dictionary:
 	var ids := {}
 	if ts.has_meta(&"tiles"):
@@ -933,17 +924,6 @@ func _set_tile(layer: TileMapLayer, ids: Dictionary, cell: Vector2i, tile_name: 
 		return
 	var id: Array = ids[tile_name]
 	layer.set_cell(cell, id[0], id[1])
-
-
-## Length of the solid run through (x, y) along `step`, counted both ways.
-func _run(solid: Callable, x: int, y: int, step: Vector2i) -> int:
-	var n := 1
-	for dir: int in [1, -1]:
-		var p := Vector2i(x, y) + step * dir
-		while n < 16 and solid.call(p.x, p.y):
-			n += 1
-			p += step * dir
-	return n
 
 
 func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, offset: Vector2, style: String) -> void:

@@ -1,158 +1,210 @@
-# Art for the test room. Commands are described at the top of tools/bake_room.gd.
+# Art for the house test room: a Victorian terrace on a sunny morning.
+# Commands are described at the top of tools/bake_room.gd; the art is made
+# by tools/art/house_art.py. The ground-floor surface is the bottom of row 41.
 tileset house
+background house
 
-# Wallpaper: original area, then the gallery's lower and upper floors
-wallpaper Wallpaper2 0 0 79 44
-wallpaper Wallpaper6 80 23 293 44
-wallpaper Wallpaper4 80 0 293 22
+# Walls. Living room: rose floral over oak panelling. Hall, study and
+# stairwell: sage damask over panelling. Kitchen: white tiles with a green
+# border. Windows are holes in the wallpaper (wallpaper none) framed by a
+# SashWindow, so the back gardens show through.
+wallpaper Floral 2 2 33 37
+wallpaper Damask 34 2 67 37
+wallpaper Dado 2 38 65 38
+wallpaper Panelling 2 39 65 41
+wallpaper KitchenTiles 68 2 79 41
+wallpaper KitchenBorder 68 33 77 33
+wallpaper KitchenBorder 68 16 77 16
 
-# Living room by the spawn point (floor surface is the bottom of row 41)
-BookShelfs_Large 3 41
-Plant 7 41
-Window_Front 12 36
-Painting_Large 17 33
-Sofa 19 41
-FloorLamp 23 41
+# Gallery: a damask passage downstairs (a tiled kitchen corner at the far
+# end, under the stairs), a floral landing upstairs
+wallpaper Damask 80 23 273 37
+wallpaper Dado 80 38 273 38
+wallpaper Panelling 80 39 273 41
+wallpaper KitchenTiles 274 21 291 41
+wallpaper KitchenBorder 274 37 291 37
+wallpaper Floral 80 2 291 16
+wallpaper Dado 80 17 291 17
+wallpaper Panelling 80 18 291 20
 
-# Hanging lamps: three pieces hung from the ceiling (bottom of row 1)
-CeilingLamp_Top 12 1 0 4
-CeilingLamp_Mid 12 2 0 4
-CeilingLamp_Bottom 12 3 0 4
-CeilingLamp_Top 46 1 0 4
-CeilingLamp_Mid 46 2 0 4
-CeilingLamp_Bottom 46 3 0 4
+# Floors: carpet in the living room and on the landing, quarry tiles in the
+# kitchen and the passage, floorboards (the default) elsewhere
+ground Carpet 2 42 33 44
+ground Quarry 68 42 79 44
+ground Quarry 274 42 291 44
+ground Carpet 80 21 275 21
 
-# Double Jump ledge (surface is the bottom of row 34)
-TelevisionTable 36 34
-Television 36 34 0 -16
-SoftChair 38 34
-Painting_Small 37 30
+# Platforms: bookshelves in the study (the default), wall shelves, and
+# worktops for the stairs at the end of the gallery
+platform Shelf 47 26 51 26
+platform Shelf 47 34 51 34
+platform Worktop 276 20 291 38
 
-# Under the platforms
-Dresser 49 41
-Candle 49 41 0 -26
+# Living room
+wallpaper none 10 33 11 35
+SashWindow 10 35 8 8
+SunbeamShort 10 41 8 0
+wallpaper none 24 18 25 20
+SashWindow 24 20 8 8
+PlantStand 3 41
+Sofa 9 41
+FoodBowl 15 41
+CatBasket 17 41
+Fireplace 21 41
+Mirror 21 37 0 10
+MantelClock 21 37 14 12
+Armchair 25 41
+Sconce 15 36
+Sconce 28 36
+Landscape 5 33
+StillLife 17 32
+Landscape 30 26
+Pendant 12 3 0 4
+Pendant 26 3 0 4
+Piano 37 34
 
-# Upper walkway (surface is the bottom of row 9)
-BookShelfs_Small 42 9
-Painting_Large 50 5
-Bed_Angle1 52 9
+# Hall and study
+GrandfatherClock 36 41
+CoatStand 40 41
+UmbrellaStand 41 41
+Bookcase 49 41
+Barometer 56 36
+Landscape 45 22
+StillLife 54 30
+Pendant 53 13 0 4
 
-# Wall-jump shaft and climbing wall
-Window_Front 62 28
-Painting_Small 72 20
+# Upstairs study, on the floor over the hall (surface is the bottom of row 9)
+wallpaper none 47 4 48 6
+SashWindow 47 6 8 8
+Globe 41 9
+WallClock 44 5
+Desk 52 9
+DeskLamp 52 7 -10 6
+LampGlow 52 8 -10 12
+Bookcase 57 9
+Pendant 36 3 0 4
+
+# Stairwell (the wall-jump shaft)
+wallpaper none 62 26 63 28
+SashWindow 62 28 8 8
+Sunbeam 62 41 8 0
+Landscape 63 20
+Sconce 61 36
+Sconce 64 36
 
 # Kitchen beside the climbing wall
-KitchenCounter_Left 70 41
-KitchenCounter_Mid 71 41
-KitchenCounter_Oven 72 41 8 0
-KitchenCounter_Right 74 41
-Sink 71 41 0 -16
-Window_Front 72 35
-Fridge 76 41
+wallpaper none 70 26 71 28
+SashWindow 70 28 8 8
+Range 70 41
+Kettle 71 39
+CopperPans 72 36
+Dresser 75 41
+WallClock 75 31
+Pendant 72 3 0 4
 
-# Gallery: windows over even pens, lamps over odd pens
-Window_Front 87 32
-CeilingLamp_Top 94 22 0 4
-CeilingLamp_Mid 94 23 0 4
-CeilingLamp_Bottom 94 24 0 4
-Window_Front 101 32
-CeilingLamp_Top 108 22 0 4
-CeilingLamp_Mid 108 23 0 4
-CeilingLamp_Bottom 108 24 0 4
-Window_Front 115 32
-CeilingLamp_Top 122 22 0 4
-CeilingLamp_Mid 122 23 0 4
-CeilingLamp_Bottom 122 24 0 4
-Window_Front 129 32
-CeilingLamp_Top 136 22 0 4
-CeilingLamp_Mid 136 23 0 4
-CeilingLamp_Bottom 136 24 0 4
-Window_Front 143 32
-CeilingLamp_Top 150 22 0 4
-CeilingLamp_Mid 150 23 0 4
-CeilingLamp_Bottom 150 24 0 4
-Window_Front 157 32
-CeilingLamp_Top 164 22 0 4
-CeilingLamp_Mid 164 23 0 4
-CeilingLamp_Bottom 164 24 0 4
-Window_Front 171 32
-CeilingLamp_Top 178 22 0 4
-CeilingLamp_Mid 178 23 0 4
-CeilingLamp_Bottom 178 24 0 4
-Window_Front 185 32
-CeilingLamp_Top 192 22 0 4
-CeilingLamp_Mid 192 23 0 4
-CeilingLamp_Bottom 192 24 0 4
-Window_Front 199 32
-CeilingLamp_Top 206 22 0 4
-CeilingLamp_Mid 206 23 0 4
-CeilingLamp_Bottom 206 24 0 4
-Window_Front 213 32
-CeilingLamp_Top 220 22 0 4
-CeilingLamp_Mid 220 23 0 4
-CeilingLamp_Bottom 220 24 0 4
-Window_Front 227 32
-CeilingLamp_Top 234 22 0 4
-CeilingLamp_Mid 234 23 0 4
-CeilingLamp_Bottom 234 24 0 4
-Window_Front 241 32
-CeilingLamp_Top 248 22 0 4
-CeilingLamp_Mid 248 23 0 4
-CeilingLamp_Bottom 248 24 0 4
-Window_Front 255 32
-CeilingLamp_Top 262 22 0 4
-CeilingLamp_Mid 262 23 0 4
-CeilingLamp_Bottom 262 24 0 4
-Window_Front 269 32
-Window_Front 87 11
-CeilingLamp_Top 94 1 0 4
-CeilingLamp_Mid 94 2 0 4
-CeilingLamp_Bottom 94 3 0 4
-Window_Front 101 11
-CeilingLamp_Top 108 1 0 4
-CeilingLamp_Mid 108 2 0 4
-CeilingLamp_Bottom 108 3 0 4
-Window_Front 115 11
-CeilingLamp_Top 122 1 0 4
-CeilingLamp_Mid 122 2 0 4
-CeilingLamp_Bottom 122 3 0 4
-Window_Front 129 11
-CeilingLamp_Top 136 1 0 4
-CeilingLamp_Mid 136 2 0 4
-CeilingLamp_Bottom 136 3 0 4
-Window_Front 143 11
-CeilingLamp_Top 150 1 0 4
-CeilingLamp_Mid 150 2 0 4
-CeilingLamp_Bottom 150 3 0 4
-Window_Front 157 11
-CeilingLamp_Top 164 1 0 4
-CeilingLamp_Mid 164 2 0 4
-CeilingLamp_Bottom 164 3 0 4
-Window_Front 171 11
-CeilingLamp_Top 178 1 0 4
-CeilingLamp_Mid 178 2 0 4
-CeilingLamp_Bottom 178 3 0 4
-Window_Front 185 11
-CeilingLamp_Top 192 1 0 4
-CeilingLamp_Mid 192 2 0 4
-CeilingLamp_Bottom 192 3 0 4
-Window_Front 199 11
-CeilingLamp_Top 206 1 0 4
-CeilingLamp_Mid 206 2 0 4
-CeilingLamp_Bottom 206 3 0 4
-Window_Front 213 11
-CeilingLamp_Top 220 1 0 4
-CeilingLamp_Mid 220 2 0 4
-CeilingLamp_Bottom 220 3 0 4
-Window_Front 227 11
-CeilingLamp_Top 234 1 0 4
-CeilingLamp_Mid 234 2 0 4
-CeilingLamp_Bottom 234 3 0 4
-Window_Front 241 11
-CeilingLamp_Top 248 1 0 4
-CeilingLamp_Mid 248 2 0 4
-CeilingLamp_Bottom 248 3 0 4
-Window_Front 255 11
-CeilingLamp_Top 262 1 0 4
-CeilingLamp_Mid 262 2 0 4
-CeilingLamp_Bottom 262 3 0 4
+# Gallery: a library ladder by the door (climbable), then windows over
+# even pens and pendant lights over odd ones on both floors
+Ladder 82 41
+wallpaper none 87 29 88 31
+SashWindow 87 31 8 8
+Sunbeam 87 41 8 0
+Pendant 94 24 8 4
+wallpaper none 101 29 102 31
+SashWindow 101 31 8 8
+Sunbeam 101 41 8 0
+Pendant 108 24 8 4
+wallpaper none 115 29 116 31
+SashWindow 115 31 8 8
+Sunbeam 115 41 8 0
+Pendant 122 24 8 4
+wallpaper none 129 29 130 31
+SashWindow 129 31 8 8
+Sunbeam 129 41 8 0
+Pendant 136 24 8 4
+wallpaper none 143 29 144 31
+SashWindow 143 31 8 8
+Sunbeam 143 41 8 0
+Pendant 150 24 8 4
+wallpaper none 157 29 158 31
+SashWindow 157 31 8 8
+Sunbeam 157 41 8 0
+Pendant 164 24 8 4
+wallpaper none 171 29 172 31
+SashWindow 171 31 8 8
+Sunbeam 171 41 8 0
+Pendant 178 24 8 4
+wallpaper none 185 29 186 31
+SashWindow 185 31 8 8
+Sunbeam 185 41 8 0
+Pendant 192 24 8 4
+wallpaper none 199 29 200 31
+SashWindow 199 31 8 8
+Sunbeam 199 41 8 0
+Pendant 206 24 8 4
+wallpaper none 213 29 214 31
+SashWindow 213 31 8 8
+Sunbeam 213 41 8 0
+Pendant 220 24 8 4
+wallpaper none 227 29 228 31
+SashWindow 227 31 8 8
+Sunbeam 227 41 8 0
+Pendant 234 24 8 4
+wallpaper none 241 29 242 31
+SashWindow 241 31 8 8
+Sunbeam 241 41 8 0
+Pendant 248 24 8 4
+wallpaper none 255 29 256 31
+SashWindow 255 31 8 8
+Sunbeam 255 41 8 0
+Pendant 262 24 8 4
+wallpaper none 269 29 270 31
+SashWindow 269 31 8 8
+Sunbeam 269 41 8 0
+wallpaper none 87 8 88 10
+SashWindow 87 10 8 8
+Pendant 94 3 8 4
+wallpaper none 101 8 102 10
+SashWindow 101 10 8 8
+Pendant 108 3 8 4
+wallpaper none 115 8 116 10
+SashWindow 115 10 8 8
+Pendant 122 3 8 4
+wallpaper none 129 8 130 10
+SashWindow 129 10 8 8
+Pendant 136 3 8 4
+wallpaper none 143 8 144 10
+SashWindow 143 10 8 8
+Pendant 150 3 8 4
+wallpaper none 157 8 158 10
+SashWindow 157 10 8 8
+Pendant 164 3 8 4
+wallpaper none 171 8 172 10
+SashWindow 171 10 8 8
+Pendant 178 3 8 4
+wallpaper none 185 8 186 10
+SashWindow 185 10 8 8
+Pendant 192 3 8 4
+wallpaper none 199 8 200 10
+SashWindow 199 10 8 8
+Pendant 206 3 8 4
+wallpaper none 213 8 214 10
+SashWindow 213 10 8 8
+Pendant 220 3 8 4
+wallpaper none 227 8 228 10
+SashWindow 227 10 8 8
+Pendant 234 3 8 4
+wallpaper none 241 8 242 10
+SashWindow 241 10 8 8
+Pendant 248 3 8 4
+wallpaper none 255 8 256 10
+SashWindow 255 10 8 8
+Pendant 262 3 8 4
+
+# The far end: a sitting area upstairs, and under the worktop stairs a sink
+# and the kitchen table
+Sofa 271 20
+Landscape 271 14
+Sink 279 41
+Table 286 41
+Chair 283 41
+Chair 289 41

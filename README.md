@@ -67,19 +67,19 @@ godot --headless res://tools/bake_room.tscn -- test_room
 ```
 
 A room can also have `tools/rooms/<name>.decor.txt`, which picks its tileset,
-wallpaper and furniture (format at the top of `tools/bake_room.gd`). The house
-tiles are drawn at 2x so the furniture is in proportion with the cat; the art
-is visual only and collision always comes from the text map.
-`tools/build_house_tileset.gd` rebuilds the house tileset after tiles are added
-to `assets/tilesets/house/House/`.
+wallpaper, floor and platform finishes and furniture (format at the top of
+`tools/bake_room.gd`). Zone tiles are drawn at 2x so the furniture is in
+proportion with the cat; the art is visual only and collision always comes
+from the text map.
 
-Zone art can also be generated. Each zone without an asset pack has a Python
+Zone art is generated. Each zone has a Python
 script (Python 3 with Pillow) that draws its ground tiles, one-way platforms,
 back walls, soft blocks, hazards, mechanics, props and parallax backgrounds
 from a palette and style settings at the top of the file:
 
 | Script | Zone look |
 |---|---|
+| `tools/art/house_art.py` | Victorian terrace on a sunny morning: a brick-and-plaster cut-away with floorboard, carpet and quarry-tile floors, bookshelves, wall shelves and worktops, damask / floral / oak panelling / kitchen tile walls with windows onto the back gardens, cardboard boxes, toy bricks and potted cacti, living room (fireplace, chesterfield, piano), hall and study (grandfather clock, coat stand, desk, globe, glazed bookcase, library ladder) and kitchen (range, dresser, butler sink, table) props, a cat basket, the backs of the next terrace and gardens with washing lines |
 | `tools/art/alley_art.py` | Overcast alley: brick and concrete kerbs, fire-escape grates, cardboard boxes, rusty nails in pit traps and broken glass elsewhere, sky and city skyline |
 | `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
 | `tools/art/barn_art.py` | Working farm at golden hour: timber floors with straw, rafters, red and honey plank walls with open doors onto sunlit fields, cardboard boxes, barbed wire, hay bales and hoists, stalls and animals, tools and feed, hayloft clutter, sunbeams and lanterns |
