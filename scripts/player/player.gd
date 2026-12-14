@@ -11,7 +11,7 @@ signal died
 signal scratch_started(dir: ScratchDir)
 signal respawned
 
-enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD }
+enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER }
 enum ScratchDir { SIDE, UP, DOWN }
 
 const BODY_HEIGHT := 18.0
@@ -69,6 +69,10 @@ const ONE_WAY_LAYER := 7
 @export var hazard_respawn_delay := 0.35
 @export var death_respawn_delay := 1.2
 
+@export_group("Ladders")
+## Climbing speed on ladders. Ladders never use stamina.
+@export var ladder_speed := 100.0
+
 @export_group("Updrafts")
 ## Upward speed a steam updraft carries the cat to, and how quickly.
 @export var updraft_speed := 170.0
@@ -112,6 +116,10 @@ var _last_safe_position := Vector2.ZERO
 var _webs: Array[Node] = []
 ## Steam updrafts the cat is in (see Updraft).
 var _updrafts: Array[Node] = []
+## Ladders the cat is touching (see Ladder), and a moment after jumping or
+## stepping off one when it can't grab another.
+var _ladders: Array[Node] = []
+var _ladder_lock_timer := 0.0
 
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var scratch_hitbox: Hitbox = $ScratchHitbox
@@ -199,6 +207,16 @@ func is_in_updraft() -> bool:
 	return not _updrafts.is_empty()
 
 
+## Called by a Ladder when the cat touches it, and when it lets go.
+func enter_ladder(ladder: Node) -> void:
+	if ladder not in _ladders:
+		_ladders.append(ladder)
+
+
+func exit_ladder(ladder: Node) -> void:
+	_ladders.erase(ladder)
+
+
 # --- Main loop ---------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -223,6 +241,8 @@ func _physics_process(delta: float) -> void:
 			_state_hurt(delta)
 		State.DEAD:
 			_state_dead()
+		State.LADDER:
+			_state_ladder(delta)
 
 	move_and_slide()
 	_track_safe_ground(delta)
@@ -233,6 +253,7 @@ func _tick_timers(delta: float) -> void:
 	_coyote_timer -= delta
 	_jump_buffer_timer -= delta
 	_input_lock_timer -= delta
+	_ladder_lock_timer -= delta
 	_ledge_timer -= delta
 	_scratch_cooldown_timer -= delta
 	_state_timer -= delta
@@ -288,6 +309,14 @@ func _state_normal(delta: float) -> void:
 		velocity.y *= jump_cut_multiplier
 		_jump_cuttable = false
 
+	# Grab a ladder by pressing up while touching it (or down, in the air).
+	var y_input := _input_y()
+	if not _ladders.is_empty() and _ladder_lock_timer <= 0.0 \
+			and (y_input < 0.0 or (y_input > 0.0 and not grounded)):
+		_change_state(State.LADDER)
+		velocity = Vector2.ZERO
+		return
+
 	# Grab a wall when pressing into it in the air.
 	if _wall_dir != 0 and x == float(_wall_dir) and _input_lock_timer <= 0.0:
 		if GameState.has_ability(GameState.WALL_CLIMB):
@@ -298,6 +327,42 @@ func _state_normal(delta: float) -> void:
 			return
 
 	_handle_attack_input()
+
+
+## On a ladder: up and down at ladder_speed, free of stamina. Jump to leap
+## off, or step off sideways; climbing down onto the floor lets go too.
+func _state_ladder(delta: float) -> void:
+	var ladder := _ladders[0] as Node2D if not _ladders.is_empty() else null
+	if ladder == null:
+		_change_state(State.NORMAL)
+		return
+	var x := _input_x()
+	var y := _input_y()
+	_air_jumps_used = 0
+	if _jump_buffer_timer > 0.0:
+		_ladder_lock_timer = 0.3
+		_change_state(State.NORMAL)
+		_jump(_jump_velocity)
+		velocity.x = x * run_speed
+		return
+	if x != 0.0 and y == 0.0:
+		_ladder_lock_timer = 0.25
+		_change_state(State.NORMAL)
+		velocity.x = x * run_speed * 0.5
+		return
+	if x != 0.0:
+		_set_facing(int(x))
+	# Keep centred on the ladder.
+	velocity.x = (ladder.global_position.x - global_position.x) / delta * 0.5
+	velocity.y = y * ladder_speed
+	# The feet stop at the top of the ladder (of a stack of ladders, the highest).
+	var top := INF
+	for l: Node in _ladders:
+		top = minf(top, (l as Ladder).top_y())
+	if velocity.y < 0.0:
+		velocity.y = maxf(velocity.y, (top - global_position.y) / delta)
+	if y > 0.0 and is_on_floor():
+		_change_state(State.NORMAL)
 
 
 func _state_wall(delta: float) -> void:
@@ -523,8 +588,12 @@ func _track_safe_ground(delta: float) -> void:
 
 
 ## Standing on something that isn't a safe place to come back to after a
-## hazard (a raft bobbing on water), so it isn't remembered as safe ground.
+## hazard (a raft bobbing on water), or anywhere a pool of water can fill
+## (a drained pool's floor), so it isn't remembered as safe ground.
 func _on_unsafe_ground() -> bool:
+	for pool: Node in get_tree().get_nodes_in_group(&"water"):
+		if (pool as Water).area().has_point(global_position + Vector2(0.0, -2.0)):
+			return true
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
 		var body := hit.get_collider() as Node

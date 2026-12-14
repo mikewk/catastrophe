@@ -433,8 +433,8 @@ func _sewer_checks() -> void:
 	var gates := _all(SluiceGate)
 	var valves := _all(Valve)
 	var rafts := _all(FloatingPlatform)
-	_check(pools.size() == 2 and gates.size() == 1 and valves.size() == 2 and rafts.size() == 2 and _all(Updraft).size() == 2,
-			"the sewer room has 2 pools, 2 rafts, a gate, 2 valves and 2 vents")
+	_check(pools.size() == 2 and gates.size() == 1 and valves.size() == 2 and rafts.size() == 3 and _all(Updraft).size() == 2,
+			"the sewer room has 2 pools, 3 rafts, a gate, 2 valves and 2 vents")
 
 	# Water: costs a heart and puts the cat back on dry ground.
 	_teleport(27, 27)
@@ -455,6 +455,29 @@ func _sewer_checks() -> void:
 	await _frames(60)
 	_check(player.is_on_floor() and GameState.hearts == hearts, "a raft holds the cat up out of the water")
 	_check(raft.global_position.y < pools[0].surface_y(), "the raft floats on the surface")
+	# Down + jump drops through one-way platforms, but never through a raft.
+	var on_raft := player.global_position.y
+	Input.action_press(&"move_down")
+	await _tap(&"jump")
+	Input.action_release(&"move_down")
+	await _frames(60)
+	_check(GameState.hearts == hearts and absf(player.global_position.y - on_raft) < 8.0,
+			"the cat can't drop through a raft into the water (y %d -> %d)" % [on_raft, player.global_position.y])
+
+	# Ladders: climbing one uses no stamina and reaches its top.
+	GameState.unlock_ability(GameState.DOUBLE_JUMP)  # So stamina is in use.
+	GameState.refill()
+	_teleport(28, 27)
+	await _frames(5)
+	var stamina := GameState.stamina
+	await _hold(&"move_up", 200)
+	_check(player.state == Player.State.LADDER and absf(player.global_position.y - 12 * TILE) < 2.0,
+			"the cat climbs the ladder to the top (y=%d)" % player.global_position.y)
+	_check(is_equal_approx(GameState.stamina, stamina), "climbing a ladder uses no stamina")
+	await _hold(&"move_left", 20)
+	await _frames(30)
+	_check(player.is_on_floor() and absf(player.global_position.y - 13 * TILE) < 2.0,
+			"and steps off onto the ledge (y=%d)" % player.global_position.y)
 
 	# Drain valve (blue, at cell 47): a scratch drains the pool next to it.
 	var drain_valve: Valve = valves[0] if valves[0].kind == Valve.Kind.DRAIN else valves[1]
@@ -463,12 +486,15 @@ func _sewer_checks() -> void:
 	await _scratch(drain_valve)
 	await _frames(150)
 	_check(pool.is_drained(), "scratching the blue valve drains the water")
-	# The drained pool is a pit the cat can cross: walk in, jump out the far side.
+	# The drained pool is a pit the cat can cross (its raft resting on the
+	# bottom): walk in, hopping over the raft and out the far side.
 	_teleport(47, 27)
 	Input.action_press(&"move_right")
-	await _frames(70)
-	await _hold(&"jump", 20)  # A full jump: the pit is 3 cells deep.
-	await _frames(40)
+	for i in 8:
+		await _frames(15)
+		await _hold(&"jump", 20)  # Full jumps: the pit is 3 cells deep.
+		if player.global_position.x > 58 * TILE:
+			break
 	Input.action_release(&"move_right")
 	_check(player.global_position.x > 58 * TILE, "the cat can cross the drained pool (x=%d)" % player.global_position.x)
 
@@ -491,6 +517,35 @@ func _sewer_checks() -> void:
 	var again_gate: SluiceGate = _all(SluiceGate)[0]
 	_check(again_pools[1].is_drained() and not again_pools[0].is_drained() and again_gate.is_open,
 			"the drained pool and the open gate stay that way on re-entry")
+
+	# Turning the blue valve again fills the pool back up. Its raft rises
+	# with the water, and a cat standing in the pool is sent back to the bank.
+	var pool2: Water = again_pools[1]
+	var raft2: FloatingPlatform = null
+	for r: FloatingPlatform in _all(FloatingPlatform):
+		if pool2.area().has_point(r.global_position + Vector2(1, 1)):
+			raft2 = r
+	var resting := raft2.global_position.y
+	var blue: Valve = null
+	for v: Valve in _all(Valve):
+		if v.kind == Valve.Kind.DRAIN:
+			blue = v
+	_teleport(46, 27)  # Remember the bank as safe ground.
+	await _frames(20)
+	hearts = GameState.hearts
+	player._invulnerable_timer = 0.0
+	await _scratch(blue)
+	_teleport(50, 30)  # Down on the floor of the drained pool.
+	await _frames(150)
+	_check(not pool2.is_drained() and is_equal_approx(pool2.level, 1.0), "turning the blue valve again fills the pool")
+	_check(raft2.global_position.y < resting - 32.0 and raft2.global_position.y < pool2.surface_y(),
+			"the raft rises with the water (y %d -> %d)" % [resting, raft2.global_position.y])
+	_check(GameState.hearts == hearts - 1 and player.global_position.y <= 28 * TILE and not pool2.area().has_point(player.global_position + Vector2(0, -2)),
+			"a cat caught by the rising water goes back to the bank (%s)" % player.global_position)
+	await _frames(60)
+	await _scratch(blue)
+	await _frames(150)
+	_check(pool2.is_drained() and raft2.global_position.y > resting - 2.0, "and drains again, the raft settling back down")
 
 	# Steam vent at cell 17: lifts the cat from the floor up past the ledge (row 13).
 	_teleport(17, 27)

@@ -42,7 +42,9 @@ extends Node
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
-##                                       (dx, dy) pixels
+##                                       (dx, dy) pixels. Ladder decorations
+##                                       can be climbed (no stamina); stack
+##                                       them to make a taller ladder
 ##
 ## Alley rooms: walls with no wallpaper show the parallax sky; alley
 ## wallpapers are BrickBack, BrickStained, Concrete and Planks. Props are in
@@ -88,7 +90,10 @@ var _scenes := {
 	"G": preload("res://scenes/world/sluice_gate.tscn"),
 	"V": preload("res://scenes/world/valve.tscn"),
 	"U": preload("res://scenes/world/updraft.tscn"),
+	"ladder": preload("res://scenes/world/ladder.tscn"),
 }
+## Decorations the cat can climb: each gets a Ladder over it.
+const CLIMBABLE := ["Ladder"]
 ## How far above its slot a flying creature hovers.
 const FLYER_HEIGHT := 56.0
 const RAT_IDS := ["rat_grey", "rat_plague"]
@@ -665,6 +670,9 @@ func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, 
 	sprite.position = Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE) + offset
 	parent.add_child(sprite, true)
 	sprite.owner = root
+	if asset in CLIMBABLE:
+		var ladder := _spawn(root, root.get_node("Entities"), _scenes["ladder"], sprite.position)
+		ladder.set("height", tex.get_height() * HOUSE_SCALE)
 
 
 # --- Pulley crates ---------------------------------------------------------------

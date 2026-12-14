@@ -1,8 +1,9 @@
 class_name FloatingPlatform
 extends AnimatableBody2D
-## A rubbish raft (a pallet lashed to a drum) floating on Water. It's a
-## one-way platform that rides the water's surface, bobs a little and sinks
-## a touch under the cat. If the water is drained it settles on the floor.
+## A rubbish raft (a pallet lashed to a drum) floating on Water. It's solid
+## (the cat can't drop or slip through it into the water), rides the water's
+## surface as it rises and falls, bobs a little and sinks a touch under the
+## cat. If the water is drained it settles on the floor.
 ## It isn't remembered as safe ground: a cat that falls in from a raft goes
 ## back to the last solid ground it stood on.
 ##
@@ -35,15 +36,14 @@ var _load := 0.0  # 0 empty, 1 with the cat aboard (eased).
 
 func _ready() -> void:
 	add_to_group(&"unsafe_ground")
-	collision_layer = 64  # One-way platforms.
+	collision_layer = 1  # Solid like the world, so it can't be dropped through.
 	collision_mask = 0
 	var w := width_cells * TILE
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(w, 6.0)
+	rect.size = Vector2(w, TILE)  # The deck and the drum under it.
 	var collision := CollisionShape2D.new()
 	collision.shape = rect
-	collision.position = Vector2(w / 2.0, 3.0)
-	collision.one_way_collision = true
+	collision.position = rect.size / 2.0
 	add_child(collision)
 	_water = get_node_or_null(water) as Water
 	_time = randf() * TAU

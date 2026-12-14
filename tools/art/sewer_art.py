@@ -65,6 +65,8 @@ PALETTE = {
     "moss1": (40, 58, 44), "moss2": (56, 80, 54), "moss3": (80, 106, 66),
     # Toxic slime (glows).
     "slime1": (52, 128, 56), "slime2": (98, 196, 78), "slime3": (186, 255, 132),
+    # The ooze dripping from walls and ceilings: purple, with green tips.
+    "ooze1": (70, 36, 92), "ooze2": (112, 58, 146), "ooze3": (150, 92, 186),
     # Fungi (glow teal).
     "fungus1": (34, 102, 104), "fungus2": (70, 186, 168), "fungus3": (176, 255, 226),
     "stalk": (150, 156, 136),
@@ -283,16 +285,20 @@ def slime_puddle(variant):
 
 
 def slime_drip(variant):
-    """Slime oozing out of a wall or hanging from a ceiling: long drips. The
-    game turns it to face away from the surface."""
+    """Purple ooze seeping out of a wall or hanging from a ceiling in long
+    drips with glowing green tips. The game turns it to face away from the
+    surface."""
     img = new(8, 8)
-    hline(img, 0, 7, 7, P["slime1"])
-    hline(img, 0, 7, 6, P["slime2"])
+    hline(img, 0, 7, 7, P["ooze1"])
+    hline(img, 0, 7, 6, P["ooze2"])
     lengths = (4, 2, 5, 3) if variant == 0 else (2, 5, 3, 4)
     for i, n in enumerate(lengths):
         x = 1 + i * 2
-        vline(img, x, 6 - n, 6, P["slime2"])
-        px(img, x, 6 - n, P["slime3"])
+        vline(img, x, 6 - n, 6, P["ooze2"])
+        px(img, x, 6 - n + 2 if n > 2 else 6, P["ooze3"])  # sheen
+        px(img, x, 6 - n, P["slime3"])  # green tip
+        if n > 2:
+            px(img, x, 6 - n + 1, P["slime2"])
     return img
 
 
@@ -502,19 +508,25 @@ def pipe(length, vertical, rusty):
 
 
 def big_pipe():
-    """A thick concrete pipe running along the wall (tiles left to right)."""
-    img = new(32, 14)
-    rect(img, 0, 1, 32, 12, P["c4"])
-    hline(img, 0, 31, 0, OUT)
-    hline(img, 0, 31, 13, OUT)
-    hline(img, 0, 31, 2, P["c5"])
-    hline(img, 0, 31, 11, P["c2"])
-    hline(img, 0, 31, 12, P["c2"])
-    for x in (0, 16):  # joints
-        vline(img, x, 1, 12, P["c2"])
-        vline(img, x + 1, 1, 12, P["c5"])
+    """A thick concrete pipe running along the wall (tiles left to right).
+    Rounded shading with no hard top edge, and steel straps bolted to the
+    wall above and below it, so it reads as part of the wall and not as a
+    ledge to stand on."""
+    img = new(32, 18)
+    shading = [P["c1"], P["c2"], P["c3"], P["c3"], P["c4"], P["c4"], P["c3"], P["c3"],
+               P["c3"], P["c2"], P["c2"], P["c1"], P["c1"], P["c1"]]
+    for i, c in enumerate(shading):  # rows 2..15: dark at the top and bottom
+        hline(img, 0, 31, 2 + i, c)
+    for x in (0, 16):  # joints between sections
+        vline(img, x, 3, 14, P["c1"])
+        vline(img, x + 1, 4, 13, P["c4"])
+    for x in (8, 24):  # straps wrapping the pipe, bolted above and below
+        vline(img, x, 0, 17, P["m2"])
+        vline(img, x + 1, 0, 17, P["m3"])
+        px(img, x, 0, P["m4"])
+        px(img, x, 17, P["m4"])
     for x in range(3, 30, 6):
-        px(img, x, 12, P["moss2"])
+        px(img, x, 16, P["moss2"])  # damp dripping off the bottom
     return img
 
 

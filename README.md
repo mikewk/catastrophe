@@ -123,14 +123,20 @@ Sewer mechanics:
 
 - **Deep water** (`~`): a hazard like spikes: a heart, and back to the last
   safe ground. Each connected block is one pool; put solid ground under it.
-- **Raft** (`F`, on the water): a one-way platform that floats on the pool,
-  bobs, and dips under the cat. It isn't remembered as safe ground, and it
-  settles on the floor if the pool is drained.
+- **Raft** (`F`, on the water): a solid platform (it can't be dropped
+  through) that floats on the pool, rises and falls with it, bobs, and dips
+  under the cat. It isn't remembered as safe ground, and it settles on the
+  floor if the pool is drained.
 - **Sluice gate** (`G`) and **gate valve** (`V`, red): scratching the valve
   winds the nearest gate up into the ceiling above it.
-- **Drain valve** (`D`, blue): scratching it drains the nearest pool.
-  Turned valves are remembered (`GameState.set_world_flag`), so gates stay
-  open and pools stay drained when the room is entered again.
+- **Drain valve** (`D`, blue): scratching it drains the nearest pool, and
+  scratching it again fills the pool back up. A cat caught in a filling
+  pool goes back to the bank: a pool's floor is never remembered as safe
+  ground. Valves are remembered (`GameState.set_world_flag`), so gates stay
+  open and pools stay drained (or full) when the room is entered again.
+- **Ladders**: every `Ladder` decoration (in any zone) can be climbed: press
+  up to grab it, jump or step sideways to let go. Ladders use no stamina
+  (`ladder_speed` on the player); stack them for a taller one.
 - **Steam vent** (`U`): a column of steam from the vent up to the ceiling
   above it carries the cat upwards (`updraft_speed` on the player); it
   hovers at the top and can step off sideways.

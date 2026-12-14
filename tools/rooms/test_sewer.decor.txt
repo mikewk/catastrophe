@@ -19,8 +19,8 @@ Fungus 21 12
 FungusGlow 21 12 0 6
 WallFungus 2 22 6 0
 FungusGlow 3 22 0 4
-FungusLarge 26 12
-FungusGlow 26 12 0 6
+FungusLarge 25 12
+FungusGlow 25 12 0 6
 Fungus 66 27
 FungusGlow 66 27 0 6
 WallFungus 77 24 -6 0
@@ -31,10 +31,10 @@ SlimeHang 40 2 0 -4
 SlimeGlow 40 4 0 4
 SlimeHang 69 7 0 -4
 SlimeGlow 69 8 0 4
-SlimePool 44 27
+SlimePool 22 27
 SlimeGlow 67 27 0 6
 
-# Pipes, outfalls pouring into the pools, ladders
+# Pipes, and outfalls pouring into the pools
 Outfall 30 25
 Outfall 56 25
 BigPipe 30 6
@@ -45,16 +45,21 @@ RustyPipeV 47 18
 PipeH 50 15
 PipeH 54 15
 PipeV 61 19
-Ladder 11 17
-Ladder 11 13
-Ladder 68 27
-Ladder 68 23
+# Ladders are climbable (no stamina): one up to the steam ledge, one up to
+# the pipe past the gate
+Ladder 28 27
+Ladder 28 23
+Ladder 28 19
+Ladder 28 15
+Ladder 65 27
+Ladder 65 23
+Ladder 65 19
 Manhole 45 2 0 -4
 LightShaft 45 6 0 0
 
 # Washed-down rubbish
 Tyre 8 27
-Cone 20 27
+Cone 18 27
 Trolley 24 27
 Bottles 15 22
 Bag 46 27

@@ -2,8 +2,9 @@ class_name Water
 extends Hitbox
 ## Deep water filling a block of cells. Cats hate water: falling in costs a
 ## heart and puts the cat back on safe ground, like spikes. A drain valve
-## (see Valve) lowers it away for good, leaving the floor underneath to walk
-## on. Rafts (FloatingPlatform) ride on its surface.
+## (see Valve) lowers it away, leaving the floor underneath to walk on, and
+## turning the valve again fills it back up. Rafts (FloatingPlatform) ride on
+## its surface as it rises and falls.
 ##
 ## The node's origin is the top-left corner of the block; the room baker
 ## sets its size (map character ~, see tools/bake_room.gd). It draws itself
@@ -11,7 +12,7 @@ extends Hitbox
 
 ## Size in map cells (16 px).
 @export var size_cells := Vector2i(1, 1)
-## Seconds it takes to drain.
+## Seconds it takes to drain or fill.
 @export var drain_time := 1.5
 @export_group("Art")
 @export var surface_texture: Texture2D
@@ -33,9 +34,11 @@ var level := 1.0:
 
 var _shape: RectangleShape2D
 var _collision: CollisionShape2D
+var _tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(&"water")
 	is_hazard = true
 	continuous = true
 	collision_layer = 0
@@ -67,23 +70,37 @@ func is_drained() -> bool:
 	return level <= 0.0
 
 
+## The whole block the water can fill, in global coordinates.
+func area() -> Rect2:
+	return Rect2(global_position, size_px())
+
+
 ## Lowers the water away. `instant` skips the animation (a room entered
 ## after its drain valve was turned).
 func drain(instant := false) -> void:
-	if is_drained():
-		return
+	_move_level(0.0, instant)
+
+
+## Fills the water back up.
+func fill(instant := false) -> void:
+	activate()
+	visible = true
+	_move_level(1.0, instant)
+
+
+func _move_level(to: float, instant: bool) -> void:
+	if _tween:
+		_tween.kill()
 	if instant:
-		level = 0.0
-		_dry_up()
-		return
-	var tween := create_tween()
-	tween.tween_property(self, "level", 0.0, drain_time).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(_dry_up)
-
-
-func _dry_up() -> void:
-	deactivate()
-	visible = false
+		level = to
+	else:
+		_tween = create_tween()
+		var time := drain_time * absf(level - to)
+		_tween.tween_property(self, "level", to, time).set_trans(Tween.TRANS_SINE)
+		await _tween.finished
+	if is_drained():
+		deactivate()
+		visible = false
 
 
 func _fit_shape() -> void:

@@ -81,8 +81,8 @@ func new_game() -> void:
 
 # --- World changes -----------------------------------------------------------
 
-func set_world_flag(key: String) -> void:
-	_world_flags[key] = true
+func set_world_flag(key: String, value := true) -> void:
+	_world_flags[key] = value
 
 
 func has_world_flag(key: String) -> bool:

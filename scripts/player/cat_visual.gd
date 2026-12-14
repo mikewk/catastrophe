@@ -86,6 +86,15 @@ func _update_sprite(delta: float, entered: bool) -> void:
 		_attacking = false
 
 	match player.state:
+		Player.State.LADDER:
+			# Climbing a ladder: drawn like climbing a wall, facing the way it last moved.
+			sprite.rotation = PI / 2.0
+			sprite.flip_h = false
+			sprite.flip_v = f > 0
+			if absf(player.velocity.y) > 1.0:
+				_play(&"run", absf(player.velocity.y) / player.ladder_speed)
+			else:
+				_hold(&"run", 0)
 		Player.State.WALL_CLIMB, Player.State.WALL_SLIDE:
 			# Upright with the feet toward the wall (facing points at the wall).
 			sprite.rotation = PI / 2.0
