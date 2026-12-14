@@ -1,621 +1,178 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Culvert_Tile0.png" id="1_k0k57"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Culvert_Tile1.png" id="2_2bfeh"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_01_0.png" id="3_f1s65"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_01_1.png" id="4_kg0lh"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_01_2.png" id="5_jq83g"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_01_3.png" id="6_ch6d6"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_02_0.png" id="7_3xaor"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_02_1.png" id="8_2jegw"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_02_2.png" id="9_3sys0"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_02_3.png" id="10_a81wq"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_03_0.png" id="11_xbgpb"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_03_1.png" id="12_dcxak"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Culvert_Tile2.png" id="13_pd55c"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_03_2.png" id="14_mnwkp"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_03_3.png" id="15_upaoe"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_04_0.png" id="16_5l17u"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_04_1.png" id="17_5ljp0"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_04_2.png" id="18_qqefr"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_04_3.png" id="19_nnmsf"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_05_0.png" id="20_qn1ku"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_05_1.png" id="21_y3nrh"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_05_2.png" id="22_diq5y"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_05_3.png" id="23_lyam1"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/DrainConcrete_Tile0.png" id="24_t85bq"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_06_0.png" id="25_b4rqy"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_06_1.png" id="26_2ar0n"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_06_2.png" id="27_cu0ot"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_06_3.png" id="28_2j8qk"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_07_0.png" id="29_y5vr8"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_07_1.png" id="30_6lm7k"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_07_2.png" id="31_dmy73"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_07_3.png" id="32_ggpdx"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_08_0.png" id="33_u55qf"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_08_1.png" id="34_hsgnp"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/DrainConcrete_Tile1.png" id="35_e5w23"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_08_2.png" id="36_ecbhd"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_08_3.png" id="37_dotmt"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_09_0.png" id="38_ervcw"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_09_1.png" id="39_ncgfu"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_09_2.png" id="40_cej0t"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_09_3.png" id="41_q6nte"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_10_0.png" id="42_aeae6"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_10_1.png" id="43_4q2om"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_10_2.png" id="44_uvj3g"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_10_3.png" id="45_6ju4u"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/DrainConcrete_Tile2.png" id="46_6amxh"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_11_0.png" id="47_kikev"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_11_1.png" id="48_o1lhn"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_11_2.png" id="49_qkego"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_11_3.png" id="50_5ub3e"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_12_0.png" id="51_8aagb"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_12_1.png" id="52_682m1"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_12_2.png" id="53_1gorj"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_12_3.png" id="54_cxl0v"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_13_0.png" id="55_6l676"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_13_1.png" id="56_56s2g"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_00_0.png" id="57_j7o0t"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_13_2.png" id="58_kxt1r"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_13_3.png" id="59_g8vr2"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_14_0.png" id="60_cp4kf"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_14_1.png" id="61_winn7"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_14_2.png" id="62_5vw0v"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_14_3.png" id="63_t0s4b"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_15_0.png" id="64_5ui8b"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_15_1.png" id="65_k85v2"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_15_2.png" id="66_rnspl"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_15_3.png" id="67_iq663"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_00_1.png" id="68_2vr7k"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/MossyConcrete_Tile0.png" id="69_u8fj1"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/MossyConcrete_Tile1.png" id="70_t00cw"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/MossyConcrete_Tile2.png" id="71_qaeos"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Pipe_Left.png" id="72_7kpo4"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Pipe_Middle.png" id="73_um0rp"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Pipe_Right.png" id="74_7yi0s"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Pipe_Single.png" id="75_50a62"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_00_2.png" id="76_wttgy"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/sewer/Tiles/Ground_00_3.png" id="77_8w6is"]
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_e2vat"]
-resource_name = "Culvert_Tile0"
-texture = ExtResource("1_k0k57")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pafg3"]
-resource_name = "Culvert_Tile1"
-texture = ExtResource("2_2bfeh")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_72m7u"]
-resource_name = "Ground_01_0"
-texture = ExtResource("3_f1s65")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8bppn"]
-resource_name = "Ground_01_1"
-texture = ExtResource("4_kg0lh")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1mjx3"]
-resource_name = "Ground_01_2"
-texture = ExtResource("5_jq83g")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_meqqa"]
-resource_name = "Ground_01_3"
-texture = ExtResource("6_ch6d6")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_si2vt"]
-resource_name = "Ground_02_0"
-texture = ExtResource("7_3xaor")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_eq1nq"]
-resource_name = "Ground_02_1"
-texture = ExtResource("8_2jegw")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_i1xlt"]
-resource_name = "Ground_02_2"
-texture = ExtResource("9_3sys0")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5kpec"]
-resource_name = "Ground_02_3"
-texture = ExtResource("10_a81wq")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_k718b"]
-resource_name = "Ground_03_0"
-texture = ExtResource("11_xbgpb")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a6o8v"]
-resource_name = "Ground_03_1"
-texture = ExtResource("12_dcxak")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_o0m3a"]
-resource_name = "Culvert_Tile2"
-texture = ExtResource("13_pd55c")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_garli"]
-resource_name = "Ground_03_2"
-texture = ExtResource("14_mnwkp")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6e2y0"]
-resource_name = "Ground_03_3"
-texture = ExtResource("15_upaoe")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_65twb"]
-resource_name = "Ground_04_0"
-texture = ExtResource("16_5l17u")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lvu5m"]
-resource_name = "Ground_04_1"
-texture = ExtResource("17_5ljp0")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3k7rt"]
-resource_name = "Ground_04_2"
-texture = ExtResource("18_qqefr")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2hhjs"]
-resource_name = "Ground_04_3"
-texture = ExtResource("19_nnmsf")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6h0xr"]
-resource_name = "Ground_05_0"
-texture = ExtResource("20_qn1ku")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sh5sw"]
-resource_name = "Ground_05_1"
-texture = ExtResource("21_y3nrh")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_op0oi"]
-resource_name = "Ground_05_2"
-texture = ExtResource("22_diq5y")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xfqb4"]
-resource_name = "Ground_05_3"
-texture = ExtResource("23_lyam1")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fpc27"]
-resource_name = "DrainConcrete_Tile0"
-texture = ExtResource("24_t85bq")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_t756r"]
-resource_name = "Ground_06_0"
-texture = ExtResource("25_b4rqy")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5vo74"]
-resource_name = "Ground_06_1"
-texture = ExtResource("26_2ar0n")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_gb0qi"]
-resource_name = "Ground_06_2"
-texture = ExtResource("27_cu0ot")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5btli"]
-resource_name = "Ground_06_3"
-texture = ExtResource("28_2j8qk")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nfrh3"]
-resource_name = "Ground_07_0"
-texture = ExtResource("29_y5vr8")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6ug8g"]
-resource_name = "Ground_07_1"
-texture = ExtResource("30_6lm7k")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a7lnc"]
-resource_name = "Ground_07_2"
-texture = ExtResource("31_dmy73")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8fltd"]
-resource_name = "Ground_07_3"
-texture = ExtResource("32_ggpdx")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hexoi"]
-resource_name = "Ground_08_0"
-texture = ExtResource("33_u55qf")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hf8rf"]
-resource_name = "Ground_08_1"
-texture = ExtResource("34_hsgnp")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7rvjv"]
-resource_name = "DrainConcrete_Tile1"
-texture = ExtResource("35_e5w23")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_syv4a"]
-resource_name = "Ground_08_2"
-texture = ExtResource("36_ecbhd")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_iiwl8"]
-resource_name = "Ground_08_3"
-texture = ExtResource("37_dotmt")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_u6akh"]
-resource_name = "Ground_09_0"
-texture = ExtResource("38_ervcw")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xad3t"]
-resource_name = "Ground_09_1"
-texture = ExtResource("39_ncgfu")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3gxj6"]
-resource_name = "Ground_09_2"
-texture = ExtResource("40_cej0t")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_iyfy0"]
-resource_name = "Ground_09_3"
-texture = ExtResource("41_q6nte")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1dwev"]
-resource_name = "Ground_10_0"
-texture = ExtResource("42_aeae6")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_toabk"]
-resource_name = "Ground_10_1"
-texture = ExtResource("43_4q2om")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0h7p7"]
-resource_name = "Ground_10_2"
-texture = ExtResource("44_uvj3g")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_uxm7o"]
-resource_name = "Ground_10_3"
-texture = ExtResource("45_6ju4u")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_q5v2r"]
-resource_name = "DrainConcrete_Tile2"
-texture = ExtResource("46_6amxh")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qp6jq"]
-resource_name = "Ground_11_0"
-texture = ExtResource("47_kikev")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_008oo"]
-resource_name = "Ground_11_1"
-texture = ExtResource("48_o1lhn")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_udcjf"]
-resource_name = "Ground_11_2"
-texture = ExtResource("49_qkego")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5dn54"]
-resource_name = "Ground_11_3"
-texture = ExtResource("50_5ub3e")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_crdus"]
-resource_name = "Ground_12_0"
-texture = ExtResource("51_8aagb")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5j4ti"]
-resource_name = "Ground_12_1"
-texture = ExtResource("52_682m1")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7puhv"]
-resource_name = "Ground_12_2"
-texture = ExtResource("53_1gorj")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_uxcn7"]
-resource_name = "Ground_12_3"
-texture = ExtResource("54_cxl0v")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pny1t"]
-resource_name = "Ground_13_0"
-texture = ExtResource("55_6l676")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xsg0f"]
-resource_name = "Ground_13_1"
-texture = ExtResource("56_56s2g")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_d42xu"]
-resource_name = "Ground_00_0"
-texture = ExtResource("57_j7o0t")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_esqth"]
-resource_name = "Ground_13_2"
-texture = ExtResource("58_kxt1r")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8qivo"]
-resource_name = "Ground_13_3"
-texture = ExtResource("59_g8vr2")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_o4klw"]
-resource_name = "Ground_14_0"
-texture = ExtResource("60_cp4kf")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bgao6"]
-resource_name = "Ground_14_1"
-texture = ExtResource("61_winn7")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ctvu3"]
-resource_name = "Ground_14_2"
-texture = ExtResource("62_5vw0v")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qosd2"]
-resource_name = "Ground_14_3"
-texture = ExtResource("63_t0s4b")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a4x7b"]
-resource_name = "Ground_15_0"
-texture = ExtResource("64_5ui8b")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7gcv5"]
-resource_name = "Ground_15_1"
-texture = ExtResource("65_k85v2")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_b7eeq"]
-resource_name = "Ground_15_2"
-texture = ExtResource("66_rnspl")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hhc2n"]
-resource_name = "Ground_15_3"
-texture = ExtResource("67_iq663")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_047ti"]
-resource_name = "Ground_00_1"
-texture = ExtResource("68_2vr7k")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qns0l"]
-resource_name = "MossyConcrete_Tile0"
-texture = ExtResource("69_u8fj1")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ni7ns"]
-resource_name = "MossyConcrete_Tile1"
-texture = ExtResource("70_t00cw")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_e6j53"]
-resource_name = "MossyConcrete_Tile2"
-texture = ExtResource("71_qaeos")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a3ff1"]
-resource_name = "Pipe_Left"
-texture = ExtResource("72_7kpo4")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xdnfk"]
-resource_name = "Pipe_Middle"
-texture = ExtResource("73_um0rp")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0dlkd"]
-resource_name = "Pipe_Right"
-texture = ExtResource("74_7yi0s")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_42qk1"]
-resource_name = "Pipe_Single"
-texture = ExtResource("75_50a62")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ia0mj"]
-resource_name = "Ground_00_2"
-texture = ExtResource("76_wttgy")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_v5on5"]
-resource_name = "Ground_00_3"
-texture = ExtResource("77_8w6is")
-texture_region_size = Vector2i(8, 8)
-0:0/0 = 0
+[sub_resource type="Image" id="Image_jf0np"]
+data = {
+"data": PackedByteArray(78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 54, 61, 65, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 75, 82, 85, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 54, 61, 65, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 34, 40, 44, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 84, 50, 34, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 84, 50, 34, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 34, 40, 44, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 116, 70, 44, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 40, 45, 46, 255, 106, 110, 106, 255, 40, 45, 46, 255, 40, 45, 46, 255, 40, 45, 46, 255, 106, 110, 106, 255, 40, 45, 46, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 75, 82, 85, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 84, 50, 34, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 45, 52, 56, 255, 45, 52, 56, 255, 54, 61, 65, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 116, 70, 44, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 54, 61, 65, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 34, 40, 44, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 32, 37, 41, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 32, 37, 41, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 84, 50, 34, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 78, 84, 82, 255, 60, 66, 66, 255, 60, 66, 66, 255, 40, 45, 46, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 40, 58, 44, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 84, 50, 34, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 84, 50, 34, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 32, 37, 41, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 75, 82, 85, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 52, 128, 56, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 84, 50, 34, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 40, 58, 44, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 32, 37, 41, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 75, 82, 85, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 40, 58, 44, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 32, 37, 41, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 32, 37, 41, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 32, 37, 41, 255, 75, 82, 85, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 16, 20, 22, 255, 16, 20, 22, 255, 52, 128, 56, 255, 80, 106, 66, 255, 52, 128, 56, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 16, 20, 22, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 16, 20, 22, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 16, 20, 22, 255, 52, 128, 56, 255, 80, 106, 66, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 84, 50, 34, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 84, 50, 34, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 40, 58, 44, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 32, 37, 41, 255, 75, 82, 85, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 32, 37, 41, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 16, 20, 22, 255, 16, 20, 22, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 52, 128, 56, 255, 52, 128, 56, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 16, 20, 22, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 80, 106, 66, 255, 16, 20, 22, 255, 80, 106, 66, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 16, 20, 22, 255, 138, 140, 132, 255, 58, 62, 64, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 58, 62, 64, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 106, 110, 106, 255, 58, 62, 64, 255, 138, 140, 132, 255, 16, 20, 22, 255, 16, 20, 22, 255, 138, 140, 132, 255, 58, 62, 64, 255, 106, 110, 106, 255, 106, 110, 106, 255, 58, 62, 64, 255, 138, 140, 132, 255, 16, 20, 22, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 40, 58, 44, 255, 44, 50, 54, 255, 44, 50, 54, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 16, 20, 22, 255, 138, 140, 132, 255, 58, 62, 64, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 58, 62, 64, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 80, 84, 84, 255, 58, 62, 64, 255, 138, 140, 132, 255, 16, 20, 22, 255, 16, 20, 22, 255, 138, 140, 132, 255, 58, 62, 64, 255, 80, 84, 84, 255, 80, 84, 84, 255, 58, 62, 64, 255, 138, 140, 132, 255, 16, 20, 22, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 75, 82, 85, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 80, 106, 66, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 80, 106, 66, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 16, 20, 22, 255, 138, 140, 132, 255, 58, 62, 64, 255, 116, 70, 44, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 116, 70, 44, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 58, 62, 64, 255, 116, 70, 44, 255, 58, 62, 64, 255, 58, 62, 64, 255, 138, 140, 132, 255, 16, 20, 22, 255, 16, 20, 22, 255, 138, 140, 132, 255, 58, 62, 64, 255, 116, 70, 44, 255, 58, 62, 64, 255, 58, 62, 64, 255, 138, 140, 132, 255, 16, 20, 22, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 32, 37, 41, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 75, 82, 85, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 58, 65, 69, 255, 58, 65, 69, 255, 58, 65, 69, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 32, 37, 41, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 56, 80, 54, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 0, 0, 0, 0, 52, 128, 56, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 98, 196, 78, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 52, 128, 56, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 44, 50, 54, 255, 16, 20, 22, 255, 80, 106, 66, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 48, 55, 59, 255, 80, 106, 66, 255, 48, 55, 59, 255, 48, 55, 59, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 45, 52, 56, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 51, 58, 62, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 56, 80, 54, 255, 16, 20, 22, 255, 16, 20, 22, 255, 56, 80, 54, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 56, 80, 54, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 34, 40, 44, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+"format": "RGBA8",
+"height": 40,
+"mipmaps": false,
+"width": 128
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_yrmj6"]
+image = SubResource("Image_jf0np")
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wxb1k"]
+resource_name = "sewer"
+texture = SubResource("ImageTexture_yrmj6")
+texture_region_size = Vector2i(8, 8)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+8:0/0 = 0
+9:0/0 = 0
+10:0/0 = 0
+11:0/0 = 0
+12:0/0 = 0
+13:0/0 = 0
+14:0/0 = 0
+15:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+11:1/0 = 0
+12:1/0 = 0
+13:1/0 = 0
+14:1/0 = 0
+15:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+4:2/0 = 0
+5:2/0 = 0
+6:2/0 = 0
+7:2/0 = 0
+8:2/0 = 0
+9:2/0 = 0
+10:2/0 = 0
+11:2/0 = 0
+12:2/0 = 0
+13:2/0 = 0
+14:2/0 = 0
+15:2/0 = 0
+0:3/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+3:3/0 = 0
+4:3/0 = 0
+5:3/0 = 0
+6:3/0 = 0
+7:3/0 = 0
+8:3/0 = 0
+9:3/0 = 0
+10:3/0 = 0
+11:3/0 = 0
+12:3/0 = 0
+13:3/0 = 0
+14:3/0 = 0
+15:3/0 = 0
+0:4/0 = 0
+1:4/0 = 0
+2:4/0 = 0
+3:4/0 = 0
+4:4/0 = 0
+5:4/0 = 0
+6:4/0 = 0
+7:4/0 = 0
+8:4/0 = 0
+9:4/0 = 0
+10:4/0 = 0
+11:4/0 = 0
+12:4/0 = 0
 
 [resource]
 tile_size = Vector2i(8, 8)
-sources/0 = SubResource("TileSetAtlasSource_e2vat")
-sources/1 = SubResource("TileSetAtlasSource_pafg3")
-sources/2 = SubResource("TileSetAtlasSource_o0m3a")
-sources/3 = SubResource("TileSetAtlasSource_fpc27")
-sources/4 = SubResource("TileSetAtlasSource_7rvjv")
-sources/5 = SubResource("TileSetAtlasSource_q5v2r")
-sources/6 = SubResource("TileSetAtlasSource_d42xu")
-sources/7 = SubResource("TileSetAtlasSource_047ti")
-sources/8 = SubResource("TileSetAtlasSource_ia0mj")
-sources/9 = SubResource("TileSetAtlasSource_v5on5")
-sources/10 = SubResource("TileSetAtlasSource_72m7u")
-sources/11 = SubResource("TileSetAtlasSource_8bppn")
-sources/12 = SubResource("TileSetAtlasSource_1mjx3")
-sources/13 = SubResource("TileSetAtlasSource_meqqa")
-sources/14 = SubResource("TileSetAtlasSource_si2vt")
-sources/15 = SubResource("TileSetAtlasSource_eq1nq")
-sources/16 = SubResource("TileSetAtlasSource_i1xlt")
-sources/17 = SubResource("TileSetAtlasSource_5kpec")
-sources/18 = SubResource("TileSetAtlasSource_k718b")
-sources/19 = SubResource("TileSetAtlasSource_a6o8v")
-sources/20 = SubResource("TileSetAtlasSource_garli")
-sources/21 = SubResource("TileSetAtlasSource_6e2y0")
-sources/22 = SubResource("TileSetAtlasSource_65twb")
-sources/23 = SubResource("TileSetAtlasSource_lvu5m")
-sources/24 = SubResource("TileSetAtlasSource_3k7rt")
-sources/25 = SubResource("TileSetAtlasSource_2hhjs")
-sources/26 = SubResource("TileSetAtlasSource_6h0xr")
-sources/27 = SubResource("TileSetAtlasSource_sh5sw")
-sources/28 = SubResource("TileSetAtlasSource_op0oi")
-sources/29 = SubResource("TileSetAtlasSource_xfqb4")
-sources/30 = SubResource("TileSetAtlasSource_t756r")
-sources/31 = SubResource("TileSetAtlasSource_5vo74")
-sources/32 = SubResource("TileSetAtlasSource_gb0qi")
-sources/33 = SubResource("TileSetAtlasSource_5btli")
-sources/34 = SubResource("TileSetAtlasSource_nfrh3")
-sources/35 = SubResource("TileSetAtlasSource_6ug8g")
-sources/36 = SubResource("TileSetAtlasSource_a7lnc")
-sources/37 = SubResource("TileSetAtlasSource_8fltd")
-sources/38 = SubResource("TileSetAtlasSource_hexoi")
-sources/39 = SubResource("TileSetAtlasSource_hf8rf")
-sources/40 = SubResource("TileSetAtlasSource_syv4a")
-sources/41 = SubResource("TileSetAtlasSource_iiwl8")
-sources/42 = SubResource("TileSetAtlasSource_u6akh")
-sources/43 = SubResource("TileSetAtlasSource_xad3t")
-sources/44 = SubResource("TileSetAtlasSource_3gxj6")
-sources/45 = SubResource("TileSetAtlasSource_iyfy0")
-sources/46 = SubResource("TileSetAtlasSource_1dwev")
-sources/47 = SubResource("TileSetAtlasSource_toabk")
-sources/48 = SubResource("TileSetAtlasSource_0h7p7")
-sources/49 = SubResource("TileSetAtlasSource_uxm7o")
-sources/50 = SubResource("TileSetAtlasSource_qp6jq")
-sources/51 = SubResource("TileSetAtlasSource_008oo")
-sources/52 = SubResource("TileSetAtlasSource_udcjf")
-sources/53 = SubResource("TileSetAtlasSource_5dn54")
-sources/54 = SubResource("TileSetAtlasSource_crdus")
-sources/55 = SubResource("TileSetAtlasSource_5j4ti")
-sources/56 = SubResource("TileSetAtlasSource_7puhv")
-sources/57 = SubResource("TileSetAtlasSource_uxcn7")
-sources/58 = SubResource("TileSetAtlasSource_pny1t")
-sources/59 = SubResource("TileSetAtlasSource_xsg0f")
-sources/60 = SubResource("TileSetAtlasSource_esqth")
-sources/61 = SubResource("TileSetAtlasSource_8qivo")
-sources/62 = SubResource("TileSetAtlasSource_o4klw")
-sources/63 = SubResource("TileSetAtlasSource_bgao6")
-sources/64 = SubResource("TileSetAtlasSource_ctvu3")
-sources/65 = SubResource("TileSetAtlasSource_qosd2")
-sources/66 = SubResource("TileSetAtlasSource_a4x7b")
-sources/67 = SubResource("TileSetAtlasSource_7gcv5")
-sources/68 = SubResource("TileSetAtlasSource_b7eeq")
-sources/69 = SubResource("TileSetAtlasSource_hhc2n")
-sources/70 = SubResource("TileSetAtlasSource_qns0l")
-sources/71 = SubResource("TileSetAtlasSource_ni7ns")
-sources/72 = SubResource("TileSetAtlasSource_e6j53")
-sources/73 = SubResource("TileSetAtlasSource_a3ff1")
-sources/74 = SubResource("TileSetAtlasSource_xdnfk")
-sources/75 = SubResource("TileSetAtlasSource_0dlkd")
-sources/76 = SubResource("TileSetAtlasSource_42qk1")
+sources/0 = SubResource("TileSetAtlasSource_wxb1k")
+metadata/tiles = {
+"Culvert_Tile0": Vector2i(0, 0),
+"Culvert_Tile1": Vector2i(1, 0),
+"Culvert_Tile2": Vector2i(2, 0),
+"DrainConcrete_Tile0": Vector2i(3, 0),
+"DrainConcrete_Tile1": Vector2i(4, 0),
+"DrainConcrete_Tile2": Vector2i(5, 0),
+"Ground_00_0": Vector2i(6, 0),
+"Ground_00_1": Vector2i(7, 0),
+"Ground_00_2": Vector2i(8, 0),
+"Ground_00_3": Vector2i(9, 0),
+"Ground_01_0": Vector2i(10, 0),
+"Ground_01_1": Vector2i(11, 0),
+"Ground_01_2": Vector2i(12, 0),
+"Ground_01_3": Vector2i(13, 0),
+"Ground_02_0": Vector2i(14, 0),
+"Ground_02_1": Vector2i(15, 0),
+"Ground_02_2": Vector2i(0, 1),
+"Ground_02_3": Vector2i(1, 1),
+"Ground_03_0": Vector2i(2, 1),
+"Ground_03_1": Vector2i(3, 1),
+"Ground_03_2": Vector2i(4, 1),
+"Ground_03_3": Vector2i(5, 1),
+"Ground_04_0": Vector2i(6, 1),
+"Ground_04_1": Vector2i(7, 1),
+"Ground_04_2": Vector2i(8, 1),
+"Ground_04_3": Vector2i(9, 1),
+"Ground_05_0": Vector2i(10, 1),
+"Ground_05_1": Vector2i(11, 1),
+"Ground_05_2": Vector2i(12, 1),
+"Ground_05_3": Vector2i(13, 1),
+"Ground_06_0": Vector2i(14, 1),
+"Ground_06_1": Vector2i(15, 1),
+"Ground_06_2": Vector2i(0, 2),
+"Ground_06_3": Vector2i(1, 2),
+"Ground_07_0": Vector2i(2, 2),
+"Ground_07_1": Vector2i(3, 2),
+"Ground_07_2": Vector2i(4, 2),
+"Ground_07_3": Vector2i(5, 2),
+"Ground_08_0": Vector2i(6, 2),
+"Ground_08_1": Vector2i(7, 2),
+"Ground_08_2": Vector2i(8, 2),
+"Ground_08_3": Vector2i(9, 2),
+"Ground_09_0": Vector2i(10, 2),
+"Ground_09_1": Vector2i(11, 2),
+"Ground_09_2": Vector2i(12, 2),
+"Ground_09_3": Vector2i(13, 2),
+"Ground_10_0": Vector2i(14, 2),
+"Ground_10_1": Vector2i(15, 2),
+"Ground_10_2": Vector2i(0, 3),
+"Ground_10_3": Vector2i(1, 3),
+"Ground_11_0": Vector2i(2, 3),
+"Ground_11_1": Vector2i(3, 3),
+"Ground_11_2": Vector2i(4, 3),
+"Ground_11_3": Vector2i(5, 3),
+"Ground_12_0": Vector2i(6, 3),
+"Ground_12_1": Vector2i(7, 3),
+"Ground_12_2": Vector2i(8, 3),
+"Ground_12_3": Vector2i(9, 3),
+"Ground_13_0": Vector2i(10, 3),
+"Ground_13_1": Vector2i(11, 3),
+"Ground_13_2": Vector2i(12, 3),
+"Ground_13_3": Vector2i(13, 3),
+"Ground_14_0": Vector2i(14, 3),
+"Ground_14_1": Vector2i(15, 3),
+"Ground_14_2": Vector2i(0, 4),
+"Ground_14_3": Vector2i(1, 4),
+"Ground_15_0": Vector2i(2, 4),
+"Ground_15_1": Vector2i(3, 4),
+"Ground_15_2": Vector2i(4, 4),
+"Ground_15_3": Vector2i(5, 4),
+"MossyConcrete_Tile0": Vector2i(6, 4),
+"MossyConcrete_Tile1": Vector2i(7, 4),
+"MossyConcrete_Tile2": Vector2i(8, 4),
+"Pipe_Left": Vector2i(9, 4),
+"Pipe_Middle": Vector2i(10, 4),
+"Pipe_Right": Vector2i(11, 4),
+"Pipe_Single": Vector2i(12, 4)
+}

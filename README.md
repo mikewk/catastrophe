@@ -94,6 +94,11 @@ godot --headless --script res://tools/build_zone_tileset.gd -- basement
 godot --headless res://tools/bake_room.tscn -- test_basement
 ```
 
+`build_zone_tileset.gd` packs a zone's tiles into one atlas
+(`assets/tilesets/<zone>/TileAtlas.png`, embedded in the tileset), so a
+room's tiles draw in a few batches instead of a draw call per change of
+tile; rooms still ask for tiles by name.
+
 To review art, `tools/art/contact_sheet.py <zone> out.png` lays every image
 out on one sheet, and `tools/room_snapshot.tscn` saves a picture of a whole
 baked room (it needs a display; on a server use a virtual one):

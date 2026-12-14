@@ -549,10 +549,7 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 ## backing, one-way platforms become shelves, and everything sits on wallpaper.
 func _paint_house(root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array) -> void:
 	var ts: TileSet = load(HOUSE_TILESET)
-	var ids := {}
-	for i in ts.get_source_count():
-		var sid := ts.get_source_id(i)
-		ids[ts.get_source(sid).resource_name] = sid
+	var ids := tile_ids(ts)
 	terrain.visible = false  # Collision only from here on.
 
 	var wallpaper := _art_layer(root, terrain, "Wallpaper", ts, -3, WALLPAPER_TINT)
@@ -662,10 +659,7 @@ class Grid:
 func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array) -> void:
 	var art: Dictionary = ZONE_ART[zone]
 	var ts: TileSet = load(art["tileset"])
-	var ids := {}
-	for i in ts.get_source_count():
-		var sid := ts.get_source_id(i)
-		ids[ts.get_source(sid).resource_name] = sid
+	var ids := tile_ids(ts)
 	terrain.visible = false  # Collision only from here on.
 	var wallpaper := _art_layer(root, terrain, "Wallpaper", ts, -3, Color.WHITE, 0)
 	var rails := _art_layer(root, terrain, "Rails", ts, -1, Color.WHITE, 1)
@@ -877,11 +871,30 @@ func _art_layer(root: Node2D, terrain: TileMapLayer, layer_name: String, ts: Til
 	return layer
 
 
+## Every tile in a tileset by name: name -> [source id, atlas coords].
+## Zone tilesets (tools/build_zone_tileset.gd) are one atlas with a "tiles"
+## map of names to atlas coords; the house tileset has one source per tile,
+## named after it.
+static func tile_ids(ts: TileSet) -> Dictionary:
+	var ids := {}
+	if ts.has_meta(&"tiles"):
+		var sid := ts.get_source_id(0)
+		var tiles: Dictionary = ts.get_meta(&"tiles")
+		for tile_name: String in tiles:
+			ids[tile_name] = [sid, tiles[tile_name]]
+		return ids
+	for i in ts.get_source_count():
+		var sid := ts.get_source_id(i)
+		ids[ts.get_source(sid).resource_name] = [sid, Vector2i.ZERO]
+	return ids
+
+
 func _set_tile(layer: TileMapLayer, ids: Dictionary, cell: Vector2i, tile_name: String) -> void:
 	if not ids.has(tile_name):
-		push_warning("House tileset has no tile " + tile_name)
+		push_warning("Tileset has no tile " + tile_name)
 		return
-	layer.set_cell(cell, ids[tile_name], Vector2i.ZERO)
+	var id: Array = ids[tile_name]
+	layer.set_cell(cell, id[0], id[1])
 
 
 ## Length of the solid run through (x, y) along `step`, counted both ways.
