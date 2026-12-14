@@ -72,6 +72,8 @@ PALETTE = {
     # Lights in the dark.
     "moon": (226, 234, 246), "eye": (240, 214, 90), "eye2": (180, 240, 120),
     "wisp": (150, 220, 255), "root_glow": (120, 220, 170),
+    # Pressure root: light brown so it stands out against the dark floor.
+    "lroot1": (96, 66, 42), "lroot2": (150, 108, 68), "lroot3": (190, 146, 96), "lroot4": (226, 190, 140),
     # Bees and hives.
     "hive1": (120, 92, 46), "hive2": (162, 126, 62), "hive3": (196, 160, 84),
     "bee": (236, 190, 40), "bee_dark": (30, 26, 20), "wing": (220, 230, 240),
@@ -292,25 +294,32 @@ def thorn_wall(top):
 
 
 def pressure_root(pressed):
-    """A gnarled root humped over the ground (8x5 here, standing on the
-    floor), with a glowing knot so players spot it. Pressed, it lies flat
-    and the knots glow brighter."""
-    img = new(8, 5)
+    """A gnarled, light brown root humped over the ground (16x5 here,
+    standing on the floor) so it shows up against the dark earth, with
+    glowing knots. Pressed, it lies flat and the knots glow brighter."""
+    img = new(16, 5)
     if pressed:
-        hline(img, 0, 7, 3, P["bark4"])
-        hline(img, 0, 7, 4, P["bark2"])
-        for x in (2, 5):
+        hline(img, 0, 15, 2, P["lroot4"])
+        hline(img, 0, 15, 3, P["lroot3"])
+        hline(img, 0, 15, 4, P["lroot1"])
+        for x in (4, 11):
             px(img, x, 3, P["root_glow"])
             px(img, x, 2, (190, 255, 220))
+        for x in (1, 7, 14):  # bark grain
+            px(img, x, 3, P["lroot2"])
         return img
-    for x in range(8):
-        h = int(3 - abs(x - 3.5) // 1.5)
-        vline(img, x, 4 - h, 4, P["bark3"])
-        px(img, x, 4 - h, P["bark4"])
-    px(img, 0, 4, OUT)
-    px(img, 7, 4, OUT)
-    px(img, 3, 2, P["root_glow"])  # the knot
-    px(img, 4, 2, (70, 150, 120))
+    for x in range(16):
+        h = int(3 - abs(x - 7.5) // 2.5)  # a long, low hump
+        vline(img, x, 4 - h, 4, P["lroot3"])
+        px(img, x, 4 - h, P["lroot4"])  # moonlit top
+        px(img, x, 4, P["lroot2"])
+    for x in (3, 9, 12):  # bark grain
+        px(img, x, 3, P["lroot2"])
+    px(img, 0, 4, P["lroot1"])
+    px(img, 15, 4, P["lroot1"])
+    px(img, 5, 2, P["root_glow"])  # the knots
+    px(img, 10, 2, P["root_glow"])
+    px(img, 6, 2, (70, 150, 120))
     return img
 
 

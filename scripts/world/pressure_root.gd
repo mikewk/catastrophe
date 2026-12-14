@@ -13,7 +13,7 @@ extends Node2D
 @export var pressed_texture: Texture2D
 @export var art_scale := 2.0
 
-const HALF_WIDTH := 10.0  # The root spans a little more than its cell.
+const HALF_WIDTH := 16.0  # The root is two cells wide, centred on its own.
 const CAT_HALF_WIDTH := 10.0
 
 var pressed := false
@@ -51,4 +51,4 @@ func _draw() -> void:
 		var size := tex.get_size() * art_scale
 		draw_texture_rect(tex, Rect2(Vector2(-size.x / 2.0, -size.y), size), false)
 	else:
-		draw_rect(Rect2(-8.0, -6.0 if not pressed else -3.0, 16.0, 6.0 if not pressed else 3.0), Color("5a4a46"))
+		draw_rect(Rect2(-16.0, -6.0 if not pressed else -3.0, 32.0, 6.0 if not pressed else 3.0), Color("5a4a46"))
