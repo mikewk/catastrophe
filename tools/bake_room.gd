@@ -33,6 +33,9 @@ extends Node
 ##      Leave open cells below and above each (at least 2 above, for the
 ##      pulley); that's how far they can travel
 ##   B  hay bale: blocks of B cells are cut into 2x2 bales the cat can push
+##   T  strapped bales: blocks of T cells are cut into 2-wide, 4-tall stacks
+##      of two bales strapped together. They can't be pushed and weigh 2 on
+##      a hoist (the cat and a plain bale weigh 1)
 ##   E  bestiary creature slot: slots are filled with every creature in
 ##      BESTIARY/creatures.json, in the pack's order, bottom row first and left
 ##      to right, each labelled with its id. Flyers hover above their slot.
@@ -268,6 +271,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var valves: Array = []  # [cell, kind]
 	var hoist_cells: Array[Vector2i] = []
 	var bale_cells: Array[Vector2i] = []
+	var stack_cells: Array[Vector2i] = []
 	var rats_placed := 0
 	for y in lines.size():
 		var line := lines[y]
@@ -320,6 +324,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					hoist_cells.append(cell)
 				"B":
 					bale_cells.append(cell)
+				"T":
+					stack_cells.append(cell)
 				"U":
 					var vent := _spawn(root, entities, _scenes[c], feet)
 					vent.set("height_cells", _open_cells_up(lines, x, y))
@@ -334,7 +340,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var gates := _place_gates(root, entities, gate_cells)
 	_place_valves(root, entities, valves, gates, pools)
 	_place_hoists(root, entities, lines, hoist_cells)
-	_place_bales(root, entities, bale_cells)
+	_place_bales(root, entities, bale_cells, Vector2i(2, 2))
+	_place_bales(root, entities, stack_cells, Vector2i(2, 4))
 	_apply_decor(room_name, root, terrain, lines)
 
 	# Test rooms are exempt from the 3x4 screen limit on game rooms.
@@ -578,7 +585,7 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			node.rope_texture = _mechanic_texture(mechanics, "Rope")
 			node.pulley_texture = _mechanic_texture(mechanics, "Pulley")
 		elif node is HayBale and not mechanics.is_empty():
-			node.texture = _mechanic_texture(mechanics, "HayBale")
+			node.texture = _mechanic_texture(mechanics, "StrappedBales" if node.weight > 1 else "HayBale")
 
 
 ## A zone's mechanics art by name, or null (the mechanic then draws a placeholder).
@@ -906,17 +913,23 @@ static func _hoist_room(grid: Grid, rect: Rect2i) -> Array:
 	return [down, maxi(0, up - 2), ceiling]
 
 
-## Blocks of B cells are cut into 2x2 hay bales.
-func _place_bales(root: Node, parent: Node, cells: Array[Vector2i]) -> void:
+## Blocks of B cells are cut into 2x2 hay bales, blocks of T cells into
+## 2x4 strapped stacks (which can't be pushed and weigh 2).
+func _place_bales(root: Node, parent: Node, cells: Array[Vector2i], size: Vector2i) -> void:
+	var strapped := size.y > 2
 	var count := 0
 	for rect in _blocks(cells):
-		if rect.size.x % 2 or rect.size.y % 2:
-			push_warning("Hay bales at %s: a block of B cells should be a multiple of 2x2" % rect.position)
-		for y in range(rect.position.y, rect.end.y - 1, 2):
-			for x in range(rect.position.x, rect.end.x - 1, 2):
+		if rect.size.x % size.x or rect.size.y % size.y:
+			push_warning("Bales at %s: the block should be a multiple of %s cells" % [rect.position, size])
+		for y in range(rect.position.y, rect.end.y - size.y + 1, size.y):
+			for x in range(rect.position.x, rect.end.x - size.x + 1, size.x):
 				count += 1
 				var bale := _spawn(root, parent, _scenes["B"], Vector2(x, y) * TILE)
-				bale.name = "HayBale%d" % count
+				bale.name = ("StrappedBales%d" if strapped else "HayBale%d") % count
+				bale.set("size_cells", size)
+				if strapped:
+					bale.set("weight", 2)
+					bale.set("pushable", false)
 
 
 # --- Creatures -------------------------------------------------------------------

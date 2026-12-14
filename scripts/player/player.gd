@@ -550,11 +550,13 @@ func _set_facing(dir: int) -> void:
 
 
 ## -1 if a wall is touching the cat's left side, 1 for the right, 0 for none.
+## The side a wall the cat could cling to is on (1 right, -1 left), or 0.
+## Things in the "no_wall_grab" group (hay bales) don't count.
 func _get_wall_dir() -> int:
-	if test_move(global_transform, Vector2(2.0, 0.0)):
-		return 1
-	if test_move(global_transform, Vector2(-2.0, 0.0)):
-		return -1
+	for dir: int in [1, -1]:
+		var hit := move_and_collide(Vector2(dir * 2.0, 0.0), true)
+		if hit and not (hit.get_collider() as Node).is_in_group(&"no_wall_grab"):
+			return dir
 	return 0
 
 

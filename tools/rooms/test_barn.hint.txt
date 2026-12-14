@@ -1,3 +1,3 @@
 BARN TEST - generated art (tools/art/barn_art.py)
-Push hay bales by walking into them. A hoist lowers under weight (you or a bale) and raises its partner
+Push hay bales by walking into them. Hoists sink under weight: you or a bale 1, strapped bales 2 (can't be pushed)
 F1 unlock all abilities   F3 refill   F4 switch test room   Esc/Start pause

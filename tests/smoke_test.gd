@@ -575,13 +575,29 @@ func _barn_checks() -> void:
 	await _frames(20)
 	var bales := _all(HayBale)
 	var hoists := _all(HoistPair)
-	_check(bales.size() == 3 and hoists.size() == 1, "the barn room has 3 hay bales and a hoist")
+	_check(bales.size() == 4 and hoists.size() == 2, "the barn room has 3 hay bales, a strapped stack and 2 hoists")
 
-	# Pushing: walk into the bale at cells 10-11; it slides until the ledge at 16.
 	var bale: HayBale = bales[0]
 	for b: HayBale in bales:
 		if absf(b.global_position.x - 10 * TILE) < 1.0:
 			bale = b
+
+	# Bales can't be clung to: in the air against a bale's side, pressing
+	# into it, the cat neither wall climbs nor wall slides.
+	GameState.unlock_ability(GameState.WALL_JUMP)
+	GameState.unlock_ability(GameState.WALL_CLIMB)
+	var clung := false
+	player.global_position = Vector2(10 * TILE - 11, 27 * TILE - 2)
+	_teleport_hold()
+	Input.action_press(&"move_right")
+	for i in 20:
+		await _frames(1)
+		clung = clung or player.state in [Player.State.WALL_CLIMB, Player.State.WALL_SLIDE]
+	Input.action_release(&"move_right")
+	_check(not clung, "the cat can't cling to the side of a hay bale")
+	await _frames(20)
+
+	# Pushing: walk into the bale at cells 10-11; it slides until the ledge at 16.
 	_teleport(7, 27)
 	await _hold(&"move_right", 60)
 	_check(bale.global_position.x > 12 * TILE, "walking into a hay bale pushes it (x=%d)" % bale.global_position.x)
@@ -621,6 +637,11 @@ func _barn_checks() -> void:
 	await _hold(&"move_left", 10)
 	await _frames(90)
 	_check(is_equal_approx(hoist.offset, hoist.max_offset), "a hay bale on a hoist lowers it (%d px)" % hoist.offset)
+	# The cat on top of the bale adds its weight to the platform's.
+	player.global_position = cart.global_position + Vector2(16.0, -1.0)
+	_teleport_hold()
+	await _frames(20)
+	_check(hoist.weight_on_a() == 2, "the cat on a bale on a hoist counts too (weight %d)" % hoist.weight_on_a())
 
 	# The cat on the raised platform balances the bale: it stays up.
 	var raised := hoist.b_start - Vector2(0.0, hoist.offset)
@@ -629,6 +650,33 @@ func _barn_checks() -> void:
 	await _frames(60)
 	_check(player.is_on_floor() and is_equal_approx(hoist.offset, hoist.max_offset),
 			"the cat on the other side balances the bale, so it stays up")
+
+	# Strapped bales: can't be pushed, weigh 2. They sit on hoist C, so C is
+	# down and its partner D up; the cat alone on D can't bring it down.
+	var heavy: HoistPair = _all(HoistPair)[1]
+	var stack: HayBale = null
+	for b: HayBale in _all(HayBale):
+		if b.weight == 2:
+			stack = b
+	_check(stack != null and not stack.pushable and stack.size_cells == Vector2i(2, 4), "strapped bales are a 2x4 stack that can't be pushed")
+	_check(heavy.weight_on_a() == 2 and is_equal_approx(heavy.offset, heavy.max_offset),
+			"strapped bales weigh 2 and hold their hoist down (weight %d, %d px)" % [heavy.weight_on_a(), heavy.offset])
+	player.global_position = heavy.b_start - Vector2(0.0, heavy.offset) + Vector2(24.0, -1.0)
+	_teleport_hold()
+	await _frames(60)
+	_check(player.is_on_floor() and heavy.weight_on_b() == 1 and is_equal_approx(heavy.offset, heavy.max_offset),
+			"the cat alone (1) can't outweigh strapped bales (2)")
+	# Standing on top of the stack adds the cat's weight to it.
+	player.global_position = stack.global_position + Vector2(16.0, -1.0)
+	_teleport_hold()
+	await _frames(20)
+	_check(heavy.weight_on_a() == 3, "the cat on top of strapped bales counts too (weight %d)" % heavy.weight_on_a())
+	# Walking into the stack doesn't move it.
+	var stack_x := stack.global_position.x
+	player.global_position = Vector2(stack.global_position.x - 11.0, stack.bottom_y())
+	_teleport_hold()
+	await _hold(&"move_right", 40)
+	_check(is_equal_approx(stack.global_position.x, stack_x), "walking into strapped bales doesn't push them")
 
 
 ## Stands the cat just left of `target` facing it, and scratches.

@@ -286,6 +286,27 @@ def hay_bale():
     return img
 
 
+def strapped_bales():
+    """Two hay bales stacked and strapped together with orange ratchet straps
+    (2 cells by 4, 16x32 here): too heavy to push, and twice the weight of a
+    bale on a hoist."""
+    img = new(16, 32)
+    bale = hay_bale()
+    paste(img, bale, 0, 0)
+    paste(img, bale, 0, 16)
+    strap, strap_dark = (214, 112, 40), (160, 76, 28)
+    for x in (2, 12):  # straps running round both bales
+        vline(img, x, 0, 31, strap)
+        vline(img, x + 1, 0, 31, strap_dark)
+    for y in (8, 24):  # buckles
+        rect(img, 1, y, 4, 3, P["m3"])
+        rect(img, 11, y, 4, 3, P["m3"])
+        px(img, 2, y + 1, P["m4"])
+        px(img, 12, y + 1, P["m4"])
+    hline(img, 0, 15, 0, strap)  # over the top
+    return img
+
+
 def hoist_tile(kind):
     """A hoist platform: a slatted pallet hung from a rope bridle. Its top
     two pixels are the one-way collision."""
@@ -327,6 +348,7 @@ def pulley():
 
 def make_mechanics():
     save(hay_bale(), MECHANICS, "HayBale")
+    save(strapped_bales(), MECHANICS, "StrappedBales")
     for kind in ("Left", "Middle", "Right", "Single"):
         save(hoist_tile(kind), MECHANICS, "Hoist_" + kind)
     save(rope(), MECHANICS, "Rope")
@@ -426,12 +448,27 @@ def chicken():
     return img
 
 
+def small_bale(rng):
+    """A small rectangular bale for decoration, much smaller than the
+    pushable ones (10x7 here, against their 16x16)."""
+    img = new(10, 7)
+    bx(img, 0, 0, 10, 7, P["s2"], P["s3"], P["s1"])
+    for _ in range(10):
+        px(img, rng.randrange(1, 9), rng.randrange(1, 6), rng.choice((P["s1"], P["s3"])))
+    for x in (3, 6):
+        vline(img, x, 0, 6, P["h2"])  # twine
+    return img
+
+
 def bale_stack():
-    img = new(32, 16)
-    small = hay_bale().resize((16, 16))
-    for x, y in ((0, 0), (16, 0)):
-        paste(img, small, x, y)
-    return img.crop((0, 0, 32, 16))
+    """Small bales stacked two by two: decoration only, and drawn small so it
+    isn't mistaken for the bales the cat can push."""
+    rng = random.Random(STYLE["seed"] + 54)
+    img = new(20, 14)
+    for x in (0, 10):
+        for y in (7, 0):
+            paste(img, small_bale(rng), x, y)
+    return img
 
 
 def loose_hay():

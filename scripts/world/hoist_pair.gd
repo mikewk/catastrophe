@@ -2,8 +2,9 @@ class_name HoistPair
 extends Node2D
 ## Two hoist platforms hung from one rope that runs over a pulley above each:
 ## weight on one lowers it and raises the other by the same amount. The cat
-## counts as weight, and so does a hay bale (see HayBale), so a bale can hold
-## one side down. With the same weight on both (or none) they stay where
+## counts 1, a hay bale 1 and a strapped stack of bales 2 (see HayBale), and
+## anything piled on top counts too (the cat on a bale on a platform is 2).
+## The heavier side sinks; with the same weight on both they stay where
 ## they are. Each stops when it would hit the floor below it or come too
 ## close to the ceiling above the other.
 ##
@@ -75,8 +76,16 @@ func _place() -> void:
 	_b.position = b_start - Vector2(0.0, offset)
 
 
+func weight_on_a() -> int:
+	return _load(a_start + Vector2(0.0, offset), a_width)
+
+
+func weight_on_b() -> int:
+	return _load(b_start - Vector2(0.0, offset), b_width)
+
+
 func _physics_process(delta: float) -> void:
-	var net := _load(_a, a_width) - _load(_b, b_width)
+	var net := weight_on_a() - weight_on_b()
 	var target := offset
 	if net > 0:
 		target = max_offset
@@ -89,23 +98,41 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 
 
-## How much weight is on a platform: the cat and any hay bales standing on it.
-func _load(platform: Node2D, width: int) -> int:
-	var top := platform.global_position.y
-	var left := platform.global_position.x
-	var right := left + width * TILE
-	var n := 0
+## How much weight is on a platform: whatever stands on it, and whatever
+## stands on that, and so on (bales on bales, the cat on top).
+func _load(top_left: Vector2, width: int) -> int:
+	var supports: Array[Rect2] = [Rect2(top_left, Vector2(width * TILE, DECK))]
+	var bales := get_tree().get_nodes_in_group(&"hay_bale")
+	var counted := {}
+	var weight := 0
+	var found := true
+	while found:
+		found = false
+		for node: Node in bales:
+			var bale := node as HayBale
+			if counted.has(bale):
+				continue
+			var box := bale.rect()
+			if _rests_on(box.position.x, box.end.x, box.end.y, supports):
+				counted[bale] = true
+				supports.append(box)
+				weight += bale.weight
+				found = true
 	var cat := get_tree().get_first_node_in_group(&"player") as Player
 	if cat and cat.is_on_floor():
 		var feet := cat.global_position
-		if absf(feet.y - top) < 4.0 and feet.x + CAT_HALF_WIDTH > left and feet.x - CAT_HALF_WIDTH < right:
-			n += 1
-	for bale: Node in get_tree().get_nodes_in_group(&"hay_bale"):
-		var hb := bale as HayBale
-		var x := hb.global_position.x
-		if absf(hb.bottom_y() - top) < 4.0 and x + HayBale.SIZE > left and x < right:
-			n += 1
-	return n
+		if _rests_on(feet.x - CAT_HALF_WIDTH, feet.x + CAT_HALF_WIDTH, feet.y, supports):
+			weight += 1
+	return weight
+
+
+## Whether something spanning left..right with its underside at `bottom` is
+## standing on one of the supports.
+static func _rests_on(left: float, right: float, bottom: float, supports: Array[Rect2]) -> bool:
+	for s in supports:
+		if absf(bottom - s.position.y) < 4.0 and right > s.position.x and left < s.end.x:
+			return true
+	return false
 
 
 func _draw() -> void:

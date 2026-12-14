@@ -146,11 +146,14 @@ Sewer mechanics:
 Barn mechanics:
 
 - **Hay bale** (`B`, 2x2 cells): the cat pushes it by walking into it on the
-  ground; it falls off ledges, can be stood on and counts as weight on a
-  hoist.
+  ground; it falls off ledges and can be stood on, but not clung to (no
+  wall climbing or wall jumping off bales). Weighs 1 on a hoist.
+- **Strapped bales** (`T`, 2x4 cells): two bales strapped together. They
+  can't be pushed and weigh 2 on a hoist.
 - **Hoist** (`H`): runs of `H` cells are platforms, linked in pairs left to
-  right on a rope over pulleys. Weight on one (the cat or a bale) lowers it
-  and raises the other by the same amount; balanced, they stay put. Each
+  right on a rope over pulleys. The heavier platform sinks and raises the
+  other by the same amount; balanced, they stay put. The cat weighs 1, and
+  everything piled up counts (the cat on a bale on a platform is 2). Each
   travels as far as the open cells below it and above its partner allow.
 
 `tools/configure_project.gd` rewrites the project settings and input map.
