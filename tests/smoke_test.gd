@@ -561,6 +561,7 @@ func _sewer_checks() -> void:
 			"and the cat can step off it onto the ledge (y=%d)" % player.global_position.y)
 
 	await _barn_checks()
+	await _test_room_switching()
 
 
 ## Barn: the cat pushes hay bales; hoists lower under weight (the cat or a
@@ -677,6 +678,33 @@ func _barn_checks() -> void:
 	_teleport_hold()
 	await _hold(&"move_right", 40)
 	_check(is_equal_approx(stack.global_position.x, stack_x), "walking into strapped bales doesn't push them")
+
+
+## Debug builds: RB goes to the next test room, LB to the previous one
+## (wrapping round), on the controller as well as F4 / Shift+F4.
+func _test_room_switching() -> void:
+	var rooms: Array = game.TEST_ROOMS
+	var start: int = rooms.find(game.current_room.scene_file_path)
+	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
+	var after_rb: int = rooms.find(game.current_room.scene_file_path)
+	_check(after_rb == (start + 1) % rooms.size(), "RB goes to the next test room (%d -> %d)" % [start, after_rb])
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	var after_lb: int = rooms.find(game.current_room.scene_file_path)
+	_check(after_lb == posmod(start - 1, rooms.size()), "LB goes to the previous test room (%d -> %d)" % [start, after_lb])
+
+
+func _press_button(button: JoyButton) -> void:
+	var press := InputEventJoypadButton.new()
+	press.button_index = button
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(3)
+	var release := InputEventJoypadButton.new()
+	release.button_index = button
+	release.pressed = false
+	Input.parse_input_event(release)
+	await _frames(5)
 
 
 ## Stands the cat just left of `target` facing it, and scratches.

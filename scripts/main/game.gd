@@ -31,17 +31,20 @@ func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> 
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo \
-			and event.physical_keycode == KEY_F4:
-		_cycle_test_room()
-		return
+	if OS.is_debug_build():
+		var step := _test_room_step(event)
+		if step != 0:
+			_cycle_test_room(step)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"pause"):
 		get_tree().paused = not get_tree().paused
 		hud.set_paused(get_tree().paused)
 
 
-## Debug builds: F4 switches between the test rooms (house mechanics room,
-## then one art room per zone). Rooms that haven't been baked are skipped.
+## Debug builds: RB or F4 goes to the next test room, LB or Shift+F4 to the
+## previous one (the house mechanics room, then one art room per zone).
+## Rooms that haven't been baked are skipped.
 const TEST_ROOMS := [
 	"res://scenes/rooms/test_room.tscn",
 	"res://scenes/rooms/test_alley.tscn",
@@ -51,10 +54,23 @@ const TEST_ROOMS := [
 ]
 
 
-func _cycle_test_room() -> void:
+## +1 (next test room), -1 (previous) or 0 for an input event.
+static func _test_room_step(event: InputEvent) -> int:
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_RIGHT_SHOULDER:
+				return 1
+			JOY_BUTTON_LEFT_SHOULDER:
+				return -1
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F4:
+		return -1 if event.shift_pressed else 1
+	return 0
+
+
+func _cycle_test_room(step: int) -> void:
 	var current := TEST_ROOMS.find(current_room.scene_file_path) if current_room else -1
 	for i in range(1, TEST_ROOMS.size() + 1):
-		var next: String = TEST_ROOMS[(current + i) % TEST_ROOMS.size()]
+		var next: String = TEST_ROOMS[posmod(current + i * step, TEST_ROOMS.size())]
 		if ResourceLoader.exists(next):
 			load_room(load(next))
 			return
