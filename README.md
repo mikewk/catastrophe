@@ -45,7 +45,8 @@ scripts/
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
   effects/       ShaderBurst: attack effects drawn by a shader on a blank quad
-  world/         rooms, soft blocks, spikes, pickups, pulley crates, cobwebs
+  world/         rooms, soft blocks, spikes, pickups and zone mechanics
+                 (pulley crates, cobwebs, water, rafts, gates, valves, vents)
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
 ```
@@ -75,6 +76,7 @@ from a palette and style settings at the top of the file:
 |---|---|
 | `tools/art/alley_art.py` | Overcast alley: brick and concrete kerbs, fire-escape grates, cardboard boxes, rusty nails in pit traps and broken glass elsewhere, sky and city skyline |
 | `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
+| `tools/art/sewer_art.py` | Concrete storm drain lit by glowing slime and fungi: slimy concrete, pipes to stand on, drain concrete / mossy concrete / culvert walls, soggy cardboard boxes, toxic slime puddles and drips, water, sluice gates, valves, steam vents and rafts, tunnel mouths in the dark |
 
 After changing one (here the basement):
 
@@ -85,10 +87,16 @@ godot --headless --script res://tools/build_zone_tileset.gd -- basement
 godot --headless res://tools/bake_room.tscn -- test_basement
 ```
 
-To review art without Godot, `tools/art/contact_sheet.py <zone> out.png`
-lays every image out on one sheet, and `tools/art/preview_room.py <room>
-out.png` draws a room from its map and decor file roughly as the baker
-paints it. Shared drawing helpers are in `tools/art/pixelkit.py`.
+To review art, `tools/art/contact_sheet.py <zone> out.png` lays every image
+out on one sheet, and `tools/room_snapshot.tscn` saves a picture of a whole
+baked room (it needs a display; on a server use a virtual one):
+
+```
+xvfb-run godot --rendering-driver opengl3 res://tools/room_snapshot.tscn -- test_sewer out.png
+```
+
+`tools/art/preview_room.py <room> out.png` draws a rough version without
+Godot. Shared drawing helpers are in `tools/art/pixelkit.py`.
 
 In room maps a hazard (`^`) turns to face away from the ground it touches, so
 it can line floors, ceilings and walls. A row of floor hazards with solid
@@ -110,6 +118,22 @@ Basement mechanics:
 - **Cobweb** (`W`): slows running and falling to 40% while touching it
   (`web_slow` on the player). Any scratch or special tears it down; it's back
   when the room is entered again.
+
+Sewer mechanics:
+
+- **Deep water** (`~`): a hazard like spikes: a heart, and back to the last
+  safe ground. Each connected block is one pool; put solid ground under it.
+- **Raft** (`F`, on the water): a one-way platform that floats on the pool,
+  bobs, and dips under the cat. It isn't remembered as safe ground, and it
+  settles on the floor if the pool is drained.
+- **Sluice gate** (`G`) and **gate valve** (`V`, red): scratching the valve
+  winds the nearest gate up into the ceiling above it.
+- **Drain valve** (`D`, blue): scratching it drains the nearest pool.
+  Turned valves are remembered (`GameState.set_world_flag`), so gates stay
+  open and pools stay drained when the room is entered again.
+- **Steam vent** (`U`): a column of steam from the vent up to the ceiling
+  above it carries the cat upwards (`updraft_speed` on the player); it
+  hovers at the top and can step off sideways.
 
 `tools/configure_project.gd` rewrites the project settings and input map.
 `tools/build_cat_frames.gd` rebuilds the cat's animations from the sheets in

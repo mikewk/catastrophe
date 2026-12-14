@@ -1,0 +1,65 @@
+# Art for the sewer test room. Commands are described at the top of tools/bake_room.gd.
+# The floor surface is the bottom of row 27; the pools are rows 28-30.
+tileset sewer
+background sewer
+
+# Back walls: drain concrete, mossy along the bottom where the water rises,
+# corrugated culvert past the sluice gate. The upper middle is left bare so
+# the tunnel mouths of the parallax layers show there.
+wallpaper DrainConcrete 2 2 27 27
+wallpaper DrainConcrete 28 13 62 27
+wallpaper MossyConcrete 2 21 62 30
+wallpaper Culvert 65 2 77 27
+wallpaper MossyConcrete 65 24 77 27
+
+# Light: glowing fungi (teal) and slime (green)
+FungusLarge 6 27
+FungusGlow 6 27 0 6
+Fungus 21 12
+FungusGlow 21 12 0 6
+WallFungus 2 22 6 0
+FungusGlow 3 22 0 4
+FungusLarge 26 12
+FungusGlow 26 12 0 6
+Fungus 66 27
+FungusGlow 66 27 0 6
+WallFungus 77 24 -6 0
+FungusGlow 76 24 0 4
+SlimeHang 20 14 0 -4
+SlimeGlow 20 15 0 4
+SlimeHang 40 2 0 -4
+SlimeGlow 40 4 0 4
+SlimeHang 69 7 0 -4
+SlimeGlow 69 8 0 4
+SlimePool 44 27
+SlimeGlow 67 27 0 6
+
+# Pipes, outfalls pouring into the pools, ladders
+Outfall 30 25
+Outfall 56 25
+BigPipe 30 6
+BigPipe 46 6
+BigPipe 14 4
+RustyPipeV 47 22
+RustyPipeV 47 18
+PipeH 50 15
+PipeH 54 15
+PipeV 61 19
+Ladder 11 17
+Ladder 11 13
+Ladder 68 27
+Ladder 68 23
+Manhole 45 2 0 -4
+LightShaft 45 6 0 0
+
+# Washed-down rubbish
+Tyre 8 27
+Cone 20 27
+Trolley 24 27
+Bottles 15 22
+Bag 46 27
+Can 61 27
+Tyre 73 27
+Bag 76 8
+WarningSign 52 27 0 0
+Cone 58 20

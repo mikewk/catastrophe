@@ -42,6 +42,7 @@ const TEST_ROOMS := [
 	"res://scenes/rooms/test_room.tscn",
 	"res://scenes/rooms/test_alley.tscn",
 	"res://scenes/rooms/test_basement.tscn",
+	"res://scenes/rooms/test_sewer.tscn",
 ]
 
 

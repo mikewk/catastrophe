@@ -416,6 +416,113 @@ func _basement_checks() -> void:
 	_check(fall > 0.0 and fall <= player.max_fall_speed * player.web_slow + 1.0,
 			"falling through cobwebs is slow (%d px/s)" % fall)
 
+	await _sewer_checks()
+
+
+## Sewer: water hurts and sends the cat back, rafts float, valves open gates
+## and drain water (and stay turned), steam lifts the cat.
+func _sewer_checks() -> void:
+	game.load_room(load("res://scenes/rooms/test_sewer.tscn"))
+	await _frames(5)
+	for n in game.current_room.get_node("Entities").get_children():
+		if n is Enemy:
+			n.queue_free()
+	GameState.new_game()
+	await _frames(2)
+	var pools := _all(Water)
+	var gates := _all(SluiceGate)
+	var valves := _all(Valve)
+	var rafts := _all(FloatingPlatform)
+	_check(pools.size() == 2 and gates.size() == 1 and valves.size() == 2 and rafts.size() == 2 and _all(Updraft).size() == 2,
+			"the sewer room has 2 pools, 2 rafts, a gate, 2 valves and 2 vents")
+
+	# Water: costs a heart and puts the cat back on dry ground.
+	_teleport(27, 27)
+	await _frames(20)
+	var hearts := GameState.hearts
+	player.global_position = Vector2(31 * TILE, 30 * TILE)
+	await _frames(60)
+	_check(GameState.hearts == hearts - 1, "falling in the water costs a heart")
+	_check(player.global_position.y <= 28 * TILE and player.global_position.x < 29 * TILE,
+			"and puts the cat back on the bank (%s)" % player.global_position)
+
+	# Rafts: the cat can stand on one above the water without getting hurt.
+	var raft: FloatingPlatform = rafts[0]
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	player.global_position = raft.global_position + Vector2(16, -2)
+	_teleport_hold()
+	await _frames(60)
+	_check(player.is_on_floor() and GameState.hearts == hearts, "a raft holds the cat up out of the water")
+	_check(raft.global_position.y < pools[0].surface_y(), "the raft floats on the surface")
+
+	# Drain valve (blue, at cell 47): a scratch drains the pool next to it.
+	var drain_valve: Valve = valves[0] if valves[0].kind == Valve.Kind.DRAIN else valves[1]
+	var gate_valve: Valve = valves[1] if drain_valve == valves[0] else valves[0]
+	var pool: Water = drain_valve.get_node(drain_valve.target)
+	await _scratch(drain_valve)
+	await _frames(150)
+	_check(pool.is_drained(), "scratching the blue valve drains the water")
+	# The drained pool is a pit the cat can cross: walk in, jump out the far side.
+	_teleport(47, 27)
+	Input.action_press(&"move_right")
+	await _frames(70)
+	await _hold(&"jump", 20)  # A full jump: the pit is 3 cells deep.
+	await _frames(40)
+	Input.action_release(&"move_right")
+	_check(player.global_position.x > 58 * TILE, "the cat can cross the drained pool (x=%d)" % player.global_position.x)
+
+	# Gate valve (red, at cell 60): a scratch winds the gate up.
+	var gate: SluiceGate = gate_valve.get_node(gate_valve.target)
+	_teleport(57, 27)
+	await _hold(&"move_right", 60)
+	_check(player.global_position.x < 63 * TILE, "the closed gate blocks the tunnel")
+	await _scratch(gate_valve)
+	await _frames(100)
+	_check(gate.is_open, "scratching the red valve opens the gate")
+	_teleport(61, 27)
+	await _hold(&"move_right", 60)
+	_check(player.global_position.x > 65 * TILE, "the cat can go through the open gate (x=%d)" % player.global_position.x)
+
+	# Both stay done when the room is entered again.
+	game.load_room(load("res://scenes/rooms/test_sewer.tscn"))
+	await _frames(5)
+	var again_pools := _all(Water)
+	var again_gate: SluiceGate = _all(SluiceGate)[0]
+	_check(again_pools[1].is_drained() and not again_pools[0].is_drained() and again_gate.is_open,
+			"the drained pool and the open gate stay that way on re-entry")
+
+	# Steam vent at cell 17: lifts the cat from the floor up past the ledge (row 13).
+	_teleport(17, 27)
+	var top := player.global_position.y
+	for i in 150:
+		await _frames(1)
+		top = minf(top, player.global_position.y)
+	_check(top < 12 * TILE, "the steam vent carries the cat up (to y=%d)" % top)
+	# Drift right off the top of the column onto the ledge.
+	await _hold(&"move_right", 40)
+	await _frames(40)
+	_check(player.is_on_floor() and absf(player.global_position.y - 13 * TILE) < 2.0,
+			"and the cat can step off it onto the ledge (y=%d)" % player.global_position.y)
+
+
+## Stands the cat just left of `target` facing it, and scratches.
+func _scratch(target: Node2D) -> void:
+	player.global_position = target.global_position + Vector2(-18, 0)
+	_teleport_hold()
+	player._set_facing(1)
+	await _frames(5)
+	await _tap(&"attack")
+	await _frames(5)
+
+
+func _all(type: Variant) -> Array:
+	var out := []
+	for node in game.current_room.get_node("Entities").get_children():
+		if is_instance_of(node, type) and not node.is_queued_for_deletion():
+			out.append(node)
+	return out
+
 
 # --- Helpers ---------------------------------------------------------------------
 

@@ -15,6 +15,17 @@ extends Node
 ##      cells above it, so leave a shaft at least 3 cells tall (the pulley
 ##      hangs from the top). Harmless; it only blocks.
 ##   W  cobweb: slows the cat while touching it; a scratch tears it down
+##   ~  deep water: a hazard like spikes (cats hate water). Each connected
+##      block of ~ (and F) cells is one pool; put solid ground under it
+##   F  raft floating on the water (also counts as water): each run of F
+##      cells along a row is one raft, a one-way platform that bobs
+##   G  sluice gate: each block of G cells is a steel gate, opened for good
+##      by a gate valve. It winds up into the ceiling, so put solid ground
+##      above it at least as tall as the gate
+##   V  gate valve (red): a scratch opens the nearest sluice gate
+##   D  drain valve (blue): a scratch drains the nearest pool of water
+##   U  steam vent: carries the cat up a column of steam that rises from
+##      this cell to the ceiling above it
 ##   E  bestiary creature slot: slots are filled with every creature in
 ##      BESTIARY/creatures.json, in the pack's order, bottom row first and left
 ##      to right, each labelled with its id. Flyers hover above their slot.
@@ -22,12 +33,12 @@ extends Node
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
 ## line, cell coordinates, # starts a comment:
-##   tileset house|alley|basement        draw the room with a zone's tiles
+##   tileset house|alley|basement|sewer  draw the room with a zone's tiles
 ##                                       (otherwise the placeholder tiles show)
 ##   wallpaper <Name> x0 y0 x1 y1        background wallpaper for a block of
 ##                                       cells, e.g. Wallpaper2 (house) or
 ##                                       BrickBack (alley). Later lines win
-##   background alley|basement           parallax layers behind everything
+##   background alley|basement|sewer     parallax layers behind everything
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -46,6 +57,13 @@ extends Node
 ## including Bulb, BulbGlow and LightPool for the pools of light under bare
 ## bulbs. One-way platforms are wooden shelves, soft blocks cardboard boxes,
 ## floor hazards broken jars and wall or ceiling hazards glass shards.
+##
+## Sewer rooms: a concrete storm drain lit by glowing slime and fungi. Sewer
+## wallpapers are DrainConcrete, MossyConcrete and Culvert; props are in
+## assets/tilesets/sewer/Props/ (made by tools/art/sewer_art.py), including
+## FungusGlow and SlimeGlow for light. One-way platforms are pipes, soft
+## blocks soggy cardboard boxes, and hazards toxic slime (puddles on
+## floors, drips on walls and ceilings).
 ## Decorations and art are visual only; collision always comes from the map.
 ##
 ## The baked scene is a normal Godot scene: it can be edited in the editor
@@ -65,6 +83,11 @@ var _scenes := {
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
+	"~": preload("res://scenes/world/water.tscn"),
+	"F": preload("res://scenes/world/floating_platform.tscn"),
+	"G": preload("res://scenes/world/sluice_gate.tscn"),
+	"V": preload("res://scenes/world/valve.tscn"),
+	"U": preload("res://scenes/world/updraft.tscn"),
 }
 ## How far above its slot a flying creature hovers.
 const FLYER_HEIGHT := 56.0
@@ -76,6 +99,7 @@ const DECOR_DIRS := {
 	"house": ["res://assets/tilesets/house/Furniture/", "res://assets/tilesets/house/House/"],
 	"alley": ["res://assets/tilesets/alley/Props/"],
 	"basement": ["res://assets/tilesets/basement/Props/"],
+	"sewer": ["res://assets/tilesets/sewer/Props/"],
 }
 ## Art for the generated zones (tools/art/<zone>_art.py), drawn by
 ## _paint_zone(). Every zone has Ground_<mask>_<variant> tiles for solid
@@ -87,8 +111,10 @@ const DECOR_DIRS := {
 ##   pit_hazard    floor hazards in pit traps    } [path with %d,
 ##   floor_hazard  other floor hazards           }  number of variants]
 ##   wall_hazard   hazards on walls and ceilings }
-##   mechanics     folder with Crate_<w>x<h>, Rope, Pulley and Cobweb_<n>
-##                 art ("" if the zone has none; they then draw placeholders)
+##   mechanics     folder with the zone's mechanics art: Crate_<w>x<h>, Rope,
+##                 Pulley, Cobweb_<n>, WaterTop, Water, Gate, GateBottom,
+##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>. Missing
+##                 art (or "") makes them draw placeholders
 const ZONE_ART := {
 	"alley": {
 		"tileset": "res://resources/tilesets/alley_tileset.tres",
@@ -110,6 +136,16 @@ const ZONE_ART := {
 		"wall_hazard": ["res://assets/tilesets/basement/Hazards/Glass_%d.png", 2],
 		"mechanics": "res://assets/tilesets/basement/Mechanics/",
 	},
+	"sewer": {
+		"tileset": "res://resources/tilesets/sewer_tileset.tres",
+		"platform": "Pipe",
+		"rail": "",
+		"soft": ["res://assets/tilesets/sewer/SoftBlocks/Boxes_%d.png", 3],
+		"pit_hazard": ["res://assets/tilesets/sewer/Hazards/Slime_%d.png", 2],
+		"floor_hazard": ["res://assets/tilesets/sewer/Hazards/Slime_%d.png", 2],
+		"wall_hazard": ["res://assets/tilesets/sewer/Hazards/SlimeDrip_%d.png", 2],
+		"mechanics": "res://assets/tilesets/sewer/Mechanics/",
+	},
 }
 ## Cobweb art variants in a zone's mechanics folder.
 const COBWEB_VARIANTS := 3
@@ -127,6 +163,11 @@ const BACKGROUNDS := {
 		["res://assets/backgrounds/basement/Back.png", 0.0, -10],
 		["res://assets/backgrounds/basement/Far.png", 0.15, -9],
 		["res://assets/backgrounds/basement/Mid.png", 0.35, -8],
+	],
+	"sewer": [
+		["res://assets/backgrounds/sewer/Back.png", 0.0, -10],
+		["res://assets/backgrounds/sewer/Far.png", 0.15, -9],
+		["res://assets/backgrounds/sewer/Mid.png", 0.35, -8],
 	],
 }
 const VIEW := Vector2(640, 360)
@@ -181,6 +222,10 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 
 	var creature_slots: Array[Vector2i] = []
 	var crate_cells: Array[Vector2i] = []
+	var water_cells: Array[Vector2i] = []
+	var raft_cells: Array[Vector2i] = []
+	var gate_cells: Array[Vector2i] = []
+	var valves: Array = []  # [cell, kind]
 	var rats_placed := 0
 	for y in lines.size():
 		var line := lines[y]
@@ -218,6 +263,20 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					crate_cells.append(cell)
 				"W":
 					_spawn(root, entities, _scenes[c], center)
+				"~":
+					water_cells.append(cell)
+				"F":
+					water_cells.append(cell)
+					raft_cells.append(cell)
+				"G":
+					gate_cells.append(cell)
+				"V":
+					valves.append([cell, Valve.Kind.GATE])
+				"D":
+					valves.append([cell, Valve.Kind.DRAIN])
+				"U":
+					var vent := _spawn(root, entities, _scenes[c], feet)
+					vent.set("height_cells", _open_cells_up(lines, x, y))
 				" ":
 					pass
 				_:
@@ -225,6 +284,9 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 
 	_place_creatures(root, entities, creature_slots)
 	_place_crates(root, entities, lines, crate_cells)
+	var pools := _place_water(root, entities, water_cells, raft_cells)
+	var gates := _place_gates(root, entities, gate_cells)
+	_place_valves(root, entities, valves, gates, pools)
 	_apply_decor(room_name, root, terrain, lines)
 
 	# Test rooms are exempt from the 3x4 screen limit on game rooms.
@@ -440,6 +502,30 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 				push_warning("No crate art for a %dx%d crate: %s" % [size.x, size.y, crate_path])
 			node.rope_texture = load(mechanics + "Rope.png")
 			node.pulley_texture = load(mechanics + "Pulley.png")
+		elif node is Water and not mechanics.is_empty():
+			node.surface_texture = _mechanic_texture(mechanics, "WaterTop")
+			node.fill_texture = _mechanic_texture(mechanics, "Water")
+		elif node is SluiceGate and not mechanics.is_empty():
+			node.gate_texture = _mechanic_texture(mechanics, "Gate")
+			node.bottom_texture = _mechanic_texture(mechanics, "GateBottom")
+		elif node is Valve and not mechanics.is_empty():
+			node.texture = _mechanic_texture(mechanics, "ValveDrain" if node.kind == Valve.Kind.DRAIN else "ValveGate")
+		elif node is Updraft and not mechanics.is_empty():
+			node.vent_texture = _mechanic_texture(mechanics, "Vent")
+			node.steam_texture = _mechanic_texture(mechanics, "Steam")
+		elif node is FloatingPlatform and not mechanics.is_empty():
+			var pieces: Array[Texture2D] = []
+			for piece in ["Left", "Middle", "Right", "Single"]:
+				var tex := _mechanic_texture(mechanics, "Raft_" + piece)
+				if tex:
+					pieces.append(tex)
+			node.textures = pieces
+
+
+## A zone's mechanics art by name, or null (the mechanic then draws a placeholder).
+static func _mechanic_texture(folder: String, art: String) -> Texture2D:
+	var path := folder + art + ".png"
+	return load(path) if ResourceLoader.exists(path) else null
 
 
 ## One of a zone's numbered art variants ([path with %d, count]), picked by n.
@@ -588,24 +674,8 @@ func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, 
 ## the top of the shaft.
 func _place_crates(root: Node, parent: Node, lines: PackedStringArray, cells: Array[Vector2i]) -> void:
 	var grid := Grid.new(lines)
-	var todo := {}
-	for cell in cells:
-		todo[cell] = true
 	var count := 0
-	for start: Vector2i in cells:
-		if not todo.has(start):
-			continue
-		# Flood fill the block this cell belongs to.
-		var rect := Rect2i(start, Vector2i.ONE)
-		var stack: Array[Vector2i] = [start]
-		todo.erase(start)
-		while not stack.is_empty():
-			var c: Vector2i = stack.pop_back()
-			rect = rect.merge(Rect2i(c, Vector2i.ONE))
-			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				if todo.has(c + d):
-					todo.erase(c + d)
-					stack.append(c + d)
+	for rect in _blocks(cells):
 		# The shaft: open cells above the crate's left column, up to the ceiling.
 		var shaft := 0
 		var y := rect.position.y - 1
@@ -622,6 +692,106 @@ func _place_crates(root: Node, parent: Node, lines: PackedStringArray, cells: Ar
 		crate.set("phase_offset", (count - 1) * 0.7)
 		if shaft * TILE - PULLEY_ROOM <= Player.BODY_HEIGHT + 2.0:
 			push_warning("Pulley crate at %s has a %d-cell shaft; it needs at least 3 to let the cat under" % [rect.position, shaft])
+
+
+# --- Sewer: water, rafts, gates, valves, vents -----------------------------------
+
+## Each connected block of water cells becomes one Water pool; each run of
+## raft cells along a row becomes a raft on the pool it's in.
+func _place_water(root: Node, parent: Node, water_cells: Array[Vector2i], raft_cells: Array[Vector2i]) -> Array[Node2D]:
+	var pools: Array[Node2D] = []
+	for rect in _blocks(water_cells):
+		var pool := _spawn(root, parent, _scenes["~"], Vector2(rect.position * TILE))
+		pool.name = "Water%d" % (pools.size() + 1)
+		pool.set("size_cells", rect.size)
+		pools.append(pool)
+		var filled := 0
+		for cell in water_cells:
+			if rect.has_point(cell):
+				filled += 1
+		if filled != rect.get_area():
+			push_warning("Water at %s isn't a rectangle; it fills its whole bounding box" % rect.position)
+	var count := 0
+	for rect in _blocks(raft_cells):
+		count += 1
+		if rect.size.y > 1:
+			push_warning("Raft at %s is more than one row tall" % rect.position)
+		var raft := _spawn(root, parent, _scenes["F"], Vector2(rect.position * TILE))
+		raft.name = "Raft%d" % count
+		raft.set("width_cells", rect.size.x)
+		for pool in pools:
+			var area := Rect2i(Vector2i(pool.position / TILE), pool.get("size_cells"))
+			if area.encloses(rect):
+				raft.set("water", NodePath("../" + pool.name))
+	return pools
+
+
+func _place_gates(root: Node, parent: Node, cells: Array[Vector2i]) -> Array[Node2D]:
+	var gates: Array[Node2D] = []
+	for rect in _blocks(cells):
+		var gate := _spawn(root, parent, _scenes["G"], Vector2(rect.position * TILE))
+		gate.name = "SluiceGate%d" % (gates.size() + 1)
+		gate.set("size_cells", rect.size)
+		gates.append(gate)
+	return gates
+
+
+## Each valve works the nearest gate (gate valves) or pool (drain valves).
+func _place_valves(root: Node, parent: Node, valves: Array, gates: Array[Node2D], pools: Array[Node2D]) -> void:
+	var count := 0
+	for v: Array in valves:
+		var cell: Vector2i = v[0]
+		var kind: int = v[1]
+		count += 1
+		var feet := Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE)
+		var valve := _spawn(root, parent, _scenes["V"], feet)
+		valve.name = "Valve%d" % count
+		valve.set("kind", kind)
+		var targets: Array[Node2D] = gates if kind == Valve.Kind.GATE else pools
+		var best: Node2D = null
+		var best_distance := INF
+		for t in targets:
+			var size := Vector2(t.get("size_cells")) * TILE
+			var d := feet.distance_to(t.position + size / 2.0)
+			if d < best_distance:
+				best = t
+				best_distance = d
+		if best:
+			valve.set("target", NodePath("../" + best.name))
+		else:
+			push_warning("Valve at %s has nothing to work" % cell)
+
+
+## How many cells are open from (x, y) upwards, counting (x, y) itself.
+static func _open_cells_up(lines: PackedStringArray, x: int, y: int) -> int:
+	var grid := Grid.new(lines)
+	var n := 1
+	while y - n >= 0 and not grid.solid(x, y - n) and not grid.is_char(x, y - n, DASH):
+		n += 1
+	return n
+
+
+## Connected blocks of cells (4-neighbour), as their bounding rectangles.
+static func _blocks(cells: Array[Vector2i]) -> Array[Rect2i]:
+	var todo := {}
+	for cell in cells:
+		todo[cell] = true
+	var out: Array[Rect2i] = []
+	for start: Vector2i in cells:
+		if not todo.has(start):
+			continue
+		var rect := Rect2i(start, Vector2i.ONE)
+		var stack: Array[Vector2i] = [start]
+		todo.erase(start)
+		while not stack.is_empty():
+			var c: Vector2i = stack.pop_back()
+			rect = rect.merge(Rect2i(c, Vector2i.ONE))
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if todo.has(c + d):
+					todo.erase(c + d)
+					stack.append(c + d)
+		out.append(rect)
+	return out
 
 
 # --- Creatures -------------------------------------------------------------------

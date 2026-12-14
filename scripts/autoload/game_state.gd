@@ -56,6 +56,9 @@ var max_stamina: float:
 	get:
 		return STARTING_STAMINA + bonus_stamina
 var _abilities: Dictionary[StringName, bool] = {}
+## Changes the cat has made to the world (valves turned and the like), by
+## key, so they stay made when a room is entered again.
+var _world_flags: Dictionary[String, bool] = {}
 
 
 func _process(delta: float) -> void:
@@ -71,8 +74,19 @@ func new_game() -> void:
 	stamina_regen_multiplier = 1.0
 	stamina_cost_multiplier = 1.0
 	_abilities.clear()
+	_world_flags.clear()
 	abilities_reset.emit()
 	refill()
+
+
+# --- World changes -----------------------------------------------------------
+
+func set_world_flag(key: String) -> void:
+	_world_flags[key] = true
+
+
+func has_world_flag(key: String) -> bool:
+	return _world_flags.get(key, false)
 
 
 # --- Abilities ---------------------------------------------------------------

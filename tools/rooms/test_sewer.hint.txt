@@ -1,0 +1,3 @@
+SEWER TEST - generated art (tools/art/sewer_art.py)
+Water costs a heart. Rafts float, steam lifts you, red valves open gates, blue valves drain water (scratch them)
+F1 unlock all abilities   F3 refill   F4 switch test room   Esc/Start pause

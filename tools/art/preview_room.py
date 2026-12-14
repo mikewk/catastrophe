@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws a rough picture of a room from its text map and decor file, the way
 tools/bake_room.gd paints generated zones, so a room's art can be checked
-without Godot. Parallax layers are drawn as they'd look with the camera at the
+without Godot. Only the basement's crates and cobwebs are drawn of the zone
+mechanics; for the real thing use tools/room_snapshot.tscn. Parallax layers are drawn as they'd look with the camera at the
 bottom-left of the room; enemies and the spawn point are marked with boxes.
 
     python3 tools/art/preview_room.py test_basement out.png
@@ -30,6 +31,12 @@ ZONES = {
         "platform": "Shelf", "rail": "",
         "soft": ("SoftBlocks/Boxes_%d", 3), "pit": ("Hazards/Jars_%d", 2),
         "floor": ("Hazards/Jars_%d", 2), "wall": ("Hazards/Glass_%d", 2),
+        "backgrounds": [("Back", 0.0), ("Far", 0.15), ("Mid", 0.35)],
+    },
+    "sewer": {
+        "platform": "Pipe", "rail": "",
+        "soft": ("SoftBlocks/Boxes_%d", 3), "pit": ("Hazards/Slime_%d", 2),
+        "floor": ("Hazards/Slime_%d", 2), "wall": ("Hazards/SlimeDrip_%d", 2),
         "backgrounds": [("Back", 0.0), ("Far", 0.15), ("Mid", 0.35)],
     },
 }

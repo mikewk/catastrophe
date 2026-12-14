@@ -69,6 +69,11 @@ const ONE_WAY_LAYER := 7
 @export var hazard_respawn_delay := 0.35
 @export var death_respawn_delay := 1.2
 
+@export_group("Updrafts")
+## Upward speed a steam updraft carries the cat to, and how quickly.
+@export var updraft_speed := 170.0
+@export var updraft_accel := 1100.0
+
 @export_group("Cobwebs")
 ## Running and falling speed are multiplied by this while caught in a cobweb.
 @export var web_slow := 0.4
@@ -105,6 +110,8 @@ var _safe_ground_timer := 0.0
 var _last_safe_position := Vector2.ZERO
 ## Cobwebs the cat is touching (see Cobweb).
 var _webs: Array[Node] = []
+## Steam updrafts the cat is in (see Updraft).
+var _updrafts: Array[Node] = []
 
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var scratch_hitbox: Hitbox = $ScratchHitbox
@@ -176,6 +183,20 @@ func exit_web(web: Node) -> void:
 
 func is_in_web() -> bool:
 	return not _webs.is_empty()
+
+
+## Called by an Updraft when the cat enters and leaves its column.
+func enter_updraft(updraft: Node) -> void:
+	if updraft not in _updrafts:
+		_updrafts.append(updraft)
+
+
+func exit_updraft(updraft: Node) -> void:
+	_updrafts.erase(updraft)
+
+
+func is_in_updraft() -> bool:
+	return not _updrafts.is_empty()
 
 
 # --- Main loop ---------------------------------------------------------------
@@ -422,6 +443,10 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 
 
 func _apply_gravity(delta: float) -> void:
+	if is_in_updraft():
+		# Steam carries the cat up instead of gravity pulling it down.
+		velocity.y = move_toward(velocity.y, -updraft_speed, updraft_accel * delta)
+		return
 	var g := _gravity if velocity.y < 0.0 else _gravity * fall_gravity_multiplier
 	var max_fall := max_fall_speed * (web_slow if is_in_web() else 1.0)
 	velocity.y = minf(velocity.y + g * delta, max_fall)
@@ -489,12 +514,23 @@ func _regen_stamina(delta: float) -> void:
 
 
 func _track_safe_ground(delta: float) -> void:
-	if state == State.NORMAL and is_on_floor() and _drop_through_timer <= 0.0:
+	if state == State.NORMAL and is_on_floor() and _drop_through_timer <= 0.0 and not _on_unsafe_ground():
 		_safe_ground_timer += delta
 		if _safe_ground_timer > 0.15:
 			_last_safe_position = global_position
 	else:
 		_safe_ground_timer = 0.0
+
+
+## Standing on something that isn't a safe place to come back to after a
+## hazard (a raft bobbing on water), so it isn't remembered as safe ground.
+func _on_unsafe_ground() -> bool:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var body := hit.get_collider() as Node
+		if hit.get_normal().y < -0.5 and body and body.is_in_group(&"unsafe_ground"):
+			return true
+	return false
 
 
 # --- Attacks -----------------------------------------------------------------
