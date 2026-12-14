@@ -282,22 +282,40 @@ def water_tiles():
 
 
 def lily_pad(kind):
-    """A lily pad, one cell's worth; the top two pixels are where the cat stands."""
+    """A lily pad, one cell's worth; the top two pixels are where the cat stands.
+    Outlined so it reads against the water; the bottom half of the cell is left
+    clear (it's under the surface, where the stem hangs, see lily_stem)."""
     img = new(8, 8)
-    hline(img, 0, 7, 0, P["g4"])
-    hline(img, 0, 7, 1, P["g3"])
-    hline(img, 0, 7, 2, P["g1"])
-    if kind in ("Left", "Single"):
+    hline(img, 0, 7, 0, P["outline"])
+    hline(img, 0, 7, 1, P["g4"])
+    hline(img, 0, 7, 2, P["g3"])
+    hline(img, 0, 7, 3, P["outline"])
+    if kind in ("Left", "Single"):  # rounded end
         px(img, 0, 0, CLEAR)
-        px(img, 0, 2, CLEAR)
+        px(img, 0, 3, CLEAR)
+        vline(img, 0, 1, 2, P["outline"])
+        px(img, 3, 1, P["g2"])  # the notch in the pad
+        px(img, 3, 2, P["g1"])
     if kind in ("Right", "Single"):
         px(img, 7, 0, CLEAR)
-        px(img, 7, 2, CLEAR)
-    if kind == "Left" or kind == "Single":
-        px(img, 3, 0, P["g2"])  # the notch in the pad
+        px(img, 7, 3, CLEAR)
+        vline(img, 7, 1, 2, P["outline"])
     if kind in ("Middle", "Single"):
         px(img, 4, 0, P["blossom"])  # a water lily
         px(img, 5, 0, P["white"])
+    return img
+
+
+def lily_stem():
+    """The stem hanging from under a lily pad into the pond (drawn once, under
+    the pad's middle), fading out with depth."""
+    img = new(3, 10)
+    path = (1, 1, 1, 0, 0, 1, 1, 2, 2, 1)
+    for y, x in enumerate(path):
+        alpha = 255 if y < 5 else 255 - (y - 4) * 40
+        px(img, x, y, P["g3"] + (alpha,))
+        if y < 6:
+            px(img, x + (1 if x < 2 else -1), y, P["g2"] + (alpha,))
     return img
 
 
@@ -357,6 +375,7 @@ def make_mechanics():
     save(fill, MECHANICS, "Water")
     for kind in ("Left", "Middle", "Right", "Single"):
         save(lily_pad(kind), MECHANICS, "Lily_" + kind)
+    save(lily_stem(), MECHANICS, "LilyStem")
     save(mushroom(), MECHANICS, "Mushroom")
     save(trampoline(), MECHANICS, "Trampoline")
     save(jet_nozzle(), MECHANICS, "JetNozzle")

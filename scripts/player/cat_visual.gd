@@ -42,6 +42,10 @@ const SHOCKWAVE_DURATION := 0.3
 const SHOCKWAVE_GROUND := 6.0
 ## How long a special's effect takes to fade once the move ends.
 const SPECIAL_FADE := 0.08
+## Pushing into a wall on the ground: the walk cycle, slowed, on the spot.
+## (Set PUSH_ANIM to &"idle" to stand still instead.)
+const PUSH_ANIM := &"walk"
+const PUSH_ANIM_SPEED := 0.6
 
 var _last_state := -1
 var _attacking := false
@@ -132,6 +136,8 @@ func _update_normal() -> void:
 	if not player.is_on_floor():
 		var vy := player.velocity.y
 		_hold(&"running_jump" if vx > 160.0 else &"jump", 0 if vy < -120.0 else (1 if vy < 120.0 else 2))
+	elif player.is_pushing_wall():
+		_play(PUSH_ANIM, PUSH_ANIM_SPEED)
 	elif vx > 100.0:
 		_play(&"run", clampf(vx / player.run_speed, 0.8, 1.6))
 	elif vx > 10.0:

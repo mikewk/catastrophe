@@ -20,7 +20,8 @@ extends Node
 ##   Y  fountain jet: a nozzle whose water column pulses up from this cell
 ##      (as far as the open cells above, up to 8) and tosses the cat up
 ##   L  lily pad on the water (also counts as water): each run of L cells is
-##      one pad; it sinks a moment after the cat lands, then bobs back up
+##      one pad; it sinks a set time after the cat first lands (sink_delay in
+##      scripts/world/floating_platform.gd, 2 s), then bobs back up
 ##   Z  thorn wall: each block of Z cells is a wall of thorny vines. It
 ##      sinks into the ground while the cat stands on a pressure root, so
 ##      put solid ground under it at least as deep as the wall is tall
@@ -629,6 +630,11 @@ class Grid:
 			return -1
 		return 0
 
+	## A wall that moves out of the way (thorn wall Z, sluice gate G, pulley
+	## crate C): what's behind it shows once it has moved.
+	func moving_wall(x: int, y: int) -> bool:
+		return is_char(x, y, 90) or is_char(x, y, 71) or is_char(x, y, 67)
+
 	## Whether the side of solid cell (x, y) facing `dir` is hidden by its
 	## neighbour: solid ground, or a slope whose full edge meets it.
 	func covered(x: int, y: int, dir: Vector2i) -> bool:
@@ -648,13 +654,36 @@ class Grid:
 		return false
 
 
+## The wallpaper covering a cell (later decor lines win), or "" for none.
+static func _wallpaper_at(wallpapers: Array, cell: Vector2i) -> String:
+	for i in range(wallpapers.size() - 1, -1, -1):
+		if (wallpapers[i][1] as Rect2i).has_point(cell):
+			return wallpapers[i][0]
+	return ""
+
+
+## The wallpaper nearest a cell: along its row first (left, then right), then
+## its column. Used behind moving walls the decor file left bare, so opening
+## one doesn't leave a hole through to the parallax background.
+static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
+	for dirs: Array in [[Vector2i.LEFT, Vector2i.RIGHT], [Vector2i.UP, Vector2i.DOWN]]:
+		for d in range(1, 9):
+			for dir: Vector2i in dirs:
+				var paper := _wallpaper_at(wallpapers, cell + dir * d)
+				if not paper.is_empty():
+					return paper
+	return ""
+
+
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
 ## see ZONE_ART), at 2x like the house. Solid ground is picked by which sides
 ## are open (a top surface, dark edges on the sides and underneath) with a
 ## few random variants; one-way platforms get the zone's platform tiles, and a
 ## railing in the cell above if the zone has one. Wallpaper is only drawn
 ## where the decor file asks for it, so the rest of the room shows the
-## parallax background. Soft blocks, hazards, cobwebs and pulley crates get
+## parallax background, and behind moving walls (thorn walls, sluice gates,
+## pulley crates), which get the nearest wallpaper if the decor file left
+## them bare. Soft blocks, hazards, cobwebs and pulley crates get
 ## the zone's art too.
 func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array) -> void:
 	var art: Dictionary = ZONE_ART[zone]
@@ -671,10 +700,11 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 		for x in grid.w:
 			var cell := Vector2i(x, y)
 			var variant := _cell_hash(cell)
-			for i in range(wallpapers.size() - 1, -1, -1):
-				if (wallpapers[i][1] as Rect2i).has_point(cell):
-					_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [wallpapers[i][0], variant % 3])
-					break
+			var paper := _wallpaper_at(wallpapers, cell)
+			if paper.is_empty() and grid.moving_wall(x, y):
+				paper = _nearest_wallpaper(wallpapers, cell)
+			if not paper.is_empty():
+				_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [paper, variant % 3])
 			var slope := grid.slope(x, y)
 			if slope != 0:
 				_set_tile(structure, ids, cell, "SlopeUp" if slope > 0 else "SlopeDown")
@@ -735,6 +765,8 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 				if tex:
 					pieces.append(tex)
 			node.textures = pieces
+			if node.sinks:
+				node.stem_texture = _mechanic_texture(mechanics, "LilyStem")
 		elif node is HoistPair and not mechanics.is_empty():
 			var hoist_art: Array[Texture2D] = []
 			for piece in ["Left", "Middle", "Right", "Single"]:

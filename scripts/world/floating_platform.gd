@@ -7,9 +7,10 @@ extends AnimatableBody2D
 ## It isn't remembered as safe ground: a cat that falls in from a raft goes
 ## back to the last solid ground it stood on.
 ##
-## Lily pads are the same, set to sink: a moment after the cat lands, the
-## pad goes under (and the cat into the water); it bobs back up once the
-## cat is off it.
+## Lily pads are the same, set to sink: a set time after the cat first
+## lands (sink_delay, whether it stays or hops off), the pad goes under (and
+## the cat into the water if it's still there); it bobs back up rise_delay
+## after the cat is off it.
 ##
 ## The node's origin is the top-left corner of the raft's deck; the room
 ## baker sets its width and the water it floats on (map character F, see
@@ -25,25 +26,31 @@ extends AnimatableBody2D
 @export var sink := 3.0
 @export var bob_height := 1.5
 @export var bob_speed := 2.2
-## Lily pads: sink under the cat after `sink_delay` seconds, to
+## Lily pads: sink `sink_delay` seconds after the cat first lands, to
 ## `sink_depth` below the surface, and come back up `rise_delay` seconds
-## after the cat leaves.
+## after the cat is off the sunk pad.
 @export var sinks := false
-@export var sink_delay := 0.6
+## Change it here to change every lily pad (rooms don't override it).
+@export var sink_delay := 2.0
 @export var sink_depth := 28.0
 @export var rise_delay := 0.8
 @export_group("Art")
 ## Raft_Left, Raft_Middle, Raft_Right and Raft_Single, in that order.
 @export var textures: Array[Texture2D] = []
+## Lily pads: the stem hanging under the pad's middle (drawn at art_scale).
+@export var stem_texture: Texture2D
 @export var art_scale := 2.0
 
 const TILE := 16.0
 const PLACEHOLDER := Color("6e563c")
+## Lily pads afloat are drawn over the water (Water is z 1).
+const FLOAT_Z := 2
 
 var _water: Water
 var _time := 0.0
 var _load := 0.0  # 0 empty, 1 with the cat aboard (eased).
-var _aboard_time := 0.0
+## Lily pads: seconds since the cat first landed, or -1 before it has.
+var _landed_time := -1.0
 var _away_time := 0.0
 var _sunk := 0.0  # 0 floating, 1 fully under (eased).
 
@@ -59,6 +66,20 @@ func _ready() -> void:
 	collision.shape = rect
 	collision.position = rect.size / 2.0
 	add_child(collision)
+	if sinks:
+		# Afloat, a lily pad lies on top of the water (z 1) so it's easy to see;
+		# its stem hangs in the water, behind it.
+		z_index = FLOAT_Z
+		if stem_texture:
+			var stem := Sprite2D.new()
+			stem.name = "Stem"
+			stem.texture = stem_texture
+			stem.centered = false
+			stem.scale = Vector2(art_scale, art_scale)
+			stem.position = Vector2(roundf((w - stem_texture.get_width() * art_scale) / 2.0), 6.0)
+			stem.z_as_relative = false
+			stem.z_index = 0
+			add_child(stem)
 	_water = get_node_or_null(water) as Water
 	_time = randf() * TAU
 	if _water:
@@ -72,15 +93,20 @@ func _physics_process(delta: float) -> void:
 	var aboard := 1.0 if _cat_aboard() else 0.0
 	_load = move_toward(_load, aboard, delta * 6.0)
 	if sinks:
-		if aboard > 0.0:
-			_aboard_time += delta
-			_away_time = 0.0
-		else:
-			_away_time += delta
+		if aboard > 0.0 and _landed_time < 0.0:
+			_landed_time = 0.0  # The countdown starts on the first landing.
+		if _landed_time >= 0.0:
+			_landed_time += delta
+		# Once under, it comes back up when the cat has been off it a while.
+		if _landed_time > sink_delay:
+			_away_time = 0.0 if aboard > 0.0 else _away_time + delta
 			if _away_time > rise_delay:
-				_aboard_time = 0.0
-		var under := 1.0 if _aboard_time > sink_delay else 0.0
+				_landed_time = -1.0
+				_away_time = 0.0
+		var under := 1.0 if _landed_time > sink_delay else 0.0
 		_sunk = move_toward(_sunk, under, delta * (4.0 if under > 0.0 else 1.5))
+		# Going under, it's drawn behind the water.
+		z_index = FLOAT_Z if _sunk < 0.15 else 0
 	global_position.y = _target_y()
 
 

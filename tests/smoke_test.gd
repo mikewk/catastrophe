@@ -162,6 +162,23 @@ func _run() -> void:
 	await _frames(15)
 	_check(not is_instance_valid(block), "scratch breaks a soft block with Dig")
 
+	# Pushing into a wall: the speed flickers frame to frame, but the sprite
+	# keeps to one animation instead of flipping between idle and walk.
+	_teleport(4, 41)
+	await _frames(10)
+	Input.action_press(&"move_left")
+	await _frames(40)
+	var sprite := player.get_node(^"Visual/Sprite") as AnimatedSprite2D
+	var anims := {}
+	var pushing := true
+	for i in 20:
+		await get_tree().process_frame
+		anims[sprite.animation] = true
+		pushing = pushing and player.is_pushing_wall()
+	Input.action_release(&"move_left")
+	_check(pushing, "walking into a wall counts as pushing it")
+	_check(anims.size() == 1, "and the sprite keeps to one animation (%s)" % [anims.keys()])
+
 	# Spikes cost a heart and return the cat to safe ground.
 	GameState.refill()
 	_teleport(25, 41)
@@ -172,6 +189,22 @@ func _run() -> void:
 	_check(GameState.hearts == hearts - 1, "spikes cost one heart (%d -> %d)" % [hearts, GameState.hearts])
 	_check(player.global_position.y <= 42 * TILE + 1 and player.global_position.x < 27 * TILE,
 			"spikes return the cat to safe ground (at %s)" % player.global_position)
+	# Walking off the edge into the pit: back on the ground, but well back from
+	# the edge so the cat doesn't topple straight back in.
+	await _frames(70)  # Let invulnerability wear off.
+	hearts = GameState.hearts
+	_teleport(20, 41)
+	await _frames(20)
+	Input.action_press(&"move_right")
+	for i in 120:
+		await _frames(1)
+		if player.state != Player.State.NORMAL:
+			break
+	Input.action_release(&"move_right")
+	await _frames(40)
+	_check(GameState.hearts == hearts - 1 and player.is_on_floor()
+			and player.global_position.x <= 27 * TILE - player.safe_ground_margin,
+			"walking into the pit puts the cat back well clear of the edge (x %d, edge %d)" % [player.global_position.x, 27 * TILE])
 
 	# Wall jumping up the shaft (walls at x 58-59 and 66-67).
 	GameState.unlock_ability(GameState.WALL_JUMP)
@@ -797,8 +830,9 @@ func _park_checks() -> void:
 		top = minf(top, player.global_position.y)
 	_check(was_off and ground - top > 100.0, "a fountain jet tosses the cat up when it comes on (%d px)" % (ground - top))
 
-	# Lily pads: the cat can land on one, but it sinks a moment later and the
-	# cat ends up in the pond (a heart, back to the bank). Then it floats again.
+	# Lily pads: the cat can land on one, but it sinks sink_delay seconds later
+	# and the cat ends up in the pond (a heart, back to the bank). Then it
+	# floats again.
 	var pad: FloatingPlatform = null
 	for f: FloatingPlatform in _all(FloatingPlatform):
 		if f.sinks and absf(f.global_position.x - 44 * TILE) < 1.0:
@@ -812,11 +846,24 @@ func _park_checks() -> void:
 	_teleport_hold()
 	await _frames(15)
 	_check(player.is_on_floor() and GameState.hearts == hearts, "the cat can land on a lily pad")
-	await _frames(90)
+	var sink_frames := int(pad.sink_delay * 60.0)
+	await _frames(sink_frames - 30)
+	_check(not pad.is_sunk() and GameState.hearts == hearts,
+			"it holds the cat until sink_delay (%.1f s) is nearly up" % pad.sink_delay)
+	await _frames(60)
 	_check(GameState.hearts == hearts - 1 and player.global_position.x < 40 * TILE,
-			"the pad sinks and the cat ends up in the water, back on the bank (%s)" % player.global_position)
+			"then the pad sinks and the cat ends up in the water, back on the bank (%s)" % player.global_position)
 	await _frames(120)
 	_check(not pad.is_sunk(), "the pad floats back up")
+	# Hopping off doesn't stop the countdown: it sinks on time anyway.
+	player.global_position = pad.global_position + Vector2(16.0, -1.0)
+	_teleport_hold()
+	await _frames(15)
+	_teleport(38, 27)
+	await _frames(sink_frames)
+	_check(pad.is_sunk(), "a pad sinks sink_delay after the cat first lands, even if it hopped off")
+	await _frames(120)
+	_check(not pad.is_sunk(), "and floats back up")
 
 
 ## Drops the cat onto a bouncer just below `feet` and returns how high it flew.

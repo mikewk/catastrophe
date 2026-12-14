@@ -67,6 +67,11 @@ const ONE_WAY_LAYER := 7
 @export var hurt_stun := 0.25
 @export var invulnerable_time := 1.0
 @export var hazard_respawn_delay := 0.35
+## After a hazard the cat goes back to the last ground it stood on, but only
+## to a spot with ground at least this far out on both sides of its centre,
+## so it isn't put back on the lip of a ledge and doesn't fall straight off.
+## (Its body is 20 px wide, so 16 leaves 6 px of ground beyond each side.)
+@export var safe_ground_margin := 16.0
 @export var death_respawn_delay := 1.2
 
 @export_group("Ladders")
@@ -250,6 +255,20 @@ func wind_push() -> float:
 	for zone: Node in _winds:
 		push += (zone as WindZone).push()
 	return push * (wind_ground_factor if is_on_floor() else 1.0)
+
+
+## Whether the cat is on the ground pushing into a wall (or a bale) it isn't
+## moving. Its speed flickers while it does (it speeds up, then stops against
+## the wall, every other frame), so the sprite asks this instead of reading
+## the speed.
+func is_pushing_wall() -> bool:
+	if state != State.NORMAL or not is_on_floor():
+		return false
+	var x := _input_x()
+	if x == 0.0:
+		return false
+	var hit := move_and_collide(Vector2(x, 0.0), true)
+	return hit != null and absf(hit.get_normal().y) < 0.3
 
 
 func is_sliding() -> bool:
@@ -658,9 +677,50 @@ func _track_safe_ground(delta: float) -> void:
 	if state == State.NORMAL and is_on_floor() and _drop_through_timer <= 0.0 and not _on_unsafe_ground():
 		_safe_ground_timer += delta
 		if _safe_ground_timer > 0.15:
-			_last_safe_position = global_position
+			var spot: Variant = _safe_spot_near()
+			if spot != null:
+				_last_safe_position = spot
 	else:
 		_safe_ground_timer = 0.0
+
+
+## The nearest spot to the cat (within safe_ground_margin, along the ground
+## it's on) that's well back from any edge, or null if there isn't one. Near
+## an edge this is a little way back from it.
+func _safe_spot_near() -> Variant:
+	var step := 4.0
+	for i in int(safe_ground_margin / step) * 2 + 1:
+		var shift := ceilf(i / 2.0) * step * (1.0 if i % 2 == 1 else -1.0)
+		var spot := global_position + Vector2(shift, 0.0)
+		if _well_supported(spot) and (shift == 0.0 or _fits_at(spot)):
+			return spot
+	return null
+
+
+## Whether there's ground under `feet` and safe_ground_margin out on both
+## sides. (Short rays down past the feet: unlike point queries they find
+## one-way platforms. A ray that starts inside a wall counts as ground: that
+## side has no edge to fall off.)
+func _well_supported(feet: Vector2) -> bool:
+	var space := get_world_2d().direct_space_state
+	for dx: float in [-safe_ground_margin, 0.0, safe_ground_margin]:
+		var at := feet + Vector2(dx, 0.0)
+		var query := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -4.0), at + Vector2(0.0, 4.0), collision_mask, [get_rid()])
+		query.hit_from_inside = true
+		if space.intersect_ray(query).is_empty():
+			return false
+	return true
+
+
+## Whether the cat's body would fit standing with its feet at `feet`.
+func _fits_at(feet: Vector2) -> bool:
+	var body := $CollisionShape2D as CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = body.shape
+	query.transform = Transform2D(0.0, feet + body.position - Vector2(0.0, 1.0))
+	query.collision_mask = SOLID_MASK
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## Standing on something that isn't a safe place to come back to after a

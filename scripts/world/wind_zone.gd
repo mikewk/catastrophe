@@ -3,7 +3,8 @@ extends Area2D
 ## A block of air where the wind pushes the cat sideways (see Player
 ## wind handling). A steady zone always blows; a gusting one is calm, then
 ## blows a few leaves as a warning, then gusts hard for a couple of seconds.
-## Leaves and streaks show which way it blows.
+## Leaves and streaks show which way it blows; they're kept inside the
+## zone, so what's drawn matches where the wind pushes.
 ##
 ## The node's origin is the top-left corner of the zone; the room baker sets
 ## it up from the decor file's `wind` lines (see tools/bake_room.gd).
@@ -49,8 +50,15 @@ func _ready() -> void:
 	add_child(collision)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
-	_leaves = _make_particles(leaf_texture, size, maxi(4, size_cells.x * size_cells.y / 6), 1.0)
-	_streaks = _make_particles(streak_texture, size, maxi(4, size_cells.x * size_cells.y / 4), 2.0)
+	# Leaves and streaks are clipped to the zone's rectangle.
+	var clip := Control.new()
+	clip.name = "Clip"
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.size = size
+	add_child(clip)
+	_leaves = _make_particles(clip, leaf_texture, size, maxi(4, size_cells.x * size_cells.y / 6), 1.0)
+	_streaks = _make_particles(clip, streak_texture, size, maxi(4, size_cells.x * size_cells.y / 4), 2.0)
 	_time = phase_offset
 	_update_phase()
 
@@ -89,15 +97,21 @@ func _update_phase() -> void:
 	_streaks.emitting = phase == Phase.GUST
 
 
-func _make_particles(tex: Texture2D, size: Vector2, amount: int, scale_amount: float) -> CPUParticles2D:
+func _make_particles(parent: Node, tex: Texture2D, size: Vector2, amount: int, scale_amount: float) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.amount = amount
-	p.lifetime = size.x / 160.0 + 0.4
-	p.position = Vector2(0.0 if direction > 0 else size.x, size.y / 2.0)
+	# Born along the upwind edge; they live about long enough to cross the
+	# zone, fading in and out at the ends (the clip trims any overshoot).
+	p.lifetime = size.x / 185.0
+	p.position = Vector2(8.0 if direction > 0 else size.x - 8.0, size.y / 2.0)
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	p.emission_rect_extents = Vector2(8.0, size.y / 2.0)
+	p.emission_rect_extents = Vector2(8.0, maxf(size.y / 2.0 - 4.0, 1.0))
 	p.direction = Vector2(direction, 0.0)
-	p.spread = 8.0
+	p.spread = 4.0
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.1, 0.8, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	p.color_ramp = fade
 	p.gravity = Vector2.ZERO
 	p.initial_velocity_min = 150.0
 	p.initial_velocity_max = 220.0
@@ -110,7 +124,7 @@ func _make_particles(tex: Texture2D, size: Vector2, amount: int, scale_amount: f
 	else:
 		p.color = Color(1, 1, 1, 0.5)
 	p.emitting = false
-	add_child(p)
+	parent.add_child(p)
 	return p
 
 
