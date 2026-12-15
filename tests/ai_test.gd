@@ -29,6 +29,9 @@ func _ready() -> void:
 	arena.next_type()
 	await _frames(2)
 	await _cube_checks()
+	arena.next_type()
+	await _frames(2)
+	await _bat_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
@@ -378,6 +381,134 @@ func _cube_checks() -> void:
 	arena.rank = Enemy.Rank.ELITE
 	cube = await _solo("cube_gel", 50, 4)
 	_check(cube.max_health == 6 and is_equal_approx(cube.ai.hold_time, 3.0), "an elite one has 6 health and holds for 3 s")
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+
+
+## A lone bat at column x, at flying height; a brown one finds its roost
+## from there.
+func _bat(id: String, x: int, cat_x: int) -> BestiaryEnemy:
+	var bat := await _solo(id, x, cat_x)
+	bat.global_position = Vector2(x * TILE + 8, FLOOR_Y - 48)
+	bat.velocity = Vector2.ZERO
+	if id == "bat_brown":
+		bat.ai._find_roost()
+	else:
+		bat.ai._center = bat.global_position
+	await _frames(1)
+	return bat
+
+
+func _bat_checks() -> void:
+	_check(arena.current_type() == "bat" and arena.enemies.size() == 2, "then the bats")
+	# bat_brown hangs asleep from the platform above it until the cat is
+	# within 7 tiles across and in view.
+	var brown := await _bat("bat_brown", 16, 4)
+	_check(brown.max_health == 2, "bat_brown has 2 health")
+	_check(brown.ai.state == BatAI.State.SLEEP and brown.global_position.y < FLOOR_Y - 120.0 and brown.ai.squash.y < 0.0,
+			"it hangs upside down from the platform above it (%d px up)" % (FLOOR_Y - brown.global_position.y))
+	for i in 60:
+		_put_cat(6)  # 10 tiles across
+		await _frames(1)
+	_check(brown.ai.state == BatAI.State.SLEEP, "it sleeps with the cat 10 tiles away")
+	_put_cat(10)  # 6 tiles across
+	await _frames(3)
+	_check(brown.ai.state in [BatAI.State.DROP, BatAI.State.FLUTTER], "and wakes with the cat 6 tiles away")
+	var d0 := brown.global_position.distance_to(player.global_position)
+	var windup := 0
+	var dived := false
+	var hearts := GameState.hearts
+	var bitten := false
+	for i in 480:
+		_put_cat(10)
+		player._invulnerable_timer = 0.0
+		hearts = GameState.hearts
+		await _frames(1)
+		if brown.ai.state == BatAI.State.WINDUP:
+			windup += 1
+		if brown.ai.state == BatAI.State.DIVE:
+			dived = true
+		if GameState.hearts < hearts:
+			bitten = true
+		if dived and bitten:
+			break
+	_check(brown.global_position.distance_to(player.global_position) < d0, "it flutters toward the cat")
+	_check(absf(windup / 60.0 - 1.0) < 0.05, "winds up for 1 s (%.2f s)" % (windup / 60.0))
+	_check(dived and bitten, "then dives, biting the cat")
+	# Out of view behind the pillar, it gives up and goes back to sleep.
+	var slept := false
+	for i in 720:
+		_put_cat(60)
+		await _frames(1)
+		if brown.ai.state == BatAI.State.SLEEP:
+			slept = true
+			break
+	_check(slept and brown.global_position.distance_to(brown.ai._roost) < 1.0, "losing the cat, it flies home and sleeps")
+	# bat_void circles, then teleports near the cat, warns, and darts.
+	var bat := await _bat("bat_void", 48, 4)
+	_check(bat.max_health == 3, "bat_void has 3 health")
+	var far := 0.0
+	for i in 120:
+		await _frames(1)
+		far = maxf(far, bat.global_position.distance_to(bat.ai._center))
+	_check(bat.ai.state == BatAI.State.CIRCLE and far < 30.0, "it circles where it is with the cat far away")
+	GameState.refill()
+	var energy := GameState.energy
+	var warned := 0
+	var blinked_to := Vector2.ZERO
+	var stunned := false
+	hearts = GameState.hearts
+	for i in 300:
+		_put_cat(44)
+		GameState.energy = energy
+		player._invulnerable_timer = 0.0 if not bitten else 5.0
+		await _frames(1)
+		if bat.ai.state == BatAI.State.WARN:
+			if warned == 0:
+				blinked_to = bat.global_position
+			warned += 1
+		if bat.ai.state == BatAI.State.STUN:
+			stunned = true
+			break
+	_check(warned > 0 and blinked_to.distance_to(player.global_position) < 90.0,
+			"it teleports near the cat (%d px away)" % blinked_to.distance_to(player.global_position))
+	_check(absf(warned / 60.0 - 0.6) < 0.05, "and hovers there as a warning (%.2f s)" % (warned / 60.0))
+	_check(stunned, "then darts, and hitting the floor stuns it")
+	# A hit costs a heart and half the starting energy.
+	bat = await _bat("bat_void", 48, 4)
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	player.global_position = bat.global_position + Vector2(0.0, 6.0)
+	await _frames(3)
+	_check(GameState.hearts == GameState.max_hearts - 1.0 and absf(GameState.energy - (GameState.max_energy - 25.0)) < 1.0,
+			"its bite costs a heart and 25 energy (%.1f hearts, %.0f energy)" % [GameState.hearts, GameState.energy])
+	# Stunned: it drops, takes double damage, then flies again after 2 s.
+	_put_cat(4)
+	bat.ai._dir = Vector2.DOWN
+	bat.ai._stun()
+	var y0 := bat.global_position.y
+	await _frames(30)
+	_check(bat.global_position.y > y0 + 10.0 and not bat.contact_hitbox.active, "a stunned bat drops, harmless")
+	var before := bat.health
+	bat._on_hit_received(player.scratch_hitbox)
+	_check(before - bat.health == 2 * player.scratch_hitbox.damage, "and takes double damage (%d)" % (before - bat.health))
+	var stun := 30
+	while bat.ai.state == BatAI.State.STUN and stun < 300:
+		await _frames(1)
+		stun += 1
+	_check(absf(stun / 60.0 - 2.0) < 0.1 and bat.flying, "for 2 s, then it flies again (%.2f s)" % (stun / 60.0))
+	# Ranks: elite and ultra move 50% faster with double health; an ultra's
+	# bites heal it.
+	arena.rank = Enemy.Rank.ELITE
+	brown = await _bat("bat_brown", 16, 4)
+	_check(brown.max_health == 4 and is_equal_approx(brown.ai.speed_scale, 1.5) and not brown.ai.heals,
+			"an elite bat_brown has 4 health and moves 50% faster")
+	arena.rank = Enemy.Rank.ULTRA
+	bat = await _bat("bat_void", 48, 4)
+	_check(bat.max_health == 6 and is_equal_approx(bat.ai.speed_scale, 1.5), "an ultra bat_void has 6 health and moves 50% faster")
+	bat.health = 3
+	bat.ai._on_bite(player)
+	_check(bat.health == 4, "and its bites heal it")
 	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
 

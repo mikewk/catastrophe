@@ -22,6 +22,7 @@ const AI_SCRIPTS := {
 	"slime": "res://scripts/enemies/ai/slime_ai.gd",
 	"ooze": "res://scripts/enemies/ai/ooze_ai.gd",
 	"cube": "res://scripts/enemies/ai/cube_ai.gd",
+	"bat": "res://scripts/enemies/ai/bat_ai.gd",
 }
 ## Types drawn bigger than the pack's art (whole numbers keep the pixels
 ## square). The cube is doubled so a cat fits right inside it.
@@ -171,6 +172,8 @@ func _update_sprite() -> void:
 	var squash := ai.squash if ai else Vector2.ONE
 	sprite.scale = squash * art_scale
 	sprite.position = Vector2(-_sprite_offset.x if sprite.flip_h else _sprite_offset.x, _sprite_offset.y) * squash
+	if ai:
+		sprite.position += ai.sprite_shift
 	var state := sprite.current_state()
 	if state in [&"attack", &"hit"] and sprite.is_playing():
 		return

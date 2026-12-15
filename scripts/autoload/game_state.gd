@@ -141,6 +141,12 @@ func try_spend_energy(amount: float = SPECIAL_COST) -> bool:
 	return true
 
 
+## Takes energy away (an enemy's draining hit), down to nothing at most.
+func drain_energy(amount: float) -> void:
+	energy = maxf(energy - amount, 0.0)
+	energy_changed.emit(energy, max_energy)
+
+
 func add_max_energy(amount: float = SPECIAL_COST) -> void:
 	max_energy += amount
 	energy = max_energy

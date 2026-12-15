@@ -15,6 +15,9 @@ var enemy: BestiaryEnemy
 ## Squash and stretch for the sprite (1, 1 = normal). Eases back to normal on
 ## its own; set it for a moment of squash, or every frame to hold one.
 var squash := Vector2.ONE
+## Moves the sprite from where it would be drawn (e.g. to hang a flipped
+## sprite from the ceiling).
+var sprite_shift := Vector2.ZERO
 
 
 ## How fast this enemy moves and uses its abilities for its rank (see
