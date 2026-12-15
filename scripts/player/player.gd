@@ -11,7 +11,7 @@ signal died
 signal scratch_started(dir: ScratchDir)
 signal respawned
 
-enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER }
+enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD }
 enum ScratchDir { SIDE, UP, DOWN }
 
 const BODY_HEIGHT := 18.0
@@ -311,6 +311,8 @@ func _physics_process(delta: float) -> void:
 			_state_dead()
 		State.LADDER:
 			_state_ladder(delta)
+		State.HELD:
+			_state_held()
 
 	move_and_slide()
 	_find_slope()
@@ -327,7 +329,7 @@ func _tick_timers(delta: float) -> void:
 	_scratch_cooldown_timer -= delta
 	_state_timer -= delta
 	_invulnerable_timer -= delta
-	hurtbox.invulnerable = is_invulnerable() or state == State.DEAD
+	hurtbox.invulnerable = is_invulnerable() or state == State.DEAD or state == State.HELD
 	if _drop_through_timer > 0.0:
 		_drop_through_timer -= delta
 		if _drop_through_timer <= 0.0:
@@ -845,6 +847,62 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 			away = -facing
 		velocity = Vector2(away * hurt_knockback.x, hurt_knockback.y)
 		_state_timer = hurt_stun
+
+
+# --- Held (engulfed by a cube_gel) ----------------------------------------------
+
+var _holder: Node2D
+var _hold_offset := Vector2.ZERO
+
+
+## Something has swallowed the cat: it can't move and stays at `holder`'s
+## position plus `offset` until released (other hits can't reach it). The
+## holder does the damage (hold_damage) and lets go (release_hold).
+func hold(holder: Node2D, offset := Vector2.ZERO) -> void:
+	if state == State.DEAD:
+		return
+	_cancel_scratch()
+	_sprinting = false
+	_hazard_pending = false
+	_change_state(State.HELD)
+	_holder = holder
+	_hold_offset = offset
+	velocity = Vector2.ZERO
+
+
+func is_held() -> bool:
+	return state == State.HELD
+
+
+## Lets the cat go with a push (`launch` is its new velocity), then the usual
+## invulnerability so it isn't grabbed straight back.
+func release_hold(launch := Vector2(0.0, -300.0)) -> void:
+	if state != State.HELD:
+		return
+	_holder = null
+	_change_state(State.NORMAL)
+	velocity = launch
+	_invulnerable_timer = invulnerable_time
+
+
+## Damage while held: no knockback or stun, but a flicker, and death if it
+## was the last of the cat's hearts.
+func hold_damage(amount: float) -> void:
+	if state == State.DEAD:
+		return
+	if GameState.damage(amount):
+		_holder = null
+		_die()
+		return
+	_invulnerable_timer = maxf(_invulnerable_timer, 0.2)  # a flicker
+
+
+func _state_held() -> void:
+	velocity = Vector2.ZERO
+	if not is_instance_valid(_holder) or _holder.is_queued_for_deletion():
+		release_hold()
+		return
+	global_position = _holder.global_position + _hold_offset
 
 
 func _die() -> void:

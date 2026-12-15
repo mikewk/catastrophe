@@ -21,6 +21,7 @@ const HIT_FLASH_SHADER := preload("res://shaders/hit_flash.gdshader")
 const AI_SCRIPTS := {
 	"slime": "res://scripts/enemies/ai/slime_ai.gd",
 	"ooze": "res://scripts/enemies/ai/ooze_ai.gd",
+	"cube": "res://scripts/enemies/ai/cube_ai.gd",
 }
 
 @export var creature_id := "rat_grey"
@@ -42,6 +43,8 @@ var _bob_time := 0.0
 var _player: Node2D
 var _flash_material: ShaderMaterial
 var ai: EnemyAI
+## Size of the creature's artwork (its opaque pixels), feet at the origin.
+var art_size := Vector2.ZERO
 
 
 ## The usual way a creature moves, from its id.
@@ -68,6 +71,7 @@ func _ready() -> void:
 		return
 	var cell := frames.get_frame_texture(&"idle", 0).get_size()
 	var used := _opaque_bounds(creature_id, frames)
+	art_size = used.size
 	if max_health <= 0:
 		max_health = 8 if cell.x >= 48 else 3
 

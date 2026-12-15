@@ -26,6 +26,9 @@ func _ready() -> void:
 	arena.next_type()
 	await _frames(2)
 	await _ooze_checks()
+	arena.next_type()
+	await _frames(2)
+	await _cube_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
@@ -252,6 +255,88 @@ func _ooze_checks() -> void:
 	_check(ultra.max_health == 4 and is_equal_approx(ultra.ai.speed_scale, 1.4) and is_equal_approx(ultra.ai.ability_rate, 1.4),
 			"an ultra ooze has 4 health, moves and spits 40% faster")
 	arena.rank = Enemy.Rank.NORMAL
+
+
+func _cube_checks() -> void:
+	_check(arena.current_type() == "cube" and arena.enemies.size() == 1, "then the cube")
+	var cube := await _solo("cube_gel", 50, 4)
+	_check(cube.max_health == 4 and cube.knockback_resistance >= 0.9, "a cube has 4 health and barely moves when hit")
+	# It sits still until it sees the cat, then slides after it.
+	var x0 := cube.global_position.x
+	await _frames(60)
+	_check(absf(cube.global_position.x - x0) < 1.0, "it sits still with the cat out of sight")
+	_put_cat(44)
+	for i in 90:
+		await _frames(1)
+		_put_cat(44)
+	_check(cube.global_position.x < x0 - 8.0, "and slides toward a cat within 8 tiles (moved %d px)" % (x0 - cube.global_position.x))
+	# Standing on its top is safe.
+	cube = await _solo("cube_gel", 50, 4)
+	player.global_position = cube.global_position + Vector2(0.0, -cube.art_size.y - 2.0)
+	player.velocity = Vector2.ZERO
+	await _frames(30)
+	_check(not player.is_held() and player.is_on_floor() and player.global_position.y < cube.global_position.y - 10.0,
+			"the cat can stand on its top")
+	# Its sides engulf: half a heart at once, then half every 0.5 s for 1.5 s.
+	cube = await _solo("cube_gel", 50, 4)
+	await _frames(10)
+	GameState.refill()
+	var hearts := GameState.hearts
+	player.global_position = cube.global_position + Vector2(-cube.art_size.x / 2.0 - 4.0, 0.0)
+	player.velocity = Vector2.ZERO
+	await _frames(3)
+	_check(player.is_held() and GameState.hearts == hearts - 0.5, "touching its side, the cat is engulfed and loses half a heart")
+	var held := 0
+	while player.is_held() and held < 400:
+		await _frames(1)
+		held += 1
+	_check(absf(held / 60.0 - 1.5) < 0.1, "it's held for 1.5 s (%.2f s)" % (held / 60.0))
+	_check(GameState.hearts == hearts - 2.0, "losing half a heart each 0.5 s (%.1f of %.1f left)" % [GameState.hearts, hearts])
+	_check(player.velocity.y < -100.0, "then it's spat out upward")
+	# Mashing jump gets out sooner: 0.1 s a press.
+	cube = await _solo("cube_gel", 50, 4)
+	await _frames(10)
+	GameState.refill()
+	player._invulnerable_timer = 0.0  # just spat out of the last one
+	player.global_position = cube.global_position + Vector2(-cube.art_size.x / 2.0 - 4.0, 0.0)
+	await _frames(3)
+	_check(player.is_held(), "engulfed again")
+	held = 0
+	while player.is_held() and held < 400:
+		if held % 4 == 0:
+			Input.action_press(&"jump")
+		elif held % 4 == 2:
+			Input.action_release(&"jump")
+		await _frames(1)
+		held += 1
+	Input.action_release(&"jump")
+	_check(held / 60.0 < 1.1, "mashing jump breaks out sooner (%.2f s)" % (held / 60.0))
+	# The slam: a swell over 1.5 s with the cat close, then a hit in front.
+	cube = await _solo("cube_gel", 50, 48)
+	GameState.refill()
+	var swelled := false
+	var slammed := false
+	for i in 300:
+		await _frames(1)
+		_put_cat(48)
+		player._invulnerable_timer = 1.0  # keep it from being engulfed meanwhile
+		swelled = swelled or cube.ai.state == CubeAI.State.SWELL
+		if cube.ai.state == CubeAI.State.SLAM:
+			slammed = true
+			break
+		if player.is_held():
+			break
+	_check(swelled and slammed, "with the cat close, it swells up and slams")
+	# Ranks: elite holds 3 s, ultra 6 s and moves 50% faster, and never gives up.
+	arena.rank = Enemy.Rank.ULTRA
+	cube = await _solo("cube_gel", 50, 4)
+	_check(cube.max_health == 6 and is_equal_approx(cube.ai.hold_time, 6.0) and is_equal_approx(cube.ai.speed_scale, 1.5) and cube.ai.relentless,
+			"an ultra cube has 6 health, holds for 6 s, moves 50% faster and doesn't stop chasing")
+	arena.rank = Enemy.Rank.ELITE
+	cube = await _solo("cube_gel", 50, 4)
+	_check(cube.max_health == 6 and is_equal_approx(cube.ai.hold_time, 3.0), "an elite one has 6 health and holds for 3 s")
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
 
 
 func _check(ok: bool, what: String) -> void:

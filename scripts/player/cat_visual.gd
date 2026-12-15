@@ -125,6 +125,8 @@ func _update_sprite(delta: float, entered: bool) -> void:
 				sprite.play(&"hurt")
 		Player.State.DEAD:
 			_hold(&"hurt", 3)
+		Player.State.HELD:
+			_hold(&"hurt", 1)  # struggling inside a cube
 		_:
 			_update_normal()
 
