@@ -9,7 +9,9 @@ extends EnemyAI
 ## it shows). It's held for hold_time (by rank: 1.5 s, 3 s, 6 s); each press
 ## of jump or attack takes 0.1 s off that (at most one press per 0.05 s).
 ## Then it's spat out upward, with the usual invulnerability. For 1.5 s
-## after the cat hits it, its sides can't engulf the cat.
+## after the cat hits it, its sides can't engulf the cat. Whenever its sides
+## can't engulf (that, or just after spitting the cat out) it's translucent,
+## pulsing faster and faster over the last 0.4 s before it can again.
 ##
 ## Every few seconds, with the cat close, it squashes and swells up tall over
 ## 1.5 s (a charging aura building too), then slams down over 2 tiles in
@@ -40,6 +42,9 @@ const P := {
 	"spit": Vector2(0.0, -340.0), "regrab": 1.2,
 	# After the cat hits it, its sides don't engulf for this long.
 	"grace": 1.5,
+	# Translucent while it can't engulf; pulses over the last warn seconds,
+	# speeding up from warn_from to warn_to pulses a second.
+	"faded": 0.55, "warn": 0.4, "warn_from": 5.0, "warn_to": 16.0,
 	# The slam: how close the cat must be, the swell, the reach in front.
 	"slam_every": 3.5, "slam_near": 56.0, "swell": 1.5, "slam_reach": 32.0, "slam_time": 0.2,
 	# A cat caught by the slam is dragged inside over this long.
@@ -53,6 +58,7 @@ var _timer := 0.0
 var _slam_cd := 1.5
 var _regrab := 0.0
 var _grace := 0.0
+var _pulse := 0.0
 var _unseen := 0.0
 var _engaged := false
 var _top_y := -20.0
@@ -96,6 +102,7 @@ func behave(delta: float) -> void:
 	if state == State.HOLD:
 		_hold(delta)
 		return
+	_fade(delta)
 	_check_engulf()
 	if state == State.HOLD:
 		return
@@ -286,6 +293,24 @@ func _hold(delta: float) -> void:
 			return
 	if _held_for >= _hold_limit:
 		_let_go()
+
+
+## Translucent while its sides can't engulf, pulsing back to solid (faster
+## and faster) over the last moments before they can.
+func _fade(delta: float) -> void:
+	var left := maxf(_grace, _regrab)
+	var a := 1.0
+	if left > 0.0:
+		a = P.faded
+		if left < P.warn:
+			var t := 1.0 - left / P.warn
+			_pulse += TAU * lerpf(P.warn_from, P.warn_to, t) * delta
+			a = lerpf(P.faded, 1.0, 0.5 - 0.5 * cos(_pulse))
+		else:
+			_pulse = 0.0
+	else:
+		_pulse = 0.0
+	enemy.sprite.self_modulate.a = a
 
 
 ## Spits the cat out upward (if it's still in there) and gets back to it.

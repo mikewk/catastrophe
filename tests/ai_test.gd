@@ -321,6 +321,10 @@ func _cube_checks() -> void:
 	cube._on_hit_received(player.scratch_hitbox)
 	var hit_at := 0
 	var grabbed_after := -1
+	var faded := true
+	var flips := 0
+	var last_a := 0.0
+	var rising := false
 	for i in 150:
 		player.global_position = cube.global_position + Vector2(-cube.art_size.x / 2.0 - 4.0, 0.0)
 		player.velocity = Vector2.ZERO
@@ -329,8 +333,17 @@ func _cube_checks() -> void:
 		if player.is_held():
 			grabbed_after = hit_at
 			break
+		var a := cube.sprite.self_modulate.a
+		if hit_at > 2 and hit_at < 60:
+			faded = faded and a < 0.7
+		if hit_at > 66:  # the last 0.4 s: count the pulses
+			if (a > last_a) != rising:
+				flips += 1
+				rising = a > last_a
+		last_a = a
 	_check(grabbed_after > 0 and absf(grabbed_after / 60.0 - 1.5) < 0.1,
 			"after the cat hits it, it can't engulf for 1.5 s (%.2f s)" % (grabbed_after / 60.0))
+	_check(faded and flips >= 4, "it's translucent meanwhile, pulsing at the end (%d turns)" % flips)
 	cube.ai._let_go()
 	# The slam: a swell over 1.5 s with the cat close, then the cat under it
 	# is dragged in and engulfed (the usual engulf damage).
