@@ -59,11 +59,11 @@ const VOID := {
 	# Noticing the cat (this far across, any height), and teleporting near it.
 	"notice": 144.0, "blink_every": 2.0, "first_blink": 0.6,
 	# The teleport's wind-up, and how long of it the swirl follows the cat.
-	"channel": 0.6, "chase": 0.4,
+	"channel": 1.2, "chase": 1.0,
 	# How far from the cat the swirl starts, and how close it has crept by
 	# the time it locks in place (it closes in steadily while it follows).
-	"portal_start": 64.0, "portal_close": 32.0,
-	"warn": 0.6,
+	"portal_start": 96.0, "portal_close": 32.0,
+	"warn": 0.3,
 	# The dart.
 	"dart_speed": 170.0, "dart_time": 2.0, "stun": 2.0,
 	# The share of the starting energy a hit drains.
