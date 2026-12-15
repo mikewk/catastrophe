@@ -11,8 +11,8 @@ extends EnemyAI
 ## While fading or gone it can't hit or be hit.
 ##
 ## ghost_void (the caster): follows slowly. With the cat in reach it stops
-## and winds up for 2 s, a rippling purple disc showing the whole blast area
-## (about 2 cat lengths round it); then a ring of purple flame races out
+## and winds up for 2 s, a rippling purple disc spreading out from it over
+## 0.2 s to show the whole blast area (about 2 cat lengths round it); then a ring of purple flame races out
 ## across it: the ring is the attack (1 heart).
 ##
 ## Ranks: health x1/x2/x3. ghost_pale: elite moves 25% faster and vanishes
@@ -49,6 +49,9 @@ const VOID := {
 	# rank, and how long after it before the next.
 	"radius": 64.0, "radius_scale": [1.0, 1.25, 0.75],
 	"windup": [2.0, 2.0, 1.0], "recover": 0.6, "cooldown": 1.5,
+	# The telegraph spreads out from the ghost to the blast's edge over this
+	# long at the start of the wind-up.
+	"grow": 0.2,
 	# Starts winding up with the cat this far into the blast's reach, and
 	# drifts in until it's this close.
 	"trigger": 0.8, "hover": 0.5,
@@ -120,7 +123,8 @@ func behave(delta: float) -> void:
 			squash = Vector2(1.0 + randf_range(-0.04, 0.04), 1.0 + randf_range(-0.04, 0.04))
 			if is_instance_valid(_blast):
 				_blast.global_position = _middle()
-				_blast.telegraph(charge())
+				var grow := clampf((windup - _timer) / VOID.grow, 0.0, 1.0)
+				_blast.telegraph(charge(), 1.0 - (1.0 - grow) * (1.0 - grow))  # eases out
 			if _timer <= 0.0:
 				_cast()
 		State.RECOVER:

@@ -7,6 +7,9 @@ shader_type canvas_item;
 
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform float edge = 0.9;
+// How far the disc has spread out from the ghost (0-1): it grows out to the
+// blast's edge at the start of the wind-up.
+uniform float grow : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 tint : source_color = vec4(0.58, 0.32, 0.9, 1.0);
 uniform vec4 rim_tint : source_color = vec4(0.78, 0.55, 1.0, 1.0);
 // Chunky pixels to match the art.
@@ -14,7 +17,7 @@ uniform float pixels = 64.0;
 
 void fragment() {
 	vec2 uv = (floor(UV * pixels) + 0.5) / pixels;
-	float r = length(uv * 2.0 - 1.0) / edge;
+	float r = length(uv * 2.0 - 1.0) / (edge * max(grow, 0.001));
 	if (r > 1.0) {
 		COLOR = vec4(0.0);
 	} else {

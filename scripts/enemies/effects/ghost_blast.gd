@@ -30,6 +30,7 @@ func _ready() -> void:
 	var half := radius / EDGE
 	_ripple_rect = _rect(half, RIPPLE)
 	_ripple = _ripple_rect.material
+	_ripple.set_shader_parameter(&"grow", 0.0)
 	_ring_rect = _rect(half, RING)
 	_ring = _ring_rect.material
 	_ring_rect.visible = false
@@ -48,9 +49,11 @@ func _ready() -> void:
 	add_child(_hitbox)
 
 
-## The wind-up, 0 to 1.
-func telegraph(progress: float) -> void:
+## The wind-up, 0 to 1; `grow` is how far the disc has spread out to the
+## blast's edge, 0 to 1.
+func telegraph(progress: float, grow := 1.0) -> void:
 	_ripple.set_shader_parameter(&"progress", clampf(progress, 0.0, 1.0))
+	_ripple.set_shader_parameter(&"grow", clampf(grow, 0.0, 1.0))
 
 
 ## Sets the ring off; frees itself once it's died away.

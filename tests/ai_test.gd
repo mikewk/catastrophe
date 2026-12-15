@@ -689,6 +689,7 @@ func _ghost_checks() -> void:
 	player._invulnerable_timer = 0.0
 	var wound := 0
 	var shown_area := false
+	var grows: Array[float] = []
 	var hit_at := -1
 	for i in 240:
 		_put_cat(27)
@@ -699,6 +700,8 @@ func _ghost_checks() -> void:
 			wound += 1
 			var blast: GhostBlast = g.ai._blast
 			shown_area = shown_area or (blast != null and is_equal_approx(blast.radius, 64.0) and blast._ripple_rect.visible)
+			if blast:
+				grows.append(blast._ripple.get_shader_parameter(&"grow"))
 		if GameState.hearts < hearts and hit_at < 0:
 			hit_at = i
 			_check(GameState.hearts == hearts - 1.0, "the ring costs 1 heart")
@@ -706,6 +709,8 @@ func _ghost_checks() -> void:
 			break
 	_check(absf(wound / 60.0 - 2.0) < 0.05, "it stops and winds up for 2 s (%.2f s)" % (wound / 60.0))
 	_check(shown_area, "showing the whole blast area (64 px round it)")
+	_check(grows.size() > 14 and grows[0] < 0.3 and grows[5] > grows[0] and grows[5] < 0.99 and grows[12] > 0.99,
+			"the telegraph spreads out from the ghost over the first 0.2 s (%.2f, %.2f, %.2f)" % [grows[0], grows[5], grows[12]])
 	_check(hit_at >= 0, "then the ring of flame hits the cat")
 	# A cat beyond the blast's reach is safe.
 	g = await _ghost("ghost_void", 30, 30)
