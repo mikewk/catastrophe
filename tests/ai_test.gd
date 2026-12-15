@@ -919,6 +919,20 @@ func _wisp_checks() -> void:
 		player.global_position = spark.global_position
 		await _frames(3)
 	_check(spark != null and GameState.hearts == GameState.max_hearts - 0.5, "and an ember stings for half a heart")
+	# It comes in at full speed, however close it gets.
+	e = await _wisp("wisp_ember", 50, 45)
+	var slowest := INF
+	for i in 300:
+		player.global_position = Vector2(45 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if e.ai.state != WispAI.State.DRIFT:
+			break
+		if i > 15:
+			slowest = minf(slowest, e.velocity.length())
+	_check(slowest >= WispAI.EMBER.speed[0] * 0.98, "wisp_ember keeps its full speed all the way to the cat (%.0f px/s at slowest)" % slowest)
+	e.queue_free()
 	# Killed while flaring: no burst.
 	e = await _wisp("wisp_ember", 50, 4)
 	for sp in arena.get_children():

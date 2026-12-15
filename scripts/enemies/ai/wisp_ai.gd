@@ -202,13 +202,13 @@ func _behave_ember(c: Node2D, engaged: bool, delta: float) -> void:
 				_t += delta
 				_drift_to(_center + Vector2(sin(_t * 0.9) * 10.0, sin(_t * 1.7) * 5.0), delta)
 				return
-			_drift_to(_cat_middle(c), delta, speed)
+			_chase(_cat_middle(c), delta, speed)
 			_center = _middle()
 			if _cd <= 0.0 and _middle().distance_to(_cat_middle(c)) <= blast_radius * EMBER.trigger:
 				_flare()
 		State.FLARE:
 			if c:
-				_drift_to(_cat_middle(c), delta, speed * EMBER.flare_speed[enemy.rank])
+				_chase(_cat_middle(c), delta, speed * EMBER.flare_speed[enemy.rank])
 			if is_instance_valid(_blast):
 				_blast.global_position = _middle()
 				var grow := clampf((EMBER.flare - _timer) / EMBER.grow, 0.0, 1.0)
@@ -274,6 +274,18 @@ func _drift_to(target: Vector2, delta: float, speed := 60.0) -> void:
 	var want := to.limit_length(speed) if to.length() > 4.0 else to * (speed / 4.0)
 	enemy.velocity = enemy.velocity.lerp(want, 1.0 - exp(-4.0 * delta))
 	if is_ember and absf(to.x) > 2.0:
+		enemy.facing = 1 if to.x > 0.0 else -1
+
+
+## Straight at `target` at full `speed`, however close it is (it doesn't ease
+## off near the cat), turning sharply to keep its speed.
+func _chase(target: Vector2, delta: float, speed: float) -> void:
+	var to := target - _middle()
+	if to.length() > 0.5:
+		enemy.velocity = enemy.velocity.lerp(to.normalized() * speed, 1.0 - exp(-12.0 * delta)).limit_length(speed)
+		if enemy.velocity.length() < speed * 0.9:
+			enemy.velocity = enemy.velocity.normalized() * speed if enemy.velocity.length() > 0.01 else to.normalized() * speed
+	if absf(to.x) > 2.0:
 		enemy.facing = 1 if to.x > 0.0 else -1
 
 
