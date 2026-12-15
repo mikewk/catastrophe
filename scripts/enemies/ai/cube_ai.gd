@@ -44,7 +44,7 @@ const P := {
 	"grace": 1.5,
 	# Translucent while it can't engulf; pulses over the last warn seconds,
 	# speeding up from warn_from to warn_to pulses a second.
-	"faded": 0.55, "warn": 0.4, "warn_from": 5.0, "warn_to": 16.0,
+	"faded": 0.55, "warn": 0.6, "warn_from": 4.0, "warn_to": 12.0,
 	# The slam: how close the cat must be, the swell, the reach in front.
 	"slam_every": 3.5, "slam_near": 56.0, "swell": 1.5, "slam_reach": 32.0, "slam_time": 0.2,
 	# A cat caught by the slam is dragged inside over this long.
