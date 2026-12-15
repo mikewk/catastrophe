@@ -9,17 +9,20 @@ extends EnemyAI
 ## 1 s (a charging aura), then dives at where the cat is and rises back up.
 ## Lose the cat for a while and it flies back to its roost and sleeps.
 ##
-## bat_void (the tricky one): always awake, circling. With the cat near and
-## in view it teleports with a puff to a spot near the cat, hovers there as a
-## warning (a charging aura), then darts straight at it for up to 3 s. A hit
-## costs a heart and drains 50% of the starting energy. If the dart hits a
-## surface the bat is stunned for 2 s: it drops, harmless, and takes double
-## damage.
+## bat_void (the tricky one): always awake, circling. With the cat within
+## about 9 tiles across (at any height) and in view, it winds up a teleport
+## for 0.6 s (a dark purple aura) while a swirl of dark smoke marks where it
+## will appear: the swirl follows the cat for the first 0.4 s, then stays put
+## and thickens. The bat vanishes in a puff, appears in the swirl, hovers
+## there as a warning (a violet aura), then darts straight at the cat for up
+## to 2 s. A hit costs a heart and drains 50% of the starting energy, and
+## ends the dart. If the dart hits a surface first, the bat is stunned for
+## 2 s: it drops, harmless, and takes double damage.
 ##
 ## Ranks: elite and ultra move 50% faster and have double health; an ultra's
 ## hits on the cat heal it.
 
-enum State { SLEEP, DROP, FLUTTER, WINDUP, DIVE, RISE, ROOST, CIRCLE, WARN, DART, STUN }
+enum State { SLEEP, DROP, FLUTTER, WINDUP, DIVE, RISE, ROOST, CIRCLE, CHANNEL, WARN, DART, STUN }
 
 ## Health by subtype; ranks multiply it.
 const HEALTH := {"bat_brown": 2, "bat_void": 3}
@@ -53,11 +56,13 @@ const BROWN := {
 const VOID := {
 	# Circling while it waits.
 	"circle_radius": 20.0, "circle_rate": 2.2, "speed": 40.0,
-	# Noticing the cat, and teleporting near it.
+	# Noticing the cat (this far across, any height), and teleporting near it.
 	"notice": 144.0, "blink_every": 2.0, "first_blink": 0.6, "blink_dist": 64.0,
+	# The teleport's wind-up, and how long of it the swirl follows the cat.
+	"channel": 0.6, "chase": 0.4,
 	"warn": 0.6,
 	# The dart.
-	"dart_speed": 170.0, "dart_time": 3.0, "stun": 2.0,
+	"dart_speed": 170.0, "dart_time": 2.0, "stun": 2.0,
 	# The share of the starting energy a hit drains.
 	"drain": 0.5,
 }
@@ -79,6 +84,8 @@ var _dive_left := 0.0
 var _angle := 0.0
 var _center := Vector2.ZERO
 var _stars: CPUParticles2D
+var _offset := Vector2.ZERO
+var _swirl: VoidSwirl
 
 
 func setup() -> void:
@@ -100,6 +107,8 @@ func setup() -> void:
 		_center = enemy.global_position
 		_cd = VOID.first_blink
 		_make_stars()
+		enemy.defeated.connect(_drop_swirl)
+		enemy.tree_exiting.connect(_drop_swirl)
 	else:
 		_find_roost.call_deferred()
 
@@ -124,12 +133,16 @@ func charge() -> float:
 	match state:
 		State.WINDUP:
 			return clampf(1.0 - _timer / (BROWN.windup / ability_rate), 0.0, 1.0)
+		State.CHANNEL:
+			return clampf(1.0 - _timer / (VOID.channel / ability_rate), 0.0, 1.0)
 		State.WARN:
 			return clampf(1.0 - _timer / (VOID.warn / ability_rate), 0.0, 1.0)
 	return 0.0
 
 
 func charge_color() -> Color:
+	if state == State.CHANNEL:
+		return Color(0.32, 0.08, 0.5)  # dark purple, winding up the teleport
 	return Color(0.85, 0.6, 1.0) if is_void else Color(1.0, 0.75, 0.45)
 
 
@@ -155,6 +168,9 @@ func _physics_process(delta: float) -> void:
 func _on_bite(_target: Node) -> void:
 	if is_void:
 		GameState.drain_energy(GameState.STARTING_ENERGY * VOID.drain)
+		if state == State.DART:
+			enemy.velocity *= 0.2
+			_circle_here()  # got it: no need to fly on into a wall
 	if heals and enemy.health < enemy.max_health and not enemy.dead:
 		enemy.health = mini(enemy.health + HEAL, enemy.max_health)
 		enemy.health_bar.show_health(enemy.health, enemy.max_health, false)
@@ -288,9 +304,11 @@ func _behave_void(delta: float) -> void:
 			var target := _center + Vector2(cos(_angle), sin(_angle) * 0.6) * VOID.circle_radius
 			var to := target - enemy.global_position
 			enemy.velocity = to.limit_length(VOID.speed * speed_scale * 2.0) if to.length() > 1.0 else Vector2.ZERO
-			if _cd <= 0.0 and c and enemy.global_position.distance_to(c.global_position) <= VOID.notice and _sees(c):
-				if not _blink(c):
+			if _cd <= 0.0 and c and absf(c.global_position.x - enemy.global_position.x) <= VOID.notice and _sees(c):
+				if not _start_channel(c):
 					_cd = 0.4  # nowhere to go: try again soon
+		State.CHANNEL:
+			_channel(c, delta)
 		State.WARN:
 			# Hovers in place, bobbing slightly, as the aura builds.
 			enemy.velocity = Vector2(0.0, sin(_timer * 18.0) * 10.0)
@@ -320,38 +338,102 @@ func _behave_void(delta: float) -> void:
 				state = State.CIRCLE
 
 
-## Teleports to a free spot near the cat, in view of it, and starts the
-## warning hover. False if there's nowhere to go.
-func _blink(c: Node2D) -> bool:
+## Starts winding up a teleport, with a swirl at a free spot near the cat.
+## False if there's nowhere to go.
+func _start_channel(c: Node2D) -> bool:
+	_offset = Vector2.ZERO
+	if not _find_spot(c):
+		return false
+	state = State.CHANNEL
+	_timer = VOID.channel / ability_rate
+	_drop_swirl()
+	_swirl = VoidSwirl.new()
+	_swirl.name = "VoidSwirl"
+	_swirl.intensity = 0.3
+	enemy.get_parent().add_child(_swirl)
+	_swirl.global_position = _cat_center(c) + _offset
+	return true
+
+
+## Hovering in place, aura building. The swirl follows the cat for the
+## first part, then stays put and thickens until the bat goes.
+func _channel(c: Node2D, delta: float) -> void:
+	enemy.velocity = enemy.velocity.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
+	squash = Vector2(1.0 + randf_range(-0.05, 0.05), 1.0 + randf_range(-0.05, 0.05))
+	if not is_instance_valid(_swirl):
+		_circle_here()
+		return
+	var total: float = VOID.channel / ability_rate
+	var chase: float = VOID.chase / ability_rate
+	var elapsed := total - _timer
+	if elapsed < chase:
+		if c and _find_spot(c):
+			_swirl.global_position = _cat_center(c) + _offset
+		_swirl.intensity = 0.3
+	else:
+		_swirl.intensity = lerpf(0.35, 1.0, clampf((elapsed - chase) / maxf(total - chase, 0.01), 0.0, 1.0))
+	if _timer <= 0.0:
+		_teleport(_swirl.global_position)
+
+
+## Vanishes in a puff and appears at `spot`, then hovers there as a warning.
+func _teleport(spot: Vector2) -> void:
+	if not _spot_free(spot):
+		_drop_swirl()
+		_circle_here()
+		_cd = 0.4
+		return
+	_puff(_center_of_bat())
+	enemy.global_position = spot + Vector2(0.0, enemy.art_size.y / 2.0)
+	enemy.velocity = Vector2.ZERO
+	_puff(spot)
+	_swirl.vanish()
+	_swirl = null
+	squash = Vector2(0.5, 1.5)
+	state = State.WARN
+	_timer = VOID.warn / ability_rate
+
+
+## Finds a free spot near the cat, in view of it, as an offset from the cat
+## (in _offset). Keeps the last offset if it's still good.
+func _find_spot(c: Node2D) -> bool:
 	var cat_at := _cat_center(c)
-	var spots: Array[Vector2] = []
+	var offsets: Array[Vector2] = []
 	for side: float in [-1.0, 1.0]:
 		for deg: float in [35.0, 55.0, 15.0]:
 			var a := deg_to_rad(deg)
-			spots.append(cat_at + Vector2(side * cos(a), -sin(a)) * VOID.blink_dist)
-	spots.shuffle()
+			offsets.append(Vector2(side * cos(a), -sin(a)) * VOID.blink_dist)
+	offsets.shuffle()
+	if _offset != Vector2.ZERO:
+		offsets.push_front(_offset)
 	var space := get_world_2d().direct_space_state
-	var shape := CircleShape2D.new()
-	shape.radius = maxf(enemy.art_size.x, enemy.art_size.y) / 2.0
-	for spot in spots:
-		var params := PhysicsShapeQueryParameters2D.new()
-		params.shape = shape
-		params.transform = Transform2D(0.0, spot)
-		params.collision_mask = SIGHT_MASK
-		if not space.intersect_shape(params, 1).is_empty():
+	for offset in offsets:
+		var spot := cat_at + offset
+		if not _spot_free(spot):
 			continue
 		var ray := PhysicsRayQueryParameters2D.create(spot, cat_at, SIGHT_MASK)
 		if not space.intersect_ray(ray).is_empty():
 			continue
-		_puff(_center_of_bat())
-		enemy.global_position = spot + Vector2(0.0, enemy.art_size.y / 2.0)
-		enemy.velocity = Vector2.ZERO
-		_puff(spot)
-		squash = Vector2(0.5, 1.5)
-		state = State.WARN
-		_timer = VOID.warn / ability_rate
+		_offset = offset
 		return true
 	return false
+
+
+## Room for the bat at `spot` (its middle).
+func _spot_free(spot: Vector2) -> bool:
+	var shape := CircleShape2D.new()
+	shape.radius = maxf(enemy.art_size.x, enemy.art_size.y) / 2.0
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = shape
+	params.transform = Transform2D(0.0, spot)
+	params.collision_mask = SIGHT_MASK
+	return get_world_2d().direct_space_state.intersect_shape(params, 1).is_empty()
+
+
+func _drop_swirl() -> void:
+	if is_instance_valid(_swirl):
+		_swirl.queue_free()
+	_swirl = null
 
 
 func _stun() -> void:

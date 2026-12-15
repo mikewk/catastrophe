@@ -131,6 +131,8 @@ func _process(_delta: float) -> void:
 	if _flash_material:
 		_flash_material.set_shader_parameter(&"flash", 1.0 if is_flashing() else 0.0)
 		_flash_material.set_shader_parameter(&"aura", ai.charge() if ai and not dead else 0.0)
+		if ai:
+			_flash_material.set_shader_parameter(&"aura_color", ai.charge_color())
 
 
 func _behave(delta: float) -> void:

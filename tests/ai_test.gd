@@ -453,28 +453,74 @@ func _bat_checks() -> void:
 		await _frames(1)
 		far = maxf(far, bat.global_position.distance_to(bat.ai._center))
 	_check(bat.ai.state == BatAI.State.CIRCLE and far < 30.0, "it circles where it is with the cat far away")
-	GameState.refill()
-	var energy := GameState.energy
+	# With the cat near (any height) and in view: a 0.6 s teleport wind-up
+	# with a dark purple aura and a swirl that follows the cat for 0.4 s,
+	# then stays put and thickens.
+	bat.global_position = Vector2(48 * TILE + 8, FLOOR_Y - 230)  # far above the cat
+	bat.ai._center = bat.global_position
+	bat.ai._cd = 0.0
+	var channel := 0
+	var moved_early := 0.0
+	var moved_late := 0.0
+	var last := Vector2.ZERO
+	var dark_aura := true
+	var first_i := 0.0
+	var last_i := 0.0
+	var cat_x := 44.0 * TILE + 8.0
+	for i in 200:
+		cat_x += 1.0  # the cat walks along
+		player.global_position = Vector2(cat_x, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if bat.ai.state == BatAI.State.CHANNEL:
+			var swirl: VoidSwirl = bat.ai._swirl
+			if channel == 0:
+				first_i = swirl.intensity
+			elif channel < 22:
+				moved_early += swirl.global_position.distance_to(last)
+			elif channel > 26:
+				moved_late += swirl.global_position.distance_to(last)
+			last = swirl.global_position
+			last_i = swirl.intensity
+			dark_aura = dark_aura and bat.ai.charge_color().v < 0.6
+			channel += 1
+		elif channel > 0:
+			break
+	_check(channel > 0, "bat_void engages a cat far below it")
+	_check(absf(channel / 60.0 - 0.6) < 0.05 and dark_aura, "winding up its teleport for 0.6 s with a dark aura (%.2f s)" % (channel / 60.0))
+	_check(moved_early > 10.0 and moved_late < 0.5, "the swirl follows the cat, then stays put (moved %d px, then %.1f)" % [moved_early, moved_late])
+	_check(last_i > first_i + 0.5, "and thickens until it goes (%.2f -> %.2f)" % [first_i, last_i])
+	_check(bat.ai.state == BatAI.State.WARN and bat.ai._center_of_bat().distance_to(last) < 2.0, "it appears in the swirl")
+	# The warning hover, then the dart: missing the cat, it hits the floor
+	# and is stunned.
 	var warned := 0
-	var blinked_to := Vector2.ZERO
 	var stunned := false
-	hearts = GameState.hearts
 	for i in 300:
 		_put_cat(44)
-		GameState.energy = energy
-		player._invulnerable_timer = 0.0 if not bitten else 5.0
+		player._invulnerable_timer = 5.0
 		await _frames(1)
 		if bat.ai.state == BatAI.State.WARN:
-			if warned == 0:
-				blinked_to = bat.global_position
 			warned += 1
 		if bat.ai.state == BatAI.State.STUN:
 			stunned = true
 			break
-	_check(warned > 0 and blinked_to.distance_to(player.global_position) < 90.0,
-			"it teleports near the cat (%d px away)" % blinked_to.distance_to(player.global_position))
-	_check(absf(warned / 60.0 - 0.6) < 0.05, "and hovers there as a warning (%.2f s)" % (warned / 60.0))
-	_check(stunned, "then darts, and hitting the floor stuns it")
+	_check(absf((warned + 1) / 60.0 - 0.6) < 0.05, "it hovers there as a warning (%.2f s)" % ((warned + 1) / 60.0))
+	_check(stunned, "then darts; missing the cat it hits the floor and is stunned")
+	_check(is_equal_approx(BatAI.VOID.dart_time, 2.0), "a dart lasts at most 2 s")
+	# Hitting the cat first ends the dart: no stun.
+	bat = await _bat("bat_void", 48, 4)
+	bat.ai._cd = 0.0
+	player._invulnerable_timer = 0.0
+	var bit := false
+	for i in 300:
+		_put_cat(44)
+		await _frames(1)
+		if GameState.hearts < GameState.max_hearts:
+			bit = true
+			await _frames(30)
+			break
+	_check(bit and bat.ai.state == BatAI.State.CIRCLE, "biting the cat ends its dart, without a stun (%s)" % BatAI.State.keys()[bat.ai.state])
 	# A hit costs a heart and half the starting energy.
 	bat = await _bat("bat_void", 48, 4)
 	GameState.refill()
