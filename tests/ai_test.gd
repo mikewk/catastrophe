@@ -337,9 +337,10 @@ func _cube_checks() -> void:
 			grabbed_after = hit_at
 			break
 		var a := cube.sprite.self_modulate.a
-		if hit_at > 2 and hit_at < 60:
+		var warn_from := int((CubeAI.P.grace - CubeAI.P.warn) * 60.0)
+		if hit_at > 2 and hit_at < warn_from - 2:
 			faded = faded and a < 0.7
-		if hit_at > 66:  # the last 0.4 s: count the pulses
+		if hit_at > warn_from + 2:  # the warning at the end: count the pulses
 			if (a > last_a) != rising:
 				flips += 1
 				rising = a > last_a
