@@ -220,7 +220,27 @@ godot --headless --script res://tools/build_cat_frames.gd
 godot --headless res://tests/smoke_test.tscn       # the cat's mechanics
 godot --headless res://tests/verify_bestiary.tscn  # every BESTIARY creature imports
 godot --headless res://tests/gallery_test.tscn     # the test room's creature gallery
+godot --headless res://tests/ai_test.tscn          # enemy behaviours, in the AI arena
 ```
+
+## Enemy AI
+
+The game starts in the AI arena (`tools/rooms/test_arena`) for now: a papered
+hall with steps, platforms, a pillar, a low ceiling and a spiked pit. It
+spawns one of each subtype of an enemy type (BESTIARY creatures grouped by
+the first part of their id); F5 respawns them, F6 cycles the rank they spawn
+at, F7 / Shift+F7 change type. Bosses (the 48 px creatures) are left out
+until the boss pass.
+
+Each type's behaviour is an `EnemyAI` (`scripts/enemies/ai/`), listed in
+`BestiaryEnemy.AI_SCRIPTS`; types without one keep the plain walk / fly /
+stand movement. Ranks scale stats (`Enemy.RANK_HEALTH`, `RANK_SPEED`,
+`RANK_DAMAGE`): elite has double health and is a little faster; ultra has
+triple health, is faster still and does double damage.
+
+| Type | Subtypes |
+|---|---|
+| Slimes (`slime_ai.gd`) | slime_green hops about and toward a cat within ~5 tiles, crouching to lunge every few seconds; slime_blood is quicker with bigger hops, sees further, lunges more often and further, and jumps onto ledges to follow; slime_void is slow and hard to knock back, sinks into the floor when the cat is near, slides under it as a dark patch and bursts up under or beside the cat (it can't be hit while under) |
 
 The BESTIARY `catalog/`, `gif/`, `sheets/`, `sheets_2x/` and Unity folders
 carry a `.gdignore`: they're previews or for other engines, and nothing in the

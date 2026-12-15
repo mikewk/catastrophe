@@ -58,6 +58,10 @@ extends Node
 ##   E  bestiary creature slot: slots are filled with every creature in
 ##      BESTIARY/creatures.json, in the pack's order, bottom row first and left
 ##      to right, each labelled with its id. Flyers hover above their slot.
+##   A  AI arena spawn point: the room gets a MobArena
+##      (scripts/world/mob_arena.gd), which puts one of each subtype of the
+##      enemy type being tested at these points (F5-F7 to respawn, change
+##      rank and change type)
 ## An optional tools/rooms/<name>.hint.txt becomes the room's HUD hint text.
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
@@ -470,6 +474,17 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					pickup.set("ability", ABILITIES[int(c) - 1])
 				"E":
 					creature_slots.append(cell)
+				"A":
+					var arena := root.get_node_or_null(^"MobArena")
+					if arena == null:
+						arena = Node2D.new()
+						arena.name = "MobArena"
+						arena.set_script(load("res://scripts/world/mob_arena.gd"))
+						_add(root, root, arena)
+					var point := Marker2D.new()
+					point.name = "Spawn%d" % (arena.get_child_count() + 1)
+					point.position = feet
+					_add(root, arena, point)
 				"C":
 					crate_cells.append(cell)
 				"W":
@@ -628,10 +643,18 @@ class Grid:
 	func moving_wall(x: int, y: int) -> bool:
 		return is_char(x, y, 90) or is_char(x, y, 71) or is_char(x, y, 67)
 
-	## A hazard cell, or an open cell with a hazard straight below it (the gap
-	## in the floor above a pit trap).
+	## A hazard cell, or an open cell with a hazard below it in the same
+	## column, with only open cells between (the gap in the floor above a pit
+	## trap, however deep).
 	func pit_cell(x: int, y: int) -> bool:
-		return is_char(x, y, CARET) or (not solid(x, y) and is_char(x, y + 1, CARET))
+		if is_char(x, y, CARET):
+			return true
+		var yy := y
+		while yy < h and not solid(x, yy):
+			if is_char(x, yy, CARET):
+				return true
+			yy += 1
+		return false
 
 	## Whether the side of solid cell (x, y) facing `dir` is hidden by its
 	## neighbour: solid ground, or a slope whose full edge meets it.

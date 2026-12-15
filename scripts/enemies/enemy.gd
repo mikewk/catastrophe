@@ -15,8 +15,16 @@ extends CharacterBody2D
 signal defeated
 
 ## Power level, shown by the health bar's border: plain for normal, silver
-## for elite, gold for ultra. (It doesn't change the enemy's stats.)
+## for elite, gold for ultra. It scales the enemy's stats (below); the way it
+## behaves stays the same.
 enum Rank { NORMAL, ELITE, ULTRA }
+
+## What each rank does to an enemy, indexed by Rank: health, move speed and
+## damage (contact damage, and any attack that goes through scaled_damage)
+## are multiplied by these when it spawns.
+const RANK_HEALTH: Array[float] = [1.0, 2.0, 3.0]
+const RANK_SPEED: Array[float] = [1.0, 1.15, 1.3]
+const RANK_DAMAGE: Array[float] = [1.0, 1.0, 2.0]
 
 @export var max_health := 3
 @export var move_speed := 40.0
@@ -46,6 +54,9 @@ var health_bar: EnemyHealthBar
 
 
 func _ready() -> void:
+	max_health = maxi(1, roundi(max_health * RANK_HEALTH[rank]))
+	move_speed *= RANK_SPEED[rank]
+	contact_hitbox.damage = scaled_damage(contact_hitbox.damage)
 	health = max_health
 	hurtbox.hit_received.connect(_on_hit_received)
 	health_bar = EnemyHealthBar.new()
@@ -61,6 +72,11 @@ func _ready() -> void:
 	health_bar.width = int(bar_width / 2.0) * 2
 	health_bar.position = Vector2(0.0, roundf(top) - 5.0)
 	add_child(health_bar)
+
+
+## A base damage scaled for this enemy's rank (at least 1).
+func scaled_damage(base: int) -> int:
+	return maxi(1, roundi(base * RANK_DAMAGE[rank]))
 
 
 func _physics_process(delta: float) -> void:

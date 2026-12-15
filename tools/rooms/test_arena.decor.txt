@@ -1,0 +1,16 @@
+# The AI arena: a plain papered hall, so the enemies are easy to see.
+# Commands are described at the top of tools/bake_room.gd.
+tileset house
+background house
+wallpaper Damask 2 2 77 26
+wallpaper Dado 2 27 77 27
+wallpaper Panelling 2 28 77 29
+wallpaper none 8 9 9 11
+SashWindow 8 11 8 8
+wallpaper none 40 6 41 8
+SashWindow 40 8 8 8
+wallpaper none 68 12 69 14
+SashWindow 68 14 8 8
+Pendant 20 3 0 4
+Pendant 52 3 0 4
+Pendant 70 23 0 4

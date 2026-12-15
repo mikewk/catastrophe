@@ -13,6 +13,7 @@ var _failures: Array[String] = []
 
 func _ready() -> void:
 	var game: Node = load("res://scenes/main/game.tscn").instantiate()
+	game.start_room = load("res://scenes/rooms/test_room.tscn")  # Not the AI arena.
 	add_child(game)
 	game.player.global_position = Vector2(40, 672)  # Keep the cat out of the gallery.
 	await _frames(5)

@@ -44,9 +44,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## With the test tools on (GameState.test_tools_enabled: debug builds, and
 ## release builds while catastrophe/debug/test_tools is set): RB or F4 goes
-## to the next test room, LB or Shift+F4 to the previous one (the house mechanics room, then one art room per zone).
+## to the next test room, LB or Shift+F4 to the previous one (the AI arena, the
+## house mechanics room, then one art room per zone).
 ## Rooms that haven't been baked are skipped.
 const TEST_ROOMS := [
+	"res://scenes/rooms/test_arena.tscn",
 	"res://scenes/rooms/test_room.tscn",
 	"res://scenes/rooms/test_alley.tscn",
 	"res://scenes/rooms/test_basement.tscn",

@@ -13,6 +13,7 @@ var _failures: Array[String] = []
 
 func _ready() -> void:
 	game = load("res://scenes/main/game.tscn").instantiate()
+	game.start_room = load("res://scenes/rooms/test_room.tscn")  # Not the AI arena.
 	add_child(game)
 	player = game.player
 	await _run()

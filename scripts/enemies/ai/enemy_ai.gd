@@ -1,0 +1,105 @@
+class_name EnemyAI
+extends Node2D
+## Base for an enemy type's behaviour. A BestiaryEnemy whose type (the first
+## part of its creature id: "slime" for slime_green) has an AI in
+## BestiaryEnemy.AI_SCRIPTS gets one as a child; the AI then moves it, picks
+## its animations and can squash and stretch its sprite. Subclasses look at
+## `enemy.creature_id` to tell subtypes apart.
+##
+## Helpers here cover what most walking AIs need: finding the cat, seeing it,
+## and checking the ground ahead.
+
+const SOLID_MASK := 1
+
+var enemy: BestiaryEnemy
+## Squash and stretch for the sprite (1, 1 = normal). Eases back to normal on
+## its own; set it for a moment of squash, or every frame to hold one.
+var squash := Vector2.ONE
+
+
+## Called once the enemy is ready (its shapes are sized).
+func setup() -> void:
+	pass
+
+
+## Called every physics frame instead of the default movement. Gravity and
+## knockback are handled by Enemy. Set enemy.velocity here.
+func behave(_delta: float) -> void:
+	pass
+
+
+## The animation the sprite should play now (attack and hit play through).
+func animation() -> StringName:
+	return &"move" if absf(enemy.velocity.x) > 1.0 else &"idle"
+
+
+## Called when the enemy takes a hit (after the damage).
+func on_hit(_hitbox: Hitbox) -> void:
+	pass
+
+
+func _physics_process(delta: float) -> void:
+	squash = squash.lerp(Vector2.ONE, 1.0 - exp(-12.0 * delta))
+
+
+# --- Helpers --------------------------------------------------------------------
+
+func cat() -> Node2D:
+	return get_tree().get_first_node_in_group(&"player") as Node2D
+
+
+## The cat if it's within `range_px` (and `height_px` up or down) and in
+## view (no solid ground in between), else null.
+func cat_in_sight(range_px: float, height_px: float) -> Node2D:
+	var c := cat()
+	if c == null:
+		return null
+	var d := c.global_position - enemy.global_position
+	if absf(d.x) > range_px or absf(d.y) > height_px or d.length() > range_px * 1.2:
+		return null
+	# Low and high sight lines, so a lip of ground between them (the cat up
+	# on a ledge) doesn't hide it.
+	var space := get_world_2d().direct_space_state
+	for lift: float in [8.0, 24.0, 48.0]:
+		var eye := enemy.global_position + Vector2(0.0, -lift)
+		var query := PhysicsRayQueryParameters2D.create(eye, c.global_position + Vector2(0.0, -lift - 4.0), SOLID_MASK)
+		if space.intersect_ray(query).is_empty():
+			return c
+	return null
+
+
+## Whether there's ground to land on `ahead` px in front (dir), at most
+## `drop` px lower than the feet.
+func ground_ahead(dir: float, ahead: float, drop: float) -> bool:
+	var at := enemy.global_position + Vector2(dir * ahead, 0.0)
+	var query := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -4.0), at + Vector2(0.0, drop + 4.0), enemy.collision_mask)
+	query.exclude = [enemy.get_rid()]
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Whether a wall blocks moving `ahead` px along `dir` on the ground.
+func wall_ahead(dir: float, ahead: float) -> bool:
+	return enemy.test_move(enemy.global_transform.translated(Vector2(0.0, -2.0)), Vector2(dir * ahead, 0.0))
+
+
+## How high the wall in front is (in px, a multiple of 16), if it's no
+## higher than `limit` and there's head room to get over it; -1 otherwise.
+func wall_height(dir: float, limit: float) -> float:
+	var h := 16.0
+	while h <= limit:
+		var up := Vector2(0.0, -h - 2.0)
+		if not enemy.test_move(enemy.global_transform, up) \
+				and not enemy.test_move(enemy.global_transform.translated(up), Vector2(dir * 16.0, 0.0)):
+			return h
+		h += 16.0
+	return -1.0
+
+
+## Launch speed for a jump `height` px high under the enemy's gravity.
+func jump_speed(height: float) -> float:
+	return sqrt(2.0 * enemy.gravity * maxf(height, 1.0))
+
+
+## Time in the air for a jump `height` px high that lands at the same level.
+func air_time(height: float) -> float:
+	return 2.0 * jump_speed(height) / enemy.gravity

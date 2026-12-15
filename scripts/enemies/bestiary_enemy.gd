@@ -15,6 +15,11 @@ const FLYING_PREFIXES := ["bat_", "crow_", "ghost_", "imp_", "wisp_", "eye_", "j
 		"skull_", "shade_", "wraith_"]
 const STATIC_PREFIXES := ["mimic_", "fungus_", "hand_", "bonepile_"]
 const HIT_FLASH_SHADER := preload("res://shaders/hit_flash.gdshader")
+## Behaviours by enemy type (the first part of the creature id). A type with
+## one gets it as a child (EnemyAI) that moves it; others use `movement`.
+const AI_SCRIPTS := {
+	"slime": "res://scripts/enemies/ai/slime_ai.gd",
+}
 
 @export var creature_id := "rat_grey"
 @export var movement := Movement.WALK
@@ -34,6 +39,7 @@ var _attack_timer := 0.0
 var _bob_time := 0.0
 var _player: Node2D
 var _flash_material: ShaderMaterial
+var ai: EnemyAI
 
 
 ## The usual way a creature moves, from its id.
@@ -80,6 +86,13 @@ func _ready() -> void:
 	_set_box($ContactHitbox/CollisionShape2D, used.size * 0.6, false, used.size.y)
 
 	super._ready()
+	var type := creature_id.get_slice("_", 0)
+	if AI_SCRIPTS.has(type):
+		ai = load(AI_SCRIPTS[type]).new()
+		ai.name = "AI"
+		ai.enemy = self
+		add_child(ai)
+		ai.setup()
 
 
 func _set_box(shape_node: CollisionShape2D, size: Vector2, from_feet: bool, art_height := 0.0) -> void:
@@ -103,6 +116,10 @@ func _process(_delta: float) -> void:
 
 
 func _behave(delta: float) -> void:
+	if ai:
+		ai.behave(delta)
+		_update_sprite()
+		return
 	_attack_timer -= delta
 	if _player == null:
 		_player = get_tree().get_first_node_in_group(&"player")
@@ -133,11 +150,14 @@ func _behave(delta: float) -> void:
 func _update_sprite() -> void:
 	# The pack's side-on creatures face left, so mirror them when facing right.
 	sprite.flip_h = facing > 0
-	sprite.position.x = -_sprite_offset.x if sprite.flip_h else _sprite_offset.x
+	# Squash and stretch about the feet: the offset scales with the sprite.
+	var squash := ai.squash if ai else Vector2.ONE
+	sprite.scale = squash
+	sprite.position = Vector2(-_sprite_offset.x if sprite.flip_h else _sprite_offset.x, _sprite_offset.y) * squash
 	var state := sprite.current_state()
 	if state in [&"attack", &"hit"] and sprite.is_playing():
 		return
-	var want := &"move" if movement == Movement.FLY or absf(velocity.x) > 1.0 else &"idle"
+	var want := ai.animation() if ai else (&"move" if movement == Movement.FLY or absf(velocity.x) > 1.0 else &"idle")
 	if state != want or not sprite.is_playing():
 		sprite.play_state(want)
 
@@ -147,6 +167,8 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 	super._on_hit_received(hitbox)
 	if not dead and health < before:
 		sprite.hurt()
+		if ai:
+			ai.on_hit(hitbox)
 
 
 func _on_defeated() -> void:
