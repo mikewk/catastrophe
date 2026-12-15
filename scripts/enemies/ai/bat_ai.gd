@@ -13,8 +13,8 @@ extends EnemyAI
 ## about 9 tiles across (at any height) and in view, it winds up a teleport
 ## (a dark purple aura) while a swirl of dark smoke marks where it will
 ## appear: the swirl starts between the cat and the bat (or as near the bat
-## as it can), follows the cat for most of the wind-up while closing in on
-## it, then stays put and thickens. The bat vanishes in a puff, appears in the swirl, hovers
+## as it can), chases the cat for most of the wind-up, closing in on it,
+## then stays put and thickens. The bat vanishes in a puff, appears in the swirl, hovers
 ## there as a warning (a violet aura), then darts straight at the cat for up
 ## to 2 s. A hit costs a heart and drains 50% of the starting energy, and
 ## ends the dart. If the dart hits a surface first, the bat is stunned for
@@ -380,8 +380,8 @@ func _channel(c: Node2D, delta: float) -> void:
 		# Closes in from portal_start to portal_close, then locks in place.
 		_locked = elapsed >= chase
 		var dist := lerpf(VOID.portal_start, VOID.portal_close, clampf(elapsed / maxf(chase, 0.01), 0.0, 1.0))
-		if c and _find_spot(c, dist):
-			_swirl.global_position = _cat_center(c) + _offset
+		if c:
+			_chase_spot(c, dist)
 		_swirl.intensity = 0.3
 	else:
 		_swirl.intensity = lerpf(0.35, 1.0, clampf((elapsed - chase) / maxf(total - chase, 0.01), 0.0, 1.0))
@@ -408,9 +408,8 @@ func _teleport(spot: Vector2) -> void:
 
 
 ## Finds a free spot `dist` from the cat, in view of it, as an offset from
-## the cat (in _offset). Keeps to the last offset's direction if it can;
-## otherwise it prefers the spot straight between the cat and the bat, then
-## whichever free spots are nearest the bat.
+## the cat (in _offset): the spot straight between the cat and the bat if
+## it can, otherwise whichever free spot is nearest the bat.
 func _find_spot(c: Node2D, dist: float) -> bool:
 	var cat_at := _cat_center(c)
 	var bat_at := _center_of_bat()
@@ -422,10 +421,7 @@ func _find_spot(c: Node2D, dist: float) -> bool:
 		around.append(Vector2.from_angle(TAU * k / SPOT_DIRECTIONS) * dist)
 	around.sort_custom(func(a: Vector2, b: Vector2) -> bool:
 		return (cat_at + a).distance_squared_to(bat_at) < (cat_at + b).distance_squared_to(bat_at))
-	var offsets: Array[Vector2] = []
-	if _offset != Vector2.ZERO:
-		offsets.append(_offset.normalized() * dist)
-	offsets.append(toward_bat * dist)
+	var offsets: Array[Vector2] = [toward_bat * dist]
 	offsets.append_array(around)
 	var space := get_world_2d().direct_space_state
 	for offset in offsets:
@@ -438,6 +434,29 @@ func _find_spot(c: Node2D, dist: float) -> bool:
 		_offset = offset
 		return true
 	return false
+
+
+## Moves the swirl after the cat: never more than `dist` from it (that
+## shrinks as the wind-up goes on), never closer than portal_close, and
+## otherwise left where it is, so it trails the cat from whichever side
+## it's on rather than holding an angle. Blocked, it edges round the
+## obstacle, or waits.
+func _chase_spot(c: Node2D, dist: float) -> void:
+	var cat_at := _cat_center(c)
+	var from_cat := _swirl.global_position - cat_at
+	var length := from_cat.length()
+	var dir := from_cat / length if length > 0.01 else Vector2.UP
+	var want := clampf(length, VOID.portal_close, maxf(dist, VOID.portal_close))
+	var space := get_world_2d().direct_space_state
+	for turn: float in [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0]:
+		var spot := cat_at + dir.rotated(deg_to_rad(turn)) * want
+		if not _spot_free(spot):
+			continue
+		var ray := PhysicsRayQueryParameters2D.create(spot, cat_at, SIGHT_MASK)
+		if not space.intersect_ray(ray).is_empty():
+			continue
+		_swirl.global_position = spot
+		return
 
 
 ## Room for the bat at `spot` (its middle).

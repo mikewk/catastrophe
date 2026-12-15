@@ -473,6 +473,8 @@ func _bat_checks() -> void:
 	var start_dist := 0.0
 	var lock_dist := 0.0
 	var start_dir := 0.0
+	var start_vec := Vector2.ZERO
+	var turned := 0.0
 	var chase_frames := int(BatAI.VOID.chase * 60.0)
 	var cat_x := 44.0 * TILE + 8.0
 	for i in 200:
@@ -490,10 +492,12 @@ func _bat_checks() -> void:
 				var to_swirl := swirl.global_position - _cat_center_at(cat_x)
 				var to_bat: Vector2 = bat.ai._center_of_bat() - _cat_center_at(cat_x)
 				start_dir = rad_to_deg(absf(to_swirl.angle_to(to_bat)))
+				start_vec = to_swirl
 			elif channel < chase_frames - 2:
 				moved_early += swirl.global_position.distance_to(last)
 			if channel == chase_frames:
 				lock_dist = from_cat
+				turned = rad_to_deg(absf(start_vec.angle_to(swirl.global_position - _cat_center_at(cat_x))))
 			elif channel > chase_frames + 2:
 				moved_late += swirl.global_position.distance_to(last)
 			last = swirl.global_position
@@ -507,6 +511,7 @@ func _bat_checks() -> void:
 			"winding up its teleport for %.1f s with a dark aura (%.2f s)" % [BatAI.VOID.channel, channel / 60.0])
 	_check(start_dir < 2.0, "the swirl starts straight between the cat and the bat (%.0f degrees off)" % start_dir)
 	_check(moved_early > 5.0 and moved_late < 0.5, "the swirl follows the cat, then stays put (moved %d px, then %.1f)" % [moved_early, moved_late])
+	_check(turned > 15.0, "it chases the cat rather than keeping its angle (turned %.0f degrees)" % turned)
 	_check(absf(start_dist - BatAI.VOID.portal_start) < 3.0 and absf(lock_dist - BatAI.VOID.portal_close) < 3.0,
 			"closing in from %d to %d px from the cat (%d -> %d px)" % [BatAI.VOID.portal_start, BatAI.VOID.portal_close, start_dist, lock_dist])
 	_check(last_i > first_i + 0.5, "and thickens until it goes (%.2f -> %.2f)" % [first_i, last_i])
