@@ -100,7 +100,8 @@ func _run() -> void:
 			await _frames(20)
 			if i == 0:
 				var bar := (rat as Enemy).health_bar
-				_check(bar.visible and is_equal_approx(bar.ratio, 2.0 / 3.0),
+				var full := float((rat as Enemy).max_health)
+				_check(bar.visible and is_equal_approx(bar.ratio, (full - 1.0) / full),
 						"once hurt, its health bar shows the health left (%.2f)" % bar.ratio)
 		_check(not is_instance_valid(rat) or rat.dead, "three scratches defeat a rat")
 		_check(not is_instance_valid(rat) or not (rat as Enemy).health_bar.visible, "and its health bar goes")

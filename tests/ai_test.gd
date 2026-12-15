@@ -41,6 +41,12 @@ func _ready() -> void:
 	arena.next_type()
 	await _frames(2)
 	await _spider_checks()
+	arena.next_type()
+	await _frames(2)
+	await _beetle_checks()
+	arena.next_type()
+	await _frames(2)
+	await _rat_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
@@ -1206,6 +1212,317 @@ func _spider_checks() -> void:
 		w.queue_free()
 	arena.rank = Enemy.Rank.NORMAL
 	player.cure_poison()
+	GameState.refill()
+
+
+## A lone beetle with its middle at (x, y) in tiles (it starts over there).
+func _beetle(id: String, x: int, y: float, cat_x: int) -> BestiaryEnemy:
+	var b := await _solo(id, x, cat_x)
+	b.global_position = Vector2(x * TILE + 8, y * TILE + 8 + b.art_size.y / 2.0)
+	b.ai._started = false
+	await _frames(2)
+	return b
+
+
+func _beetle_checks() -> void:
+	_check(arena.current_type() == "beetle" and arena.enemies.size() == 2, "then the beetles")
+	var map := WallMap.of(arena)
+	# beetle_iron follows the loop set for it in the arena's decor file.
+	var iron := await _solo("beetle_iron", 16, 4)
+	var path: BeetlePath = get_tree().get_nodes_in_group(&"beetle_paths")[0]
+	_check(iron.ai._loop and iron.ai._points == path.points, "beetle_iron takes the set path nearest it (a loop)")
+	var visited := {}
+	var on_paper := true
+	var turned := 0.0
+	var last_rot: float = iron.sprite.rotation
+	for i in 1500:
+		_put_cat(4)
+		await _frames(1)
+		on_paper = on_paper and map.fits(iron.ai._center, iron.ai._radius)
+		turned += absf(angle_difference(last_rot, iron.sprite.rotation))
+		last_rot = iron.sprite.rotation
+		for k in path.points.size():
+			if iron.ai._center.distance_to(path.points[k]) < 1.5:
+				visited[k] = true
+		if visited.size() == path.points.size() and iron.ai._index == 1:
+			break
+	_check(visited.size() == path.points.size(), "and goes round it (%d of %d corners)" % [visited.size(), path.points.size()])
+	_check(on_paper and turned > PI, "staying on visible wallpaper, turning to face its way")
+	_check(iron.z_index < 0, "drawn on the wall, behind the cat")
+	# Elsewhere, with no path near: it paces there and back.
+	iron = await _beetle("beetle_iron", 52, 27, 4)
+	var xs := Vector2(INF, -INF)
+	for i in 600:
+		_put_cat(4)
+		await _frames(1)
+		xs = Vector2(minf(xs.x, iron.ai._center.x), maxf(xs.y, iron.ai._center.x))
+	_check(not iron.ai._loop and xs.y - xs.x > 60.0, "with no path near it, it paces there and back (%d px)" % (xs.y - xs.x))
+	# It can't be hurt: hits clang off it.
+	var hp := iron.health
+	iron._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	_check(iron.health == hp and not iron.dead, "it can't be hurt")
+	# A downward scratch from above pogos off it.
+	iron.ai._points = PackedVector2Array([iron.ai._center, iron.ai._center])
+	player.global_position = iron.ai._center + Vector2(0.0, -30.0)
+	player.velocity = Vector2(0.0, 60.0)
+	player._invulnerable_timer = 5.0
+	Input.action_press(&"move_down")
+	Input.action_press(&"attack")
+	var pogo := false
+	for i in 20:
+		await _frames(1)
+		Input.action_release(&"attack")
+		if player.velocity.y < -player.pogo_velocity * 0.8:
+			pogo = true
+			break
+	Input.action_release(&"move_down")
+	_check(pogo and iron.health == hp, "a downward scratch pogos off it")
+	# Touching it: half a heart, and back to safe ground like a hazard.
+	await _frames(20)
+	GameState.refill()
+	_put_cat(46)
+	await _frames(10)
+	player._invulnerable_timer = 0.0
+	player.global_position = iron.global_position
+	await _frames(3)
+	_check(GameState.hearts == GameState.max_hearts - 0.5 and player._hazard_pending, "touching it costs half a heart and sends the cat back to safe ground")
+	await _frames(90)
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	iron = await _solo("beetle_iron", 16, 4)
+	_check(is_equal_approx(iron.ai.speed_scale, 1.75), "an elite beetle_iron moves 75% faster")
+	arena.rank = Enemy.Rank.ULTRA
+	iron = await _solo("beetle_iron", 16, 4)
+	_check(is_equal_approx(iron.ai.speed_scale, 2.5), "an ultra 150% faster")
+	arena.rank = Enemy.Rank.NORMAL
+	# beetle_venom potters about near home with the cat far off.
+	var venom := await _beetle("beetle_venom", 50, 27, 4)  # 46 tiles away
+	var home: Vector2 = venom.ai._home
+	var strayed := 0.0
+	var lower := false
+	for i in 360:
+		_put_cat(4)
+		await _frames(1)
+		strayed = maxf(strayed, venom.ai._center.distance_to(home))
+		lower = lower or venom.ai._center.y > home.y + 1.0
+		on_paper = on_paper and map.fits(venom.ai._center, venom.ai._radius)
+	_check(venom.max_health == 3 and strayed > 4.0 and strayed <= 48.0 and not lower and on_paper,
+			"beetle_venom (3 health) potters about near home on the wallpaper (%d px)" % strayed)
+	# The cat within 20 tiles: it crawls closer.
+	venom = await _beetle("beetle_venom", 50, 25, 34)  # 16 tiles
+	venom.ai._cd = 99.0
+	var d0: float = venom.ai._center.distance_to(player.global_position)
+	for i in 240:
+		_put_cat(34)
+		await _frames(1)
+	_check(venom.ai._center.distance_to(player.global_position) < d0 - 30.0, "with the cat within 20 tiles it crawls closer")
+	# Close: it turns its back and sprays a cloud that poisons the cat.
+	venom = await _beetle("beetle_venom", 50, 26, 47)
+	venom.ai._cd = 0.0
+	player._invulnerable_timer = 0.0
+	var back_turned := false
+	var cloud: VenomCloud = null
+	for i in 200:
+		_put_cat(47)
+		GameState.hearts = GameState.max_hearts if cloud == null else GameState.hearts
+		await _frames(1)
+		if venom.ai.state == BeetleAI.State.SPRAY and not back_turned:
+			var to_cat: Vector2 = player.global_position + Vector2(0, -12) - venom.ai._center
+			back_turned = venom.ai._heading.dot(to_cat.normalized()) < -0.8
+		for n in arena.get_children():
+			if n is VenomCloud:
+				cloud = n
+		if cloud and player.is_poisoned():
+			break
+	_check(back_turned and cloud != null, "close, it turns its back on the cat and sprays a cloud of gas")
+	_check(player.is_poisoned() and GameState.hearts == GameState.max_hearts - 0.5, "which poisons the cat (half a heart, then more)")
+	player.cure_poison()
+	var lasted := 0
+	while is_instance_valid(cloud) and cloud.active or (is_instance_valid(cloud) and cloud.is_physics_processing()):
+		await _frames(1)
+		lasted += 1
+		if lasted > 400:
+			break
+	_check(absf(lasted / 60.0 + 0.0 - 2.0) < 0.6, "the cloud lingers about 2 s (%.1f s after the spray)" % (lasted / 60.0))
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	venom = await _beetle("beetle_venom", 50, 26, 4)
+	_check(BeetleAI.VENOM.cloud_life[1] == 4.0 and venom.max_health == 6, "an elite beetle_venom's cloud lingers 4 s")
+	arena.rank = Enemy.Rank.ULTRA
+	venom = await _beetle("beetle_venom", 50, 26, 4)
+	_check(is_equal_approx(venom.ai.speed_scale, 2.0) and BeetleAI.VENOM.cloud_life[2] == 4.0, "an ultra moves twice as fast, its cloud lingering 4 s")
+	arena.rank = Enemy.Rank.NORMAL
+	for n in arena.get_children():
+		if n is VenomCloud:
+			n.queue_free()
+	GameState.refill()
+
+
+func _rat_checks() -> void:
+	_check(arena.current_type() == "rat" and arena.enemies.size() == 2, "then the rats")
+	# rat_grey scurries back and forth, stopping to sniff, and won't run off
+	# the edge of the spiked pit.
+	var rat := await _solo("rat_grey", 44, 4)
+	var sniffed := false
+	var went := {-1: false, 1: false}
+	var fell := false
+	var last_x := rat.global_position.x
+	for i in 600:
+		_put_cat(4)
+		await _frames(1)
+		sniffed = sniffed or rat.ai.state == RatAI.State.SNIFF
+		if absf(rat.global_position.x - last_x) > 0.5:
+			went[int(signf(rat.global_position.x - last_x))] = true
+		last_x = rat.global_position.x
+		fell = fell or rat.global_position.y > FLOOR_Y + 2.0
+	_check(rat.max_health == 2 and sniffed and went[-1] and went[1] and not fell,
+			"rat_grey (2 health) scurries back and forth, sniffing, and never falls off an edge")
+	# The cat close: dash, bite, run off, back for more.
+	rat = await _solo("rat_grey", 50, 46)
+	player._invulnerable_timer = 0.0
+	var bit := false
+	var ran := 0.0
+	var again := false
+	var bit_x := 0.0
+	for i in 400:
+		_put_cat(46)
+		var hearts := GameState.hearts
+		player._invulnerable_timer = 0.0 if not bit else 0.3
+		await _frames(1)
+		if not bit and GameState.hearts < hearts:
+			bit = true
+			bit_x = rat.global_position.x
+		if bit:
+			ran = maxf(ran, absf(rat.global_position.x - bit_x))
+			if ran > 30.0 and rat.ai.state == RatAI.State.DASH:
+				again = true
+				break
+	_check(bit and ran >= 40.0 and again, "it dashes in to bite, runs off a few tiles (%d px), then comes back" % ran)
+	# On the step, with the cat below: a normal one won't follow off the edge.
+	rat = await _solo("rat_grey", 27, 33)
+	rat.global_position.y = 27 * TILE
+	var dropped := false
+	for i in 240:
+		_put_cat(33)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		dropped = dropped or rat.global_position.y > 27 * TILE + 4.0
+	_check(not dropped, "a normal rat_grey won't follow the cat off an edge")
+	arena.rank = Enemy.Rank.ELITE
+	rat = await _solo("rat_grey", 27, 33)
+	rat.global_position.y = 27 * TILE
+	dropped = false
+	for i in 240:
+		_put_cat(33)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		dropped = dropped or rat.global_position.y > 27 * TILE + 20.0
+	_check(rat.max_health == 4 and dropped, "an elite (4 health) does")
+	# And jumps the 3-tile step to get at the cat.
+	rat = await _solo("rat_grey", 33, 33)
+	var up := false
+	for i in 300:
+		player.global_position = Vector2(26 * TILE + 8, 27 * TILE)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if rat.is_on_floor() and rat.global_position.y < 27 * TILE + 2.0:
+			up = true
+			break
+	_check(up, "and jumps 3 tiles up the step after the cat")
+	arena.rank = Enemy.Rank.ULTRA
+	rat = await _solo("rat_grey", 44, 4)
+	_check(rat.max_health == 6 and is_equal_approx(rat.ai.speed_scale, 1.5) and RatAI.GREY.jump[2] == 6, "an ultra: 6 health, 50% faster, jumps 6 tiles")
+	arena.rank = Enemy.Rank.NORMAL
+	# rat_plague chases the cat; its bite makes the cat sick (no energy
+	# refill for 3 s).
+	var plague := await _solo("rat_plague", 50, 46)
+	player._invulnerable_timer = 0.0
+	GameState.refill()
+	var sick := false
+	for i in 300:
+		_put_cat(46)
+		GameState.energy = 10.0 if not sick else GameState.energy
+		player._invulnerable_timer = 0.0 if not sick else 5.0
+		await _frames(1)
+		if GameState.is_sick():
+			sick = true
+			break
+	_check(plague.max_health == 3 and sick, "rat_plague (3 health) chases the cat and its bite makes it sick")
+	player._invulnerable_timer = 10.0  # no more bites while we watch the energy
+	var e0 := GameState.energy
+	await _frames(150)
+	var still := is_equal_approx(GameState.energy, e0) and GameState.is_sick()
+	await _frames(50)
+	_check(still and not GameState.is_sick() and GameState.energy > e0,
+			"no energy refill for 3 s (%.1f -> %.1f, sick %s)" % [e0, GameState.energy, GameState.is_sick()])
+	# It follows the cat off an edge, and jumps up after it.
+	plague = await _solo("rat_plague", 27, 33)
+	plague.global_position.y = 27 * TILE
+	dropped = false
+	for i in 300:
+		_put_cat(33)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		dropped = dropped or plague.global_position.y > 27 * TILE + 20.0
+	_check(dropped, "it follows the cat off an edge")
+	up = false
+	for i in 300:
+		player.global_position = Vector2(26 * TILE + 8, 27 * TILE)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if plague.is_on_floor() and plague.global_position.y < 27 * TILE + 2.0:
+			up = true
+			break
+	_check(up and RatAI.PLAGUE.jump[0] == 4, "and jumps up after it (up to 4 tiles)")
+	# Dying, it bursts into flies that sting the cat and other enemies.
+	plague = await _solo("rat_plague", 50, 4)
+	var other: BestiaryEnemy = null
+	arena.respawn()
+	await _frames(2)
+	for e in arena.enemies:
+		if e.creature_id == "rat_plague":
+			plague = e
+		else:
+			other = e
+	plague.global_position = Vector2(50 * TILE + 8, FLOOR_Y)
+	other.global_position = Vector2(50 * TILE + 8, FLOOR_Y)
+	other.ai.set_physics_process(false)
+	other.set_physics_process(false)
+	other.contact_hitbox.deactivate()  # just a bystander
+	other.max_health = 99
+	other.health = 99  # (and one that won't die and drop a heart)
+	_put_cat(4)
+	await _frames(2)
+	var other_hp := other.health
+	plague._die()
+	await _frames(2)
+	var flies: FlyCloud = null
+	for n in arena.get_children():
+		if n is FlyCloud:
+			flies = n
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	player.global_position = Vector2(50 * TILE + 8, FLOOR_Y)
+	await _frames(5)
+	await _frames(50)
+	_check(flies != null and GameState.hearts == GameState.max_hearts - 0.5,
+			"rat_plague dies in a cloud of flies that stings the cat (half a heart; %.1f left)" % GameState.hearts)
+	_check(other_hp - other.health >= 2, "and stings other enemies in it, again and again (%d damage)" % (other_hp - other.health))
+	await _frames(90)
+	_check(not is_instance_valid(flies) or not flies.active, "the flies are gone after 2 s")
+	if is_instance_valid(other):
+		other.set_physics_process(true)
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	plague = await _solo("rat_plague", 44, 4)
+	_check(plague.max_health == 6 and is_equal_approx(plague.ai.speed_scale, 1.5) and RatAI.PLAGUE.jump[1] == 6, "an elite rat_plague: 6 health, 50% faster, jumps 6 tiles")
+	arena.rank = Enemy.Rank.ULTRA
+	plague = await _solo("rat_plague", 44, 4)
+	_check(plague.max_health == 8 and is_equal_approx(plague.ai.speed_scale, 2.0) and RatAI.PLAGUE.jump[2] == 6, "an ultra: 8 health, twice as fast, jumps 6 tiles")
+	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
 
 

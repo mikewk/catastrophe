@@ -62,7 +62,18 @@ var _abilities: Dictionary[StringName, bool] = {}
 var _world_flags: Dictionary[String, bool] = {}
 
 
+## Sick (a rat_plague's bite): energy doesn't refill until this runs out.
+var sick_time := 0.0
+
+signal sickness_changed(sick: bool)
+
+
 func _process(delta: float) -> void:
+	if sick_time > 0.0:
+		sick_time -= delta
+		if sick_time <= 0.0:
+			sickness_changed.emit(false)
+		return
 	if energy < max_energy:
 		energy = minf(energy + energy_regen_per_second * delta, max_energy)
 		energy_changed.emit(energy, max_energy)
@@ -141,6 +152,19 @@ func try_spend_energy(amount: float = SPECIAL_COST) -> bool:
 	return true
 
 
+## Makes the cat sick for `seconds`: no energy refill meanwhile. A new bite
+## starts it over.
+func sicken(seconds: float) -> void:
+	var was := sick_time > 0.0
+	sick_time = seconds
+	if not was:
+		sickness_changed.emit(true)
+
+
+func is_sick() -> bool:
+	return sick_time > 0.0
+
+
 ## Takes energy away (an enemy's draining hit), down to nothing at most.
 func drain_energy(amount: float) -> void:
 	energy = maxf(energy - amount, 0.0)
@@ -154,6 +178,7 @@ func add_max_energy(amount: float = SPECIAL_COST) -> void:
 
 
 func refill() -> void:
+	sick_time = 0.0
 	hearts = max_hearts
 	energy = max_energy
 	stamina = max_stamina

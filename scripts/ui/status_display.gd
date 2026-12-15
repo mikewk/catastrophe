@@ -6,6 +6,8 @@ extends Control
 const HEART_FULL := Color("e5484d")
 const HEART_EMPTY := Color("4a3a46")
 const ENERGY := Color("7fd8ff")
+## The energy bar while the cat is sick (not refilling).
+const ENERGY_SICK := Color("8fae6a")
 const ENERGY_BG := Color("2a3340")
 const DENIED := Color("e5484d")
 const PX_PER_ENERGY := 1.2
@@ -22,6 +24,7 @@ func _ready() -> void:
 	GameState.hearts_changed.connect(func(_c: float, _m: int) -> void: queue_redraw())
 	GameState.energy_changed.connect(func(_c: float, _m: float) -> void: queue_redraw())
 	GameState.energy_denied.connect(func() -> void: _denied_timer = 0.3)
+	GameState.sickness_changed.connect(func(_sick: bool) -> void: queue_redraw())
 	GameState.stamina_changed.connect(func(_c: float, _m: float) -> void: queue_redraw())
 	GameState.stamina_denied.connect(func() -> void: _stamina_denied_timer = 0.3)
 	GameState.ability_unlocked.connect(func(_a: StringName) -> void: queue_redraw())
@@ -44,7 +47,7 @@ func _draw() -> void:
 			_draw_heart(pos, HEART_FULL, 6.0)  # half a heart: the left half
 
 	_draw_bar(Vector2(8, 22), GameState.energy, GameState.max_energy, PX_PER_ENERGY,
-			GameState.SPECIAL_COST, DENIED if _denied_timer > 0.0 else ENERGY, ENERGY_BG)
+			GameState.SPECIAL_COST, DENIED if _denied_timer > 0.0 else (ENERGY_SICK if GameState.is_sick() else ENERGY), ENERGY_BG)
 	if GameState.uses_stamina():
 		_draw_bar(Vector2(8, 32), GameState.stamina, GameState.max_stamina, PX_PER_STAMINA,
 				GameState.stamina_cost(GameState.DOUBLE_JUMP_STAMINA),

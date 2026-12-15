@@ -13,6 +13,8 @@ extends CharacterBody2D
 ## removing themselves.
 
 signal defeated
+## A hit that did nothing (an immune enemy).
+signal blocked(hitbox: Hitbox)
 
 ## Power level, shown by the health bar's border: plain for normal, silver
 ## for elite, gold for ultra. It scales the enemy's stats (below); the way it
@@ -119,6 +121,11 @@ func is_flashing() -> bool:
 func _on_hit_received(hitbox: Hitbox) -> void:
 	if dead:
 		return
+	if immune:
+		# The hit lands (a downward scratch still pogos off it) but does nothing.
+		_flash_timer = 0.06
+		blocked.emit(hitbox)
+		return
 	if hitbox.is_hazard:
 		if hazard_immune or _hazard_timer > 0.0:
 			return
@@ -137,6 +144,9 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 
 ## Floats over hazards (ghosts): pit spikes don't hurt it.
 var hazard_immune := false
+## Can't be hurt at all (beetle_iron): hits land, for pogoing, but do nothing.
+var immune := false
+
 
 
 func _die() -> void:

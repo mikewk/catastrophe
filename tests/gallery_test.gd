@@ -47,9 +47,14 @@ func _ready() -> void:
 	var hit := Hitbox.new()
 	hit.damage = 99
 	add_child(hit)
-	for e in enemies:
+	# beetle_iron can't be hurt (it's for pogo puzzles): it shrugs this off.
+	var immune := enemies.filter(func(e: BestiaryEnemy) -> bool: return e.immune)
+	enemies.assign(enemies.filter(func(e: BestiaryEnemy) -> bool: return not e.immune))
+	for e in enemies + immune:
 		e.hurtbox.receive_hit(hit)
 	await _frames(10)
+	_check(immune.all(func(e: BestiaryEnemy) -> bool: return is_instance_valid(e) and not e.dead),
+			"creatures that can't be hurt survive (%d)" % immune.size())
 	var dying := enemies.filter(func(e: BestiaryEnemy) -> bool:
 		return is_instance_valid(e) and e.sprite.animation == &"death")
 	_check(dying.size() == enemies.size(), "defeated creatures play their death animation (%d/%d)" % [dying.size(), enemies.size()])

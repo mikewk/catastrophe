@@ -94,6 +94,11 @@ extends Node
 ##                                       out a swarm every `interval` seconds
 ##                                       (3 if left out) that flies `length`
 ##                                       cells that way and disperses
+##   path loop|pingpong x0 y0 x1 y1 ...  a set path for a beetle_iron on the
+##                                       wallpaper, through those cells' middles:
+##                                       round and round (loop) or there and
+##                                       back (pingpong). The beetle_iron
+##                                       nearest the first point follows it
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -588,6 +593,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				_place_wind(root, parts)
 			"bees":
 				_place_hive(root, parts)
+			"path":
+				_place_path(root, parts)
 			_:
 				var offset := Vector2.ZERO
 				if parts.size() >= 5:
@@ -1226,6 +1233,25 @@ func _place_hive(root: Node, parts: PackedStringArray) -> void:
 	if parts.size() >= 6:
 		hive.set("interval", float(parts[5]))
 	hive.set("phase_offset", (count - 1) * 1.1)
+
+
+func _place_path(root: Node, parts: PackedStringArray) -> void:
+	if parts.size() < 6 or parts[1] not in ["loop", "pingpong"] or (parts.size() - 2) % 2 != 0:
+		push_warning("path needs: loop|pingpong x0 y0 x1 y1 ...")
+		return
+	var entities := root.get_node("Entities")
+	var path := BeetlePath.new()
+	var count := 1
+	for n in entities.get_children():
+		if n is BeetlePath:
+			count += 1
+	path.name = "BeetlePath%d" % count
+	path.loop = parts[1] == "loop"
+	var points := PackedVector2Array()
+	for i in range(2, parts.size(), 2):
+		points.append(Vector2(int(parts[i]), int(parts[i + 1])) * TILE + Vector2.ONE * TILE / 2.0)
+	path.points = points
+	_add(root, entities, path)
 
 
 # --- Park: bouncers ----------------------------------------------------------------

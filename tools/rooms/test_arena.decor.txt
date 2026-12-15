@@ -14,3 +14,6 @@ SashWindow 68 14 8 8
 Pendant 20 3 0 4
 Pendant 52 3 0 4
 Pendant 70 23 0 4
+# A loop for the beetle_iron that spawns at column 16 (round a box of wall
+# above the floor). Without a path a beetle_iron paces where it starts.
+path loop 14 27 19 27 19 22 14 22
