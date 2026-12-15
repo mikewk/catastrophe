@@ -32,6 +32,9 @@ func _ready() -> void:
 	arena.next_type()
 	await _frames(2)
 	await _bat_checks()
+	arena.next_type()
+	await _frames(2)
+	await _ghost_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
@@ -583,6 +586,166 @@ func _bat_checks() -> void:
 	_check(bat.health == 4, "and its bites heal it")
 	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
+
+
+## A lone ghost at column x, floating at the cat's height.
+func _ghost(id: String, x: int, cat_x: int) -> BestiaryEnemy:
+	var g := await _solo(id, x, cat_x)
+	g.global_position = Vector2(x * TILE + 8, FLOOR_Y)
+	g.velocity = Vector2.ZERO
+	g.ai.state = GhostAI.State.IDLE  # forget the cat from before the move
+	await _frames(1)
+	return g
+
+
+func _ghost_checks() -> void:
+	_check(arena.current_type() == "ghost" and arena.enemies.size() == 2, "then the ghosts")
+	# They notice the cat from 2/3 of the screen away (but not much further).
+	var pale := await _ghost("ghost_pale", 34, 4)  # 30 tiles: too far
+	pale.ai._fade_timer = 99.0
+	await _frames(20)
+	_check(pale.ai.state == GhostAI.State.IDLE, "a ghost doesn't notice a cat 30 tiles away")
+	pale = await _ghost("ghost_pale", 30, 4)  # 26 tiles
+	pale.ai._fade_timer = 99.0
+	await _frames(5)
+	_check(pale.ai.state == GhostAI.State.FOLLOW, "but notices one 26 tiles away (2/3 of the screen)")
+	# Through terrain: from beyond the pillar to the cat.
+	pale = await _ghost("ghost_pale", 64, 50)
+	pale.ai._fade_timer = 99.0
+	for i in 360:
+		_put_cat(50)
+		player.facing = -1  # facing away
+		await _frames(1)
+	_check(pale.global_position.x < 57 * TILE, "ghost_pale drifts straight through the pillar to the cat")
+	# Half speed while the cat faces it.
+	pale = await _ghost("ghost_pale", 30, 10)
+	pale.ai._fade_timer = 99.0
+	await _frames(40)
+	var speeds := []
+	for facing in [-1, 1]:  # away (the ghost is to the right), then toward it
+		var x0 := pale.global_position.x
+		for i in 60:
+			_put_cat(10)
+			player.facing = facing
+			await _frames(1)
+		speeds.append(absf(pale.global_position.x - x0))
+	_check(speeds[0] > 30.0 and absf(speeds[1] / speeds[0] - 0.5) < 0.15,
+			"it follows at a moderate pace, half as fast while the cat faces it (%d, %d px/s)" % speeds)
+	# Vanishing: flickers out over 0.5 s, gone 1-3 s, back over 0.5 s, then at
+	# least 5 s before the next. It can't hit or be hit meanwhile.
+	pale = await _ghost("ghost_pale", 30, 4)
+	pale.ai._fade_timer = 0.0
+	var times := {GhostAI.Fade.FADING_OUT: 0, GhostAI.Fade.HIDDEN: 0, GhostAI.Fade.FADING_IN: 0}
+	var turns := 0
+	var last_a := 1.0
+	var falling := true
+	var untouchable := true
+	for i in 360:
+		_put_cat(4)
+		await _frames(1)
+		var f: int = pale.ai.fade
+		if f == GhostAI.Fade.SHOWN:
+			if times[GhostAI.Fade.FADING_IN] > 0:
+				break
+			continue
+		times[f] += 1
+		untouchable = untouchable and pale.hurtbox.invulnerable and not pale.contact_hitbox.active
+		var a := pale.sprite.self_modulate.a
+		if f == GhostAI.Fade.FADING_OUT and (a < last_a) != falling:
+			turns += 1
+			falling = a < last_a
+		last_a = a
+	_check(absf(times[GhostAI.Fade.FADING_OUT] / 60.0 - 0.5) < 0.05 and turns >= 4,
+			"ghost_pale flickers out over 0.5 s (%.2f s, %d flickers)" % [times[GhostAI.Fade.FADING_OUT] / 60.0, turns])
+	var gone: float = times[GhostAI.Fade.HIDDEN] / 60.0
+	_check(gone >= 0.95 and gone <= 3.05, "stays gone 1-3 s (%.2f s)" % gone)
+	_check(absf(times[GhostAI.Fade.FADING_IN] / 60.0 - 0.5) < 0.05, "and fades back in over 0.5 s")
+	_check(untouchable, "it can't hit or be hit while fading or gone")
+	_check(pale.ai.fade == GhostAI.Fade.SHOWN and pale.ai._fade_timer >= 4.9 and not pale.hurtbox.invulnerable,
+			"then it stays at least 5 s (%.1f s)" % pale.ai._fade_timer)
+	# Pit spikes don't hurt a ghost floating over them.
+	var spikes: Node2D = null
+	for n in get_tree().get_nodes_in_group(&"hazards"):
+		if n is Spikes and n.hurts_enemies:
+			spikes = n
+	if spikes:
+		pale.ai._fade_timer = 99.0
+		var hp := pale.health
+		for i in 30:
+			pale.global_position = spikes.global_position
+			await _frames(1)
+		_check(pale.health == hp, "and pit spikes don't hurt it")
+	# ghost_void: slow; in reach it stops and winds up for 2 s, showing the
+	# blast area, then a ring of flame hits the cat (1 heart).
+	var g := await _ghost("ghost_void", 30, 4)
+	await _frames(30)
+	var x0 := g.global_position.x
+	for i in 60:
+		_put_cat(4)
+		await _frames(1)
+	var slow := absf(g.global_position.x - x0)
+	_check(slow > 10.0 and slow < speeds[0] * 0.7, "ghost_void follows slowly (%d px/s)" % slow)
+	g = await _ghost("ghost_void", 30, 27)  # 48 px away: in reach
+	player._invulnerable_timer = 0.0
+	var wound := 0
+	var shown_area := false
+	var hit_at := -1
+	for i in 240:
+		_put_cat(27)
+		player._invulnerable_timer = 0.0 if hit_at < 0 else 5.0
+		var hearts := GameState.hearts
+		await _frames(1)
+		if g.ai.state == GhostAI.State.WINDUP:
+			wound += 1
+			var blast: GhostBlast = g.ai._blast
+			shown_area = shown_area or (blast != null and is_equal_approx(blast.radius, 64.0) and blast._ripple_rect.visible)
+		if GameState.hearts < hearts and hit_at < 0:
+			hit_at = i
+			_check(GameState.hearts == hearts - 1.0, "the ring costs 1 heart")
+		if hit_at >= 0 and i > hit_at + 30:
+			break
+	_check(absf(wound / 60.0 - 2.0) < 0.05, "it stops and winds up for 2 s (%.2f s)" % (wound / 60.0))
+	_check(shown_area, "showing the whole blast area (64 px round it)")
+	_check(hit_at >= 0, "then the ring of flame hits the cat")
+	# A cat beyond the blast's reach is safe.
+	g = await _ghost("ghost_void", 30, 30)
+	g.global_position.x = 30 * TILE + 8
+	var safe := true
+	for i in 200:
+		player.global_position = Vector2(g.global_position.x - 84.0, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 0.0
+		GameState.refill()
+		g.velocity = Vector2.ZERO
+		if g.ai.state == GhostAI.State.FOLLOW and g.ai._cd <= 0.0:
+			g.ai._follow_void(player, 30.0, 0.016)  # wind up anyway
+		var hearts := GameState.hearts
+		await _frames(1)
+		g.global_position.x = 30 * TILE + 8
+		safe = safe and GameState.hearts == hearts
+	_check(safe, "a cat just outside the blast's reach isn't hit")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	pale = await _ghost("ghost_pale", 30, 4)
+	_check(is_equal_approx(pale.ai.speed_scale, 1.25) and _pale_hide(pale) == [2.0, 4.0],
+			"an elite ghost_pale moves 25% faster and vanishes for 2-4 s")
+	g = await _ghost("ghost_void", 30, 4)
+	_check(is_equal_approx(g.ai.speed_scale, 1.25) and is_equal_approx(g.ai.blast_radius, 80.0),
+			"an elite ghost_void moves 25% faster with a 25% bigger blast")
+	arena.rank = Enemy.Rank.ULTRA
+	pale = await _ghost("ghost_pale", 30, 4)
+	player.facing = 1 if pale.global_position.x > player.global_position.x else -1  # looking at it
+	_check(is_equal_approx(pale.ai.speed_scale, 1.5) and pale.ai._gaze(player) == 1.0,
+			"an ultra ghost_pale moves 50% faster and the cat's gaze doesn't slow it")
+	g = await _ghost("ghost_void", 30, 4)
+	_check(is_equal_approx(g.ai.speed_scale, 1.5) and is_equal_approx(g.ai.windup, 1.0) and is_equal_approx(g.ai.blast_radius, 48.0),
+			"an ultra ghost_void moves 50% faster, winds up in 1 s, with a 25% smaller blast")
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+
+
+func _pale_hide(g: BestiaryEnemy) -> Array:
+	return [GhostAI.PALE.hide_min[g.rank], GhostAI.PALE.hide_max[g.rank]]
 
 
 ## Where a bat aims at a cat standing at x (on the floor).

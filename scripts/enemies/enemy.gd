@@ -120,7 +120,7 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 	if dead:
 		return
 	if hitbox.is_hazard:
-		if _hazard_timer > 0.0:
+		if hazard_immune or _hazard_timer > 0.0:
 			return
 		_hazard_timer = hazard_cooldown
 		if not flying:
@@ -133,6 +133,10 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 	health_bar.show_health(health, max_health, false)
 	if health <= 0:
 		_die()
+
+
+## Floats over hazards (ghosts): pit spikes don't hurt it.
+var hazard_immune := false
 
 
 func _die() -> void:
