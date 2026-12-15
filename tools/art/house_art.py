@@ -61,8 +61,11 @@ BACKGROUNDS = os.path.join(ROOT, "assets/backgrounds/house")
 
 STYLE = {
     "seed": 67,
-    # Strength (alpha, 0-255) of the morning sunbeams through the windows.
-    "sunbeam_alpha": 40,
+    # Strength (alpha, 0-255) of the morning sunbeams through the windows
+    # (drawn additively: how much they lighten what's behind them).
+    "sunbeam_alpha": 80,
+    # Brightness (alpha) of the flickering glow round each wall sconce.
+    "sconce_glow": 150,
     # Glow round a lit lamp (the desk lamp; the rest are off in daylight).
     "lamp_glow": 60,
 }
@@ -112,6 +115,8 @@ PALETTE = {
     "pot1": (150, 70, 46), "pot2": (186, 98, 64), "pot3": (214, 132, 90),
     # Morning sun.
     "sun": (255, 238, 186), "sun_hot": (255, 250, 228),
+    # The gas flame in a wall sconce.
+    "sconce": (255, 196, 120),
     # Glass in props (mirror, glazed doors): a pale sky reflection.
     "glass1": (150, 186, 206), "glass2": (190, 216, 228), "glass3": (230, 242, 246),
     # Sky and the back gardens, furthest first.
@@ -524,22 +529,26 @@ def sash_window():
 
 
 def sunbeam(h):
-    """A slanting shaft of morning sun with dust motes, see-through, `h`
-    pixels tall. Stand it on the floor under a window."""
+    """A slanting shaft of morning sun with dust motes, `h` pixels tall. The
+    baker draws it with additive blending, so it brightens whatever is behind
+    it like real light. Its top is centred on the image, so placed with the
+    same offset as the window above it, it starts right under the glass; it
+    slants down to the right (the sun is up to the left)."""
     rng = random.Random(STYLE["seed"] + 53 + h)
     slant = h // 5
-    img = new(18 + slant, h)
-    a = STYLE["sunbeam_alpha"]
+    band = 18
+    img = new(band + 2 * slant, h)
     for y in range(h):
-        x0 = y * slant // h
-        for x in range(x0, x0 + 18):
-            fade = 1.0 - y / float(h)
-            if (x + y) % 2 == 0:
-                img.putpixel((x, y), P["sun"] + (int(a * fade) + 8,))
-    for _ in range(h // 5):
+        x0 = slant + y * slant // h
+        fade = 1.0 - y / float(h)
+        for i in range(band):
+            soft = min(1.0, (min(i, band - 1 - i) + 1) / 4.0)  # soft edges
+            a = int(STYLE["sunbeam_alpha"] * soft * (0.3 + 0.7 * fade))
+            img.putpixel((x0 + i, y), P["sun"] + (a,))
+    for _ in range(h // 5):  # dust motes catching the light
         y = rng.randrange(2, h - 4)
-        x = y * slant // h + rng.randrange(1, 17)
-        img.putpixel((x, y), P["sun_hot"] + (150,))
+        x = slant + y * slant // h + rng.randrange(2, band - 2)
+        img.putpixel((x, y), P["sun_hot"] + (int(STYLE["sunbeam_alpha"] * 1.6),))
     return img
 
 
@@ -1005,6 +1014,7 @@ def make_props():
         "SunbeamShort": sunbeam(44),
         "Pendant": pendant(),
         "Sconce": wall_sconce(),
+        "SconceGlow": glow(14, 14, P["sconce"], STYLE["sconce_glow"]),
         "LampGlow": glow(40, 30, P["sun"], STYLE["lamp_glow"]),
         # Living room
         "Fireplace": fireplace(),

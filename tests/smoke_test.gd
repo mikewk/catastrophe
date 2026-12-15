@@ -987,8 +987,11 @@ func _camera_look_checks() -> void:
 	Input.action_press(&"look_right", 1.0)
 	var at_quarter := await _look_after(cam, 0.25)
 	var at_half := await _look_after(cam, 0.25)
-	var held := await _look_after(cam, 1.5)
-	_check(absf(held - limit) < limit * 0.05, "the right stick looks up to 60%% of the screen (%d of %d px)" % [held, limit])
+	# It lands on the limit in a set time instead of creeping the last bit.
+	var settle_time := log(1.0 + 1.0 / cam.settle) / cam.look_rate
+	var held := await _look_after(cam, settle_time + 0.1 - 0.5)
+	_check(absf(held - limit) < 0.5, "the right stick looks up to %d%% of the screen, arriving within %.1f s (%d of %d px)"
+			% [roundi(cam.look_fraction * 100.0), settle_time, held, limit])
 	_check(at_half - at_quarter < at_quarter * 0.6, "the look eases in, slowing near its limit (%d px, then +%d px)" % [at_quarter, at_half - at_quarter])
 	Input.action_release(&"look_right")
 	var back := await _look_after(cam, 0.25)

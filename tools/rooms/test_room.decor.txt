@@ -7,7 +7,9 @@ background house
 # Walls. Living room: rose floral over oak panelling. Hall, study and
 # stairwell: sage damask over panelling. Kitchen: white tiles with a green
 # border. Windows are holes in the wallpaper (wallpaper none) framed by a
-# SashWindow, so the back gardens show through.
+# SashWindow, so the back gardens show through. Windows sit low on the wall
+# so the gardens (the mid layer) show, not just sky; sunbeams use the same
+# x offset as their window and are sunk into the floor to start at the sill.
 wallpaper Floral 2 2 33 37
 wallpaper Damask 34 2 67 37
 wallpaper Dado 2 38 65 38
@@ -41,11 +43,12 @@ platform Shelf 47 34 51 34
 platform Worktop 276 20 291 38
 
 # Living room
-wallpaper none 10 33 11 35
-SashWindow 10 35 8 8
-SunbeamShort 10 41 8 0
-wallpaper none 24 18 25 20
-SashWindow 24 20 8 8
+wallpaper none 10 35 11 37
+SashWindow 10 37 8 8
+SunbeamShort 10 41 8 32
+wallpaper none 24 30 25 32
+SashWindow 24 32 8 8
+Sunbeam 24 41 8 -4
 PlantStand 3 41
 Sofa 9 41
 FoodBowl 15 41
@@ -74,8 +77,8 @@ StillLife 54 30
 Pendant 53 13 0 4
 
 # Upstairs study, on the floor over the hall (surface is the bottom of row 9)
-wallpaper none 47 4 48 6
-SashWindow 47 6 8 8
+wallpaper none 47 5 48 7
+SashWindow 47 7 8 8
 Globe 41 9
 WallClock 44 5
 Desk 52 9
@@ -85,19 +88,19 @@ Bookcase 57 9
 Pendant 36 3 0 4
 
 # Stairwell (the wall-jump shaft)
-wallpaper none 62 26 63 28
-SashWindow 62 28 8 8
-Sunbeam 62 41 8 0
-Landscape 63 20
-Sconce 61 36
-Sconce 64 36
+wallpaper none 62 33 63 35
+SashWindow 62 35 8 8
+SunbeamShort 62 41 8 0
+Landscape 63 24
+Sconce 60 36
+Sconce 65 36
 
 # Kitchen beside the climbing wall
-wallpaper none 70 26 71 28
-SashWindow 70 28 8 8
+wallpaper none 70 34 71 36
+SashWindow 70 36 8 8
 Range 70 41
 Kettle 71 39
-CopperPans 72 36
+CopperPans 75 34
 Dresser 75 41
 WallClock 75 31
 Pendant 72 3 0 4
@@ -105,99 +108,112 @@ Pendant 72 3 0 4
 # Gallery: a library ladder by the door (climbable), then windows over
 # even pens and pendant lights over odd ones on both floors
 Ladder 82 41
-wallpaper none 87 29 88 31
-SashWindow 87 31 8 8
-Sunbeam 87 41 8 0
+wallpaper none 87 33 88 35
+SashWindow 87 35 8 8
+SunbeamShort 87 41 8 0
 Pendant 94 24 8 4
-wallpaper none 101 29 102 31
-SashWindow 101 31 8 8
-Sunbeam 101 41 8 0
+wallpaper none 101 33 102 35
+SashWindow 101 35 8 8
+SunbeamShort 101 41 8 0
 Pendant 108 24 8 4
-wallpaper none 115 29 116 31
-SashWindow 115 31 8 8
-Sunbeam 115 41 8 0
+wallpaper none 115 33 116 35
+SashWindow 115 35 8 8
+SunbeamShort 115 41 8 0
 Pendant 122 24 8 4
-wallpaper none 129 29 130 31
-SashWindow 129 31 8 8
-Sunbeam 129 41 8 0
+wallpaper none 129 33 130 35
+SashWindow 129 35 8 8
+SunbeamShort 129 41 8 0
 Pendant 136 24 8 4
-wallpaper none 143 29 144 31
-SashWindow 143 31 8 8
-Sunbeam 143 41 8 0
+wallpaper none 143 33 144 35
+SashWindow 143 35 8 8
+SunbeamShort 143 41 8 0
 Pendant 150 24 8 4
-wallpaper none 157 29 158 31
-SashWindow 157 31 8 8
-Sunbeam 157 41 8 0
+wallpaper none 157 33 158 35
+SashWindow 157 35 8 8
+SunbeamShort 157 41 8 0
 Pendant 164 24 8 4
-wallpaper none 171 29 172 31
-SashWindow 171 31 8 8
-Sunbeam 171 41 8 0
+wallpaper none 171 33 172 35
+SashWindow 171 35 8 8
+SunbeamShort 171 41 8 0
 Pendant 178 24 8 4
-wallpaper none 185 29 186 31
-SashWindow 185 31 8 8
-Sunbeam 185 41 8 0
+wallpaper none 185 33 186 35
+SashWindow 185 35 8 8
+SunbeamShort 185 41 8 0
 Pendant 192 24 8 4
-wallpaper none 199 29 200 31
-SashWindow 199 31 8 8
-Sunbeam 199 41 8 0
+wallpaper none 199 33 200 35
+SashWindow 199 35 8 8
+SunbeamShort 199 41 8 0
 Pendant 206 24 8 4
-wallpaper none 213 29 214 31
-SashWindow 213 31 8 8
-Sunbeam 213 41 8 0
+wallpaper none 213 33 214 35
+SashWindow 213 35 8 8
+SunbeamShort 213 41 8 0
 Pendant 220 24 8 4
-wallpaper none 227 29 228 31
-SashWindow 227 31 8 8
-Sunbeam 227 41 8 0
+wallpaper none 227 33 228 35
+SashWindow 227 35 8 8
+SunbeamShort 227 41 8 0
 Pendant 234 24 8 4
-wallpaper none 241 29 242 31
-SashWindow 241 31 8 8
-Sunbeam 241 41 8 0
+wallpaper none 241 33 242 35
+SashWindow 241 35 8 8
+SunbeamShort 241 41 8 0
 Pendant 248 24 8 4
-wallpaper none 255 29 256 31
-SashWindow 255 31 8 8
-Sunbeam 255 41 8 0
+wallpaper none 255 33 256 35
+SashWindow 255 35 8 8
+SunbeamShort 255 41 8 0
 Pendant 262 24 8 4
-wallpaper none 269 29 270 31
-SashWindow 269 31 8 8
-Sunbeam 269 41 8 0
-wallpaper none 87 8 88 10
-SashWindow 87 10 8 8
+wallpaper none 269 33 270 35
+SashWindow 269 35 8 8
+SunbeamShort 269 41 8 0
+wallpaper none 87 13 88 15
+SashWindow 87 15 8 8
+SunbeamShort 87 20 8 16
 Pendant 94 3 8 4
-wallpaper none 101 8 102 10
-SashWindow 101 10 8 8
+wallpaper none 101 13 102 15
+SashWindow 101 15 8 8
+SunbeamShort 101 20 8 16
 Pendant 108 3 8 4
-wallpaper none 115 8 116 10
-SashWindow 115 10 8 8
+wallpaper none 115 13 116 15
+SashWindow 115 15 8 8
+SunbeamShort 115 20 8 16
 Pendant 122 3 8 4
-wallpaper none 129 8 130 10
-SashWindow 129 10 8 8
+wallpaper none 129 13 130 15
+SashWindow 129 15 8 8
+SunbeamShort 129 20 8 16
 Pendant 136 3 8 4
-wallpaper none 143 8 144 10
-SashWindow 143 10 8 8
+wallpaper none 143 13 144 15
+SashWindow 143 15 8 8
+SunbeamShort 143 20 8 16
 Pendant 150 3 8 4
-wallpaper none 157 8 158 10
-SashWindow 157 10 8 8
+wallpaper none 157 13 158 15
+SashWindow 157 15 8 8
+SunbeamShort 157 20 8 16
 Pendant 164 3 8 4
-wallpaper none 171 8 172 10
-SashWindow 171 10 8 8
+wallpaper none 171 13 172 15
+SashWindow 171 15 8 8
+SunbeamShort 171 20 8 16
 Pendant 178 3 8 4
-wallpaper none 185 8 186 10
-SashWindow 185 10 8 8
+wallpaper none 185 13 186 15
+SashWindow 185 15 8 8
+SunbeamShort 185 20 8 16
 Pendant 192 3 8 4
-wallpaper none 199 8 200 10
-SashWindow 199 10 8 8
+wallpaper none 199 13 200 15
+SashWindow 199 15 8 8
+SunbeamShort 199 20 8 16
 Pendant 206 3 8 4
-wallpaper none 213 8 214 10
-SashWindow 213 10 8 8
+wallpaper none 213 13 214 15
+SashWindow 213 15 8 8
+SunbeamShort 213 20 8 16
 Pendant 220 3 8 4
-wallpaper none 227 8 228 10
-SashWindow 227 10 8 8
+wallpaper none 227 13 228 15
+SashWindow 227 15 8 8
+SunbeamShort 227 20 8 16
 Pendant 234 3 8 4
-wallpaper none 241 8 242 10
-SashWindow 241 10 8 8
+wallpaper none 241 13 242 15
+SashWindow 241 15 8 8
+SunbeamShort 241 20 8 16
 Pendant 248 3 8 4
-wallpaper none 255 8 256 10
-SashWindow 255 10 8 8
+wallpaper none 255 13 256 15
+SashWindow 255 15 8 8
+SunbeamShort 255 20 8 16
 Pendant 262 3 8 4
 
 # The far end: a sitting area upstairs, and under the worktop stairs a sink

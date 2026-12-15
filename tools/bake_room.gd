@@ -195,6 +195,13 @@ var _scenes := {
 }
 ## Decorations the cat can climb: each gets a Ladder over it.
 const CLIMBABLE := ["Ladder"]
+## Decorations drawn with additive blending, so they brighten what's behind
+## them like real light (per zone, since names repeat across zones).
+const LIGHT_DECOR := {"house": ["Sunbeam", "SunbeamShort", "SconceGlow"]}
+## Decorations that get a flickering glow: [glow image, where its centre sits
+## on the decoration's image, in art pixels from the image's bottom centre].
+const FLICKER_GLOWS := {"Sconce": ["SconceGlow", Vector2(0.5, -7.5)]}
+const FLICKER_SCRIPT := "res://scripts/world/flicker_glow.gd"
 ## How far above its slot a flying creature hovers.
 const FLYER_HEIGHT := 56.0
 const RAT_IDS := ["rat_grey", "rat_plague"]
@@ -620,6 +627,11 @@ class Grid:
 	func moving_wall(x: int, y: int) -> bool:
 		return is_char(x, y, 90) or is_char(x, y, 71) or is_char(x, y, 67)
 
+	## A hazard cell, or an open cell with a hazard straight below it (the gap
+	## in the floor above a pit trap).
+	func pit_cell(x: int, y: int) -> bool:
+		return is_char(x, y, CARET) or (not solid(x, y) and is_char(x, y + 1, CARET))
+
 	## Whether the side of solid cell (x, y) facing `dir` is hidden by its
 	## neighbour: solid ground, or a slope whose full edge meets it.
 	func covered(x: int, y: int, dir: Vector2i) -> bool:
@@ -655,6 +667,23 @@ static func _material_at(areas: Array, cell: Vector2i, fallback: String) -> Stri
 	return fallback
 
 
+## The wallpaper for a cell down in a pit (or behind any hazard): the first
+## wallpaper straight up its column, past the rest of the pit, so a pit dug
+## into a papered room doesn't show the parallax through the floor. None if
+## the column above opens onto bare background (or a "none" hole) first.
+static func _pit_wallpaper(wallpapers: Array, grid: Grid, cell: Vector2i) -> String:
+	for d in range(1, 7):
+		var above := cell - Vector2i(0, d)
+		var paper := _material_at(wallpapers, above, "")
+		if paper == "none":
+			return ""
+		if not paper.is_empty():
+			return paper
+		if not grid.pit_cell(above.x, above.y):
+			return ""
+	return ""
+
+
 ## The wallpaper nearest a cell: along its row first (left, then right), then
 ## its column. Used behind moving walls the decor file left bare, so opening
 ## one doesn't leave a hole through to the parallax background.
@@ -678,7 +707,7 @@ static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
 ## where the decor file asks for it, so the rest of the room shows the
 ## parallax background, and behind moving walls (thorn walls, sluice gates,
 ## pulley crates), which get the nearest wallpaper if the decor file left
-## them bare. Soft blocks, hazards, cobwebs and pulley crates get
+## them bare, and down in pits, which get the wallpaper above them. Soft blocks, hazards, cobwebs and pulley crates get
 ## the zone's art too.
 func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: PackedStringArray, wallpapers: Array,
 		grounds: Array = [], platforms: Array = []) -> void:
@@ -699,6 +728,8 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			var paper := _wallpaper_at(wallpapers, cell)
 			if paper.is_empty() and grid.moving_wall(x, y):
 				paper = _nearest_wallpaper(wallpapers, cell)
+			elif paper.is_empty() and grid.pit_cell(x, y):
+				paper = _pit_wallpaper(wallpapers, grid, cell)
 			if not paper.is_empty():
 				_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [paper, variant % 3])
 			var slope := grid.slope(x, y)
@@ -927,16 +958,12 @@ func _set_tile(layer: TileMapLayer, ids: Dictionary, cell: Vector2i, tile_name: 
 
 
 func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, offset: Vector2, style: String) -> void:
-	var tex: Texture2D = null
 	var dirs: Array = DECOR_DIRS.get(style, []).duplicate()
 	for zone: String in DECOR_DIRS:
 		for dir: String in DECOR_DIRS[zone]:
 			if dir not in dirs:
 				dirs.append(dir)
-	for dir: String in dirs:
-		if ResourceLoader.exists(dir + asset + ".png"):
-			tex = load(dir + asset + ".png")
-			break
+	var tex := _decor_texture(dirs, asset)
 	if tex == null:
 		push_warning("No decoration called " + asset)
 		return
@@ -948,9 +975,41 @@ func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, 
 	sprite.position = Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE) + offset
 	parent.add_child(sprite, true)
 	sprite.owner = root
+	if asset in LIGHT_DECOR.get(style, []):
+		sprite.material = _additive()
+	if FLICKER_GLOWS.has(asset):
+		var spec: Array = FLICKER_GLOWS[asset]
+		var glow_tex := _decor_texture(dirs, spec[0])
+		if glow_tex:
+			var glow := Sprite2D.new()
+			glow.name = "Glow"
+			glow.texture = glow_tex
+			glow.position = spec[1]  # The sprite's origin is its image's bottom centre.
+			glow.material = _additive()
+			glow.set_script(load(FLICKER_SCRIPT))
+			sprite.add_child(glow, true)
+			glow.owner = root
 	if asset in CLIMBABLE:
 		var ladder := _spawn(root, root.get_node("Entities"), _scenes["ladder"], sprite.position)
 		ladder.set("height", tex.get_height() * HOUSE_SCALE)
+
+
+## The first image called `asset` in `dirs`, or null.
+func _decor_texture(dirs: Array, asset: String) -> Texture2D:
+	for dir: String in dirs:
+		if ResourceLoader.exists(dir + asset + ".png"):
+			return load(dir + asset + ".png")
+	return null
+
+
+var _additive_material: CanvasItemMaterial
+
+## One additive-blend material shared by every light in the room.
+func _additive() -> CanvasItemMaterial:
+	if _additive_material == null:
+		_additive_material = CanvasItemMaterial.new()
+		_additive_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _additive_material
 
 
 # --- Pulley crates ---------------------------------------------------------------
