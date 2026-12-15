@@ -4,8 +4,11 @@ extends Hitbox
 ## was on. It stings the cat that touches it (half a heart by default, with
 ## the usual invulnerability after) and fades away after `life` seconds.
 
-const COLOR := Color(0.42, 0.4, 0.12, 0.85)
-const SPOTS := Color(0.62, 0.6, 0.2, 0.9)
+const SHADOW := Color(0.26, 0.24, 0.06, 0.95)
+const COLOR := Color(0.46, 0.44, 0.14, 0.95)
+const SHINE := Color(0.68, 0.66, 0.26, 1.0)
+## The last fraction of its life it spends fading out.
+const FADE := 0.25
 
 @export var life := 3.0
 var _age := 0.0
@@ -19,22 +22,28 @@ func _init() -> void:
 	knockback_force = 60.0
 	var shape := CollisionShape2D.new()
 	var box := RectangleShape2D.new()
-	box.size = Vector2(8.0, 4.0)
+	box.size = Vector2(8.0, 5.0)
 	shape.shape = box
-	shape.position = Vector2(0.0, -2.0)
+	shape.position = Vector2(0.0, -2.5)
 	add_child(shape)
 
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_age += delta
-	modulate.a = clampf(1.0 - (_age - life * 0.6) / (life * 0.4), 0.0, 1.0)
+	# Solid until near the end, then a quick ease out.
+	var t := clampf((_age - life * (1.0 - FADE)) / (life * FADE), 0.0, 1.0)
+	modulate.a = 1.0 - t * t
 	if _age >= life:
 		queue_free()
 
 
 func _draw() -> void:
-	# Drawn on its surface's "floor" (local down is into the surface).
-	draw_rect(Rect2(-4.0, -2.0, 8.0, 2.0), COLOR)
-	draw_rect(Rect2(-3.0, -3.0, 2.0, 1.0), SPOTS)
-	draw_rect(Rect2(1.0, -3.0, 1.0, 1.0), SPOTS)
+	# Three pixels tall on its surface (local down is into the surface): a
+	# dark underside, the body, and a glossy top with lumps, so it reads as
+	# goo with some depth rather than a painted line.
+	draw_rect(Rect2(-4.0, -1.0, 8.0, 1.0), SHADOW)
+	draw_rect(Rect2(-4.0, -2.0, 8.0, 1.0), COLOR)
+	draw_rect(Rect2(-3.0, -3.0, 5.0, 1.0), COLOR)
+	draw_rect(Rect2(-2.0, -3.0, 1.0, 1.0), SHINE)
+	draw_rect(Rect2(1.0, -2.0, 2.0, 1.0), SHINE)

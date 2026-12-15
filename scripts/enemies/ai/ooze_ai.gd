@@ -10,7 +10,8 @@ extends EnemyAI
 ##               fades after a few seconds and stings the cat for half a heart.
 ##   ooze_brine  the spitter. Creeps along the floor only and keeps about 5
 ##               tiles from the cat, backing off if it comes close. With the
-##               cat in range it shows its bump (the attack animation), then
+##               cat in range it shows its bump (the attack animation) and a
+##               charging aura that strengthens until it throws, then
 ##               spits a glob of brine in an arc (BrineGlob): a direct hit
 ##               costs a heart, and where it lands it leaves a slick puddle
 ##               (BrinePuddle) that slows the cat for a few seconds.
@@ -100,6 +101,17 @@ func behave(delta: float) -> void:
 				_spit()
 				state = State.CREEP
 	_keep_bar_upright()
+
+
+## Winding up a spit, the aura builds to full just as it throws.
+func charge() -> float:
+	if state != State.WINDUP:
+		return 0.0
+	return clampf(1.0 - _timer / (p.windup / ability_rate), 0.0, 1.0)
+
+
+func charge_color() -> Color:
+	return Color(0.7, 1.0, 1.0)  # brine blue, bright
 
 
 func animation() -> StringName:

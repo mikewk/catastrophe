@@ -57,6 +57,17 @@ func animation() -> StringName:
 	return &"move" if absf(enemy.velocity.x) > 1.0 else &"idle"
 
 
+## How charged up it is for an attack (0-1), shown as a glowing aura on the
+## sprite that strengthens toward 1. 0 most of the time.
+func charge() -> float:
+	return 0.0
+
+
+## The colour of that aura.
+func charge_color() -> Color:
+	return Color(0.55, 0.95, 1.0)
+
+
 ## Called when the enemy takes a hit (after the damage).
 func on_hit(_hitbox: Hitbox) -> void:
 	pass

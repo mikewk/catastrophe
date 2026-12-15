@@ -6,7 +6,8 @@ extends Enemy
 ##
 ## Animations: move/idle while patrolling, attack when the cat comes close,
 ## hit when struck, and death before the enemy is removed. A hit also washes
-## the sprite with a flash (shaders/hit_flash.gdshader).
+## the sprite with a flash, and an AI's charge() shows as a glowing aura
+## (both shaders/hit_flash.gdshader).
 
 enum Movement { WALK, FLY, STATIC }
 
@@ -94,6 +95,7 @@ func _ready() -> void:
 		ai.enemy = self
 		add_child(ai)
 		ai.setup()
+		_flash_material.set_shader_parameter(&"aura_color", ai.charge_color())
 
 
 func _set_box(shape_node: CollisionShape2D, size: Vector2, from_feet: bool, art_height := 0.0) -> void:
@@ -114,6 +116,7 @@ static func _opaque_bounds(id: String, frames: SpriteFrames) -> Rect2:
 func _process(_delta: float) -> void:
 	if _flash_material:
 		_flash_material.set_shader_parameter(&"flash", 1.0 if is_flashing() else 0.0)
+		_flash_material.set_shader_parameter(&"aura", ai.charge() if ai and not dead else 0.0)
 
 
 func _behave(delta: float) -> void:
