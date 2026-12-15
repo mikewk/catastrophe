@@ -11,7 +11,7 @@ extends EnemyAI
 ## Then it's spat out upward, with the usual invulnerability. For 1.5 s
 ## after the cat hits it, its sides can't engulf the cat. Whenever its sides
 ## can't engulf (that, or just after spitting the cat out) it's translucent,
-## pulsing faster and faster over the last 0.4 s before it can again.
+## pulsing faster and faster over the last 0.6 s before it can again.
 ##
 ## Every few seconds, with the cat close, it squashes and swells up tall over
 ## 1.5 s (a charging aura building too), then slams down over 2 tiles in
