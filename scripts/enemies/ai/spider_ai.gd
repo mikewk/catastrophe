@@ -25,6 +25,8 @@ const SIGHT_MASK := 1 | 2
 const SOLID_ONLY := 1
 const ROOST_MASK := 1 | 64
 const AHEAD := 6.0
+## How far from home a spider_venom paces while it has no cat to chase.
+const IDLE_RANGE := 64.0
 
 const BLACK := {
 	"health": [3, 4, 6],
@@ -140,6 +142,11 @@ func on_hit(hitbox: Hitbox) -> void:
 	# Knocked sideways on its thread: it swings.
 	var from := signf(enemy.global_position.x - hitbox.global_position.x)
 	_swing += (from if from != 0.0 else 1.0) * BLACK.swing_kick
+	# Hit on the way down: it gives up the attack and scurries back up,
+	# harmless until it's home.
+	if state == State.DROP:
+		state = State.CLIMB
+		enemy.contact_hitbox.deactivate()
 
 
 # --- spider_black ---------------------------------------------------------------------
@@ -180,6 +187,7 @@ func _behave_black(delta: float) -> void:
 			if _len <= rest + 0.01:
 				state = State.HANG
 				_cd = BLACK.rest
+				enemy.contact_hitbox.activate()
 	# The swing: a hit's kick, pulled back toward straight down (or toward
 	# where an ultra is steering).
 	if state != State.DROP or not BLACK.steers[enemy.rank]:
@@ -272,6 +280,7 @@ func _behave_venom(delta: float) -> void:
 	match state:
 		State.CRAWL:
 			_crawl(c if engaged else null, delta)
+			_follow_feet(delta)
 			if state != State.CRAWL or not engaged or _unseen > 0.0:
 				return
 			var dist := _body().distance_to(c.global_position + Vector2(0.0, -8.0))
@@ -293,10 +302,17 @@ func _behave_venom(delta: float) -> void:
 		State.LEAP:
 			enemy.rotation = rotate_toward(enemy.rotation, 0.0, 10.0 * delta)
 			_land_check()
-	if state == State.CRAWL or state == State.CROUCH or state == State.SPIT:
-		enemy.global_position = _feet
-		var want := Vector2.UP.angle_to(_n)
-		enemy.rotation = rotate_toward(enemy.rotation, want, 14.0 * delta)
+	if state == State.CROUCH or state == State.SPIT:
+		_follow_feet(delta)
+
+
+## Keeps the body on its point on the surface, turned to stand on it.
+func _follow_feet(delta: float) -> void:
+	if state == State.LEAP:
+		return
+	enemy.global_position = _feet
+	var want := Vector2.UP.angle_to(_n)
+	enemy.rotation = rotate_toward(enemy.rotation, want, 14.0 * delta)
 
 
 func _attach(feet: Vector2, normal: Vector2, dir: Vector2) -> void:
@@ -313,12 +329,19 @@ func _attach(feet: Vector2, normal: Vector2, dir: Vector2) -> void:
 
 func _crawl(c: Node2D, delta: float) -> void:
 	enemy.velocity = Vector2.ZERO
+	var t := Vector2(-_n.y, _n.x)
 	if c:
 		# Along the surface, whichever way gets it nearer the cat.
-		var t := Vector2(-_n.y, _n.x)
 		var along := t.dot(c.global_position + Vector2(0.0, -6.0) - _feet)
 		if absf(along) > 6.0:
 			_d = t if along > 0.0 else -t
+	elif _n.y < -0.5:
+		# No cat: pace back and forth on the floor near home.
+		_pace(delta)
+		return
+	else:
+		# No cat, on a wall or ceiling: make its way back down to a floor.
+		_d = t if t.y > 0.0 or (t.y == 0.0 and t.dot(_d) > 0.0) else -t
 	var left: float = VENOM.speed[enemy.rank] * delta
 	while left > 0.0 and state == State.CRAWL:
 		var step := minf(left, 2.0)
@@ -355,6 +378,23 @@ func _crawl(c: Node2D, delta: float) -> void:
 			_n = old_d
 			_feet += _d * 1.0
 	enemy.facing = 1 if _d.dot(Vector2.RIGHT.rotated(Vector2.UP.angle_to(_n))) > 0.0 else -1
+
+
+## Idle on a floor: walks to and fro, turning at walls, edges, hazards and
+## once it's `IDLE_RANGE` from home.
+func _pace(delta: float) -> void:
+	var left: float = VENOM.speed[enemy.rank] * delta
+	while left > 0.0:
+		var step := minf(left, 2.0)
+		left -= step
+		var ahead := _feet + _d * AHEAD
+		var far := (_feet.x - enemy._home.x) * _d.x > IDLE_RANGE
+		if far or _solid(ahead + _n * 3.0) or not _solid(ahead - _n * 2.0) \
+				or _hazard_near(_feet + _d * 10.0 - _n * 4.0) or _hazard_near(_feet + _d * 10.0 + _n * 8.0):
+			_d = -_d
+			continue
+		_feet += _d * step
+	enemy.facing = 1 if _d.x > 0.0 else -1
 
 
 ## Whether it can hold on to a surface facing `normal`: anything but a

@@ -141,6 +141,8 @@ func _process(_delta: float) -> void:
 func _behave(delta: float) -> void:
 	if ai:
 		ai.behave(delta)
+		if dead:
+			return  # it died during its own move (a wisp_ember's burst): leave the death animation be
 		_update_sprite()
 		return
 	_attack_timer -= delta

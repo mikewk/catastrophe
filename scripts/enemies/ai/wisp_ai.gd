@@ -20,8 +20,8 @@ extends EnemyAI
 ##   orbs 50% faster; ultra slowly follows, 6 health, orbs last until popped
 ##   (or it dies), casts twice as fast. At most 8 orbs out at once.
 ## - wisp_ember: elite moves 50% faster, a 50% bigger blast, 4 health; ultra
-##   moves twice as fast, 2 health, and survives its bursts: it dims for 1 s,
-##   then can flare again.
+##   moves 150% faster, isn't slowed while flaring, 2 health, and survives
+##   its bursts: it dims for 1 s, then can flare again.
 
 enum State { DRIFT, CHARGE, FLARE }
 
@@ -45,13 +45,14 @@ const ARCANE := {
 }
 
 const EMBER := {
-	"health": [1, 4, 2], "speed": [30.0, 45.0, 60.0],
+	"health": [1, 4, 2], "speed": [30.0, 45.0, 75.0],
 	"sight": 160.0, "memory": 3.0,
 	# The blast's reach (a cat length) by rank; flares with the cat this
 	# close (a share of the reach).
-	"radius": [32.0, 48.0, 32.0], "trigger": 0.9,
-	# The flare: how long, how slow meanwhile, how fast the telegraph spreads.
-	"flare": 1.0, "flare_speed": 0.25, "grow": 0.3,
+	"radius": [32.0, 48.0, 32.0], "trigger": 1.08,
+	# The flare: how long, how fast it moves meanwhile by rank (an ultra
+	# isn't slowed), how fast the telegraph spreads.
+	"flare": 1.0, "flare_speed": [0.25, 0.25, 1.0], "grow": 0.3,
 	"damage": 2.0,
 	# Embers flung out by the burst.
 	"embers": 4, "ember_life": 3.0, "ember_damage": 0.5,
@@ -207,7 +208,7 @@ func _behave_ember(c: Node2D, engaged: bool, delta: float) -> void:
 				_flare()
 		State.FLARE:
 			if c:
-				_drift_to(_cat_middle(c), delta, speed * EMBER.flare_speed)
+				_drift_to(_cat_middle(c), delta, speed * EMBER.flare_speed[enemy.rank])
 			if is_instance_valid(_blast):
 				_blast.global_position = _middle()
 				var grow := clampf((EMBER.flare - _timer) / EMBER.grow, 0.0, 1.0)

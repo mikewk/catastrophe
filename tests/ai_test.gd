@@ -900,7 +900,13 @@ func _wisp_checks() -> void:
 	_check(lost == 2.0, "the burst costs 2 hearts (%.1f)" % lost)
 	var sparks := get_tree().get_nodes_in_group(&"_none")
 	sparks = arena.get_children().filter(func(n): return n is EmberSpark)
-	_check(sparks.size() >= 3 and (not is_instance_valid(e) or e.dead), "leaves embers on the floor, and the wisp is gone")
+	_check(sparks.size() >= 3 and (not is_instance_valid(e) or e.dead), "leaves embers on the floor, and the wisp dies")
+	var dying: bool = is_instance_valid(e) and e.sprite.animation == &"death"
+	for i in 120:
+		if not is_instance_valid(e):
+			break
+		await _frames(1)
+	_check(dying and not is_instance_valid(e), "playing its death animation, then it's gone")
 	# An ember on the floor stings (half a heart).
 	await _frames(60)
 	var spark: EmberSpark = null
@@ -935,7 +941,9 @@ func _wisp_checks() -> void:
 			"an elite wisp_ember: 4 health, 50% faster, a 50% bigger blast")
 	arena.rank = Enemy.Rank.ULTRA
 	e = await _wisp("wisp_ember", 30, 4)
-	_check(e.max_health == 2 and is_equal_approx(WispAI.EMBER.speed[2], 60.0), "an ultra: 2 health, twice as fast")
+	_check(e.max_health == 2 and is_equal_approx(WispAI.EMBER.speed[2], 75.0) and is_equal_approx(WispAI.EMBER.flare_speed[2], 1.0),
+			"an ultra: 2 health, 150% faster, not slowed while flaring")
+	_check(is_equal_approx(WispAI.EMBER.trigger, 1.08), "wisp_ember starts flaring 20% further out than before")
 	e.ai._flare()
 	player._invulnerable_timer = 5.0
 	for i in 70:
@@ -998,6 +1006,25 @@ func _spider_checks() -> void:
 	_check(bit, "and bites (1 heart)")
 	_check(back, "then climbs back up")
 	var normal_drop := dropped
+	# Hit on the way down, it gives up the attack and goes back up, harmless.
+	await _frames(90)
+	player._invulnerable_timer = 0.0
+	var cancelled := false
+	var bit_anyway := false
+	for i in 200:
+		_put_cat(16)
+		var hearts := GameState.hearts
+		if s.ai.state == SpiderAI.State.DROP and not cancelled:
+			player.global_position = s.global_position + Vector2(-20.0, 0.0)
+			s._on_hit_received(player.scratch_hitbox)
+			cancelled = s.ai.state == SpiderAI.State.CLIMB and not s.contact_hitbox.active
+			_put_cat(16)
+		await _frames(1)
+		bit_anyway = bit_anyway or (cancelled and GameState.hearts < hearts)
+		if cancelled and s.ai.state == SpiderAI.State.HANG:
+			break
+	_check(cancelled and not bit_anyway and s.ai.state == SpiderAI.State.HANG and s.contact_hitbox.active,
+			"hit while dropping, spider_black climbs back without biting")
 	# A hit sets it swinging.
 	player.global_position = s.global_position + Vector2(-30.0, 0.0)
 	s._on_hit_received(player.scratch_hitbox)
@@ -1048,6 +1075,19 @@ func _spider_checks() -> void:
 		_put_cat(44)
 		await _frames(1)
 	_check(v.max_health == 3 and v.global_position.x < x0 - 30.0, "spider_venom (3 health) crawls toward the cat")
+	# The cat gone, it paces near home, its body keeping up with it (no jumps).
+	var jump := 0.0
+	var went := {-1: false, 1: false}
+	var last_pos := v.global_position
+	for i in 480:
+		_put_cat(4)
+		await _frames(1)
+		jump = maxf(jump, v.global_position.distance_to(last_pos))
+		if v.global_position.x != last_pos.x:
+			went[int(signf(v.global_position.x - last_pos.x))] = true
+		last_pos = v.global_position
+	_check(jump < 3.0 and went[-1] and went[1] and v.global_position.distance_to(v.ai._feet) < 0.5,
+			"with the cat gone it paces to and fro, without jumping about (%.1f px at most)" % jump)
 	# Up a wall to reach it: the pillar, with the cat on top.
 	v = await _venom(53, 4)
 	v.ai._cd = 99.0
