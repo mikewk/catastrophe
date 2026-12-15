@@ -466,6 +466,8 @@ func _bat_checks() -> void:
 	var dark_aura := true
 	var first_i := 0.0
 	var last_i := 0.0
+	var start_dist := 0.0
+	var lock_dist := 0.0
 	var cat_x := 44.0 * TILE + 8.0
 	for i in 200:
 		cat_x += 1.0  # the cat walks along
@@ -475,10 +477,14 @@ func _bat_checks() -> void:
 		await _frames(1)
 		if bat.ai.state == BatAI.State.CHANNEL:
 			var swirl: VoidSwirl = bat.ai._swirl
+			var from_cat := swirl.global_position.distance_to(_cat_center_at(cat_x))
 			if channel == 0:
 				first_i = swirl.intensity
+				start_dist = from_cat
 			elif channel < 22:
 				moved_early += swirl.global_position.distance_to(last)
+			if channel == 24:
+				lock_dist = from_cat
 			elif channel > 26:
 				moved_late += swirl.global_position.distance_to(last)
 			last = swirl.global_position
@@ -489,7 +495,9 @@ func _bat_checks() -> void:
 			break
 	_check(channel > 0, "bat_void engages a cat far below it")
 	_check(absf(channel / 60.0 - 0.6) < 0.05 and dark_aura, "winding up its teleport for 0.6 s with a dark aura (%.2f s)" % (channel / 60.0))
-	_check(moved_early > 10.0 and moved_late < 0.5, "the swirl follows the cat, then stays put (moved %d px, then %.1f)" % [moved_early, moved_late])
+	_check(moved_early > 5.0 and moved_late < 0.5, "the swirl follows the cat, then stays put (moved %d px, then %.1f)" % [moved_early, moved_late])
+	_check(absf(start_dist - BatAI.VOID.portal_start) < 3.0 and absf(lock_dist - BatAI.VOID.portal_close) < 3.0,
+			"closing in from %d to %d px from the cat (%d -> %d px)" % [BatAI.VOID.portal_start, BatAI.VOID.portal_close, start_dist, lock_dist])
 	_check(last_i > first_i + 0.5, "and thickens until it goes (%.2f -> %.2f)" % [first_i, last_i])
 	_check(bat.ai.state == BatAI.State.WARN and bat.ai._center_of_bat().distance_to(last) < 2.0, "it appears in the swirl")
 	# The warning hover, then the dart: missing the cat, it hits the floor
@@ -558,6 +566,11 @@ func _bat_checks() -> void:
 	_check(bat.health == 4, "and its bites heal it")
 	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
+
+
+## Where a bat aims at a cat standing at x (on the floor).
+func _cat_center_at(x: float) -> Vector2:
+	return Vector2(x, FLOOR_Y - 10.0)
 
 
 func _check(ok: bool, what: String) -> void:

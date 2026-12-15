@@ -12,8 +12,8 @@ extends EnemyAI
 ## bat_void (the tricky one): always awake, circling. With the cat within
 ## about 9 tiles across (at any height) and in view, it winds up a teleport
 ## for 0.6 s (a dark purple aura) while a swirl of dark smoke marks where it
-## will appear: the swirl follows the cat for the first 0.4 s, then stays put
-## and thickens. The bat vanishes in a puff, appears in the swirl, hovers
+## will appear: the swirl follows the cat for the first 0.4 s, closing in on
+## it, then stays put and thickens. The bat vanishes in a puff, appears in the swirl, hovers
 ## there as a warning (a violet aura), then darts straight at the cat for up
 ## to 2 s. A hit costs a heart and drains 50% of the starting energy, and
 ## ends the dart. If the dart hits a surface first, the bat is stunned for
@@ -57,9 +57,12 @@ const VOID := {
 	# Circling while it waits.
 	"circle_radius": 20.0, "circle_rate": 2.2, "speed": 40.0,
 	# Noticing the cat (this far across, any height), and teleporting near it.
-	"notice": 144.0, "blink_every": 2.0, "first_blink": 0.6, "blink_dist": 64.0,
+	"notice": 144.0, "blink_every": 2.0, "first_blink": 0.6,
 	# The teleport's wind-up, and how long of it the swirl follows the cat.
 	"channel": 0.6, "chase": 0.4,
+	# How far from the cat the swirl starts, and how close it has crept by
+	# the time it locks in place (it closes in steadily while it follows).
+	"portal_start": 64.0, "portal_close": 32.0,
 	"warn": 0.6,
 	# The dart.
 	"dart_speed": 170.0, "dart_time": 2.0, "stun": 2.0,
@@ -85,6 +88,7 @@ var _angle := 0.0
 var _center := Vector2.ZERO
 var _stars: CPUParticles2D
 var _offset := Vector2.ZERO
+var _locked := false
 var _swirl: VoidSwirl
 
 
@@ -342,7 +346,8 @@ func _behave_void(delta: float) -> void:
 ## False if there's nowhere to go.
 func _start_channel(c: Node2D) -> bool:
 	_offset = Vector2.ZERO
-	if not _find_spot(c):
+	_locked = false
+	if not _find_spot(c, VOID.portal_start):
 		return false
 	state = State.CHANNEL
 	_timer = VOID.channel / ability_rate
@@ -356,7 +361,8 @@ func _start_channel(c: Node2D) -> bool:
 
 
 ## Hovering in place, aura building. The swirl follows the cat for the
-## first part, then stays put and thickens until the bat goes.
+## first part, creeping closer to it, then stays put and thickens until the
+## bat goes.
 func _channel(c: Node2D, delta: float) -> void:
 	enemy.velocity = enemy.velocity.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
 	squash = Vector2(1.0 + randf_range(-0.05, 0.05), 1.0 + randf_range(-0.05, 0.05))
@@ -366,8 +372,11 @@ func _channel(c: Node2D, delta: float) -> void:
 	var total: float = VOID.channel / ability_rate
 	var chase: float = VOID.chase / ability_rate
 	var elapsed := total - _timer
-	if elapsed < chase:
-		if c and _find_spot(c):
+	if not _locked:
+		# Closes in from portal_start to portal_close, then locks in place.
+		_locked = elapsed >= chase
+		var dist := lerpf(VOID.portal_start, VOID.portal_close, clampf(elapsed / maxf(chase, 0.01), 0.0, 1.0))
+		if c and _find_spot(c, dist):
 			_swirl.global_position = _cat_center(c) + _offset
 		_swirl.intensity = 0.3
 	else:
@@ -394,18 +403,18 @@ func _teleport(spot: Vector2) -> void:
 	_timer = VOID.warn / ability_rate
 
 
-## Finds a free spot near the cat, in view of it, as an offset from the cat
-## (in _offset). Keeps the last offset if it's still good.
-func _find_spot(c: Node2D) -> bool:
+## Finds a free spot `dist` from the cat, in view of it, as an offset from
+## the cat (in _offset). Keeps to the last offset's direction if it can.
+func _find_spot(c: Node2D, dist: float) -> bool:
 	var cat_at := _cat_center(c)
 	var offsets: Array[Vector2] = []
 	for side: float in [-1.0, 1.0]:
 		for deg: float in [35.0, 55.0, 15.0]:
 			var a := deg_to_rad(deg)
-			offsets.append(Vector2(side * cos(a), -sin(a)) * VOID.blink_dist)
+			offsets.append(Vector2(side * cos(a), -sin(a)) * dist)
 	offsets.shuffle()
 	if _offset != Vector2.ZERO:
-		offsets.push_front(_offset)
+		offsets.push_front(_offset.normalized() * dist)
 	var space := get_world_2d().direct_space_state
 	for offset in offsets:
 		var spot := cat_at + offset
