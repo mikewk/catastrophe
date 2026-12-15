@@ -21,9 +21,48 @@ func _ready() -> void:
 	await _frames(10)
 	arena = game.current_room.get_node("MobArena")
 	_check(arena.current_type() == "slime" and arena.enemies.size() == 3, "the arena starts with the three slimes")
+	await _control_checks()
 	await _slime_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
+
+
+## Left Trigger respawns; holding right or left while pressing View changes
+## type.
+func _control_checks() -> void:
+	var before: Enemy = arena.enemies[0]
+	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(2)
+	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	_check(arena.enemies.size() == 3 and arena.enemies[0] != before, "Left Trigger respawns the enemies")
+	_joy_button(JOY_BUTTON_BACK)
+	await _frames(1)
+	_check(arena.current_type() == "slime", "View on its own doesn't change type")
+	Input.action_press(&"move_right")
+	_joy_button(JOY_BUTTON_BACK)
+	await _frames(2)  # Input events are handled on the next frame.
+	Input.action_release(&"move_right")
+	_check(arena.current_type() == "ooze", "right + View goes to the next type (%s)" % arena.current_type())
+	Input.action_press(&"move_left")
+	_joy_button(JOY_BUTTON_BACK)
+	await _frames(2)  # Input events are handled on the next frame.
+	Input.action_release(&"move_left")
+	_check(arena.current_type() == "slime", "left + View goes back (%s)" % arena.current_type())
+
+
+func _joy_axis(axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	Input.parse_input_event(e)
+
+
+func _joy_button(button: JoyButton) -> void:
+	for pressed in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = pressed
+		Input.parse_input_event(e)
 
 
 ## Just one creature in the arena, at map column `x`, with the cat at `cat_x`.

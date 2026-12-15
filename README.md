@@ -228,8 +228,9 @@ godot --headless res://tests/ai_test.tscn          # enemy behaviours, in the AI
 The game starts in the AI arena (`tools/rooms/test_arena`) for now: a papered
 hall with steps, platforms, a pillar, a low ceiling and a spiked pit. It
 spawns one of each subtype of an enemy type (BESTIARY creatures grouped by
-the first part of their id); F5 respawns them, F6 cycles the rank they spawn
-at, F7 / Shift+F7 change type. Bosses (the 48 px creatures) are left out
+the first part of their id); F5 or Left Trigger respawns them, F6 cycles the
+rank they spawn at, and F7 / Shift+F7 or holding right / left while pressing
+View changes type. Bosses (the 48 px creatures) are left out
 until the boss pass.
 
 Each type's behaviour is an `EnemyAI` (`scripts/enemies/ai/`), listed in

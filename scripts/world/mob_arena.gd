@@ -4,10 +4,14 @@ extends Node2D
 ## of the enemy type being worked on at its spawn points (its Marker2D
 ## children, from "A" cells in the room map), labelled with id and rank.
 ##
-## Test keys (with the test tools on, like F1-F4):
-##   F5         respawn the enemies (full health, back at the spawn points)
-##   F6         cycle the rank they spawn at: normal, elite, ultra
-##   F7         next enemy type (Shift+F7: previous), in the pack's order
+## Test controls (with the test tools on, like F1-F4):
+##   F5, or Left Trigger           respawn the enemies (full health, back at
+##                                 the spawn points)
+##   F6                            cycle the rank they spawn at: normal,
+##                                 elite, ultra
+##   F7, or right + View           next enemy type, in the pack's order
+##   Shift+F7, or left + View      previous enemy type
+## ("right" and "left" are the move directions: stick, d-pad or keys.)
 ##
 ## Enemy types are the BESTIARY creatures grouped by the first part of their
 ## id (slime_green, slime_blood -> "slime"), in the pack's order. The big
@@ -28,6 +32,7 @@ var type_index := 0
 var rank := Enemy.Rank.NORMAL
 var enemies: Array[Enemy] = []
 var _info: Label
+var _trigger_down := false
 
 
 func _ready() -> void:
@@ -93,7 +98,7 @@ func respawn() -> void:
 		enemy.add_child(label)
 		add_child(enemy)
 		enemies.append(enemy)
-	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   F5 respawn  F6 rank  F7/Shift+F7 type" % [
+	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   F5/LT respawn  F6 rank  F7/Shift+F7 or right/left + View: type" % [
 		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower()]
 
 
@@ -108,7 +113,24 @@ func cycle_rank() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not GameState.test_tools_enabled() or not event is InputEventKey or not event.pressed or event.echo:
+	if not GameState.test_tools_enabled():
+		return
+	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_TRIGGER_LEFT:
+		# Once per pull: the trigger has to come most of the way back first.
+		if event.axis_value > 0.6 and not _trigger_down:
+			_trigger_down = true
+			respawn()
+			get_viewport().set_input_as_handled()
+		elif event.axis_value < 0.3:
+			_trigger_down = false
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
+		var lean := Input.get_axis(&"move_left", &"move_right")
+		if absf(lean) > 0.5:
+			next_type(1 if lean > 0.0 else -1)
+			get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
 		KEY_F5:
