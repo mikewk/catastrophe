@@ -15,10 +15,12 @@ wallpaper HoneyPlanks 56 2 77 27
 wallpaper HoneyPlanks 28 28 30 31
 
 # Light: sunbeams through the open door and the window, lanterns under rafters
-Sunbeam 42 8 0 0
-Sunbeam 48 8 0 0
+# (A sunbeam's top is centred on it: the door's two stay where they were
+# with -14; the window's starts under the window, the same cell along.)
+Sunbeam 42 8 -14 0
+Sunbeam 48 8 -14 0
 BarnWindow 70 7
-Sunbeam 71 11 0 0
+Sunbeam 70 15 0 0
 Lantern 6 19 0 -6
 LanternGlow 6 20 0 4
 Lantern 61 13 0 -6

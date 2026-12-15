@@ -133,7 +133,8 @@ extends Node
 ## and HoneyPlanks; leave gaps (open doors, missing boards) where the
 ## parallax sky and fields should show. Props are in
 ## assets/tilesets/barn/Props/ (made by tools/art/barn_art.py), including
-## Sunbeam, Lantern and LanternGlow for light. One-way platforms are
+## Sunbeam (additive; its top is centred, so give it its window's offset),
+## Lantern and LanternGlow for light. One-way platforms are
 ## rafters, soft blocks cardboard boxes and hazards barbed wire.
 ##
 ## Rooftop rooms: old terraced roofs at sunset. Rooftop wallpapers are Brick,
@@ -197,7 +198,7 @@ var _scenes := {
 const CLIMBABLE := ["Ladder"]
 ## Decorations drawn with additive blending, so they brighten what's behind
 ## them like real light (per zone, since names repeat across zones).
-const LIGHT_DECOR := {"house": ["Sunbeam", "SunbeamShort", "SconceGlow"]}
+const LIGHT_DECOR := {"house": ["Sunbeam", "SunbeamShort", "SconceGlow"], "barn": ["Sunbeam"]}
 ## Decorations that get a flickering glow: [glow image, where its centre sits
 ## on the decoration's image, in art pixels from the image's bottom centre].
 const FLICKER_GLOWS := {"Sconce": ["SconceGlow", Vector2(0.5, -7.5)]}

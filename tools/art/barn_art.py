@@ -47,8 +47,9 @@ STYLE = {
     "seed": 31,
     # Chance of straw on a top surface pixel.
     "straw": 0.5,
-    # Strength (alpha, 0-255) of sunbeams and lantern light.
-    "sunbeam_alpha": 46,
+    # Strength (alpha, 0-255) of the sunbeams (drawn additively: how much they
+    # lighten what's behind them) and of lantern light.
+    "sunbeam_alpha": 80,
     "lantern_glow": 70,
 }
 
@@ -561,21 +562,25 @@ def wheelbarrow():
 
 
 def sunbeam():
-    """A slanting beam of golden sunlight with dust motes, see-through. Put
-    it under a window or a gap in the planks."""
+    """A slanting beam of golden sunlight with dust motes. The baker draws it
+    with additive blending, so it brightens whatever is behind it like real
+    light. Its top is centred on the image, so it starts right under a window
+    placed in the same cell with the same offset; it slants down to the right
+    and fades out to nothing at the bottom."""
     rng = random.Random(STYLE["seed"] + 53)
-    img = new(30, 64)
+    h, band, slant = 64, 12, 16
+    img = new(band + 2 * slant, h)
     a = STYLE["sunbeam_alpha"]
-    for y in range(64):
-        x0 = 2 + y * 16 // 64
-        for x in range(x0, x0 + 12):
-            fade = 1.0 - y / 64.0
-            if (x + y) % 2 == 0:
-                img.putpixel((x, y), P["sun"] + (int(a * fade) + 8,))
+    for y in range(h):
+        x0 = slant + y * slant // h
+        fade = 1.0 - y / float(h)
+        for i in range(band):
+            soft = min(1.0, (min(i, band - 1 - i) + 1) / 3.0)  # soft edges
+            img.putpixel((x0 + i, y), P["sun"] + (int(a * soft * fade),))
     for _ in range(14):  # dust motes
-        y = rng.randrange(2, 60)
-        x = 2 + y * 16 // 64 + rng.randrange(1, 11)
-        img.putpixel((x, y), P["sun_hot"] + (150,))
+        y = rng.randrange(2, h - 8)
+        x = slant + y * slant // h + rng.randrange(1, band - 1)
+        img.putpixel((x, y), P["sun_hot"] + (int(a * 1.6 * (1.0 - y / float(h))),))
     return img
 
 
