@@ -11,8 +11,9 @@ extends EnemyAI
 ##
 ## bat_void (the tricky one): always awake, circling. With the cat within
 ## about 9 tiles across (at any height) and in view, it winds up a teleport
-## for 0.6 s (a dark purple aura) while a swirl of dark smoke marks where it
-## will appear: the swirl follows the cat for the first 0.4 s, closing in on
+## (a dark purple aura) while a swirl of dark smoke marks where it will
+## appear: the swirl starts between the cat and the bat (or as near the bat
+## as it can), follows the cat for most of the wind-up while closing in on
 ## it, then stays put and thickens. The bat vanishes in a puff, appears in the swirl, hovers
 ## there as a warning (a violet aura), then darts straight at the cat for up
 ## to 2 s. A hit costs a heart and drains 50% of the starting energy, and
@@ -37,6 +38,9 @@ const SIGHT_MASK := 1 | 2
 ## What a roost can be: the world, or a one-way platform's underside.
 const ROOST_MASK := 1 | 64
 const ONE_WAY_MASK := 64
+## Directions round the cat tried for a teleport spot when the one straight
+## toward the bat is blocked (nearest the bat first).
+const SPOT_DIRECTIONS := 24
 
 const BROWN := {
 	# Waking: the cat this far across (and in view); roost search height.
@@ -404,17 +408,25 @@ func _teleport(spot: Vector2) -> void:
 
 
 ## Finds a free spot `dist` from the cat, in view of it, as an offset from
-## the cat (in _offset). Keeps to the last offset's direction if it can.
+## the cat (in _offset). Keeps to the last offset's direction if it can;
+## otherwise it prefers the spot straight between the cat and the bat, then
+## whichever free spots are nearest the bat.
 func _find_spot(c: Node2D, dist: float) -> bool:
 	var cat_at := _cat_center(c)
+	var bat_at := _center_of_bat()
+	var toward_bat := (bat_at - cat_at).normalized()
+	if toward_bat == Vector2.ZERO:
+		toward_bat = Vector2.UP
+	var around: Array[Vector2] = []
+	for k in SPOT_DIRECTIONS:
+		around.append(Vector2.from_angle(TAU * k / SPOT_DIRECTIONS) * dist)
+	around.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return (cat_at + a).distance_squared_to(bat_at) < (cat_at + b).distance_squared_to(bat_at))
 	var offsets: Array[Vector2] = []
-	for side: float in [-1.0, 1.0]:
-		for deg: float in [35.0, 55.0, 15.0]:
-			var a := deg_to_rad(deg)
-			offsets.append(Vector2(side * cos(a), -sin(a)) * dist)
-	offsets.shuffle()
 	if _offset != Vector2.ZERO:
-		offsets.push_front(_offset.normalized() * dist)
+		offsets.append(_offset.normalized() * dist)
+	offsets.append(toward_bat * dist)
+	offsets.append_array(around)
 	var space := get_world_2d().direct_space_state
 	for offset in offsets:
 		var spot := cat_at + offset

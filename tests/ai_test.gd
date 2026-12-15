@@ -39,10 +39,14 @@ func _ready() -> void:
 ## Left Trigger adds a set; holding right or left while pressing View changes
 ## type.
 func _control_checks() -> void:
+	# Simulated input can land a few frames late: wait for it.
 	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
-	await _frames(2)
+	for i in 30:
+		await _frames(1)
+		if arena.enemies.size() > 3:
+			break
 	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
-	await _frames(1)
+	await _frames(5)
 	_check(arena.enemies.size() == 6, "Left Trigger spawns another set (%d enemies)" % arena.enemies.size())
 	arena.respawn()
 	await _frames(1)
@@ -468,6 +472,8 @@ func _bat_checks() -> void:
 	var last_i := 0.0
 	var start_dist := 0.0
 	var lock_dist := 0.0
+	var start_dir := 0.0
+	var chase_frames := int(BatAI.VOID.chase * 60.0)
 	var cat_x := 44.0 * TILE + 8.0
 	for i in 200:
 		cat_x += 1.0  # the cat walks along
@@ -481,11 +487,14 @@ func _bat_checks() -> void:
 			if channel == 0:
 				first_i = swirl.intensity
 				start_dist = from_cat
-			elif channel < 22:
+				var to_swirl := swirl.global_position - _cat_center_at(cat_x)
+				var to_bat: Vector2 = bat.ai._center_of_bat() - _cat_center_at(cat_x)
+				start_dir = rad_to_deg(absf(to_swirl.angle_to(to_bat)))
+			elif channel < chase_frames - 2:
 				moved_early += swirl.global_position.distance_to(last)
-			if channel == 24:
+			if channel == chase_frames:
 				lock_dist = from_cat
-			elif channel > 26:
+			elif channel > chase_frames + 2:
 				moved_late += swirl.global_position.distance_to(last)
 			last = swirl.global_position
 			last_i = swirl.intensity
@@ -494,7 +503,9 @@ func _bat_checks() -> void:
 		elif channel > 0:
 			break
 	_check(channel > 0, "bat_void engages a cat far below it")
-	_check(absf(channel / 60.0 - 0.6) < 0.05 and dark_aura, "winding up its teleport for 0.6 s with a dark aura (%.2f s)" % (channel / 60.0))
+	_check(absf(channel / 60.0 - BatAI.VOID.channel) < 0.05 and dark_aura,
+			"winding up its teleport for %.1f s with a dark aura (%.2f s)" % [BatAI.VOID.channel, channel / 60.0])
+	_check(start_dir < 2.0, "the swirl starts straight between the cat and the bat (%.0f degrees off)" % start_dir)
 	_check(moved_early > 5.0 and moved_late < 0.5, "the swirl follows the cat, then stays put (moved %d px, then %.1f)" % [moved_early, moved_late])
 	_check(absf(start_dist - BatAI.VOID.portal_start) < 3.0 and absf(lock_dist - BatAI.VOID.portal_close) < 3.0,
 			"closing in from %d to %d px from the cat (%d -> %d px)" % [BatAI.VOID.portal_start, BatAI.VOID.portal_close, start_dist, lock_dist])
@@ -513,7 +524,8 @@ func _bat_checks() -> void:
 		if bat.ai.state == BatAI.State.STUN:
 			stunned = true
 			break
-	_check(absf((warned + 1) / 60.0 - 0.6) < 0.05, "it hovers there as a warning (%.2f s)" % ((warned + 1) / 60.0))
+	_check(absf((warned + 1) / 60.0 - BatAI.VOID.warn) < 0.05,
+			"it hovers there for %.1f s as a warning (%.2f s)" % [BatAI.VOID.warn, (warned + 1) / 60.0])
 	_check(stunned, "then darts; missing the cat it hits the floor and is stunned")
 	_check(is_equal_approx(BatAI.VOID.dart_time, 2.0), "a dart lasts at most 2 s")
 	# Hitting the cat first ends the dart: no stun.
