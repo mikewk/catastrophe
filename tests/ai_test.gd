@@ -1348,10 +1348,12 @@ func _beetle_checks() -> void:
 	# Ranks.
 	arena.rank = Enemy.Rank.ELITE
 	venom = await _beetle("beetle_venom", 50, 26, 4)
-	_check(BeetleAI.VENOM.cloud_life[1] == 4.0 and venom.max_health == 6, "an elite beetle_venom's cloud lingers 4 s")
+	_check(BeetleAI.VENOM.cloud_life[1] == 4.0 and venom.max_health == 6 and BeetleAI.VENOM.spray_every[1] == 2.0,
+			"an elite beetle_venom's cloud lingers 4 s, and it sprays every 2 s")
 	arena.rank = Enemy.Rank.ULTRA
 	venom = await _beetle("beetle_venom", 50, 26, 4)
-	_check(is_equal_approx(venom.ai.speed_scale, 2.0) and BeetleAI.VENOM.cloud_life[2] == 4.0, "an ultra moves twice as fast, its cloud lingering 4 s")
+	_check(is_equal_approx(venom.ai.speed_scale, 2.0) and BeetleAI.VENOM.cloud_life[2] == 4.0 and BeetleAI.VENOM.spray_every[2] == 1.0,
+			"an ultra moves twice as fast, its cloud lingering 4 s, spraying every 1 s")
 	arena.rank = Enemy.Rank.NORMAL
 	for n in arena.get_children():
 		if n is VenomCloud:
@@ -1433,7 +1435,7 @@ func _rat_checks() -> void:
 	_check(up, "and jumps 3 tiles up the step after the cat")
 	arena.rank = Enemy.Rank.ULTRA
 	rat = await _solo("rat_grey", 44, 4)
-	_check(rat.max_health == 6 and is_equal_approx(rat.ai.speed_scale, 1.5) and RatAI.GREY.jump[2] == 6, "an ultra: 6 health, 50% faster, jumps 6 tiles")
+	_check(rat.max_health == 6 and is_equal_approx(rat.ai.speed_scale, 1.2) and RatAI.GREY.jump[2] == 6, "an ultra: 6 health, 20% faster, jumps 6 tiles")
 	arena.rank = Enemy.Rank.NORMAL
 	# rat_plague chases the cat; its bite makes the cat sick (no energy
 	# refill for 3 s).
@@ -1521,8 +1523,52 @@ func _rat_checks() -> void:
 	_check(plague.max_health == 6 and is_equal_approx(plague.ai.speed_scale, 1.5) and RatAI.PLAGUE.jump[1] == 6, "an elite rat_plague: 6 health, 50% faster, jumps 6 tiles")
 	arena.rank = Enemy.Rank.ULTRA
 	plague = await _solo("rat_plague", 44, 4)
-	_check(plague.max_health == 8 and is_equal_approx(plague.ai.speed_scale, 2.0) and RatAI.PLAGUE.jump[2] == 6, "an ultra: 8 health, twice as fast, jumps 6 tiles")
+	_check(plague.max_health == 8 and is_equal_approx(plague.ai.speed_scale, 1.6) and RatAI.PLAGUE.jump[2] == 6, "an ultra: 8 health, 60% faster, jumps 6 tiles")
 	arena.rank = Enemy.Rank.NORMAL
+	# A hit from the cat stuns a rat for 0.1 s (times the cat's stun_length).
+	rat = await _solo("rat_grey", 50, 4)
+	rat.max_health = 10
+	rat.health = 10  # so two hits don't kill it
+	await _frames(10)
+	player.global_position = rat.global_position + Vector2(-24.0, 0.0)
+	rat._on_hit_received(player.scratch_hitbox)
+	var stunned := 0
+	while rat.ai.is_stunned() and stunned < 60:
+		await _frames(1)
+		stunned += 1
+	player.stun_length = 2.0
+	rat._on_hit_received(player.scratch_hitbox)
+	var stunned_long := 0
+	while rat.ai.is_stunned() and stunned_long < 60:
+		await _frames(1)
+		stunned_long += 1
+	player.stun_length = 1.0
+	_check(absi(stunned - 6) <= 1 and absi(stunned_long - 12) <= 1,
+			"a hit from the cat stuns a rat for 0.1 s, longer with a bigger stun_length (%d, %d frames)" % [stunned, stunned_long])
+	var poked := await _solo("rat_grey", 50, 4)
+	var hazard := Hitbox.new()
+	hazard.is_hazard = true
+	arena.add_child(hazard)
+	poked._on_hit_received(hazard)
+	_check(not poked.ai.is_stunned(), "other hits (a hazard) don't stun it")
+	hazard.queue_free()
+	# The cat dying ends the chase: after it respawns the rat forgets it.
+	plague = await _solo("rat_plague", 20, 15)
+	for i in 60:
+		_put_cat(15)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	var was_chasing: bool = plague.ai.state == RatAI.State.CHASE
+	player._die()
+	await _frames(2)
+	var forgot: bool = plague.ai.state != RatAI.State.CHASE and plague.ai.cat() == null
+	await _frames(90)  # respawned at the spawn point, 15 tiles off
+	var chased_again := false
+	for i in 240:
+		await _frames(1)
+		chased_again = chased_again or plague.ai.state == RatAI.State.CHASE
+	_check(was_chasing and forgot and not chased_again and player.state != Player.State.DEAD,
+			"the cat dying ends the plague rat's chase, and it doesn't take it up again from far off")
 	GameState.refill()
 
 

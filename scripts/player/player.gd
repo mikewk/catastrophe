@@ -73,6 +73,9 @@ const ONE_WAY_LAYER := 7
 ## (Its body is 20 px wide, so 16 leaves 6 px of ground beyond each side.)
 @export var safe_ground_margin := 16.0
 @export var death_respawn_delay := 1.2
+## How long the cat's hits stun the enemies they stun, as a share of each
+## enemy's own stun time (1 = 100%; an upgrade could raise it).
+@export_range(0.0, 10.0, 0.05) var stun_length := 1.0
 
 @export_group("Ladders")
 ## Climbing speed on ladders. Ladders never use stamina.

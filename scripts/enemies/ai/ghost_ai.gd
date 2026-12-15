@@ -150,6 +150,12 @@ func charge_color() -> Color:
 	return Color(0.75, 0.5, 1.0)
 
 
+func forget_cat() -> void:
+	if state != State.IDLE:
+		_drop_blast()
+		state = State.IDLE
+
+
 ## Visible and solid: it can hit and be hit.
 func is_shown() -> bool:
 	return fade == Fade.SHOWN

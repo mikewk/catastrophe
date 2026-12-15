@@ -15,16 +15,21 @@ extends EnemyAI
 ##
 ## Ranks:
 ## - rat_grey: elite drops off edges after the cat and jumps 3 tiles high,
-##   4 health; ultra 50% faster, the same, jumps 6 tiles, 6 health.
-## - rat_plague: elite 50% faster, jumps 6 tiles, 6 health; ultra twice as
-##   fast, jumps 6 tiles, 8 health.
+##   4 health; ultra 20% faster, the same, jumps 6 tiles, 6 health.
+## - rat_plague: elite 50% faster, jumps 6 tiles, 6 health; ultra 60%
+##   faster, jumps 6 tiles, 8 health.
+##
+## A hit from the cat stuns a rat for 0.1 s (times the cat's stun_length).
 
 enum State { RUN, SNIFF, DASH, RETREAT, PAUSE, CHASE }
 
 const TILE := 16.0
 
+## Stunned this long by a hit from the cat (times the cat's stun_length).
+const STUN := 0.1
+
 const GREY := {
-	"health": [2, 4, 6], "speed": [1.0, 1.0, 1.5],
+	"health": [2, 4, 6], "speed": [1.0, 1.0, 1.2],
 	# Off edges after the cat, and how high (tiles) it can jump, by rank.
 	"drops": [false, true, true], "jump": [0, 3, 6],
 	"sight": 96.0, "sight_height": 64.0, "memory": 1.5,
@@ -33,7 +38,7 @@ const GREY := {
 }
 
 const PLAGUE := {
-	"health": [3, 6, 8], "speed": [1.0, 1.5, 2.0],
+	"health": [3, 6, 8], "speed": [1.0, 1.5, 1.6],
 	"drops": [true, true, true], "jump": [4, 6, 6],
 	"sight": 128.0, "sight_height": 96.0, "memory": 2.5,
 	"chase": 60.0,
@@ -55,6 +60,7 @@ var _unseen := 99.0
 var _dir := 1.0
 var _run_from := 0.0
 var _airborne := false
+var _stun := 0.0
 
 
 func setup() -> void:
@@ -75,6 +81,13 @@ func setup() -> void:
 
 
 func behave(delta: float) -> void:
+	if _stun > 0.0:
+		# Stunned by a hit: it just slides to a stop (any knockback still
+		# carries it).
+		_stun -= delta
+		if enemy.is_on_floor():
+			enemy.velocity.x = move_toward(enemy.velocity.x, 0.0, 500.0 * delta)
+		return
 	_timer -= delta
 	var c := cat_in_sight(_p.sight, _p.sight_height)
 	if c:
@@ -120,7 +133,27 @@ func behave(delta: float) -> void:
 		enemy.facing = 1 if enemy.velocity.x > 0.0 else -1
 
 
+func on_hit(hitbox: Hitbox) -> void:
+	if is_cat_attack(hitbox):
+		var p := get_tree().get_first_node_in_group(&"player") as Player
+		_stun = STUN * (p.stun_length if p else 1.0)
+
+
+func forget_cat() -> void:
+	super.forget_cat()
+	_stun = 0.0
+	if state != State.RUN and state != State.SNIFF:
+		state = State.RUN
+		_timer = randf_range(PATROL.run[0], PATROL.run[1])
+
+
+func is_stunned() -> bool:
+	return _stun > 0.0
+
+
 func animation() -> StringName:
+	if _stun > 0.0:
+		return &"idle"
 	match state:
 		State.SNIFF, State.PAUSE:
 			return &"idle"

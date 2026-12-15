@@ -26,6 +26,9 @@ var sprite_shift := Vector2.ZERO
 var speed_scale := 1.0
 var ability_rate := 1.0
 
+# Whether the cat was dead last frame (to notice it dying).
+var _cat_dead := false
+
 
 ## Called once the enemy is ready (its shapes are sized).
 func setup() -> void:
@@ -76,14 +79,39 @@ func on_hit(_hitbox: Hitbox) -> void:
 	pass
 
 
+## The cat has died: whatever this enemy was doing about it is over. It
+## forgets the cat and goes back to idling (each type resets its own state;
+## here, any memory of having seen it). A dead cat can't be seen at all
+## (cat() is null), so it isn't picked up again until it's back.
+func forget_cat() -> void:
+	if "_unseen" in self:
+		set("_unseen", 999.0)
+
+
 func _physics_process(delta: float) -> void:
 	squash = squash.lerp(Vector2.ONE, 1.0 - exp(-12.0 * delta))
+	var p := get_tree().get_first_node_in_group(&"player") as Player
+	var dead := p != null and p.state == Player.State.DEAD
+	if dead and not _cat_dead and enemy and not enemy.dead:
+		forget_cat()
+	_cat_dead = dead
 
 
 # --- Helpers --------------------------------------------------------------------
 
+## The cat, or null while it's dead (nothing goes after a dead cat).
 func cat() -> Node2D:
-	return get_tree().get_first_node_in_group(&"player") as Node2D
+	var c := get_tree().get_first_node_in_group(&"player") as Node2D
+	if c is Player and (c as Player).state == Player.State.DEAD:
+		return null
+	return c
+
+
+## Whether a hit came from the cat (its scratches and specials), rather
+## than a hazard or another enemy's attack.
+func is_cat_attack(hitbox: Hitbox) -> bool:
+	var p := get_tree().get_first_node_in_group(&"player") as Node
+	return p != null and not hitbox.is_hazard and p.is_ancestor_of(hitbox)
 
 
 ## The cat if it's within `range_px` (and `height_px` up or down) and in

@@ -138,6 +138,13 @@ func charge_color() -> Color:
 	return Color(0.75, 1.0, 0.95)
 
 
+func forget_cat() -> void:
+	super.forget_cat()
+	_engaged = false
+	if state in [State.CHASE, State.SWELL, State.SLAM]:
+		state = State.IDLE
+
+
 func on_hit(hitbox: Hitbox) -> void:
 	if not hitbox.is_hazard:
 		_grace = P.grace  # struck by the cat: its sides back off for a moment

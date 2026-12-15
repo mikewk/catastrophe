@@ -149,6 +149,15 @@ func on_hit(hitbox: Hitbox) -> void:
 		enemy.contact_hitbox.deactivate()
 
 
+func forget_cat() -> void:
+	super.forget_cat()
+	if is_venom:
+		if state in [State.CROUCH, State.SPIT]:
+			state = State.CRAWL
+	elif state in [State.DROP, State.BITE]:
+		state = State.CLIMB
+
+
 # --- spider_black ---------------------------------------------------------------------
 
 func _behave_black(delta: float) -> void:

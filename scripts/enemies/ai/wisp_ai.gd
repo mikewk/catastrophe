@@ -130,6 +130,17 @@ func charge_color() -> Color:
 	return Color(1.0, 0.6, 0.25) if is_ember else Color(0.85, 0.6, 1.0)
 
 
+func forget_cat() -> void:
+	super.forget_cat()
+	if state == State.CHARGE:
+		state = State.DRIFT
+	elif state == State.FLARE:
+		_drop_blast()
+		state = State.DRIFT
+		enemy.contact_hitbox.activate()
+	_center = _middle()
+
+
 # --- wisp_arcane ---------------------------------------------------------------------
 
 func _behave_arcane(c: Node2D, engaged: bool, delta: float) -> void:

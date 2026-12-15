@@ -172,6 +172,16 @@ func _physics_process(delta: float) -> void:
 	enemy.sprite.speed_scale = 0.25 if state == State.SLEEP else (0.4 if state == State.STUN else 1.0)
 
 
+func forget_cat() -> void:
+	super.forget_cat()
+	if is_void:
+		if state in [State.CHANNEL, State.WARN, State.DART]:
+			_drop_swirl()
+			_circle_here()
+	elif state in [State.WINDUP, State.DIVE, State.RISE, State.DROP]:
+		state = State.FLUTTER  # and, the cat forgotten, home to roost
+
+
 ## Its bite landed on the cat.
 func _on_bite(_target: Node) -> void:
 	if is_void:

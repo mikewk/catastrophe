@@ -16,8 +16,9 @@ extends EnemyAI
 ## and poisons like a spider_venom's bite. 3 health.
 ##
 ## Ranks: beetle_iron elite moves 75% faster, ultra 150% faster.
-## beetle_venom elite: the cloud lingers 4 s; ultra moves twice as fast and
-## the cloud lingers 4 s. Health x1/x2/x3 by default.
+## beetle_venom elite: the cloud lingers 4 s, sprays every 2 s (not 3);
+## ultra moves twice as fast, the cloud lingers 4 s, sprays every 1 s.
+## Health x1/x2/x3 by default.
 
 enum State { WANDER, PAUSE, PATH, APPROACH, TURN, SPRAY }
 
@@ -40,7 +41,7 @@ const VENOM := {
 	# Notices the cat within 20 tiles; crawls in to `near`.
 	"notice": 320.0, "near": 40.0,
 	# The spray: from this close, turning its back first; how often.
-	"spray_range": 64.0, "turn": 0.35, "spray_every": 3.0, "first_spray": 0.5,
+	"spray_range": 64.0, "turn": 0.35, "spray_every": [3.0, 2.0, 1.0], "first_spray": 0.5,
 	"cloud_life": [2.0, 4.0, 4.0], "cloud_radius": 18.0, "cloud_speed": 70.0,
 }
 
@@ -278,7 +279,14 @@ func _behave_venom(delta: float) -> void:
 			squash = Vector2(1.1, 0.9)
 			if _timer <= 0.0:
 				state = State.APPROACH
-				_cd = VENOM.spray_every
+				_cd = VENOM.spray_every[enemy.rank]
+
+
+func forget_cat() -> void:
+	if not is_iron and state in [State.APPROACH, State.TURN, State.SPRAY]:
+		_home = _center  # potters about where it is
+		state = State.PAUSE
+		_timer = 0.5
 
 
 func _pick_wander() -> void:

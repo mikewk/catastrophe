@@ -122,6 +122,11 @@ func behave(delta: float) -> void:
 		enemy.velocity.x = 0.0  # No sliding between hops.
 
 
+
+func forget_cat() -> void:
+	super.forget_cat()
+	_hunting = false
+
 func animation() -> StringName:
 	return &"move" if state == State.AIR or state == State.RISE else &"idle"
 
