@@ -42,7 +42,7 @@ const PRESETS := {
 		"sight": 176.0, "sight_height": 48.0,
 		# The distance it keeps from the cat, give or take `slack`.
 		"keep": 80.0, "slack": 14.0,
-		"spit_every": 2.4, "windup": 0.45, "spit_range": 176.0, "spit_min": 24.0,
+		"spit_every": 2.4, "windup": 1.50, "spit_range": 176.0, "spit_min": 24.0,
 		"puddle_life": 3.0, "puddle_width": 28.0,
 	},
 }

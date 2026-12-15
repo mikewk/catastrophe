@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://damfrpqvtjhvv" path="res://scripts/player/cat_visual.gd" id="2_visual"]
 [ext_resource type="Script" uid="uid://doqqy70mjspsw" path="res://scripts/combat/hurtbox.gd" id="3_hurtbox"]
 [ext_resource type="Script" uid="uid://bk3l5c8dlve6w" path="res://scripts/combat/hitbox.gd" id="4_hitbox"]
-[ext_resource type="SpriteFrames" path="res://resources/sprites/cat_frames.tres" id="5_frames"]
+[ext_resource type="SpriteFrames" uid="uid://cc5vbeii05nfo" path="res://resources/sprites/cat_frames.tres" id="5_frames"]
 [ext_resource type="Script" uid="uid://djbpfui37jvhn" path="res://scripts/player/look_camera.gd" id="9_lookcam"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
