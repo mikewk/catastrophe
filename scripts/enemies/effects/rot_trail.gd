@@ -28,6 +28,15 @@ func _init() -> void:
 	add_child(shape)
 
 
+## Gone in a moment (its ooze died): stops stinging and fades out quickly.
+func vanish() -> void:
+	deactivate()
+	set_physics_process(false)  # its own fade stops; this one takes over
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(queue_free)
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_age += delta

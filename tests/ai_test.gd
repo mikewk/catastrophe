@@ -217,6 +217,15 @@ func _ooze_checks() -> void:
 			landed = true
 			break
 	_check(landed and rot.ai._n == Vector2.UP, "and creeps on from where it lands")
+	# When it dies, its trail goes too.
+	rot.health = 1
+	var blow := Hitbox.new()
+	blow.damage = 1
+	rot._on_hit_received(blow)
+	blow.free()
+	await _frames(30)
+	_check(not arena.get_children().any(func(n: Node) -> bool: return n is RotTrail and is_instance_valid(n) and not n.is_queued_for_deletion()),
+			"ooze_rot's trail disappears when it dies")
 	# Half a heart off the cat.
 	GameState.refill()
 	var hearts := GameState.hearts

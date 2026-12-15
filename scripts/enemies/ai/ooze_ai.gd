@@ -7,7 +7,8 @@ extends EnemyAI
 ##               ceilings, round any corner. On a ceiling, when the cat walks
 ##               underneath, it lets go and drops onto it, then creeps on from
 ##               where it lands. It leaves a trail of rot (RotTrail) that
-##               fades after a few seconds and stings the cat for half a heart.
+##               fades after a few seconds (or at once when it dies) and stings
+##               the cat for half a heart.
 ##   ooze_brine  the spitter. Creeps along the floor only and keeps about 5
 ##               tiles from the cat, backing off if it comes close. With the
 ##               cat in range it shows its bump (the attack animation) and a
@@ -63,6 +64,7 @@ var _feet := Vector2.ZERO
 var _since_trail := 0.0
 var _mask := 0
 var _unseen := 0.0
+var _trails: Array[RotTrail] = []
 
 
 func setup() -> void:
@@ -73,6 +75,7 @@ func setup() -> void:
 	if p.crawls:
 		_mask = enemy.collision_mask
 		enemy.knockback_resistance = 1.0  # It sticks to its surface.
+		enemy.defeated.connect(_clear_trails)
 		_attach(enemy.global_position, Vector2.UP, Vector2(float(enemy.facing), 0.0))
 
 
@@ -230,6 +233,14 @@ func _drop() -> void:
 	squash = Vector2(0.8, 1.25)
 
 
+## When the ooze dies, its rot goes with it.
+func _clear_trails() -> void:
+	for trail in _trails:
+		if is_instance_valid(trail):
+			trail.vanish()
+	_trails.clear()
+
+
 func _leave_trail() -> void:
 	var trail := RotTrail.new()
 	trail.life = p.trail_life
@@ -237,6 +248,7 @@ func _leave_trail() -> void:
 	trail.position = _feet
 	trail.rotation = Vector2.UP.angle_to(_n)
 	enemy.get_parent().add_child(trail)
+	_trails.append(trail)
 
 
 # --- Keeping its distance and spitting (ooze_brine) ------------------------------
