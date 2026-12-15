@@ -19,14 +19,16 @@ extends EnemyAI
 ## - rat_plague: elite 50% faster, jumps 6 tiles, 6 health; ultra 60%
 ##   faster, jumps 6 tiles, 8 health.
 ##
-## A hit from the cat stuns a rat for 0.1 s (times the cat's stun_length).
+## A hit from the cat stuns a rat for 0.15 s (times the cat's stun_length),
+## and a stunned rat is harmless to touch.
 
 enum State { RUN, SNIFF, DASH, RETREAT, PAUSE, CHASE }
 
 const TILE := 16.0
 
-## Stunned this long by a hit from the cat (times the cat's stun_length).
-const STUN := 0.1
+## Stunned this long by a hit from the cat (times the cat's stun_length);
+## harmless to touch meanwhile.
+const STUN := 0.15
 
 const GREY := {
 	"health": [2, 4, 6], "speed": [1.0, 1.0, 1.2],
@@ -87,6 +89,8 @@ func behave(delta: float) -> void:
 		_stun -= delta
 		if enemy.is_on_floor():
 			enemy.velocity.x = move_toward(enemy.velocity.x, 0.0, 500.0 * delta)
+		if _stun <= 0.0:
+			_end_stun()
 		return
 	_timer -= delta
 	var c := cat_in_sight(_p.sight, _p.sight_height)
@@ -137,14 +141,23 @@ func on_hit(hitbox: Hitbox) -> void:
 	if is_cat_attack(hitbox):
 		var p := get_tree().get_first_node_in_group(&"player") as Player
 		_stun = STUN * (p.stun_length if p else 1.0)
+		if _stun > 0.0:
+			enemy.contact_hitbox.deactivate()  # a stunned rat can't bite
 
 
 func forget_cat() -> void:
 	super.forget_cat()
-	_stun = 0.0
+	if _stun > 0.0:
+		_stun = 0.0
+		_end_stun()
 	if state != State.RUN and state != State.SNIFF:
 		state = State.RUN
 		_timer = randf_range(PATROL.run[0], PATROL.run[1])
+
+
+func _end_stun() -> void:
+	if not enemy.dead:
+		enemy.contact_hitbox.activate()
 
 
 func is_stunned() -> bool:

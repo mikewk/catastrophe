@@ -1543,8 +1543,17 @@ func _rat_checks() -> void:
 		await _frames(1)
 		stunned_long += 1
 	player.stun_length = 1.0
-	_check(absi(stunned - 6) <= 1 and absi(stunned_long - 12) <= 1,
-			"a hit from the cat stuns a rat for 0.1 s, longer with a bigger stun_length (%d, %d frames)" % [stunned, stunned_long])
+	_check(absi(stunned - 9) <= 1 and absi(stunned_long - 18) <= 1,
+			"a hit from the cat stuns a rat for 0.15 s, longer with a bigger stun_length (%d, %d frames)" % [stunned, stunned_long])
+	# Stunned, it's harmless to touch.
+	rat._on_hit_received(player.scratch_hitbox)
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	player.global_position = rat.global_position
+	await _frames(3)
+	var harmless: bool = GameState.hearts == GameState.max_hearts and rat.ai.is_stunned()
+	await _frames(20)
+	_check(harmless and rat.contact_hitbox.active, "a stunned rat can't hurt the cat, and can again once it's over")
 	var poked := await _solo("rat_grey", 50, 4)
 	var hazard := Hitbox.new()
 	hazard.is_hazard = true
