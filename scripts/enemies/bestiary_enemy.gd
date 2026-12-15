@@ -23,6 +23,11 @@ const AI_SCRIPTS := {
 	"ooze": "res://scripts/enemies/ai/ooze_ai.gd",
 	"cube": "res://scripts/enemies/ai/cube_ai.gd",
 }
+## Types drawn bigger than the pack's art (whole numbers keep the pixels
+## square). The cube is doubled so a cat fits right inside it.
+const ART_SCALE := {
+	"cube": 2.0,
+}
 
 @export var creature_id := "rat_grey"
 @export var movement := Movement.WALK
@@ -43,8 +48,10 @@ var _bob_time := 0.0
 var _player: Node2D
 var _flash_material: ShaderMaterial
 var ai: EnemyAI
-## Size of the creature's artwork (its opaque pixels), feet at the origin.
+## Size of the creature's artwork (its opaque pixels, after art_scale), feet
+## at the origin.
 var art_size := Vector2.ZERO
+var art_scale := 1.0
 
 
 ## The usual way a creature moves, from its id.
@@ -70,8 +77,9 @@ func _ready() -> void:
 		queue_free()
 		return
 	var cell := frames.get_frame_texture(&"idle", 0).get_size()
+	art_scale = ART_SCALE.get(creature_id.get_slice("_", 0), 1.0)
 	var used := _opaque_bounds(creature_id, frames)
-	art_size = used.size
+	art_size = used.size * art_scale
 	if max_health <= 0:
 		max_health = 8 if cell.x >= 48 else 3
 
@@ -79,17 +87,18 @@ func _ready() -> void:
 	sprite = Bestiary.new()
 	sprite.creature_id = creature_id
 	sprite.start_state = &"idle"
-	_sprite_offset = Vector2(cell.x / 2.0 - used.get_center().x, cell.y / 2.0 - used.end.y)
+	_sprite_offset = Vector2(cell.x / 2.0 - used.get_center().x, cell.y / 2.0 - used.end.y) * art_scale
 	sprite.position = _sprite_offset
+	sprite.scale = Vector2.ONE * art_scale
 	_flash_material = ShaderMaterial.new()
 	_flash_material.shader = HIT_FLASH_SHADER
 	sprite.material = _flash_material
 	add_child(sprite)
 
 	# Collision shapes sized from the artwork.
-	_set_box($CollisionShape2D, used.size * Vector2(0.6, 0.7), true)
-	_set_box($Hurtbox/CollisionShape2D, used.size * 0.85, false, used.size.y)
-	_set_box($ContactHitbox/CollisionShape2D, used.size * 0.6, false, used.size.y)
+	_set_box($CollisionShape2D, art_size * Vector2(0.6, 0.7), true)
+	_set_box($Hurtbox/CollisionShape2D, art_size * 0.85, false, art_size.y)
+	_set_box($ContactHitbox/CollisionShape2D, art_size * 0.6, false, art_size.y)
 
 	super._ready()
 	var type := creature_id.get_slice("_", 0)
@@ -160,7 +169,7 @@ func _update_sprite() -> void:
 	sprite.flip_h = facing > 0
 	# Squash and stretch about the feet: the offset scales with the sprite.
 	var squash := ai.squash if ai else Vector2.ONE
-	sprite.scale = squash
+	sprite.scale = squash * art_scale
 	sprite.position = Vector2(-_sprite_offset.x if sprite.flip_h else _sprite_offset.x, _sprite_offset.y) * squash
 	var state := sprite.current_state()
 	if state in [&"attack", &"hit"] and sprite.is_playing():

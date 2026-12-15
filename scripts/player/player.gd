@@ -874,6 +874,15 @@ func is_held() -> bool:
 	return state == State.HELD
 
 
+## Where the cat sits relative to its holder, e.g. to drag it in.
+func set_hold_offset(offset: Vector2) -> void:
+	_hold_offset = offset
+
+
+func hold_offset() -> Vector2:
+	return _hold_offset
+
+
 ## Lets the cat go with a push (`launch` is its new velocity), then the usual
 ## invulnerability so it isn't grabbed straight back.
 func release_hold(launch := Vector2(0.0, -300.0)) -> void:

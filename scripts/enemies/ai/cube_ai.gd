@@ -8,13 +8,19 @@ extends EnemyAI
 ## a heart every 0.5 s while it's held inside (the jelly goes see-through so
 ## it shows). It's held for hold_time (by rank: 1.5 s, 3 s, 6 s); each press
 ## of jump or attack takes 0.1 s off that (at most one press per 0.05 s).
-## Then it's spat out upward, with the usual invulnerability.
+## Then it's spat out upward, with the usual invulnerability. For 1.5 s
+## after the cat hits it, its sides can't engulf the cat.
 ##
 ## Every few seconds, with the cat close, it squashes and swells up tall over
 ## 1.5 s (a charging aura building too), then slams down over 2 tiles in
-## front of it. A pounce on its top does double damage.
+## front of it. A cat caught by the slam is dragged in and engulfed (the
+## usual engulf damage, grace period or not). A pounce on its top does
+## double damage.
 
 enum State { IDLE, CHASE, SWELL, SLAM, HOLD }
+
+## How tall the cat is inside it, to sit it in the middle.
+const CAT_HEIGHT := 27.0
 
 ## By rank (normal, elite, ultra). Ultra never stops chasing once it has
 ## seen the cat.
@@ -32,8 +38,12 @@ const P := {
 	# Engulfing.
 	"bite": 0.5, "tick_damage": 0.5, "tick": 0.5, "mash": 0.1, "mash_gap": 0.05,
 	"spit": Vector2(0.0, -340.0), "regrab": 1.2,
+	# After the cat hits it, its sides don't engulf for this long.
+	"grace": 1.5,
 	# The slam: how close the cat must be, the swell, the reach in front.
-	"slam_every": 3.5, "slam_near": 48.0, "swell": 1.5, "slam_reach": 32.0, "slam_time": 0.2,
+	"slam_every": 3.5, "slam_near": 56.0, "swell": 1.5, "slam_reach": 32.0, "slam_time": 0.2,
+	# A cat caught by the slam is dragged inside over this long.
+	"pull_time": 0.2,
 }
 
 var state := State.IDLE
@@ -42,6 +52,7 @@ var relentless := false
 var _timer := 0.0
 var _slam_cd := 1.5
 var _regrab := 0.0
+var _grace := 0.0
 var _unseen := 0.0
 var _engaged := false
 var _top_y := -20.0
@@ -50,9 +61,11 @@ var _held_for := 0.0
 var _hold_limit := 0.0
 var _next_tick := 0.0
 var _mash_cd := 0.0
+var _pull_from := Vector2.ZERO
+var _hold_at := Vector2.ZERO
 var _top: AnimatableBody2D
 var _engulf: Area2D
-var _slam: Hitbox
+var _slam: Area2D
 
 
 func setup() -> void:
@@ -64,6 +77,7 @@ func setup() -> void:
 	enemy.contact_hitbox.deactivate()  # it engulfs instead of bumping
 	var size := enemy.art_size
 	_top_y = -size.y
+	_hold_at = Vector2(0.0, -maxf(size.y - CAT_HEIGHT, 0.0) / 2.0)
 	_make_top(size)
 	_make_engulf(size)
 	_make_slam()
@@ -76,6 +90,7 @@ func behave(delta: float) -> void:
 	_timer -= delta
 	_slam_cd -= delta
 	_regrab -= delta
+	_grace -= delta
 	_unseen += delta
 	_mash_cd -= delta
 	if state == State.HOLD:
@@ -97,8 +112,8 @@ func behave(delta: float) -> void:
 		State.SLAM:
 			enemy.velocity.x = 0.0
 			squash = Vector2(1.4, 0.6)
-			if _timer <= 0.0:
-				_slam.deactivate()
+			_check_slam()
+			if state == State.SLAM and _timer <= 0.0:
 				state = State.CHASE if _engaged else State.IDLE
 
 
@@ -117,6 +132,8 @@ func charge_color() -> Color:
 
 
 func on_hit(hitbox: Hitbox) -> void:
+	if not hitbox.is_hazard:
+		_grace = P.grace  # struck by the cat: its sides back off for a moment
 	# A pounce on its top does double damage: take the hit's damage again.
 	var c := cat() as Player
 	if c and hitbox == c.pounce_hitbox and c.global_position.y <= enemy.global_position.y + _top_y + 10.0:
@@ -168,18 +185,25 @@ func _do_slam() -> void:
 	_timer = P.slam_time
 	_slam_cd = P.slam_every / ability_rate
 	_slam.position = Vector2(float(enemy.facing) * (enemy.art_size.x / 2.0 + P.slam_reach / 2.0 - 4.0), -10.0)
-	_slam.activate()
 	(_slam.get_node(^"Particles") as CPUParticles2D).restart()
 
 
+## While it's slamming: a cat under the slam is dragged in and engulfed.
+func _check_slam() -> void:
+	for body in _slam.get_overlapping_bodies():
+		var c := body as Player
+		if c == null or c.is_invulnerable() or c.state == Player.State.DEAD or c.is_held():
+			continue
+		_grab(c, true)
+		return
+
+
 func _make_slam() -> void:
-	_slam = Hitbox.new()
+	_slam = Area2D.new()
 	_slam.name = "Slam"
 	_slam.collision_layer = 0
-	_slam.collision_mask = 16  # the cat's hurtbox
-	_slam.damage = enemy.scaled_damage(1)
-	_slam.knockback_force = 260.0
-	_slam.active = false
+	_slam.collision_mask = 4  # the cat's body
+	_slam.monitorable = false
 	var shape := CollisionShape2D.new()
 	var box := RectangleShape2D.new()
 	box.size = Vector2(P.slam_reach, 20.0)
@@ -210,7 +234,7 @@ func _make_slam() -> void:
 # --- Engulfing -------------------------------------------------------------------
 
 func _check_engulf() -> void:
-	if _regrab > 0.0 or state == State.SLAM:
+	if _regrab > 0.0 or _grace > 0.0 or state == State.SLAM:
 		return
 	for body in _engulf.get_overlapping_bodies():
 		var c := body as Player
@@ -223,7 +247,9 @@ func _check_engulf() -> void:
 		return
 
 
-func _grab(c: Player) -> void:
+## Takes the cat inside. Pulled (by the slam): it's dragged in from where it
+## stands rather than snapped to the middle.
+func _grab(c: Player, pulled := false) -> void:
 	state = State.HOLD
 	_held = c
 	_held_for = 0.0
@@ -231,9 +257,10 @@ func _grab(c: Player) -> void:
 	_next_tick = P.tick
 	enemy.velocity.x = 0.0
 	squash = Vector2(1.2, 0.85)
-	c.hold(enemy, Vector2(0.0, -2.0))
+	_pull_from = c.global_position - enemy.global_position if pulled else _hold_at
+	c.hold(enemy, _pull_from)
 	c.hold_damage(P.bite * enemy.damage_scale)
-	enemy.sprite.self_modulate.a = 0.6  # see-through, so the cat shows
+	enemy.sprite.self_modulate.a = 0.45  # see-through, so the cat shows
 	enemy.z_index = 1  # in front of the cat
 
 
@@ -248,6 +275,9 @@ func _hold(delta: float) -> void:
 		_mash_cd = P.mash_gap
 		squash = Vector2(1.1, 0.92)
 	_held_for += delta
+	# Dragged in by a slam: slides from where it was caught to the middle.
+	var pull := smoothstep(0.0, 1.0, clampf(_held_for / P.pull_time, 0.0, 1.0))
+	_held.set_hold_offset(_pull_from.lerp(_hold_at, pull))
 	while _held_for >= _next_tick and _next_tick <= _hold_limit + 0.001:
 		_held.hold_damage(P.tick_damage * enemy.damage_scale)
 		_next_tick += P.tick

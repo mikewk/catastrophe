@@ -311,22 +311,52 @@ func _cube_checks() -> void:
 		held += 1
 	Input.action_release(&"jump")
 	_check(held / 60.0 < 1.1, "mashing jump breaks out sooner (%.2f s)" % (held / 60.0))
-	# The slam: a swell over 1.5 s with the cat close, then a hit in front.
-	cube = await _solo("cube_gel", 50, 48)
+	# It's big enough to hide the whole cat.
+	_check(cube.art_size.x >= 40.0 and cube.art_size.y >= 34.0, "a cube is big enough to hold the cat (%dx%d)" % [cube.art_size.x, cube.art_size.y])
+	# For 1.5 s after the cat hits it, its sides don't engulf.
+	cube = await _solo("cube_gel", 50, 4)
+	await _frames(10)
+	cube.ai._slam_cd = 99.0
+	player._invulnerable_timer = 0.0
+	cube._on_hit_received(player.scratch_hitbox)
+	var hit_at := 0
+	var grabbed_after := -1
+	for i in 150:
+		player.global_position = cube.global_position + Vector2(-cube.art_size.x / 2.0 - 4.0, 0.0)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		hit_at += 1
+		if player.is_held():
+			grabbed_after = hit_at
+			break
+	_check(grabbed_after > 0 and absf(grabbed_after / 60.0 - 1.5) < 0.1,
+			"after the cat hits it, it can't engulf for 1.5 s (%.2f s)" % (grabbed_after / 60.0))
+	cube.ai._let_go()
+	# The slam: a swell over 1.5 s with the cat close, then the cat under it
+	# is dragged in and engulfed (the usual engulf damage).
+	cube = await _solo("cube_gel", 50, 46)
+	cube.ai._slam_cd = 0.0
 	GameState.refill()
+	player._invulnerable_timer = 0.0
+	var away := cube.art_size.x / 2.0 + 20.0  # under the slam, clear of its sides
 	var swelled := false
 	var slammed := false
+	var side_grab := false
 	for i in 300:
+		player.global_position = Vector2(cube.global_position.x - away, FLOOR_Y)
+		player.velocity = Vector2.ZERO
 		await _frames(1)
-		_put_cat(48)
-		player._invulnerable_timer = 1.0  # keep it from being engulfed meanwhile
 		swelled = swelled or cube.ai.state == CubeAI.State.SWELL
-		if cube.ai.state == CubeAI.State.SLAM:
-			slammed = true
-			break
 		if player.is_held():
+			slammed = swelled and absf(cube.ai._pull_from.x) > cube.art_size.x / 2.0
+			side_grab = not slammed
 			break
-	_check(swelled and slammed, "with the cat close, it swells up and slams")
+	_check(swelled and slammed and not side_grab, "with the cat close, it swells up and slams, catching the cat")
+	_check(GameState.hearts == GameState.max_hearts - 0.5, "the slam engulfs for the usual half heart (%.1f left)" % GameState.hearts)
+	await _frames(15)
+	_check(player.is_held() and absf(player.global_position.x - cube.global_position.x) < 2.0,
+			"and drags the cat inside")
+	cube.ai._let_go()
 	# Ranks: elite holds 3 s, ultra 6 s and moves 50% faster, and never gives up.
 	arena.rank = Enemy.Rank.ULTRA
 	cube = await _solo("cube_gel", 50, 4)
