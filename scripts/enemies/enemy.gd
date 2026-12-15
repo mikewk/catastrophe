@@ -48,6 +48,10 @@ var _flash_timer := 0.0
 var _knockback := 0.0
 var _hazard_timer := 0.0
 var health_bar: EnemyHealthBar
+## The rank's damage multiplier (an AI can set its own, see EnemyAI).
+var damage_scale := 1.0
+## Contact damage before the rank scaled it.
+var base_contact_damage := 1
 
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var contact_hitbox: Hitbox = $ContactHitbox
@@ -56,7 +60,9 @@ var health_bar: EnemyHealthBar
 func _ready() -> void:
 	max_health = maxi(1, roundi(max_health * RANK_HEALTH[rank]))
 	move_speed *= RANK_SPEED[rank]
-	contact_hitbox.damage = scaled_damage(contact_hitbox.damage)
+	damage_scale = RANK_DAMAGE[rank]
+	base_contact_damage = contact_hitbox.damage
+	contact_hitbox.damage = scaled_damage(base_contact_damage)
 	health = max_health
 	hurtbox.hit_received.connect(_on_hit_received)
 	health_bar = EnemyHealthBar.new()
@@ -76,7 +82,7 @@ func _ready() -> void:
 
 ## A base damage scaled for this enemy's rank (at least 1).
 func scaled_damage(base: int) -> int:
-	return maxi(1, roundi(base * RANK_DAMAGE[rank]))
+	return maxi(1, roundi(base * damage_scale))
 
 
 func _physics_process(delta: float) -> void:

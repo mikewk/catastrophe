@@ -23,6 +23,7 @@ const ENEMY_HURTBOX_LAYER := 32
 
 
 func _ready() -> void:
+	add_to_group(&"hazards")  # crawling enemies steer clear (OozeAI)
 	if hurts_enemies:
 		collision_mask |= ENEMY_HURTBOX_LAYER
 

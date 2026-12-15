@@ -11,6 +11,9 @@ extends Area2D
 signal hit_landed(target: Node)
 
 @export var damage := 1
+## Damage to the cat in hearts, when it isn't a whole number of them (0.5 is
+## half a heart). 0 means use `damage`. Enemies always take `damage`.
+@export var heart_damage := 0.0
 ## Horizontal push given to whatever is hit.
 @export var knockback_force := 180.0
 @export var active := true
@@ -60,3 +63,8 @@ func _try_hit(target: Node) -> void:
 		_already_hit.append(target)
 	if landed:
 		hit_landed.emit(target)
+
+
+## How many hearts a hit from this takes off the cat.
+func cat_damage() -> float:
+	return heart_damage if heart_damage > 0.0 else float(damage)

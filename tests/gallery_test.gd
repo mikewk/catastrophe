@@ -32,6 +32,9 @@ func _ready() -> void:
 	await _frames(240)  # Let them patrol for four seconds.
 	var stray := 0
 	for e in enemies:
+		# ooze_rot crawls over everything (pen walls included), by design.
+		if is_instance_valid(e) and e.ai is OozeAI and e.ai.p.crawls:
+			continue
 		var ok: bool = is_instance_valid(e) and e.sprite.is_playing() \
 				and absf(e.global_position.x - homes[e].x) < PEN_HALF_WIDTH \
 				and e.global_position.y <= homes[e].y + 8.0 and e.global_position.y > homes[e].y - 40.0

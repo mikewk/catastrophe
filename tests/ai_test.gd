@@ -23,18 +23,24 @@ func _ready() -> void:
 	_check(arena.current_type() == "slime" and arena.enemies.size() == 3, "the arena starts with the three slimes")
 	await _control_checks()
 	await _slime_checks()
+	arena.next_type()
+	await _frames(2)
+	await _ooze_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
 
-## Left Trigger respawns; holding right or left while pressing View changes
+## Left Trigger adds a set; holding right or left while pressing View changes
 ## type.
 func _control_checks() -> void:
-	var before: Enemy = arena.enemies[0]
 	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
 	await _frames(2)
 	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
-	_check(arena.enemies.size() == 3 and arena.enemies[0] != before, "Left Trigger respawns the enemies")
+	await _frames(1)
+	_check(arena.enemies.size() == 6, "Left Trigger spawns another set (%d enemies)" % arena.enemies.size())
+	arena.respawn()
+	await _frames(1)
+	_check(arena.enemies.size() == 3, "and F5's respawn clears back to one set")
 	_joy_button(JOY_BUTTON_BACK)
 	await _frames(1)
 	_check(arena.current_type() == "slime", "View on its own doesn't change type")
@@ -166,6 +172,77 @@ func _slime_checks() -> void:
 	_check(ultra.rank == Enemy.Rank.ULTRA and ultra.max_health == 9 and ultra.contact_hitbox.damage == 2,
 			"ultra rank: triple health, double damage (%d HP, %d damage)" % [ultra.max_health, ultra.contact_hitbox.damage])
 	arena.cycle_rank()
+
+
+func _ooze_checks() -> void:
+	_check(arena.current_type() == "ooze" and arena.enemies.size() == 2, "the oozes come next")
+	# Rank table: 2 health; elite and ultra 4.
+	var rot := await _solo("ooze_rot", 48, 4)
+	_check(rot.max_health == 2, "an ooze has 2 health (%d)" % rot.max_health)
+	# Rot crawls round the room: along the floor and up a wall onto the ceiling.
+	rot.global_position = Vector2(74 * TILE + 8, FLOOR_Y)
+	rot.ai._attach(rot.global_position, Vector2.UP, Vector2.RIGHT)
+	var climbed := false
+	var ceiling := false
+	var trail := false
+	for i in 1500:
+		await _frames(1)
+		_put_cat(4)
+		climbed = climbed or absf(rot.ai._n.x) > 0.5
+		trail = trail or arena.get_children().any(func(n: Node) -> bool: return n is RotTrail)
+		if rot.ai._n.y > 0.5:
+			ceiling = true
+			break
+	_check(climbed and ceiling, "ooze_rot creeps along the floor, up a wall and onto a ceiling")
+	_check(trail, "leaving a trail of rot")
+	var sting: RotTrail = null
+	for n in arena.get_children():
+		if n is RotTrail:
+			sting = n
+	_check(sting != null and is_equal_approx(sting.cat_damage(), 0.5), "that stings for half a heart")
+	# Under it on the ceiling, the cat gets dropped on.
+	var dropped := false
+	for i in 120:
+		await _frames(1)
+		player.global_position = Vector2(rot.ai._feet.x, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		if rot.ai.state == OozeAI.State.FALL:
+			dropped = true
+			break
+	_check(dropped, "on the ceiling, it drops when the cat walks underneath")
+	var landed := false
+	for i in 240:
+		await _frames(1)
+		if rot.ai.state == OozeAI.State.CRAWL:
+			landed = true
+			break
+	_check(landed and rot.ai._n == Vector2.UP, "and creeps on from where it lands")
+	# Half a heart off the cat.
+	GameState.refill()
+	var hearts := GameState.hearts
+	GameState.damage(0.5)
+	_check(GameState.hearts == hearts - 0.5, "the cat can lose half a heart (%.1f left)" % GameState.hearts)
+	GameState.refill()
+	# Brine keeps its distance and spits; its glob leaves a slowing puddle.
+	var brine := await _solo("ooze_brine", 44, 46)
+	var start := absf(brine.global_position.x - player.global_position.x)
+	var spat := false
+	var puddle := false
+	for i in 300:
+		await _frames(1)
+		_put_cat(46)
+		spat = spat or arena.get_children().any(func(n: Node) -> bool: return n is BrineGlob)
+		puddle = puddle or arena.get_children().any(func(n: Node) -> bool: return n is BrinePuddle)
+	var gap := absf(brine.global_position.x - player.global_position.x)
+	_check(gap > start + 24.0, "ooze_brine backs off from a cat that's close (%d px -> %d px)" % [start, gap])
+	_check(spat, "and spits brine at it")
+	_check(puddle, "which leaves a puddle")
+	# Ultra: 4 health, faster at everything.
+	arena.rank = Enemy.Rank.ULTRA
+	var ultra := await _solo("ooze_brine", 44, 4)
+	_check(ultra.max_health == 4 and is_equal_approx(ultra.ai.speed_scale, 1.4) and is_equal_approx(ultra.ai.ability_rate, 1.4),
+			"an ultra ooze has 4 health, moves and spits 40% faster")
+	arena.rank = Enemy.Rank.NORMAL
 
 
 func _check(ok: bool, what: String) -> void:

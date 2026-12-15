@@ -228,8 +228,8 @@ godot --headless res://tests/ai_test.tscn          # enemy behaviours, in the AI
 The game starts in the AI arena (`tools/rooms/test_arena`) for now: a papered
 hall with steps, platforms, a pillar, a low ceiling and a spiked pit. It
 spawns one of each subtype of an enemy type (BESTIARY creatures grouped by
-the first part of their id); F5 or Left Trigger respawns them, F6 cycles the
-rank they spawn at, and F7 / Shift+F7 or holding right / left while pressing
+the first part of their id); F5 respawns them, Left Trigger adds another
+set, F6 cycles the rank they spawn at, and F7 / Shift+F7 or holding right / left while pressing
 View changes type. Bosses (the 48 px creatures) are left out
 until the boss pass.
 
@@ -237,11 +237,14 @@ Each type's behaviour is an `EnemyAI` (`scripts/enemies/ai/`), listed in
 `BestiaryEnemy.AI_SCRIPTS`; types without one keep the plain walk / fly /
 stand movement. Ranks scale stats (`Enemy.RANK_HEALTH`, `RANK_SPEED`,
 `RANK_DAMAGE`): elite has double health and is a little faster; ultra has
-triple health, is faster still and does double damage.
+triple health, is faster still and does double damage. A type can have its
+own rank table instead (`EnemyAI.use_rank_table`), with an ability rate that
+shortens its cooldowns and wind-ups.
 
 | Type | Subtypes |
 |---|---|
 | Slimes (`slime_ai.gd`) | slime_green hops about and toward a cat within ~5 tiles, crouching to lunge every few seconds; slime_blood is quicker with bigger hops, sees further, lunges more often and further, and jumps onto ledges to follow; slime_void is slow and hard to knock back, sinks into the floor when the cat is near, slides under it as a dark patch and bursts up under or beside the cat (it can't be hit while under) |
+| Oozes (`ooze_ai.gd`) | ooze_rot creeps slowly along floors, up walls and across ceilings (it turns back at hazards), drops onto a cat walking underneath a ceiling, and leaves a fading trail of rot that stings for half a heart; ooze_brine creeps along the floor keeping about 5 tiles from the cat, shows its bump and spits a glob of brine in an arc (1 heart on a direct hit) that leaves a slowing puddle. Ranks: 2 health (4 for elite and ultra), elite 20% faster, ultra 40% faster with abilities 40% faster |
 
 The BESTIARY `catalog/`, `gif/`, `sheets/`, `sheets_2x/` and Unity folders
 carry a `.gdignore`: they're previews or for other engines, and nothing in the

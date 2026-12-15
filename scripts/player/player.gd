@@ -830,7 +830,7 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 	hurtbox.invulnerable = true
 	_cancel_scratch()
 	_sprinting = false
-	if GameState.damage(hitbox.damage):
+	if GameState.damage(hitbox.cat_damage()):
 		_die()
 		return
 	_invulnerable_timer = invulnerable_time

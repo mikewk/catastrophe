@@ -67,8 +67,9 @@ const MEMORY := 2.0
 
 
 func setup() -> void:
+	super.setup()
 	p = PRESETS.get(enemy.creature_id, PRESETS["slime_green"])
-	_speed = Enemy.RANK_SPEED[enemy.rank]
+	_speed = speed_scale
 	enemy.knockback_resistance = p.get("knockback_resistance", enemy.knockback_resistance)
 	_patrol_dir = float(enemy.facing)
 	_timer = randf() * p.hop_pause

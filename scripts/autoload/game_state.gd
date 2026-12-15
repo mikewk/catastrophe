@@ -3,7 +3,7 @@ extends Node
 ## energy and stamina. Gameplay nodes read and change the run through this node and listen
 ## to its signals (the HUD, ability gates, pickups).
 
-signal hearts_changed(current: int, maximum: int)
+signal hearts_changed(current: float, maximum: int)
 signal energy_changed(current: float, maximum: float)
 signal ability_unlocked(ability: StringName)
 signal abilities_reset
@@ -44,7 +44,8 @@ const STAMINA_REGEN_PER_SECOND := 10.0
 @export var energy_regen_per_second := 10.0
 
 var max_hearts := STARTING_HEARTS
-var hearts := STARTING_HEARTS
+## Hearts left; can be a half (some hits take half a heart).
+var hearts: float = STARTING_HEARTS
 var max_energy := STARTING_ENERGY
 var energy := STARTING_ENERGY
 var stamina := STARTING_STAMINA
@@ -108,15 +109,16 @@ func ability_display_name(ability: StringName) -> String:
 
 # --- Hearts --------------------------------------------------------------------
 
-## Removes hearts. Returns true if this hit was fatal.
-func damage(amount: int = 1) -> bool:
-	hearts = maxi(hearts - amount, 0)
+## Removes hearts (in halves: 0.5 is half a heart). Returns true if this hit
+## was fatal.
+func damage(amount: float = 1.0) -> bool:
+	hearts = maxf(snappedf(hearts - amount, 0.5), 0.0)
 	hearts_changed.emit(hearts, max_hearts)
-	return hearts == 0
+	return hearts <= 0.0
 
 
-func heal(amount: int = 1) -> void:
-	hearts = mini(hearts + amount, max_hearts)
+func heal(amount: float = 1.0) -> void:
+	hearts = minf(snappedf(hearts + amount, 0.5), max_hearts)
 	hearts_changed.emit(hearts, max_hearts)
 
 

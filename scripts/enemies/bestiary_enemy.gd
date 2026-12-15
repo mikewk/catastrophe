@@ -19,6 +19,7 @@ const HIT_FLASH_SHADER := preload("res://shaders/hit_flash.gdshader")
 ## one gets it as a child (EnemyAI) that moves it; others use `movement`.
 const AI_SCRIPTS := {
 	"slime": "res://scripts/enemies/ai/slime_ai.gd",
+	"ooze": "res://scripts/enemies/ai/ooze_ai.gd",
 }
 
 @export var creature_id := "rat_grey"

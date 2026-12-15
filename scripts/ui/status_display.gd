@@ -19,7 +19,7 @@ var _stamina_denied_timer := 0.0
 
 
 func _ready() -> void:
-	GameState.hearts_changed.connect(func(_c: int, _m: int) -> void: queue_redraw())
+	GameState.hearts_changed.connect(func(_c: float, _m: int) -> void: queue_redraw())
 	GameState.energy_changed.connect(func(_c: float, _m: float) -> void: queue_redraw())
 	GameState.energy_denied.connect(func() -> void: _denied_timer = 0.3)
 	GameState.stamina_changed.connect(func(_c: float, _m: float) -> void: queue_redraw())
@@ -37,7 +37,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for i in GameState.max_hearts:
-		_draw_heart(Vector2(8 + i * 13, 8), HEART_FULL if i < GameState.hearts else HEART_EMPTY)
+		var pos := Vector2(8 + i * 13, 8)
+		var left := GameState.hearts - i
+		_draw_heart(pos, HEART_FULL if left >= 1.0 else HEART_EMPTY)
+		if left >= 0.5 and left < 1.0:
+			_draw_heart(pos, HEART_FULL, 6.0)  # half a heart: the left half
 
 	_draw_bar(Vector2(8, 22), GameState.energy, GameState.max_energy, PX_PER_ENERGY,
 			GameState.SPECIAL_COST, DENIED if _denied_timer > 0.0 else ENERGY, ENERGY_BG)
@@ -65,11 +69,11 @@ func _draw_bar(pos: Vector2, value: float, maximum: float, px_per_unit: float,
 		at += segment
 
 
-func _draw_heart(pos: Vector2, color: Color) -> void:
-	# 11x10 pixel heart.
-	draw_rect(Rect2(pos + Vector2(1, 0), Vector2(3, 1)), color)
-	draw_rect(Rect2(pos + Vector2(7, 0), Vector2(3, 1)), color)
-	draw_rect(Rect2(pos + Vector2(0, 1), Vector2(11, 4)), color)
-	draw_rect(Rect2(pos + Vector2(1, 5), Vector2(9, 2)), color)
-	draw_rect(Rect2(pos + Vector2(3, 7), Vector2(5, 2)), color)
-	draw_rect(Rect2(pos + Vector2(5, 9), Vector2(1, 1)), color)
+## An 11x10 pixel heart; only the part left of `width` is drawn (6 for the
+## left half, with the middle column).
+func _draw_heart(pos: Vector2, color: Color, width := 11.0) -> void:
+	for r: Rect2 in [Rect2(1, 0, 3, 1), Rect2(7, 0, 3, 1), Rect2(0, 1, 11, 4), Rect2(1, 5, 9, 2),
+			Rect2(3, 7, 5, 2), Rect2(5, 9, 1, 1)]:
+		var clipped := r.intersection(Rect2(0, 0, width, 10))
+		if clipped.has_area():
+			draw_rect(Rect2(pos + clipped.position, clipped.size), color)

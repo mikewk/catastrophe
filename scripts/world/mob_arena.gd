@@ -5,8 +5,9 @@ extends Node2D
 ## children, from "A" cells in the room map), labelled with id and rank.
 ##
 ## Test controls (with the test tools on, like F1-F4):
-##   F5, or Left Trigger           respawn the enemies (full health, back at
-##                                 the spawn points)
+##   F5                            respawn the enemies (clear them all and
+##                                 put a fresh set at the spawn points)
+##   Left Trigger                  spawn another set (on top of what's there)
 ##   F6                            cycle the rank they spawn at: normal,
 ##                                 elite, ultra
 ##   F7, or right + View           next enemy type, in the pack's order
@@ -68,6 +69,15 @@ func respawn() -> void:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
 	enemies.clear()
+	for node in get_children():  # trails, globs and puddles left behind
+		if not node is Marker2D and not node is CanvasLayer:
+			node.queue_free()
+	spawn_set()
+
+
+## Adds one of each of the current type's subtypes at the spawn points.
+func spawn_set() -> void:
+	enemies.assign(enemies.filter(func(e: Enemy) -> bool: return is_instance_valid(e)))
 	var points: Array[Marker2D] = []
 	for child in get_children():
 		if child is Marker2D:
@@ -98,7 +108,7 @@ func respawn() -> void:
 		enemy.add_child(label)
 		add_child(enemy)
 		enemies.append(enemy)
-	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   F5/LT respawn  F6 rank  F7/Shift+F7 or right/left + View: type" % [
+	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   F5 respawn  LT add a set  F6 rank  F7/Shift+F7 or right/left + View: type" % [
 		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower()]
 
 
@@ -119,7 +129,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Once per pull: the trigger has to come most of the way back first.
 		if event.axis_value > 0.6 and not _trigger_down:
 			_trigger_down = true
-			respawn()
+			spawn_set()
 			get_viewport().set_input_as_handled()
 		elif event.axis_value < 0.3:
 			_trigger_down = false

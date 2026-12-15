@@ -17,9 +17,33 @@ var enemy: BestiaryEnemy
 var squash := Vector2.ONE
 
 
+## How fast this enemy moves and uses its abilities for its rank (see
+## use_rank_table): multiply speeds by speed_scale, divide cooldowns and
+## wind-ups by ability_rate.
+var speed_scale := 1.0
+var ability_rate := 1.0
+
+
 ## Called once the enemy is ready (its shapes are sized).
 func setup() -> void:
-	pass
+	speed_scale = Enemy.RANK_SPEED[enemy.rank]
+
+
+## Gives this type its own rank stats in place of Enemy's defaults. Each
+## entry is indexed by rank (normal, elite, ultra) and optional:
+##   health   max health
+##   speed    speed multiplier (speed_scale)
+##   ability  how much faster abilities come round (ability_rate)
+##   damage   damage multiplier
+func use_rank_table(table: Dictionary) -> void:
+	var r := enemy.rank
+	if table.has("health"):
+		enemy.max_health = int(table.health[r])
+		enemy.health = enemy.max_health
+	speed_scale = table.get("speed", Enemy.RANK_SPEED)[r]
+	ability_rate = table.get("ability", [1.0, 1.0, 1.0])[r]
+	enemy.damage_scale = table.get("damage", Enemy.RANK_DAMAGE)[r]
+	enemy.contact_hitbox.damage = enemy.scaled_damage(enemy.base_contact_damage)
 
 
 ## Called every physics frame instead of the default movement. Gravity and
