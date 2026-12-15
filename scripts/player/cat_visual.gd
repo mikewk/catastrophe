@@ -53,6 +53,9 @@ var _spin_angle := 0.0
 ## The effect for the special move in progress, if any.
 var _special_fx: ShaderBurst
 
+## The cat's tint while poisoned.
+const POISON_TINT := Color(0.62, 1.0, 0.5)
+
 @onready var player: Player = get_parent()
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var effects: Node2D = $Effects
@@ -78,6 +81,8 @@ func _process(delta: float) -> void:
 	# Flicker while invulnerable; fade while dead.
 	visible = not (player.is_invulnerable() and int(Time.get_ticks_msec() / 60.0) % 2 == 0)
 	modulate = Color(1, 1, 1, 0.4) if player.state == Player.State.DEAD else Color.WHITE
+	# Tinted green while poisoned.
+	sprite.self_modulate = POISON_TINT if player.is_poisoned() else Color.WHITE
 
 
 func _update_sprite(delta: float, entered: bool) -> void:

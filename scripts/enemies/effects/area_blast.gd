@@ -1,10 +1,11 @@
-class_name GhostBlast
+class_name AreaBlast
 extends Node2D
-## A ghost_void's blast: while it winds up, a rippling purple disc shows the
-## whole area it'll cover (shaders/ghost_ripple.gdshader); then a ring of
-## purple flame races out to the edge (shaders/ghost_flame_ring.gdshader).
-## The ring is the attack: the hitbox grows with it, so anything it sweeps
-## over is hit, once.
+## A round blast (ghost_void's ring of flame, wisp_ember's explosion): while
+## it winds up, a rippling disc shows the whole area it'll cover
+## (shaders/ghost_ripple.gdshader); then a ring of flame races out to the
+## edge (shaders/ghost_flame_ring.gdshader). The ring is the attack: the
+## hitbox grows with it, so anything it sweeps over is hit, once. Purple by
+## default; set the colours before adding it to the tree.
 
 const RIPPLE := preload("res://shaders/ghost_ripple.gdshader")
 const RING := preload("res://shaders/ghost_flame_ring.gdshader")
@@ -13,6 +14,14 @@ const EDGE := 0.9
 
 var radius := 64.0
 var damage := 1
+## Hearts it costs the cat (0: `damage`, as usual).
+var heart_damage := 0.0
+## The telegraph's colours, then the ring's (hot front, flame, smoke).
+var tint := Color(0.58, 0.32, 0.9)
+var rim := Color(0.78, 0.55, 1.0)
+var hot := Color(0.95, 0.8, 1.0)
+var flame := Color(0.66, 0.3, 0.95)
+var smoke := Color(0.25, 0.06, 0.4)
 ## How long the ring takes to reach the edge, then to die away.
 var spread_time := 0.22
 var fade_time := 0.18
@@ -31,14 +40,20 @@ func _ready() -> void:
 	_ripple_rect = _rect(half, RIPPLE)
 	_ripple = _ripple_rect.material
 	_ripple.set_shader_parameter(&"grow", 0.0)
+	_ripple.set_shader_parameter(&"tint", tint)
+	_ripple.set_shader_parameter(&"rim_tint", rim)
 	_ring_rect = _rect(half, RING)
 	_ring = _ring_rect.material
+	_ring.set_shader_parameter(&"hot", hot)
+	_ring.set_shader_parameter(&"flame", flame)
+	_ring.set_shader_parameter(&"smoke", smoke)
 	_ring_rect.visible = false
 	_hitbox = Hitbox.new()
 	_hitbox.name = "Blast"
 	_hitbox.collision_layer = 0
 	_hitbox.collision_mask = 16  # the cat's hurtbox
 	_hitbox.damage = damage
+	_hitbox.heart_damage = heart_damage
 	_hitbox.knockback_force = 220.0
 	_hitbox.active = false
 	var shape := CollisionShape2D.new()

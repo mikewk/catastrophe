@@ -206,7 +206,7 @@ func _behave_brown(delta: float) -> void:
 			if c == null or _unseen > BROWN.give_up:
 				state = State.ROOST if _has_roost else State.FLUTTER
 				if not _has_roost:
-					_hover(enemy.global_position, delta)
+					_hover(enemy._home, delta)  # nowhere to roost: hangs about home
 				return
 			_side_cd -= delta
 			if _side_cd <= 0.0:

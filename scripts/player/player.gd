@@ -321,6 +321,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _tick_timers(delta: float) -> void:
+	_tick_poison(delta)
 	_coyote_timer -= delta
 	_jump_buffer_timer -= delta
 	_input_lock_timer -= delta
@@ -853,6 +854,11 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 
 var _holder: Node2D
 var _hold_offset := Vector2.ZERO
+# Poison: damage still to come, and when the next tick lands.
+var _poison_ticks := 0
+var _poison_every := 0.0
+var _poison_amount := 0.0
+var _poison_timer := 0.0
 
 
 ## Something has swallowed the cat: it can't move and stays at `holder`'s
@@ -914,7 +920,45 @@ func _state_held() -> void:
 	global_position = _holder.global_position + _hold_offset
 
 
+## Poisoned (a spider_venom's bite): `amount` hearts every `every` seconds,
+## `ticks` times. The ticks ignore invulnerability and don't knock the cat
+## back. Poisoned again before it wears off, it starts over (no stacking).
+func poison(ticks: int, every: float, amount: float) -> void:
+	if state == State.DEAD:
+		return
+	_poison_ticks = ticks
+	_poison_every = every
+	_poison_amount = amount
+	_poison_timer = every
+
+
+func is_poisoned() -> bool:
+	return _poison_ticks > 0
+
+
+func cure_poison() -> void:
+	_poison_ticks = 0
+
+
+func _tick_poison(delta: float) -> void:
+	if _poison_ticks <= 0:
+		return
+	if state == State.DEAD:
+		_poison_ticks = 0
+		return
+	_poison_timer -= delta
+	if _poison_timer > 0.0:
+		return
+	_poison_ticks -= 1
+	_poison_timer = _poison_every
+	if GameState.damage(_poison_amount):
+		_poison_ticks = 0
+		_holder = null
+		_die()
+
+
 func _die() -> void:
+	_poison_ticks = 0
 	_change_state(State.DEAD)
 	_hazard_pending = false
 	_state_timer = death_respawn_delay

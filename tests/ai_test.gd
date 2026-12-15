@@ -35,6 +35,12 @@ func _ready() -> void:
 	arena.next_type()
 	await _frames(2)
 	await _ghost_checks()
+	arena.next_type()
+	await _frames(2)
+	await _wisp_checks()
+	arena.next_type()
+	await _frames(2)
+	await _spider_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
@@ -698,7 +704,7 @@ func _ghost_checks() -> void:
 		await _frames(1)
 		if g.ai.state == GhostAI.State.WINDUP:
 			wound += 1
-			var blast: GhostBlast = g.ai._blast
+			var blast: AreaBlast = g.ai._blast
 			shown_area = shown_area or (blast != null and is_equal_approx(blast.radius, 64.0) and blast._ripple_rect.visible)
 			if blast:
 				grows.append(blast._ripple.get_shader_parameter(&"grow"))
@@ -746,6 +752,406 @@ func _ghost_checks() -> void:
 	_check(is_equal_approx(g.ai.speed_scale, 1.5) and is_equal_approx(g.ai.windup, 1.0) and is_equal_approx(g.ai.blast_radius, 48.0),
 			"an ultra ghost_void moves 50% faster, winds up in 1 s, with a 25% smaller blast")
 	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+
+
+## A lone wisp at column x, at flying height.
+func _wisp(id: String, x: int, cat_x: int) -> BestiaryEnemy:
+	var w := await _solo(id, x, cat_x)
+	w.global_position = Vector2(x * TILE + 8, FLOOR_Y - 40)
+	w.velocity = Vector2.ZERO
+	w.ai._center = w.ai._middle()
+	w.ai._unseen = 99.0
+	w.ai.state = WispAI.State.DRIFT
+	await _frames(1)
+	return w
+
+
+func _wisp_checks() -> void:
+	_check(arena.current_type() == "wisp" and arena.enemies.size() == 2, "then the wisps")
+	# wisp_arcane drifts in a figure-eight on its own.
+	var w := await _wisp("wisp_arcane", 48, 4)
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for i in 360:
+		_put_cat(4)
+		await _frames(1)
+		var m: Vector2 = w.ai._middle() - w.ai._center
+		lo = lo.min(m)
+		hi = hi.max(m)
+	var size := hi - lo
+	_check(w.max_health == 2 and size.x > 25.0 and size.x < 60.0 and size.y > 6.0 and size.y < 30.0,
+			"wisp_arcane (2 health) drifts in a lazy figure-eight (%dx%d px)" % [size.x, size.y])
+	# With the cat in range: charges up and fires a homing orb (half a heart).
+	w = await _wisp("wisp_arcane", 48, 54)
+	w.ai._cd = 0.0
+	player._invulnerable_timer = 0.0
+	var charged := false
+	var orb: ArcaneOrb = null
+	var hit := false
+	for i in 300:
+		_put_cat(54)
+		var hearts := GameState.hearts
+		await _frames(1)
+		charged = charged or (w.ai.state == WispAI.State.CHARGE and w.ai.charge() > 0.5)
+		if orb == null and not w.ai._orbs.is_empty():
+			orb = w.ai._orbs[0]
+		if GameState.hearts == hearts - 0.5:
+			hit = true
+			break
+	_check(charged and orb != null, "with the cat in range it charges up and fires an orb")
+	_check(hit, "the orb homes in on the cat for half a heart")
+	# A scratch pops an orb; on its own it fizzles out after 2 s.
+	var o := ArcaneOrb.new()
+	o.speed = 0.0
+	arena.add_child(o)
+	o.global_position = Vector2(10 * TILE, FLOOR_Y - 200)
+	(o.get_child(1) as Hurtbox).receive_hit(player.scratch_hitbox)
+	await _frames(2)
+	_check(o.is_popped(), "a scratch pops an orb")
+	o = ArcaneOrb.new()
+	o.speed = 0.0
+	arena.add_child(o)
+	o.global_position = Vector2(10 * TILE, FLOOR_Y - 200)
+	await _frames(110)
+	var alive_at_1_8 := not o.is_popped()
+	await _frames(15)
+	_check(alive_at_1_8 and (not is_instance_valid(o) or o.is_popped()), "and an orb fizzles out after 2 s")
+	# It keeps its distance: a cat coming close pushes it back.
+	w = await _wisp("wisp_arcane", 48, 46)
+	w.ai._cd = 99.0
+	var d0: float = w.ai._center.distance_to(player.global_position)
+	for i in 120:
+		_put_cat(46)
+		await _frames(1)
+	_check(w.ai._center.distance_to(player.global_position) > d0 + 20.0, "and backs off from a cat that comes close")
+	# A normal one stays put with the cat further off; an elite follows.
+	w = await _wisp("wisp_arcane", 48, 56)
+	w.ai._cd = 99.0
+	var c0: Vector2 = w.ai._center
+	for i in 120:
+		_put_cat(56)
+		await _frames(1)
+	_check(w.ai._center.distance_to(c0) < 1.0, "a normal one doesn't follow the cat")
+	arena.rank = Enemy.Rank.ELITE
+	w = await _wisp("wisp_arcane", 48, 56)
+	w.ai._cd = 99.0
+	d0 = w.ai._center.distance_to(player.global_position)
+	for i in 120:
+		_put_cat(56)
+		await _frames(1)
+	_check(w.max_health == 4 and w.ai._center.distance_to(player.global_position) < d0 - 20.0 and is_equal_approx(WispAI.ARCANE.orb_speed[1], 67.5),
+			"an elite (4 health) slowly follows the cat, with orbs 50% faster")
+	arena.rank = Enemy.Rank.ULTRA
+	w = await _wisp("wisp_arcane", 48, 54)
+	w.ai._cd = 0.0
+	for i in 200:
+		_put_cat(54)
+		player._invulnerable_timer = 5.0  # the orbs can't hurt it
+		player.global_position.y = FLOOR_Y
+		await _frames(1)
+		if w.ai._orbs.size() > 0:
+			break
+	_check(w.max_health == 6 and is_equal_approx(WispAI.ARCANE.cast_every[2], 1.5), "an ultra (6 health) casts twice as fast")
+	var lasting: ArcaneOrb = w.ai._orbs[0] if not w.ai._orbs.is_empty() else null
+	if lasting:
+		lasting.speed = 0.0
+		lasting.target = null
+		lasting.velocity = Vector2.ZERO
+	await _frames(200)
+	_check(lasting != null and is_instance_valid(lasting) and not lasting.is_popped(), "its orbs outlast 2 s")
+	w._die()
+	await _frames(2)
+	_check(lasting == null or not is_instance_valid(lasting) or lasting.is_popped(), "until it dies")
+	_check(WispAI.ARCANE.max_orbs == 8, "and it has at most 8 out")
+	arena.rank = Enemy.Rank.NORMAL
+	# wisp_ember drifts in; close, it flares 1 s (slowing to a quarter), the
+	# telegraph spreading out, then bursts: 2 hearts, embers, and it's gone.
+	var e := await _wisp("wisp_ember", 50, 45)
+	_check(e.max_health == 1, "wisp_ember has 1 health")
+	player._invulnerable_timer = 0.0
+	var flare := 0
+	var moved_before := 0.0
+	var moved_flaring := 0.0
+	var last: Vector2 = e.global_position
+	var grew: Array[float] = []
+	GameState.refill()
+	for i in 400:
+		player.global_position = Vector2(45 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		var hearts := GameState.hearts
+		await _frames(1)
+		if not is_instance_valid(e) or e.dead:
+			break
+		var step: float = e.global_position.distance_to(last)
+		last = e.global_position
+		if e.ai.state == WispAI.State.FLARE:
+			flare += 1
+			moved_flaring += step
+			if e.ai._blast:
+				grew.append(e.ai._blast._ripple.get_shader_parameter(&"grow"))
+		elif flare == 0 and i > 20:
+			moved_before = maxf(moved_before, step)
+	await _frames(20)
+	var lost := GameState.max_hearts - GameState.hearts
+	_check(absf(flare / 60.0 - 1.0) < 0.05, "wisp_ember flares up for 1 s once close (%.2f s)" % (flare / 60.0))
+	_check(flare > 0 and moved_flaring / flare < moved_before * 0.45, "slowing right down meanwhile")
+	_check(grew.size() > 20 and grew[0] < 0.3 and grew[20] > 0.99, "its telegraph spreads out to the blast's reach")
+	_check(lost == 2.0, "the burst costs 2 hearts (%.1f)" % lost)
+	var sparks := get_tree().get_nodes_in_group(&"_none")
+	sparks = arena.get_children().filter(func(n): return n is EmberSpark)
+	_check(sparks.size() >= 3 and (not is_instance_valid(e) or e.dead), "leaves embers on the floor, and the wisp is gone")
+	# An ember on the floor stings (half a heart).
+	await _frames(60)
+	var spark: EmberSpark = null
+	for sp in arena.get_children():
+		if sp is EmberSpark and sp._landed:
+			spark = sp
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	if spark:
+		player.global_position = spark.global_position
+		await _frames(3)
+	_check(spark != null and GameState.hearts == GameState.max_hearts - 0.5, "and an ember stings for half a heart")
+	# Killed while flaring: no burst.
+	e = await _wisp("wisp_ember", 50, 4)
+	for sp in arena.get_children():
+		if sp is EmberSpark:
+			sp.queue_free()
+	e.ai._flare()
+	await _frames(20)
+	e._die()
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	for i in 60:
+		player.global_position = Vector2(50 * TILE + 8, FLOOR_Y)
+		await _frames(1)
+	var none := arena.get_children().filter(func(n): return n is EmberSpark).is_empty()
+	_check(GameState.hearts == GameState.max_hearts and none, "killed while flaring, it doesn't burst")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	e = await _wisp("wisp_ember", 30, 4)
+	_check(e.max_health == 4 and is_equal_approx(e.ai.blast_radius, 48.0) and is_equal_approx(WispAI.EMBER.speed[1], 45.0),
+			"an elite wisp_ember: 4 health, 50% faster, a 50% bigger blast")
+	arena.rank = Enemy.Rank.ULTRA
+	e = await _wisp("wisp_ember", 30, 4)
+	_check(e.max_health == 2 and is_equal_approx(WispAI.EMBER.speed[2], 60.0), "an ultra: 2 health, twice as fast")
+	e.ai._flare()
+	player._invulnerable_timer = 5.0
+	for i in 70:
+		player.global_position = Vector2(4 * TILE + 8, FLOOR_Y)
+		await _frames(1)
+	var dim: bool = is_instance_valid(e) and not e.dead and e.sprite.self_modulate.v < 0.6
+	_check(dim, "survives its burst, dimmed")
+	var again := 0
+	while is_instance_valid(e) and e.ai._cd > 0.0 and again < 120:
+		await _frames(1)
+		again += 1
+	_check(is_instance_valid(e) and absf((again + 10) / 60.0 - 1.0) < 0.1 and e.sprite.self_modulate == Color.WHITE,
+			"and can flare again 1 s later")
+	arena.rank = Enemy.Rank.NORMAL
+	for sp in arena.get_children():
+		if sp is EmberSpark:
+			sp.queue_free()
+	GameState.refill()
+
+
+## A lone spider_venom on the floor at column x.
+func _venom(x: int, cat_x: int) -> BestiaryEnemy:
+	var v := await _solo("spider_venom", x, cat_x)
+	v.ai._attach(Vector2(x * TILE + 8, FLOOR_Y), Vector2.UP, Vector2.LEFT)
+	await _frames(1)
+	return v
+
+
+func _spider_checks() -> void:
+	_check(arena.current_type() == "spider" and arena.enemies.size() == 2, "then the spiders")
+	# spider_black hangs from the platform above it on a thread.
+	var s := await _solo("spider_black", 16, 6)
+	s.global_position = Vector2(16 * TILE + 8, FLOOR_Y - 20)
+	s.ai._find_anchor()
+	for i in 30:
+		_put_cat(6)
+		await _frames(1)
+	_check(s.max_health == 3 and s.ai.state == SpiderAI.State.HANG and s.global_position.y < FLOOR_Y - 120.0 and is_instance_valid(s.ai._thread),
+			"spider_black (3 health) hangs on a thread from the platform above")
+	# With the cat underneath it drops to the cat's height, bites, climbs back.
+	player._invulnerable_timer = 0.0
+	var dropped := 0
+	var lowest := -INF
+	var bit := false
+	var back := false
+	for i in 300:
+		_put_cat(16)
+		player._invulnerable_timer = 0.0 if not bit else 5.0
+		var hearts := GameState.hearts
+		await _frames(1)
+		if s.ai.state == SpiderAI.State.DROP:
+			dropped += 1
+		lowest = maxf(lowest, s.global_position.y + s.art_size.y)
+		if GameState.hearts == hearts - 1.0:
+			bit = true
+		if bit and s.ai.state == SpiderAI.State.HANG:
+			back = true
+			break
+	_check(dropped > 0 and absf(lowest - FLOOR_Y) < 12.0, "with the cat under it, it drops to the cat's height (%d px above the floor)" % (FLOOR_Y - lowest))
+	_check(bit, "and bites (1 heart)")
+	_check(back, "then climbs back up")
+	var normal_drop := dropped
+	# A hit sets it swinging.
+	player.global_position = s.global_position + Vector2(-30.0, 0.0)
+	s._on_hit_received(player.scratch_hitbox)
+	var swung := 0.0
+	for i in 20:
+		await _frames(1)
+		swung = maxf(swung, s.ai._angle)
+	await _frames(240)
+	_check(swung > 0.15 and absf(s.ai._angle) < 0.05, "a hit sets it swinging, then it settles (%.0f degrees)" % rad_to_deg(swung))
+	# Elite: drops 50% faster.
+	arena.rank = Enemy.Rank.ELITE
+	s = await _solo("spider_black", 16, 6)
+	s.global_position = Vector2(16 * TILE + 8, FLOOR_Y - 20)
+	s.ai._find_anchor()
+	await _frames(5)
+	dropped = 0
+	for i in 200:
+		_put_cat(16)
+		await _frames(1)
+		if s.ai.state == SpiderAI.State.DROP:
+			dropped += 1
+		elif dropped > 0:
+			break
+	_check(s.max_health == 4 and absf(float(dropped) / normal_drop - 0.667) < 0.12,
+			"an elite (4 health) drops 50%% faster (%d vs %d frames)" % [dropped, normal_drop])
+	# Ultra: steers toward the cat as it drops, up to 20 degrees.
+	arena.rank = Enemy.Rank.ULTRA
+	s = await _solo("spider_black", 16, 6)
+	s.global_position = Vector2(16 * TILE + 8, FLOOR_Y - 20)
+	s.ai._find_anchor()
+	await _frames(5)
+	var widest := 0.0
+	for i in 120:
+		player.global_position = Vector2(s.ai._anchor.x + 38.0, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		widest = maxf(widest, s.ai._angle)
+	_check(s.max_health == 6 and widest > deg_to_rad(12.0) and widest <= deg_to_rad(20.5),
+			"an ultra (6 health) steers toward the cat as it drops (%.0f degrees)" % rad_to_deg(widest))
+	arena.rank = Enemy.Rank.NORMAL
+	# spider_venom crawls toward the cat.
+	var v := await _venom(50, 44)
+	v.ai._cd = 99.0
+	v.ai._spit_cd = 99.0
+	var x0 := v.global_position.x
+	for i in 120:
+		_put_cat(44)
+		await _frames(1)
+	_check(v.max_health == 3 and v.global_position.x < x0 - 30.0, "spider_venom (3 health) crawls toward the cat")
+	# Up a wall to reach it: the pillar, with the cat on top.
+	v = await _venom(53, 4)
+	v.ai._cd = 99.0
+	v.ai._spit_cd = 99.0
+	var on_wall := false
+	var on_ceiling := false
+	var on_top := false
+	for i in 600:
+		player.global_position = Vector2(57 * TILE + 16, 20 * TILE)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		v.ai._unseen = 0.0  # it knows where the cat is
+		await _frames(1)
+		on_wall = on_wall or absf(v.ai._n.x) > 0.9
+		on_ceiling = on_ceiling or v.ai._n.y > 0.5
+		if v.ai._n.y < -0.9 and v.ai._feet.y < 20 * TILE + 2:
+			on_top = true
+			break
+	_check(on_wall and on_top and not on_ceiling, "it climbs a wall to reach the cat on a ledge")
+	_check(not v.ai._can_cling(Vector2.DOWN), "a normal one can't cling to ceilings")
+	# From a few tiles off: a crouch (green aura), then a leap; its bite
+	# poisons: half a heart, then a heart over 3 s, the cat tinted green.
+	v = await _venom(50, 47)
+	v.ai._cd = 0.0
+	v.ai._spit_cd = 99.0
+	player._invulnerable_timer = 0.0
+	var crouch := 0
+	var green := true
+	var leapt := false
+	var bitten_at := -1
+	for i in 300:
+		_put_cat(47)
+		player._invulnerable_timer = 0.0 if bitten_at < 0 else player._invulnerable_timer
+		GameState.hearts = GameState.max_hearts if bitten_at < 0 else GameState.hearts
+		await _frames(1)
+		if v.ai.state == SpiderAI.State.CROUCH:
+			crouch += 1
+			green = green and v.ai.charge_color().g > 0.9 and v.ai.charge_color().r < 0.7
+		leapt = leapt or v.ai.state == SpiderAI.State.LEAP
+		if bitten_at < 0 and GameState.hearts < GameState.max_hearts:
+			bitten_at = i
+			break
+	_check(absf(crouch / 60.0 - 0.6) < 0.05 and green, "spider_venom crouches 0.6 s with a green aura (%.2f s)" % (crouch / 60.0))
+	_check(leapt and bitten_at >= 0 and GameState.hearts == GameState.max_hearts - 0.5, "then leaps and bites, half a heart")
+	_check(player.is_poisoned() and player.get_node("Visual/Sprite").self_modulate != Color.WHITE, "poisoning the cat (tinted green)")
+	v.queue_free()
+	for i in 200:
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		if not player.is_poisoned():
+			break
+	_check(GameState.hearts == GameState.max_hearts - 1.5, "the poison takes a heart more over 3 s (%.1f left)" % GameState.hearts)
+	# A new bite starts the poison over rather than stacking.
+	GameState.refill()
+	player.poison(2, 1.5, 0.5)
+	await _frames(60)
+	player.poison(2, 1.5, 0.5)
+	await _frames(200)
+	_check(GameState.hearts == GameState.max_hearts - 1.0, "a new bite starts it over, no stacking (%.1f left)" % GameState.hearts)
+	# Web blobs: a cobweb where it lands, staying until scratched.
+	for w in get_tree().get_nodes_in_group(&"spider_webs"):
+		w.queue_free()
+	v = await _venom(50, 44)
+	v.ai._cd = 99.0
+	v.ai._spit_cd = 0.0
+	for i in 200:
+		_put_cat(44)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		v.ai._cd = 99.0
+		if v.ai._spit_cd > 0.0 and i > 120:
+			break
+	var webs := get_tree().get_nodes_in_group(&"spider_webs")
+	_check(webs.size() == 1, "it spits a web blob that leaves a cobweb (%d)" % webs.size())
+	if webs.size() > 0:
+		await _frames(300)
+		var stays: bool = is_instance_valid(webs[0]) and not webs[0]._torn
+		webs[0].tear()
+		_check(stays, "which stays until scratched down")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	v = await _venom(30, 4)
+	_check(v.max_health == 5 and is_equal_approx(v.ai.speed_scale, 1.5) and v.ai._can_cling(Vector2.DOWN),
+			"an elite spider_venom: 5 health, 50% faster, clings to ceilings")
+	arena.rank = Enemy.Rank.ULTRA
+	for w in get_tree().get_nodes_in_group(&"spider_webs"):
+		w.queue_free()
+	v = await _venom(50, 44)
+	v.ai._cd = 99.0
+	v.ai._spit_cd = 0.0
+	for i in 200:
+		_put_cat(44)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		v.ai._cd = 99.0
+		if v.ai._spit_cd > 0.0 and i > 120:
+			break
+	webs = get_tree().get_nodes_in_group(&"spider_webs")
+	_check(v.max_health == 6 and v.ai._can_cling(Vector2.DOWN) and SpiderAI.VENOM.leap_range[2] > SpiderAI.VENOM.leap_range[0] and webs.size() >= 2,
+			"an ultra: 6 health, clings to ceilings, leaps from further, spits 2-3 blobs (%d webs)" % webs.size())
+	for w in webs:
+		w.queue_free()
+	arena.rank = Enemy.Rank.NORMAL
+	player.cure_poison()
 	GameState.refill()
 
 

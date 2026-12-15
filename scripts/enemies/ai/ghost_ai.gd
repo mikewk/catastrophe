@@ -67,7 +67,7 @@ var _timer := 0.0
 var _cd := 0.0
 var _fade_timer := 0.0
 var _bob := 0.0
-var _blast: GhostBlast
+var _blast: AreaBlast
 
 
 func setup() -> void:
@@ -228,8 +228,8 @@ func _follow_void(c: Node2D, dist: float, delta: float) -> void:
 		state = State.WINDUP
 		_timer = windup
 		_drop_blast()
-		_blast = GhostBlast.new()
-		_blast.name = "GhostBlast"
+		_blast = AreaBlast.new()
+		_blast.name = "AreaBlast"
 		_blast.radius = blast_radius
 		_blast.damage = enemy.scaled_damage(1)
 		enemy.get_parent().add_child(_blast)
