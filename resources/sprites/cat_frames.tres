@@ -1,12 +1,12 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cc5vbeii05nfo"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/player/ATTACK 1.png" id="1_27w82"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/HURT.png" id="2_g2mwl"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/IDLE.png" id="3_afeby"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/JUMP.png" id="4_12w5l"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/RUN.png" id="5_4q52e"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/RUNNING JUMP.png" id="6_heeqj"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player/WALK.png" id="7_f0rkj"]
+[ext_resource type="Texture2D" uid="uid://cjc4fcyk2tyel" path="res://assets/sprites/player/ATTACK 1.png" id="1_27w82"]
+[ext_resource type="Texture2D" uid="uid://dknkg2t77bt2o" path="res://assets/sprites/player/HURT.png" id="2_g2mwl"]
+[ext_resource type="Texture2D" uid="uid://k2ptp7ctcbrd" path="res://assets/sprites/player/IDLE.png" id="3_afeby"]
+[ext_resource type="Texture2D" uid="uid://g10fyj233frw" path="res://assets/sprites/player/JUMP.png" id="4_12w5l"]
+[ext_resource type="Texture2D" uid="uid://ddyiodmto0irt" path="res://assets/sprites/player/RUN.png" id="5_4q52e"]
+[ext_resource type="Texture2D" uid="uid://drtahogdwa65n" path="res://assets/sprites/player/RUNNING JUMP.png" id="6_heeqj"]
+[ext_resource type="Texture2D" uid="uid://b46nkcfmxq6rw" path="res://assets/sprites/player/WALK.png" id="7_f0rkj"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_4csiw"]
 atlas = ExtResource("1_27w82")

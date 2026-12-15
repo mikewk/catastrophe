@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://c3mvuk087ditl"]
 
 [sub_resource type="Image" id="Image_pmos0"]
 data = {

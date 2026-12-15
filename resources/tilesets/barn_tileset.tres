@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://cw7j4whiv2xvo"]
 
 [sub_resource type="Image" id="Image_umime"]
 data = {

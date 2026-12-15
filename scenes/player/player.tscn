@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://m5gk4fseawmt"]
 
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
-[ext_resource type="Script" path="res://scripts/player/cat_visual.gd" id="2_visual"]
+[ext_resource type="Script" uid="uid://eqifl38vdq5f" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://damfrpqvtjhvv" path="res://scripts/player/cat_visual.gd" id="2_visual"]
+[ext_resource type="Script" uid="uid://doqqy70mjspsw" path="res://scripts/combat/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" uid="uid://bk3l5c8dlve6w" path="res://scripts/combat/hitbox.gd" id="4_hitbox"]
 [ext_resource type="SpriteFrames" path="res://resources/sprites/cat_frames.tres" id="5_frames"]
-[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="4_hitbox"]
-[ext_resource type="Script" path="res://scripts/player/look_camera.gd" id="9_lookcam"]
+[ext_resource type="Script" uid="uid://djbpfui37jvhn" path="res://scripts/player/look_camera.gd" id="9_lookcam"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(20, 18)
@@ -25,39 +25,39 @@ size = Vector2(22, 12)
 [sub_resource type="RectangleShape2D" id="dash_shape"]
 size = Vector2(26, 18)
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=302682594]
 collision_layer = 4
 collision_mask = 67
 floor_snap_length = 4.0
 script = ExtResource("1_player")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=343768576]
 position = Vector2(0, -9)
 shape = SubResource("body_shape")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1680830899]
 script = ExtResource("2_visual")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visual"]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visual" unique_id=407508673]
 position = Vector2(0, -14)
 sprite_frames = ExtResource("5_frames")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -2)
 
-[node name="Effects" type="Node2D" parent="Visual"]
+[node name="Effects" type="Node2D" parent="Visual" unique_id=1792099753]
 
-[node name="Hurtbox" type="Area2D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1778136476]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 script = ExtResource("3_hurtbox")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=84998161]
 position = Vector2(0, -9)
 shape = SubResource("hurt_shape")
 
-[node name="ScratchHitbox" type="Area2D" parent="."]
+[node name="ScratchHitbox" type="Area2D" parent="." unique_id=739888231]
 position = Vector2(22, -9)
 collision_layer = 0
 collision_mask = 34
@@ -66,10 +66,10 @@ knockback_force = 160.0
 active = false
 can_dig = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ScratchHitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ScratchHitbox" unique_id=1021511340]
 shape = SubResource("scratch_shape")
 
-[node name="SpinHitbox" type="Area2D" parent="."]
+[node name="SpinHitbox" type="Area2D" parent="." unique_id=1509591381]
 position = Vector2(0, -9)
 collision_layer = 0
 collision_mask = 32
@@ -78,10 +78,10 @@ damage = 2
 knockback_force = 220.0
 active = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SpinHitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpinHitbox" unique_id=65606001]
 shape = SubResource("spin_shape")
 
-[node name="PounceHitbox" type="Area2D" parent="."]
+[node name="PounceHitbox" type="Area2D" parent="." unique_id=1035557714]
 position = Vector2(0, 2)
 collision_layer = 0
 collision_mask = 32
@@ -90,10 +90,10 @@ damage = 2
 knockback_force = 120.0
 active = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PounceHitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PounceHitbox" unique_id=398806157]
 shape = SubResource("pounce_shape")
 
-[node name="DashAttackHitbox" type="Area2D" parent="."]
+[node name="DashAttackHitbox" type="Area2D" parent="." unique_id=1568194019]
 position = Vector2(18, -9)
 collision_layer = 0
 collision_mask = 32
@@ -102,13 +102,16 @@ damage = 3
 knockback_force = 280.0
 active = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DashAttackHitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DashAttackHitbox" unique_id=1599491650]
 shape = SubResource("dash_shape")
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=762039610]
 position = Vector2(0, -24)
-script = ExtResource("9_lookcam")
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 drag_horizontal_enabled = true
 drag_vertical_enabled = true
+script = ExtResource("9_lookcam")
+look_fraction = 0.4
+look_rate = 3.0
+return_rate = 11.0
