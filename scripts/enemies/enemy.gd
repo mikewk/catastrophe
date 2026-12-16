@@ -60,6 +60,8 @@ var base_contact_damage := 1
 
 
 func _ready() -> void:
+	add_to_group(&"enemies")
+	apply_freeze()
 	max_health = maxi(1, roundi(max_health * RANK_HEALTH[rank]))
 	move_speed *= RANK_SPEED[rank]
 	damage_scale = RANK_DAMAGE[rank]
@@ -142,6 +144,12 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		_die()
 
 
+## Stops it in place while the enemies are frozen (a debug toggle): no AI,
+## movement, animation or touch damage. It can still be hit (for pogoing).
+func apply_freeze() -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED if GameState.enemies_frozen else Node.PROCESS_MODE_INHERIT
+
+
 ## Floats over hazards (ghosts): pit spikes don't hurt it.
 var hazard_immune := false
 ## Can't be hurt at all (beetle_iron): hits land, for pogoing, but do nothing.
@@ -150,6 +158,7 @@ var immune := false
 
 
 func _die() -> void:
+	process_mode = Node.PROCESS_MODE_INHERIT  # even frozen, it plays its death and goes
 	dead = true
 	health_bar.show_health(0, max_health, true)
 	hurtbox.invulnerable = true

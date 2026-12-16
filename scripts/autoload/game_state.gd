@@ -123,6 +123,8 @@ func ability_display_name(ability: StringName) -> String:
 ## Removes hearts (in halves: 0.5 is half a heart). Returns true if this hit
 ## was fatal.
 func damage(amount: float = 1.0) -> bool:
+	if god_mode:
+		return false  # a debug toggle: the cat takes no damage
 	hearts = maxf(snappedf(hearts - amount, 0.5), 0.0)
 	hearts_changed.emit(hearts, max_hearts)
 	return hearts <= 0.0
@@ -267,15 +269,28 @@ func test_tools_enabled() -> bool:
 
 
 ## Debug controls on the controller (View, or F8, toggles them; off to start).
-## While they're on, the D-pad and Right Trigger are debug buttons (and stop
-## moving and dashing the cat: the stick and B still do), and the test
-## rooms show their control help at the top and bottom of the screen.
+## While they're on, the D-pad, B, X, Y and Right Trigger are debug buttons
+## (and stop moving, dashing, scratching and specials: the stick still moves
+## and A still jumps), and the test rooms show their control help at the top
+## and bottom of the screen.
 ## The keyboard's F-keys work either way.
 var debug_controls := false
 signal debug_controls_changed(on: bool)
+
+## Debug toggles (B / F9, X / F10, Y / F11 with the debug controls on). They
+## stay on after the debug controls are turned off, for testing with them.
+## Freeze: every enemy stops (its AI, movement, animation and touch) where it
+## is. God mode: the cat takes no damage. Hitboxes: collision shapes are drawn.
+var enemies_frozen := false
+var god_mode := false
+var show_hitboxes := false
+signal debug_toggles_changed
 ## The controller inputs debug controls take over: action -> events removed.
 var _taken_inputs := {}
-const _DEBUG_PAD := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
+## The controller buttons the debug controls take over: the D-pad, and B, X
+## and Y (A still jumps).
+const _DEBUG_PAD := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
+		JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]
 
 
 func set_debug_controls(on: bool) -> void:
@@ -298,6 +313,41 @@ func set_debug_controls(on: bool) -> void:
 	debug_controls_changed.emit(on)
 
 
+func set_enemies_frozen(on: bool) -> void:
+	enemies_frozen = on
+	for enemy in get_tree().get_nodes_in_group(&"enemies"):
+		(enemy as Enemy).apply_freeze()
+	debug_toggles_changed.emit()
+
+
+func set_god_mode(on: bool) -> void:
+	god_mode = on
+	debug_toggles_changed.emit()
+
+
+func set_show_hitboxes(on: bool) -> void:
+	show_hitboxes = on
+	get_tree().debug_collisions_hint = on
+	# Shapes draw themselves (or stop) on their next redraw.
+	for shape in get_tree().root.find_children("*", "CollisionShape2D", true, false):
+		(shape as CanvasItem).queue_redraw()
+	for shape in get_tree().root.find_children("*", "CollisionPolygon2D", true, false):
+		(shape as CanvasItem).queue_redraw()
+	debug_toggles_changed.emit()
+
+
+## The debug toggles that are on, for the HUD ("" if none).
+func debug_toggles_text() -> String:
+	var on: Array[String] = []
+	if enemies_frozen:
+		on.append("ENEMIES FROZEN")
+	if god_mode:
+		on.append("GOD MODE")
+	if show_hitboxes:
+		on.append("HITBOXES")
+	return "   ".join(on)
+
+
 func _is_debug_input(ev: InputEvent) -> bool:
 	if ev is InputEventJoypadButton:
 		return ev.button_index in _DEBUG_PAD
@@ -313,11 +363,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_debug_controls(not debug_controls)
 		get_viewport().set_input_as_handled()
 		return
+	if debug_controls and event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_B:
+				set_enemies_frozen(not enemies_frozen)
+			JOY_BUTTON_X:
+				set_god_mode(not god_mode)
+			JOY_BUTTON_Y:
+				set_show_hitboxes(not show_hitboxes)
+			_:
+				return
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
 		KEY_F8:
 			set_debug_controls(not debug_controls)
+		KEY_F9:
+			set_enemies_frozen(not enemies_frozen)
+		KEY_F10:
+			set_god_mode(not god_mode)
+		KEY_F11:
+			set_show_hitboxes(not show_hitboxes)
 		KEY_F1:
 			for ability in ALL_ABILITIES:
 				unlock_ability(ability)

@@ -48,9 +48,15 @@ bottom), and:
 | **Right Trigger** | defeat every enemy in the room and refill the cat |
 | **D-pad left / right** | previous / next enemy type (AI arena) |
 | **D-pad up / down** | rank the enemies up / down: normal, elite, ultra (AI arena) |
+| **B** / **F9** | freeze enemies: every enemy stops where it is (AI, movement, animation, touch); they can still be hit |
+| **X** / **F10** | god mode: the cat takes no damage |
+| **Y** / **F11** | show hitboxes and collision shapes |
 
-The D-pad and Right Trigger stop moving and dashing the cat meanwhile (the
-stick and B still do). The keyboard's F-keys work either way.
+The freeze, god mode and hitbox toggles stay on after the debug controls are
+turned off (to test with them), and the HUD lists whichever are on under the
+hearts. While the debug controls are on, the D-pad, B, X, Y and Right Trigger
+stop moving, dashing, scratching and using specials (the stick still moves
+and A still jumps). The keyboard's F-keys work either way.
 
 ## Layout
 

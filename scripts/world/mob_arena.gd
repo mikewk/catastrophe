@@ -113,7 +113,7 @@ func spawn_set() -> void:
 		enemy.add_child(label)
 		add_child(enemy)
 		enemies.append(enemy)
-	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   LT add a set  RT clear + heal  D-pad left/right: type  up/down: rank   F5 respawn  F6 rank  F7 type" % [
+	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   LT add a set  RT clear  D-pad type / rank" % [
 		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower()]
 
 

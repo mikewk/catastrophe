@@ -10,9 +10,23 @@ var _toast_timer := 0.0
 
 
 var _hint_text := ""
+## Which debug toggles are on (freeze, god mode, hitboxes), shown whether or
+## not the debug controls are.
+var _toggles: Label
 
 
 func _ready() -> void:
+	_toggles = Label.new()
+	_toggles.name = "DebugToggles"
+	# Under the hearts and energy, clear of the room's help text.
+	_toggles.position = Vector2(8.0, 26.0)
+	_toggles.add_theme_font_size_override("font_size", 8)
+	_toggles.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	_toggles.add_theme_color_override("font_outline_color", Color.BLACK)
+	_toggles.add_theme_constant_override("outline_size", 3)
+	add_child(_toggles)
+	_show_toggles()
+	GameState.debug_toggles_changed.connect(_show_toggles)
 	GameState.ability_unlocked.connect(_on_ability_unlocked)
 	GameState.debug_controls_changed.connect(func(_on: bool) -> void: _show_hint())
 	toast.visible = false
@@ -30,6 +44,11 @@ func _process(delta: float) -> void:
 func set_hint(text: String) -> void:
 	_hint_text = text
 	_show_hint()
+
+
+func _show_toggles() -> void:
+	_toggles.text = GameState.debug_toggles_text()
+	_toggles.visible = not _toggles.text.is_empty()
 
 
 func _show_hint() -> void:

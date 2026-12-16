@@ -42,7 +42,8 @@
 script = ExtResource("1_fvabl")
 hud_hint = "ROOFTOP TEST - generated art (tools/art/rooftop_art.py)
 Steep roofs: you slide (jump while sliding). Cracked tiles crumble and grow back. Wind blows steady or in gusts
-View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause"
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause
+B/F9 freeze enemies   X/F10 god mode   Y/F11 show hitboxes   (they stay on with debug controls off)"
 
 [node name="MidLayer" type="Parallax2D" parent="." unique_id=1269408345]
 z_index = -8

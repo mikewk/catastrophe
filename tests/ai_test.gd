@@ -97,6 +97,54 @@ func _control_checks() -> void:
 	arena.respawn()
 	await _frames(1)
 	_check(arena.enemies.size() == 3, "and F5's respawn clears back to one set")
+	# B freezes the enemies, X is god mode, Y shows hitboxes; they stay on with
+	# the debug controls off, and the HUD says which are on.
+	_check(not _has_pad(&"dash", JOY_BUTTON_B) and not _has_pad(&"attack", JOY_BUTTON_X) and not _has_pad(&"special", JOY_BUTTON_Y),
+			"B, X and Y stop dashing, scratching and specials while the debug controls are on")
+	arena.set_type("rat")
+	await _frames(5)
+	var rat: Enemy = arena.enemies[0]
+	_joy_button(JOY_BUTTON_B)
+	await _frames(3)
+	var at := rat.global_position
+	await _frames(60)
+	_check(GameState.enemies_frozen and rat.global_position == at and rat.process_mode == Node.PROCESS_MODE_DISABLED,
+			"B freezes every enemy where it is")
+	arena.spawn_set()
+	await _frames(2)
+	_check(arena.enemies.all(func(e: Enemy) -> bool: return e.process_mode == Node.PROCESS_MODE_DISABLED), "including ones spawned while frozen")
+	_joy_button(JOY_BUTTON_X)
+	await _frames(3)
+	GameState.refill()
+	GameState.damage(2.0)
+	_check(GameState.god_mode and GameState.hearts == GameState.max_hearts, "X is god mode: the cat takes no damage")
+	_joy_button(JOY_BUTTON_Y)
+	await _frames(3)
+	_check(GameState.show_hitboxes and get_tree().debug_collisions_hint, "Y shows the hitboxes and collision shapes")
+	var toggles: Label = hud.get_node("DebugToggles")
+	_check(toggles.visible and "FROZEN" in toggles.text and "GOD" in toggles.text and "HITBOXES" in toggles.text,
+			"and the HUD shows which toggles are on (%s)" % toggles.text)
+	_joy_button(JOY_BUTTON_BACK)
+	await _frames(3)
+	_check(not GameState.debug_controls and GameState.enemies_frozen and GameState.god_mode and GameState.show_hitboxes and toggles.visible,
+			"they stay on with the debug controls off")
+	_check(_has_pad(&"dash", JOY_BUTTON_B) and _has_pad(&"attack", JOY_BUTTON_X) and _has_pad(&"special", JOY_BUTTON_Y),
+			"and B, X and Y dash, scratch and use specials again")
+	rat._die()
+	await _frames(90)
+	_check(not is_instance_valid(rat), "a frozen enemy that's killed still dies and goes")
+	for key in [KEY_F9, KEY_F10, KEY_F11]:
+		var e := InputEventKey.new()
+		e.physical_keycode = key
+		e.pressed = true
+		Input.parse_input_event(e)
+		await _frames(2)
+	await _frames(2)
+	_check(not GameState.enemies_frozen and not GameState.god_mode and not GameState.show_hitboxes and not toggles.visible
+			and arena.enemies.all(func(e) -> bool: return not is_instance_valid(e) or e.process_mode == Node.PROCESS_MODE_INHERIT),
+			"F9, F10 and F11 toggle them too (here, off again)")
+	_joy_button(JOY_BUTTON_BACK)
+	await _frames(3)
 	_joy_button(JOY_BUTTON_BACK)
 	await _frames(3)
 	_check(not GameState.debug_controls and not hud.hint.visible and _has_pad(&"move_right", JOY_BUTTON_DPAD_RIGHT)
