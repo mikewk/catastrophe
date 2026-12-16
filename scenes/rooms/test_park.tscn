@@ -57,7 +57,7 @@
 script = ExtResource("1_is3na")
 hud_hint = "PARK TEST - generated art (tools/art/park_art.py)
 Mushrooms and trampolines bounce you, fountain jets toss you up. Lily pads sink a moment after you land
-F1 unlock all abilities   F3 refill   F4/LB/RB switch test room   Esc/Start pause"
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause"
 
 [node name="MidLayer" type="Parallax2D" parent="." unique_id=52532232]
 z_index = -8

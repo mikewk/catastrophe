@@ -31,10 +31,26 @@ hold Sprint while climbing to go up faster; it costs the same stamina for the
 height gained.
 
 Test tools: **F1** unlock all abilities, **F2** remove abilities, **F3**
-refill hearts, energy and stamina. **RB** / **F4** next test room, **LB** /
-**Shift+F4** previous test room. They work in debug builds, and in release
-exports (such as a web build) while the project setting
-`catastrophe/debug/test_tools` is on; turn it off before shipping.
+refill hearts, energy and stamina, **F4** / **Shift+F4** next / previous test
+room. They work in debug builds, and in release exports (such as a web build)
+while the project setting `catastrophe/debug/test_tools` is on; turn it off
+before shipping.
+
+The controller plays normally until **View** (or **F8**) turns on its debug
+controls, and View again turns them off. While they're on, the test rooms show
+their control help at the top of the screen (and the AI arena its line at the
+bottom), and:
+
+| Button | Debug control |
+|---|---|
+| **LB** / **RB** | previous / next test room |
+| **Left Trigger** | spawn another set of enemies (AI arena) |
+| **Right Trigger** | defeat every enemy in the room and refill the cat |
+| **D-pad left / right** | previous / next enemy type (AI arena) |
+| **D-pad up / down** | rank the enemies up / down: normal, elite, ultra (AI arena) |
+
+The D-pad and Right Trigger stop moving and dashing the cat meanwhile (the
+stick and B still do). The keyboard's F-keys work either way.
 
 ## Layout
 
@@ -119,9 +135,9 @@ ground at both ends, level with it, counts as a pit trap; in the Alley only
 pit traps get rusty nails.
 
 Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
-file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **RB** or
-**F4** goes to the next test room and **LB** or **Shift+F4** to the previous
-one (see Test tools above).
+file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **F4**
+(or **RB**, with the debug controls on) goes to the next test room and
+**Shift+F4** (or **LB**) to the previous one (see Test tools above).
 
 Basement mechanics:
 
@@ -216,12 +232,32 @@ godot --headless --script res://tools/build_cat_frames.gd
 
 ## Tests
 
+`tools/run_tests.sh` runs the suites, all of them or in part (set `GODOT` to
+the Godot binary if it isn't `godot` on your PATH):
+
 ```
-godot --headless res://tests/smoke_test.tscn       # the cat's mechanics
-godot --headless res://tests/verify_bestiary.tscn  # every BESTIARY creature imports
-godot --headless res://tests/gallery_test.tscn     # the test room's creature gallery
-godot --headless res://tests/ai_test.tscn          # enemy behaviours, in the AI arena
+tools/run_tests.sh                   # everything: ai, smoke and gallery
+tools/run_tests.sh ai bat ghost      # some sections of one suite
+tools/run_tests.sh smoke core sewer
+tools/run_tests.sh ai --list         # a suite's sections
 ```
+
+- **ai** (`tests/ai_test.tscn`): enemy behaviours in the AI arena, a section
+  per enemy type (`slime` ... `snake`) plus `controls` (the debug controls).
+  Each section switches the arena to its type and stands alone.
+- **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
+  moves and combat in the house test room), one section per zone's mechanics
+  (`basement` ... `dark_forest`), `rooms` (test room switching) and `camera`.
+- **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
+  placed in the house test room's gallery, animates, stays in its pen and can
+  be defeated.
+- `godot --headless res://tests/verify_bestiary.tscn`: every BESTIARY creature
+  imports.
+
+For a small change to one enemy or mechanic, run its section; run everything
+when a change reaches into shared code (the cat, `Enemy`, `EnemyAI`, rooms) or
+several files. Run directly, a suite takes section names after `--`
+(`godot --headless res://tests/ai_test.tscn -- bat`).
 
 ## Enemy AI
 
@@ -230,9 +266,10 @@ When the cat dies, every enemy forgets it (`EnemyAI.forget_cat`): chases, wind-u
 The game starts in the AI arena (`tools/rooms/test_arena`) for now: a papered
 hall with steps, platforms, a pillar, a low ceiling and a spiked pit. It
 spawns one of each subtype of an enemy type (BESTIARY creatures grouped by
-the first part of their id); F5 respawns them, Left Trigger adds another
-set, F6 cycles the rank they spawn at, and F7 / Shift+F7 or holding right / left while pressing
-View changes type. Bosses (the 48 px creatures) are left out
+the first part of their id); F5 respawns them, F6 cycles the rank they
+spawn at and F7 / Shift+F7 changes type, and with the debug controls on Left
+Trigger adds another set, the D-pad changes type (left / right) and rank (up /
+down), and Right Trigger clears them all. Bosses (the 48 px creatures) are left out
 until the boss pass.
 
 Each type's behaviour is an `EnemyAI` (`scripts/enemies/ai/`), listed in

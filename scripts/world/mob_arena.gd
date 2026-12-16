@@ -4,15 +4,18 @@ extends Node2D
 ## of the enemy type being worked on at its spawn points (its Marker2D
 ## children, from "A" cells in the room map), labelled with id and rank.
 ##
-## Test controls (with the test tools on, like F1-F4):
+## Test controls (with the test tools on, like F1-F4). The controller's are
+## debug controls: on only after View turns them on (GameState).
 ##   F5                            respawn the enemies (clear them all and
 ##                                 put a fresh set at the spawn points)
 ##   Left Trigger                  spawn another set (on top of what's there)
+##   Right Trigger                 defeat every enemy, refill the cat (game.gd)
 ##   F6                            cycle the rank they spawn at: normal,
 ##                                 elite, ultra
-##   F7, or right + View           next enemy type, in the pack's order
-##   Shift+F7, or left + View      previous enemy type
-## ("right" and "left" are the move directions: stick, d-pad or keys.)
+##   D-pad up / down               rank up / down
+##   F7, or D-pad right            next enemy type, in the pack's order
+##   Shift+F7, or D-pad left       previous enemy type
+## The line of help at the bottom shows only with the debug controls on.
 ##
 ## Enemy types are the BESTIARY creatures grouped by the first part of their
 ## id (slime_green, slime_blood -> "slime"), in the pack's order. The big
@@ -56,6 +59,8 @@ func _ready() -> void:
 	_info.add_theme_color_override("font_outline_color", Color.BLACK)
 	_info.add_theme_constant_override("outline_size", 4)
 	layer.add_child(_info)
+	_info.visible = GameState.debug_controls
+	GameState.debug_controls_changed.connect(func(on: bool) -> void: _info.visible = on)
 	respawn.call_deferred()
 
 
@@ -108,7 +113,7 @@ func spawn_set() -> void:
 		enemy.add_child(label)
 		add_child(enemy)
 		enemies.append(enemy)
-	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   F5 respawn  LT add a set  F6 rank  F7/Shift+F7 or right/left + View: type" % [
+	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   LT add a set  RT clear + heal  D-pad left/right: type  up/down: rank   F5 respawn  F6 rank  F7 type" % [
 		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower()]
 
 
@@ -122,24 +127,58 @@ func cycle_rank() -> void:
 	respawn()
 
 
+## Up (+1) or down (-1) a rank, stopping at normal and ultra.
+func step_rank(step: int) -> void:
+	var to := clampi(rank + step, Enemy.Rank.NORMAL, Enemy.Rank.ULTRA) as Enemy.Rank
+	if to != rank:
+		rank = to
+		respawn()
+
+
+## Switches to an enemy type by name ("bat"), if it's one.
+func set_type(type: String) -> void:
+	var i := types.find(type)
+	if i >= 0:
+		type_index = i
+		respawn()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not GameState.test_tools_enabled():
 		return
+	if GameState.debug_controls and _pad_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	_key_input(event)
+
+
+## The controller's debug controls. True if the event was one.
+func _pad_input(event: InputEvent) -> bool:
 	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_TRIGGER_LEFT:
 		# Once per pull: the trigger has to come most of the way back first.
 		if event.axis_value > 0.6 and not _trigger_down:
 			_trigger_down = true
 			spawn_set()
-			get_viewport().set_input_as_handled()
 		elif event.axis_value < 0.3:
 			_trigger_down = false
-		return
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
-		var lean := Input.get_axis(&"move_left", &"move_right")
-		if absf(lean) > 0.5:
-			next_type(1 if lean > 0.0 else -1)
-			get_viewport().set_input_as_handled()
-		return
+		return true
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_RIGHT:
+				next_type(1)
+			JOY_BUTTON_DPAD_LEFT:
+				next_type(-1)
+			JOY_BUTTON_DPAD_UP:
+				step_rank(1)
+			JOY_BUTTON_DPAD_DOWN:
+				step_rank(-1)
+			_:
+				return false
+		return true
+	return false
+
+
+func _key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:

@@ -1,3 +1,3 @@
 BASEMENT TEST - generated art (tools/art/basement_art.py)
 Pulley crates need Dash: sprint under while they're up. Cobwebs slow you; scratch to tear them
-F1 unlock all abilities   F3 refill   F4/LB/RB switch test room   Esc/Start pause
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause

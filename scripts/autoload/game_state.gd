@@ -258,18 +258,66 @@ func add_stamina_cost_reduction(fraction: float) -> void:
 
 # --- Debug shortcuts --------------------------------------------------------------
 
-## Whether the test tools are on: the F1-F3 keys below and test room
-## switching (scripts/main/game.gd). Always in debug builds; in release
-## exports too while the project setting catastrophe/debug/test_tools is on
-## (turn it off before shipping).
+## Whether the test tools are on: the F1-F8 keys and the controller's debug
+## controls (scripts/main/game.gd, scripts/world/mob_arena.gd). Always in
+## debug builds; in release exports too while the project setting
+## catastrophe/debug/test_tools is on (turn it off before shipping).
 func test_tools_enabled() -> bool:
 	return OS.is_debug_build() or ProjectSettings.get_setting("catastrophe/debug/test_tools", false)
 
 
+## Debug controls on the controller (View, or F8, toggles them; off to start).
+## While they're on, the D-pad and Right Trigger are debug buttons (and stop
+## moving and dashing the cat: the stick and B still do), and the test
+## rooms show their control help at the top and bottom of the screen.
+## The keyboard's F-keys work either way.
+var debug_controls := false
+signal debug_controls_changed(on: bool)
+## The controller inputs debug controls take over: action -> events removed.
+var _taken_inputs := {}
+const _DEBUG_PAD := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
+
+
+func set_debug_controls(on: bool) -> void:
+	if on == debug_controls:
+		return
+	debug_controls = on
+	if on:
+		for action in InputMap.get_actions():
+			if String(action).begins_with("ui_"):
+				continue
+			for ev in InputMap.action_get_events(action):
+				if _is_debug_input(ev):
+					InputMap.action_erase_event(action, ev)
+					_taken_inputs.get_or_add(action, []).append(ev)
+	else:
+		for action in _taken_inputs:
+			for ev in _taken_inputs[action]:
+				InputMap.action_add_event(action, ev)
+		_taken_inputs.clear()
+	debug_controls_changed.emit(on)
+
+
+func _is_debug_input(ev: InputEvent) -> bool:
+	if ev is InputEventJoypadButton:
+		return ev.button_index in _DEBUG_PAD
+	if ev is InputEventJoypadMotion:
+		return ev.axis == JOY_AXIS_TRIGGER_RIGHT
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not test_tools_enabled() or not event is InputEventKey or not event.pressed or event.echo:
+	if not test_tools_enabled():
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
+		set_debug_controls(not debug_controls)
+		get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
+		KEY_F8:
+			set_debug_controls(not debug_controls)
 		KEY_F1:
 			for ability in ALL_ABILITIES:
 				unlock_ability(ability)

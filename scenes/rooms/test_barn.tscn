@@ -55,7 +55,7 @@ blend_mode = 1
 script = ExtResource("1_tvllg")
 hud_hint = "BARN TEST - generated art (tools/art/barn_art.py)
 Push hay bales by walking into them. Hoists sink under weight: you or a bale 1, strapped bales 2 (can't be pushed)
-F1 unlock all abilities   F3 refill   F4/LB/RB switch test room   Esc/Start pause"
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause"
 
 [node name="MidLayer" type="Parallax2D" parent="." unique_id=788513882]
 z_index = -8

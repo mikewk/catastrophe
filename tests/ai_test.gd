@@ -1,7 +1,8 @@
 extends Node
 ## Checks enemy behaviours in the AI arena (tools/rooms/test_arena), one
-## enemy at a time, by type.
-##   godot --headless res://tests/ai_test.tscn
+## enemy at a time, by type, and the arena's debug controls.
+##   godot --headless res://tests/ai_test.tscn                 everything
+##   godot --headless res://tests/ai_test.tscn -- bat ghost    some sections
 
 const TILE := 16
 ## The arena floor's surface (the bottom of map row 29) and a clear stretch.
@@ -13,7 +14,20 @@ var player: Player
 var _failures: Array[String] = []
 
 
+## The sections, in order: the debug controls, then one per enemy type
+## (the arena switches to that type first). Run some with
+##   godot --headless res://tests/ai_test.tscn -- bat ghost
+const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
+		"rat", "grub", "snake"]
+
+
 func _ready() -> void:
+	var pick := TestSections.pick(SECTIONS)
+	if pick.listed:
+		get_tree().quit(0)
+		return
+	if not pick.ok:
+		_failures.append("unknown section")
 	game = load("res://scenes/main/game.tscn").instantiate()
 	game.start_room = load("res://scenes/rooms/test_arena.tscn")
 	add_child(game)
@@ -21,70 +35,94 @@ func _ready() -> void:
 	await _frames(10)
 	arena = game.current_room.get_node("MobArena")
 	_check(arena.current_type() == "slime" and arena.enemies.size() == 3, "the arena starts with the three slimes")
-	await _control_checks()
-	await _slime_checks()
-	arena.next_type()
-	await _frames(2)
-	await _ooze_checks()
-	arena.next_type()
-	await _frames(2)
-	await _cube_checks()
-	arena.next_type()
-	await _frames(2)
-	await _bat_checks()
-	arena.next_type()
-	await _frames(2)
-	await _ghost_checks()
-	arena.next_type()
-	await _frames(2)
-	await _wisp_checks()
-	arena.next_type()
-	await _frames(2)
-	await _spider_checks()
-	arena.next_type()
-	await _frames(2)
-	await _beetle_checks()
-	arena.next_type()
-	await _frames(2)
-	await _rat_checks()
-	arena.next_type()
-	await _frames(2)
-	await _grub_checks()
-	arena.next_type()
-	await _frames(2)
-	await _snake_checks()
+	var checks := {
+		"controls": _control_checks, "slime": _slime_checks, "ooze": _ooze_checks, "cube": _cube_checks,
+		"bat": _bat_checks, "ghost": _ghost_checks, "wisp": _wisp_checks, "spider": _spider_checks,
+		"beetle": _beetle_checks, "rat": _rat_checks, "grub": _grub_checks, "snake": _snake_checks,
+	}
+	for section: String in pick.run:
+		print("-- ", section)
+		if section != "controls":
+			arena.rank = Enemy.Rank.NORMAL
+			arena.set_type(section)
+			await _frames(2)
+		await checks[section].call()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
+	for f in _failures:
+		print("  FAIL: ", f)
 	get_tree().quit(1 if _failures else 0)
 
 
-## Left Trigger adds a set; holding right or left while pressing View changes
-## type.
+## The controller's debug controls: off to start (and the help text with
+## them); View turns them on. Then Left Trigger adds a set, Right Trigger
+## defeats everything and refills the cat, the D-pad changes type (left /
+## right) and rank (up / down), and neither the D-pad nor Right Trigger moves
+## or dashes the cat. View again turns them off.
 func _control_checks() -> void:
-	# Simulated input can land a few frames late: wait for it.
-	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
-	for i in 30:
-		await _frames(1)
-		if arena.enemies.size() > 3:
-			break
-	_joy_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
-	await _frames(5)
+	GameState.set_debug_controls(false)
+	arena.rank = Enemy.Rank.NORMAL
+	arena.set_type("slime")
+	await _frames(2)
+	var hud: Hud = game.hud
+	_check(not GameState.debug_controls and not hud.hint.visible and not arena._info.visible,
+			"debug controls are off to start, with no help text showing")
+	await _pull_trigger(JOY_AXIS_TRIGGER_LEFT)
+	_joy_button(JOY_BUTTON_DPAD_RIGHT)
+	await _frames(3)
+	_check(arena.enemies.size() == 3 and arena.current_type() == "slime", "with them off, Left Trigger and the D-pad do nothing to the arena")
+	_check(_has_pad(&"move_right", JOY_BUTTON_DPAD_RIGHT) and _has_axis(&"dash", JOY_AXIS_TRIGGER_RIGHT),
+			"and the D-pad moves the cat, Right Trigger dashes")
+	_joy_button(JOY_BUTTON_BACK)
+	await _frames(3)
+	_check(GameState.debug_controls and hud.hint.visible and arena._info.visible, "View turns them on, with the help text at the top and bottom")
+	_check(not _has_pad(&"move_right", JOY_BUTTON_DPAD_RIGHT) and not _has_axis(&"dash", JOY_AXIS_TRIGGER_RIGHT),
+			"and takes the D-pad and Right Trigger off moving and dashing")
+	await _pull_trigger(JOY_AXIS_TRIGGER_LEFT)
 	_check(arena.enemies.size() == 6, "Left Trigger spawns another set (%d enemies)" % arena.enemies.size())
+	GameState.damage(1.0)
+	await _pull_trigger(JOY_AXIS_TRIGGER_RIGHT)
+	await _frames(3)
+	var alive := arena.enemies.filter(func(e: Enemy) -> bool: return is_instance_valid(e) and not e.dead)
+	_check(alive.is_empty() and GameState.hearts == GameState.max_hearts, "Right Trigger defeats every enemy and refills the cat")
+	for pair in [[JOY_BUTTON_DPAD_RIGHT, "ooze"], [JOY_BUTTON_DPAD_LEFT, "slime"]]:
+		_joy_button(pair[0])
+		await _frames(3)
+		_check(arena.current_type() == pair[1], "D-pad %s: type %s" % ["right" if pair[0] == JOY_BUTTON_DPAD_RIGHT else "left", arena.current_type()])
+	var ranks := []
+	for b in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+		_joy_button(b)
+		await _frames(3)
+		ranks.append(Enemy.Rank.keys()[arena.rank].to_lower())
+	_check(ranks == ["elite", "ultra", "ultra", "elite"], "D-pad up and down rank them up and down, stopping at ultra (%s)" % ", ".join(ranks))
 	arena.respawn()
 	await _frames(1)
 	_check(arena.enemies.size() == 3, "and F5's respawn clears back to one set")
 	_joy_button(JOY_BUTTON_BACK)
-	await _frames(1)
-	_check(arena.current_type() == "slime", "View on its own doesn't change type")
-	Input.action_press(&"move_right")
-	_joy_button(JOY_BUTTON_BACK)
-	await _frames(2)  # Input events are handled on the next frame.
-	Input.action_release(&"move_right")
-	_check(arena.current_type() == "ooze", "right + View goes to the next type (%s)" % arena.current_type())
-	Input.action_press(&"move_left")
-	_joy_button(JOY_BUTTON_BACK)
-	await _frames(2)  # Input events are handled on the next frame.
-	Input.action_release(&"move_left")
-	_check(arena.current_type() == "slime", "left + View goes back (%s)" % arena.current_type())
+	await _frames(3)
+	_check(not GameState.debug_controls and not hud.hint.visible and _has_pad(&"move_right", JOY_BUTTON_DPAD_RIGHT)
+			and _has_axis(&"dash", JOY_AXIS_TRIGGER_RIGHT), "View again turns them off and gives the D-pad and Right Trigger back")
+	arena.rank = Enemy.Rank.NORMAL
+	arena.set_type("slime")
+	await _frames(2)
+
+
+## A full pull and release of a trigger (simulated input can land a few
+## frames late, so it waits).
+func _pull_trigger(axis: JoyAxis) -> void:
+	_joy_axis(axis, 1.0)
+	await _frames(6)
+	_joy_axis(axis, 0.0)
+	await _frames(4)
+
+
+func _has_pad(action: StringName, button: JoyButton) -> bool:
+	return InputMap.action_get_events(action).any(func(e: InputEvent) -> bool:
+		return e is InputEventJoypadButton and e.button_index == button)
+
+
+func _has_axis(action: StringName, axis: JoyAxis) -> bool:
+	return InputMap.action_get_events(action).any(func(e: InputEvent) -> bool:
+		return e is InputEventJoypadMotion and e.axis == axis)
 
 
 func _joy_axis(axis: JoyAxis, value: float) -> void:

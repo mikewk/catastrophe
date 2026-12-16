@@ -91,6 +91,7 @@ var _dive_left := 0.0
 var _angle := 0.0
 var _center := Vector2.ZERO
 var _stars: CPUParticles2D
+var _roosted := true
 var _offset := Vector2.ZERO
 var _locked := false
 var _swirl: VoidSwirl
@@ -118,7 +119,7 @@ func setup() -> void:
 		enemy.defeated.connect(_drop_swirl)
 		enemy.tree_exiting.connect(_drop_swirl)
 	else:
-		_find_roost.call_deferred()
+		_roosted = false  # it finds its roost on its first frame, once it's in place
 
 
 func behave(delta: float) -> void:
@@ -197,6 +198,8 @@ func _on_bite(_target: Node) -> void:
 # --- bat_brown ---------------------------------------------------------------------
 
 func _behave_brown(delta: float) -> void:
+	if not _roosted:
+		_find_roost()
 	var c := cat()
 	match state:
 		State.SLEEP:
@@ -268,6 +271,7 @@ func _behave_brown(delta: float) -> void:
 
 ## Hangs from the ceiling (or a platform's underside) above where it spawned.
 func _find_roost() -> void:
+	_roosted = true
 	var from := enemy.global_position + Vector2(0.0, -enemy.art_size.y)
 	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, -BROWN.roost_search), ROOST_MASK)
 	query.hit_from_inside = false

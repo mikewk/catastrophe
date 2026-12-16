@@ -1,7 +1,8 @@
 extends Node
 ## Scripted playtest of the cat's mechanics in the test room. Simulates
 ## controller input and checks the results.
-##   godot --headless res://tests/smoke_test.tscn
+##   godot --headless res://tests/smoke_test.tscn                 everything
+##   godot --headless res://tests/smoke_test.tscn -- core sewer   some sections
 ## Exits with code 0 if every check passes.
 
 const TILE := 16
@@ -11,12 +12,32 @@ var player: Player
 var _failures: Array[String] = []
 
 
+## The sections, in order: the cat's moves and combat in the house test room
+## ("core"), then each zone's mechanics, test room switching and the look
+## camera. Run some with
+##   godot --headless res://tests/smoke_test.tscn -- core sewer
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera"]
+
+
 func _ready() -> void:
+	var pick := TestSections.pick(SECTIONS)
+	if pick.listed:
+		get_tree().quit(0)
+		return
+	if not pick.ok:
+		_failures.append("unknown section")
 	game = load("res://scenes/main/game.tscn").instantiate()
 	game.start_room = load("res://scenes/rooms/test_room.tscn")  # Not the AI arena.
 	add_child(game)
 	player = game.player
-	await _run()
+	var checks := {
+		"core": _run, "basement": _basement_checks, "sewer": _sewer_checks, "barn": _barn_checks,
+		"rooftop": _rooftop_checks, "park": _park_checks, "dark_forest": _dark_forest_checks,
+		"rooms": _test_room_switching, "camera": _camera_look_checks,
+	}
+	for section: String in pick.run:
+		print("-- ", section)
+		await checks[section].call()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	for f in _failures:
 		print("  FAIL: ", f)
@@ -381,8 +402,6 @@ func _run() -> void:
 		_check(GameState.hearts == before - 1, "%s cost a heart" % ("rusty nails" if hazard == nails else "ceiling glass"))
 		await _frames(40)
 
-	await _basement_checks()
-
 
 ## Basement: the pulley crate only lets a sprinting cat through and never
 ## hurts; cobwebs slow the cat and a scratch tears them down.
@@ -473,8 +492,6 @@ func _basement_checks() -> void:
 			fall = maxf(fall, player.velocity.y)
 	_check(fall > 0.0 and fall <= player.max_fall_speed * player.web_slow + 1.0,
 			"falling through cobwebs is slow (%d px/s)" % fall)
-
-	await _sewer_checks()
 
 
 ## Sewer: water hurts and sends the cat back, rafts float, valves open gates
@@ -617,13 +634,6 @@ func _sewer_checks() -> void:
 	await _frames(40)
 	_check(player.is_on_floor() and absf(player.global_position.y - 13 * TILE) < 2.0,
 			"and the cat can step off it onto the ledge (y=%d)" % player.global_position.y)
-
-	await _barn_checks()
-	await _rooftop_checks()
-	await _park_checks()
-	await _dark_forest_checks()
-	await _test_room_switching()
-	await _camera_look_checks()
 
 
 ## Barn: the cat pushes hay bales; hoists lower under weight (the cat or a
@@ -1017,9 +1027,15 @@ func _look_after(cam: LookCamera, seconds: float) -> float:
 
 ## Debug builds: RB goes to the next test room, LB to the previous one
 ## (wrapping round), on the controller as well as F4 / Shift+F4.
+## RB and LB switch test rooms, but only with the debug controls on (View).
 func _test_room_switching() -> void:
 	var rooms: Array = game.TEST_ROOMS
+	GameState.set_debug_controls(false)
 	var start: int = rooms.find(game.current_room.scene_file_path)
+	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(rooms.find(game.current_room.scene_file_path) == start, "with the debug controls off, RB doesn't switch rooms")
+	await _press_button(JOY_BUTTON_BACK)
+	_check(GameState.debug_controls, "View turns the debug controls on")
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
 	var after_rb: int = rooms.find(game.current_room.scene_file_path)
 	_check(after_rb == (start + 1) % rooms.size(), "RB goes to the next test room (%d -> %d)" % [start, after_rb])
@@ -1027,6 +1043,8 @@ func _test_room_switching() -> void:
 	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
 	var after_lb: int = rooms.find(game.current_room.scene_file_path)
 	_check(after_lb == posmod(start - 1, rooms.size()), "LB goes to the previous test room (%d -> %d)" % [start, after_lb])
+	await _press_button(JOY_BUTTON_BACK)
+	_check(not GameState.debug_controls, "and View turns them off again")
 
 
 func _press_button(button: JoyButton) -> void:

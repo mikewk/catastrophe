@@ -70,7 +70,7 @@
 script = ExtResource("1_n1flr")
 hud_hint = "SEWER TEST - generated art (tools/art/sewer_art.py)
 Water costs a heart. Rafts float, steam lifts you, red valves open gates, blue valves drain water (scratch them)
-F1 unlock all abilities   F3 refill   F4/LB/RB switch test room   Esc/Start pause"
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause"
 
 [node name="MidLayer" type="Parallax2D" parent="." unique_id=1593851712]
 z_index = -8

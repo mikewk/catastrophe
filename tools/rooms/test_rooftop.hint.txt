@@ -1,3 +1,3 @@
 ROOFTOP TEST - generated art (tools/art/rooftop_art.py)
 Steep roofs: you slide (jump while sliding). Cracked tiles crumble and grow back. Wind blows steady or in gusts
-F1 unlock all abilities   F3 refill   F4/LB/RB switch test room   Esc/Start pause
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause
