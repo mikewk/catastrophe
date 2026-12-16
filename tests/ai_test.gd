@@ -47,6 +47,12 @@ func _ready() -> void:
 	arena.next_type()
 	await _frames(2)
 	await _rat_checks()
+	arena.next_type()
+	await _frames(2)
+	await _grub_checks()
+	arena.next_type()
+	await _frames(2)
+	await _snake_checks()
 	print("\n%d check(s) failed" % _failures.size() if _failures else "\nAll checks passed")
 	get_tree().quit(1 if _failures else 0)
 
@@ -1588,6 +1594,267 @@ func _rat_checks() -> void:
 		chased_again = chased_again or plague.ai.state == RatAI.State.CHASE
 	_check(was_chasing and forgot and not chased_again and player.state != Player.State.DEAD,
 			"the cat dying ends the plague rat's chase, and it doesn't take it up again from far off")
+	GameState.refill()
+
+
+## A lone grub on the floor at column x, heading `dir`.
+func _grub(id: String, x: int, cat_x: int, dir := 1.0) -> BestiaryEnemy:
+	var g := await _solo(id, x, cat_x)
+	g.ai._feet = Vector2(x * TILE + 8, FLOOR_Y)
+	g.ai._n = Vector2.UP
+	g.ai._d = Vector2(dir, 0.0)
+	g.ai._started = true
+	await _frames(1)
+	return g
+
+
+func _grub_checks() -> void:
+	_check(arena.current_type() == "grub" and arena.enemies.size() == 2, "then the grubs")
+	# grub_pale crawls slowly, up walls and over the top.
+	var g := await _grub("grub_pale", 55, 4)
+	var x0: float = g.ai._feet.x
+	await _frames(60)
+	var crawl: float = absf(g.ai._feet.x - x0)
+	var on_wall := false
+	var on_top := false
+	for i in 900:
+		_put_cat(4)
+		await _frames(1)
+		on_wall = on_wall or absf(g.ai._n.x) > 0.9
+		if g.ai._n.y < -0.9 and g.ai._feet.y <= 20 * TILE + 1.0:
+			on_top = true
+			break
+	_check(g.max_health == 3 and crawl > 8.0 and crawl < 16.0, "grub_pale (3 health) crawls slowly (%.0f px/s)" % crawl)
+	_check(on_wall and on_top, "up a wall and onto the top")
+	# And along a ceiling, upside down.
+	g = await _grub("grub_pale", 4, 4)
+	g.ai._feet = Vector2(70 * TILE + 8, 23 * TILE)
+	g.ai._n = Vector2.DOWN
+	g.ai._d = Vector2.RIGHT
+	var held := true
+	for i in 120:
+		_put_cat(4)
+		await _frames(1)
+		held = held and g.ai._n.y > 0.9 and absf(g.ai._feet.y - 23 * TILE) < 1.0
+	_check(held and absf(g.ai._feet.x - (70 * TILE + 8)) > 10.0, "and along a ceiling")
+	# Seeing the cat ahead (within 8 tiles): three times as fast; not behind it, nor further off.
+	g = await _grub("grub_pale", 44, 50)
+	await _frames(5)
+	var rush: bool = g.ai.rushing
+	x0 = g.ai._feet.x
+	await _frames(30)
+	var rush_speed: float = (g.ai._feet.x - x0) * 2.0
+	g = await _grub("grub_pale", 44, 50, -1.0)
+	await _frames(5)
+	var behind: bool = g.ai.rushing
+	g = await _grub("grub_pale", 44, 55)  # 11 tiles
+	await _frames(5)
+	var too_far: bool = g.ai.rushing
+	_check(rush and absf(rush_speed - 36.0) < 6.0 and not behind and not too_far,
+			"seeing the cat ahead within 8 tiles it speeds up threefold (%.0f px/s), not with the cat behind or 11 tiles off" % rush_speed)
+	# Out of view, it slows back down.
+	g = await _grub("grub_pale", 52, 4)
+	player.global_position = Vector2(60 * TILE + 8, FLOOR_Y)  # beyond the pillar
+	await _frames(5)
+	_check(not g.ai.rushing, "and doesn't with the cat out of view")
+	# Half a heart on touch.
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	player.global_position = g.global_position
+	await _frames(3)
+	_check(GameState.hearts == GameState.max_hearts - 0.5, "touching it costs half a heart")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	g = await _grub("grub_pale", 44, 55)  # 11 tiles: in an elite's sight
+	await _frames(5)
+	_check(g.max_health == 6 and g.ai.rushing, "an elite (6 health) sees the cat 50% further off")
+	arena.rank = Enemy.Rank.ULTRA
+	g = await _grub("grub_pale", 44, 4)
+	_check(g.max_health == 8 and is_equal_approx(g.ai.speed_scale, 1.5) and g.contact_hitbox.heart_damage == 1.0,
+			"an ultra: 8 health, 50% faster, 1 heart on touch")
+	arena.rank = Enemy.Rank.NORMAL
+	# grub_rot leaves puddles of rot as it goes.
+	for n in get_tree().get_nodes_in_group(&"rot_puddles"):
+		n.queue_free()
+	var rot := await _grub("grub_rot", 46, 4)
+	for i in 240:
+		_put_cat(4)
+		await _frames(1)
+	var puddles := get_tree().get_nodes_in_group(&"rot_puddles")
+	_check(rot.max_health == 2 and puddles.size() >= 1, "grub_rot (2 health) leaves puddles of rot (%d in 4 s)" % puddles.size())
+	# A puddle slows the cat and stings half a heart a second.
+	for n in puddles:
+		n.queue_free()
+	var puddle := RotPuddle.new()
+	arena.add_child(puddle)
+	puddle.global_position = Vector2(30 * TILE + 8, FLOOR_Y)
+	await _frames(2)
+	GameState.refill()
+	player._invulnerable_timer = 5.0  # stings get through that
+	var slowed := false
+	for i in 130:
+		player.global_position = Vector2(30 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		slowed = slowed or player.is_in_web()
+	_check(slowed and GameState.hearts == GameState.max_hearts - 1.5,
+			"a rot puddle slows the cat and stings half a heart a second (%.1f left after 2 s)" % GameState.hearts)
+	_put_cat(4)
+	await _frames(250)
+	_check(not is_instance_valid(puddle), "it dries up after 4 s")
+	# Dying, it leaves a trap puddle that grows to twice the size over 2 s,
+	# lasts 4 s in all, and stops the cat jumping out.
+	GameState.refill()
+	rot = await _grub("grub_rot", 30, 4)
+	rot._die()
+	await _frames(3)
+	var trap: RotPuddle = null
+	for n in get_tree().get_nodes_in_group(&"rot_puddles"):
+		if n.trap:
+			trap = n
+	_check(trap != null and absf(trap.current_width() - 32.0) < 4.0, "dying, grub_rot leaves a trap puddle")
+	await _frames(62)
+	var half_grown := trap.current_width() if trap else 0.0
+	await _frames(62)
+	var grown := trap.current_width() if trap else 0.0
+	_check(half_grown > 40.0 and half_grown < 56.0 and absf(grown - 64.0) < 1.0,
+			"which grows to twice the size over 2 s (%.0f, then %.0f px)" % [half_grown, grown])
+	player.global_position = trap.global_position
+	player.velocity = Vector2.ZERO
+	await _frames(5)
+	Input.action_press(&"jump")
+	await _frames(3)
+	Input.action_release(&"jump")
+	var stuck := player.is_trapped() and player.is_in_web() and player.velocity.y >= -1.0
+	_check(stuck and GameState.hearts == GameState.max_hearts, "the cat in it is slowed and can't jump out (and isn't stung)")
+	_put_cat(4)
+	await _frames(130)
+	_check(not is_instance_valid(trap) or trap._fading, "and it's gone 4 s after the grub died")
+	await _frames(30)
+	_check(not player.is_trapped(), "and the cat's free again")
+	_check(GrubAI.ROT.grow_time == [2.0, 1.0, 0.5] and GrubAI.ROT.trap_life == [4.0, 5.0, 6.0],
+			"elite and ultra trap puddles grow in 1 s and 0.5 s, lasting 5 s and 6 s")
+	arena.rank = Enemy.Rank.ELITE
+	rot = await _grub("grub_rot", 30, 4)
+	_check(rot.max_health == 4, "an elite grub_rot has 4 health")
+	arena.rank = Enemy.Rank.ULTRA
+	rot = await _grub("grub_rot", 30, 4)
+	_check(rot.max_health == 6, "an ultra 6")
+	arena.rank = Enemy.Rank.NORMAL
+	for n in get_tree().get_nodes_in_group(&"rot_puddles"):
+		n.queue_free()
+	GameState.refill()
+
+
+func _snake_checks() -> void:
+	_check(arena.current_type() == "snake" and arena.enemies.size() == 2, "then the snakes")
+	# snake_venom sits coiled, swaying.
+	var s := await _solo("snake_venom", 50, 4)
+	var sway := Vector2(INF, -INF)
+	for i in 120:
+		_put_cat(4)
+		await _frames(1)
+		sway = Vector2(minf(sway.x, s.ai.squash.x), maxf(sway.y, s.ai.squash.x))
+	_check(s.max_health == 3 and s.ai.state == SnakeAI.State.COILED and sway.y - sway.x > 0.04, "snake_venom (3 health) sits coiled, swaying")
+	# With the cat within 8 tiles: it slithers toward it.
+	s = await _solo("snake_venom", 52, 44)
+	var x0 := s.global_position.x
+	for i in 60:
+		_put_cat(44)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	_check(s.global_position.x < x0 - 12.0, "with the cat within 8 tiles it slithers toward it")
+	# Within 3 tiles in front: rattles 0.5 s (aura), strikes 2 tiles, snaps back; the bite poisons.
+	s = await _solo("snake_venom", 50, 47)
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	var rattle := 0
+	var start_x := s.global_position.x
+	var furthest := 0.0
+	var bitten := false
+	for i in 120:
+		_put_cat(47)
+		var hearts := GameState.hearts
+		await _frames(1)
+		if s.ai.state == SnakeAI.State.RATTLE:
+			rattle += 1
+			start_x = s.global_position.x
+		if s.ai.state in [SnakeAI.State.STRIKE, SnakeAI.State.RECOIL]:
+			furthest = maxf(furthest, absf(s.global_position.x - start_x))
+		bitten = bitten or GameState.hearts < hearts
+		if s.ai.state == SnakeAI.State.REST:
+			break
+	_check(absf(rattle / 60.0 - 0.5) < 0.05, "close in front, snake_venom rattles for 0.5 s (%.2f s)" % (rattle / 60.0))
+	_check(furthest > 20.0 and absf(s.global_position.x - start_x) < 3.0, "then strikes forward (%.0f px) and snaps back" % furthest)
+	_check(bitten and player.is_poisoned(), "its bite poisons the cat")
+	player.cure_poison()
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	s = await _solo("snake_venom", 50, 4)
+	_check(s.max_health == 6 and SnakeAI.VENOM.strike_time[1] < SnakeAI.VENOM.strike_time[0] / 1.4, "an elite snake_venom (6 health) strikes 50% faster")
+	arena.rank = Enemy.Rank.ULTRA
+	s = await _solo("snake_venom", 50, 4)
+	_check(s.max_health == 8 and SnakeAI.VENOM.lunge[2] == 3, "an ultra (8 health) strikes 50% faster, reaching 3 tiles")
+	arena.rank = Enemy.Rank.NORMAL
+	# snake_void: rattles, then 4 orbs over 1 s at the cat (half a heart each).
+	var v := await _solo("snake_void", 50, 47)
+	GameState.refill()
+	player._invulnerable_timer = 0.0
+	var orbs: Array = []
+	var first_at := -1
+	var last_at := -1
+	var hit := false
+	for i in 150:
+		_put_cat(47)
+		var hearts := GameState.hearts
+		await _frames(1)
+		for n in arena.get_children():
+			if n is VoidOrb and n not in orbs:
+				orbs.append(n)
+				if first_at < 0:
+					first_at = i
+				last_at = i
+		if GameState.hearts == hearts - 0.5:
+			hit = true
+		if v.ai.state == SnakeAI.State.REST:
+			break
+	_check(v.max_health == 4 and orbs.size() == 4 and absf((last_at - first_at) / 60.0 - 1.0) < 0.05,
+			"snake_void (4 health) fires 4 orbs over 1 s (%d over %.2f s)" % [orbs.size(), (last_at - first_at) / 60.0])
+	_check(hit, "an orb costs the cat half a heart")
+	# An orb flies straight, popping on a wall, or lasting 3 s.
+	var o := VoidOrb.new()
+	arena.add_child(o)
+	o.global_position = Vector2(54 * TILE, FLOOR_Y - 60)
+	o.velocity = Vector2(110.0, 0.0)
+	await _frames(40)
+	_check(not is_instance_valid(o) or o.is_popped(), "an orb pops on a wall")
+	o = VoidOrb.new()
+	arena.add_child(o)
+	o.global_position = Vector2(46 * TILE, 8 * TILE)
+	o.velocity = Vector2.ZERO
+	await _frames(170)
+	var alive := is_instance_valid(o) and not o.is_popped()
+	await _frames(20)
+	_check(alive and (not is_instance_valid(o) or o.is_popped()), "and lasts 3 s at most")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	v = await _solo("snake_void", 50, 4)
+	_check(v.max_health == 6 and SnakeAI.VOID.orb_speed[1] == 165.0, "an elite snake_void (6 health): orbs 50% faster")
+	arena.rank = Enemy.Rank.ULTRA
+	v = await _solo("snake_void", 50, 4)
+	o = VoidOrb.new()
+	o.bounces = true
+	o.life = SnakeAI.VOID.orb_life[2]
+	arena.add_child(o)
+	o.global_position = Vector2(54 * TILE, FLOOR_Y - 60)
+	o.velocity = Vector2(110.0, 0.0)
+	await _frames(40)
+	_check(v.max_health == 8 and SnakeAI.VOID.bounces[2] and is_instance_valid(o) and not o.is_popped() and o.velocity.x < 0.0 and o.life == 4.0,
+			"an ultra (8 health): orbs bounce off terrain and last 4 s")
+	arena.rank = Enemy.Rank.NORMAL
+	for n in arena.get_children():
+		if n is VoidOrb:
+			n.queue_free()
 	GameState.refill()
 
 

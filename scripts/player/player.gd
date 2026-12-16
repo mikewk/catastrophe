@@ -131,6 +131,7 @@ var _safe_ground_timer := 0.0
 var _last_safe_position := Vector2.ZERO
 ## Cobwebs the cat is touching (see Cobweb).
 var _webs: Array[Node] = []
+var _traps: Array = []
 ## Steam updrafts the cat is in (see Updraft).
 var _updrafts: Array[Node] = []
 ## Ladders the cat is touching (see Ladder), and a moment after jumping or
@@ -215,6 +216,32 @@ func is_in_web() -> bool:
 	return not _webs.is_empty()
 
 
+## Called by a trap (grub_rot's death puddle) the cat is in, and when it
+## gets out. While in one it can't jump (walking out is the only way).
+func enter_trap(trap: Node) -> void:
+	if trap not in _traps:
+		_traps.append(trap)
+
+
+func exit_trap(trap: Node) -> void:
+	_traps.erase(trap)
+
+
+func is_trapped() -> bool:
+	_traps = _traps.filter(func(t: Node) -> bool: return is_instance_valid(t))
+	return not _traps.is_empty()
+
+
+## Damage that ignores invulnerability and doesn't knock the cat back
+## (standing in a rot puddle, poison): `amount` hearts.
+func sting(amount: float) -> void:
+	if state == State.DEAD:
+		return
+	if GameState.damage(amount):
+		_holder = null
+		_die()
+
+
 ## Called by an Updraft when the cat enters and leaves its column.
 func enter_updraft(updraft: Node) -> void:
 	if updraft not in _updrafts:
@@ -294,6 +321,8 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	if Input.is_action_just_pressed(&"jump"):
 		_jump_buffer_timer = jump_buffer_time
+	if is_trapped():
+		_jump_buffer_timer = 0.0  # stuck in a trap (grub_rot's death puddle): no jumping out
 
 	match state:
 		State.NORMAL:
@@ -970,6 +999,7 @@ func _die() -> void:
 
 func _respawn() -> void:
 	GameState.refill()
+	_traps.clear()
 	global_position = spawn_position
 	_last_safe_position = spawn_position
 	velocity = Vector2.ZERO

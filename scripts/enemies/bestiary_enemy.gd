@@ -28,6 +28,8 @@ const AI_SCRIPTS := {
 	"spider": "res://scripts/enemies/ai/spider_ai.gd",
 	"beetle": "res://scripts/enemies/ai/beetle_ai.gd",
 	"rat": "res://scripts/enemies/ai/rat_ai.gd",
+	"grub": "res://scripts/enemies/ai/grub_ai.gd",
+	"snake": "res://scripts/enemies/ai/snake_ai.gd",
 }
 ## Types drawn bigger than the pack's art (whole numbers keep the pixels
 ## square). The cube is doubled so a cat fits right inside it.
