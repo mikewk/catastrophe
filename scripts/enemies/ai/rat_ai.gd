@@ -28,7 +28,7 @@ const TILE := 16.0
 
 ## Stunned this long by a hit from the cat (times the cat's stun_length);
 ## harmless to touch meanwhile.
-const STUN := 0.15
+const STUN := 0.35
 
 const GREY := {
 	"health": [2, 4, 6], "speed": [1.0, 1.0, 1.2],
