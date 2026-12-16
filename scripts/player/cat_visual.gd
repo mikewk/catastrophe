@@ -57,6 +57,9 @@ var _special_fx: ShaderBurst
 ## trying to jump out of a trap.
 const POISON_TINT := Color(0.62, 1.0, 0.5)
 const STING_TINT := Color(1.0, 0.32, 0.28)
+## The plague cloud's olive (PlagueCloud.PUFF, brightened to a tint) while
+## stamina's locked out.
+const PLAGUE_TINT := Color(0.8, 1.0, 0.4)
 const TUG_FLASH := Color(1.6, 1.6, 1.3)
 const TUG_RED := Color(1.7, 0.55, 0.5)
 
@@ -87,6 +90,9 @@ func _process(delta: float) -> void:
 	modulate = Color(1, 1, 1, 0.4) if player.state == Player.State.DEAD else Color.WHITE
 	# Tinted green while poisoned.
 	sprite.self_modulate = POISON_TINT if player.is_poisoned() else Color.WHITE
+	# Tinted plague olive while its stamina's locked out (crow_plague).
+	if GameState.is_stamina_locked():
+		sprite.self_modulate *= PLAGUE_TINT
 	# A damage tick (a rot puddle's sting): a red flash and a shudder.
 	var sting := player.sting_flash()
 	if sting > 0.0:

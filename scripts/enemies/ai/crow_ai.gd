@@ -2,7 +2,7 @@ class_name CrowAI
 extends EnemyAI
 ## crow_black: perches on the ground, hopping about and pecking. When the
 ## cat comes near, it caws, and every crow_black within 30 tiles takes off
-## to circle over the cat: the murder. One at a time, every 0.25 s, a crow
+## to circle over the cat: the murder. One at a time, every 0.5 s, a crow
 ## swoops down to peck the cat (half a heart) and flies back up. Hit while
 ## swooping, it breaks off and goes back up (if it lives). The murder
 ## settles (each crow landing on the ground under it) when the cat's dead or
@@ -26,7 +26,7 @@ const BLACK := {
 	"settle": 30.0 * TILE,
 	# Circling over the cat: how far up, how wide, how fast round.
 	"circle_up": 72.0, "circle_wide": 60.0, "circle_turn": 1.6, "fly": 150.0,
-	"swoop_every": 0.25, "swoop_speed": 230.0, "swoop_time": 0.9,
+	"swoop_every": 0.5, "swoop_speed": 230.0, "swoop_time": 0.9,
 	# A crow that's swooped is back in the ring at least this long before
 	# going again.
 	"swoop_rest": 0.0, "peck": 0.5,
@@ -51,6 +51,7 @@ var _angle := 0.0
 var _dir := 1.0
 var _trail := 0.0
 var _hit_this_swoop := false
+var _last_x := INF
 ## Pecks at the ground so far (for the tests).
 var pecks := 0
 
@@ -265,11 +266,17 @@ func _fly_to(spot: Vector2, speed: float) -> void:
 # --- crow_plague ---------------------------------------------------------------------
 
 func _patrol(delta: float) -> void:
-	if enemy.is_on_wall() or wall_ahead(_dir, 2.0):
-		_dir = -_dir
 	var speed: float = PLAGUE.speed[0] * speed_scale
+	# Turns at anything in its way: a wall, the wall just ahead, or a corner
+	# it's caught on (it made next to no progress last frame).
+	var x := enemy.global_position.x
+	var stalled := _last_x != INF and absf(x - _last_x) < speed * delta * 0.25 and not GameState.enemies_frozen
+	_last_x = x
+	if enemy.is_on_wall() or wall_ahead(_dir, 2.0) or enemy.test_move(enemy.global_transform, Vector2(_dir * 2.0, 0.0)) or stalled:
+		_dir = -_dir
+		_last_x = INF  # (a frame to get going the other way)
 	enemy.velocity = Vector2(_dir * speed, 0.0)
-	_face(_dir)
+	enemy.facing = int(_dir)
 	_trail += speed * delta
 	if _trail >= PLAGUE.puff_every:
 		_trail = 0.0

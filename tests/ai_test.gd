@@ -2373,7 +2373,7 @@ func _crow_checks() -> void:
 	var swoops := []
 	var pecked := false
 	var circled := false
-	for i in 240:
+	for i in 300:
 		_put_cat(50)
 		player._invulnerable_timer = 0.0
 		await _frames(1)
@@ -2387,8 +2387,8 @@ func _crow_checks() -> void:
 	var gaps := []
 	for i in range(1, swoops.size()):
 		gaps.append(swoops[i] - swoops[i - 1])
-	_check(swoops.size() >= 4 and gaps.all(func(g: int) -> bool: return g >= 14),
-			"they swoop one at a time, at least 0.25 s apart (%s frames)" % str(gaps))
+	_check(swoops.size() >= 3 and gaps.all(func(g: int) -> bool: return g >= 29),
+			"they swoop one at a time, at least 0.5 s apart (%s frames)" % str(gaps))
 	_check(pecked, "pecking the cat")
 	# Hit while swooping: it breaks off.
 	var swooper: BestiaryEnemy = null
@@ -2461,6 +2461,10 @@ func _crow_checks() -> void:
 	player.velocity = Vector2.ZERO
 	await _frames(3)
 	_check(GameState.is_stamina_locked() and not GameState.try_spend_stamina(1.0), "touching it locks the cat's stamina out")
+	await _frames(1)
+	var tint: Color = player.get_node("Visual/Sprite").self_modulate
+	_check(tint.is_equal_approx(preload("res://scripts/player/cat_visual.gd").PLAGUE_TINT) if not player.is_poisoned() else tint != Color.WHITE,
+			"tinting the cat plague olive")
 	_put_cat(70)
 	await _frames(90)
 	var locked_at_1_5: bool = GameState.is_stamina_locked()
@@ -2480,6 +2484,23 @@ func _crow_checks() -> void:
 	_check(player.velocity.y >= vy and player.tug_kind() == &"jump" and player.trap_tug() > 0.0,
 			"a double jump while locked out doesn't happen: the cat flashes red and starts it")
 	await _frames(130)
+	# Level with the block's top it catches on the corner: it still turns
+	# there, every time, facing the way it flies.
+	var q := await _solo("crow_plague", 33, 4)
+	q.global_position.y = 27 * TILE
+	q.ai.speed_scale = 4.0
+	var turns := 0
+	var facing_ok := true
+	var last_dir: float = q.ai._dir
+	for i in 600:
+		_put_cat(70)
+		await _frames(1)
+		if q.ai._dir != last_dir:
+			turns += 1
+			last_dir = q.ai._dir
+		facing_ok = facing_ok and q.facing == int(signf(q.velocity.x)) and q.sprite.flip_h == (q.facing > 0)
+	_check(turns >= 3 and facing_ok, "it turns at a corner it catches on too, and always faces the way it flies (%d turns)" % turns)
+	q.queue_free()
 	# Ranks.
 	arena.rank = Enemy.Rank.ELITE
 	p = await _solo("crow_plague", 33, 4)
