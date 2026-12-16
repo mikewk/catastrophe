@@ -113,6 +113,22 @@ func _control_checks() -> void:
 	arena.spawn_set()
 	await _frames(2)
 	_check(arena.enemies.all(func(e: Enemy) -> bool: return e.process_mode == Node.PROCESS_MODE_DISABLED), "including ones spawned while frozen")
+	# Still hittable: a real scratch from the cat lands on a frozen rat.
+	var target: Enemy = arena.enemies[arena.enemies.size() - 1]
+	target.max_health = 10
+	target.health = 10
+	player.global_position = target.global_position + Vector2(-14.0, 0.0)
+	player.velocity = Vector2.ZERO
+	player.facing = 1
+	await _frames(3)
+	var hp := target.health
+	# The scratch button is a debug button just now: scratch the keyboard way.
+	Input.action_press(&"attack")
+	await _frames(2)
+	Input.action_release(&"attack")
+	await _frames(10)
+	_check(target.health < hp and target.process_mode == Node.PROCESS_MODE_DISABLED,
+			"a frozen enemy can still be hit (%d -> %d health)" % [hp, target.health])
 	_joy_button(JOY_BUTTON_X)
 	await _frames(3)
 	GameState.refill()

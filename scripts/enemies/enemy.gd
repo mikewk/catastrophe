@@ -147,6 +147,12 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 ## Stops it in place while the enemies are frozen (a debug toggle): no AI,
 ## movement, animation or touch damage. It can still be hit (for pogoing).
 func apply_freeze() -> void:
+	if GameState.enemies_frozen:
+		# A disabled node's collision shapes leave the physics world by
+		# default; keep its body and hurtbox there so it can still be hit.
+		disable_mode = CollisionObject2D.DISABLE_MODE_KEEP_ACTIVE
+		for shape in find_children("*", "CollisionObject2D", true, false):
+			(shape as CollisionObject2D).disable_mode = CollisionObject2D.DISABLE_MODE_KEEP_ACTIVE
 	process_mode = Node.PROCESS_MODE_DISABLED if GameState.enemies_frozen else Node.PROCESS_MODE_INHERIT
 
 
