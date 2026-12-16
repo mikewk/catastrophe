@@ -3,8 +3,8 @@ extends EnemyAI
 ## Grubs crawl slowly along any surface, round corners and up walls and
 ## across ceilings, turning back rather than crawl into hazards. One that
 ## sees the cat ahead of it (facing it, in view, within 8 tiles) speeds up to
-## three times its pace, dropping back once it loses sight of the cat or the
-## cat gets too far off.
+## three times its base pace, dropping back once the cat isn't ahead of it,
+## in view and near enough.
 ##
 ## grub_pale (the roller): half a heart on touch. 3 health.
 ##
@@ -15,10 +15,10 @@ extends EnemyAI
 ## which can't jump out of it. 2 health.
 ##
 ## Ranks:
-## - grub_pale: elite 6 health, sees 50% further; ultra 8 health, 50%
-##   faster, 1 heart on touch.
-## - grub_rot: elite 4 health, its death puddle grows in 1 s and lasts 5 s
-##   in all; ultra 6 health, grows in 0.5 s and lasts 6 s.
+## - grub_pale: elite 6 health, sees 50% further, rushes at 6x; ultra 8
+##   health, 50% faster, rushes at 9x, 1 heart on touch.
+## - grub_rot: elite 4 health, its death puddle grows in 1 s, lasts 5 s in
+##   all and stings; ultra 6 health, grows in 0.5 s, lasts 6 s and stings.
 
 const SIGHT_MASK := 1 | 2
 const SOLID_ONLY := 1
@@ -27,22 +27,25 @@ const AHEAD := 6.0
 const PALE := {
 	"health": [3, 6, 8], "speed": [1.0, 1.0, 1.5], "touch": [0.5, 0.5, 1.0],
 	"sight": [128.0, 192.0, 128.0],
+	# Its rush, as a multiple of the base crawl (not of its rank's speed).
+	"rush": [3.0, 6.0, 9.0],
 }
 
 const ROT := {
 	"health": [2, 4, 6], "speed": [1.0, 1.0, 1.0], "touch": [0.5, 0.5, 0.5],
-	"sight": [128.0, 128.0, 128.0],
+	"sight": [128.0, 128.0, 128.0], "rush": [3.0, 3.0, 3.0],
 	# Puddles: how often, how big, how long, the sting.
 	"puddle_every": [2.5, 3.5], "puddle_width": 32.0, "puddle_life": 4.0,
 	"puddle_sting": 0.5, "puddle_sting_every": 1.0,
 	# Its death puddle: grows to twice the size over grow_time, and lasts
 	# trap_life in all, by rank.
 	"grow_time": [2.0, 1.0, 0.5], "trap_life": [4.0, 5.0, 6.0],
+	# Elite and ultra trap puddles sting too (half a heart a second).
+	"trap_sting": [0.0, 0.5, 0.5],
 }
 
-## Its crawl, and its rush at a cat it sees ahead of it.
+## Its crawl (the rush is a multiple of this, by type and rank).
 const CRAWL := 12.0
-const RUSH := 3.0
 ## It must be heading this much toward the cat to count as facing it.
 const FACING := 0.5
 ## Drops the rush with the cat this much further off than it notices it.
@@ -85,7 +88,7 @@ func behave(delta: float) -> void:
 		_n = Vector2.UP
 	enemy.velocity = Vector2.ZERO
 	_update_rush()
-	_crawl(CRAWL * speed_scale * (RUSH if rushing else 1.0) * delta)
+	_crawl(CRAWL * (_p.rush[enemy.rank] if rushing else speed_scale) * delta)
 	if is_rot:
 		_puddle_cd -= delta
 		if _puddle_cd <= 0.0:
@@ -114,11 +117,9 @@ func _update_rush() -> void:
 	var to := c.global_position + Vector2(0.0, -10.0) - _body()
 	var sight: float = _p.sight[enemy.rank]
 	var reach := sight * (LOSE if rushing else 1.0)
-	if to.length() > reach or not _sees(c):
-		rushing = false
-		return
-	if not rushing:
-		rushing = _d.dot(to.normalized()) >= FACING
+	# Ahead of it (the way it's heading), in view, and near enough: it
+	# rushes, and stops as soon as any of those isn't so.
+	rushing = to.length() <= reach and _d.dot(to.normalized()) >= FACING and _sees(c)
 
 
 # --- Crawling ---------------------------------------------------------------------
@@ -178,7 +179,8 @@ func _leave_trap() -> void:
 	puddle.grow_to = ROT.puddle_width * 2.0
 	puddle.grow_time = ROT.grow_time[enemy.rank]
 	puddle.life = ROT.trap_life[enemy.rank]
-	puddle.sting = 0.0
+	puddle.sting = ROT.trap_sting[enemy.rank]
+	puddle.sting_every = ROT.puddle_sting_every
 	enemy.get_parent().add_child.call_deferred(puddle)
 	puddle.position = enemy.get_parent().to_local(hit.position)
 	puddle.add_to_group(&"rot_puddles")

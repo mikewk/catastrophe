@@ -53,8 +53,11 @@ var _spin_angle := 0.0
 ## The effect for the special move in progress, if any.
 var _special_fx: ShaderBurst
 
-## The cat's tint while poisoned.
+## The cat's tint while poisoned, its flash for a damage tick, and its flash
+## trying to jump out of a trap.
 const POISON_TINT := Color(0.62, 1.0, 0.5)
+const STING_TINT := Color(1.0, 0.32, 0.28)
+const TUG_FLASH := Color(1.6, 1.6, 1.3)
 
 @onready var player: Player = get_parent()
 @onready var sprite: AnimatedSprite2D = $Sprite
@@ -83,6 +86,15 @@ func _process(delta: float) -> void:
 	modulate = Color(1, 1, 1, 0.4) if player.state == Player.State.DEAD else Color.WHITE
 	# Tinted green while poisoned.
 	sprite.self_modulate = POISON_TINT if player.is_poisoned() else Color.WHITE
+	# A damage tick (a rot puddle's sting): a red flash and a shudder.
+	var sting := player.sting_flash()
+	if sting > 0.0:
+		sprite.self_modulate = sprite.self_modulate.lerp(STING_TINT, sting)
+		sprite.position.x += roundf(sin(sting * 40.0) * 1.5)
+	# An aborted jump (stuck in a trap): a quick bright flash at the start.
+	var tug := player.trap_tug()
+	if tug > 0.7:
+		sprite.self_modulate = TUG_FLASH
 
 
 func _update_sprite(delta: float, entered: bool) -> void:
@@ -137,6 +149,13 @@ func _update_sprite(delta: float, entered: bool) -> void:
 
 
 func _update_normal() -> void:
+	var tug := player.trap_tug()
+	if tug > 0.0:
+		# Stuck in a trap: crouches to jump, rises a little, and sinks back.
+		var frame := 0 if tug > 0.66 else (1 if tug > 0.33 else 0)
+		_hold(&"jump", frame)
+		sprite.position.y += -2.0 if frame == 1 else 1.0
+		return
 	if _attacking:
 		return
 	var vx := absf(player.velocity.x)

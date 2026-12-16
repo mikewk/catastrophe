@@ -3,16 +3,19 @@ extends Area2D
 ## A puddle of rot left by a grub_rot, lying flat on whatever surface it was
 ## on (floor, wall or ceiling; `normal` points off that surface). The cat in
 ## it is slowed, as by a cobweb, and stung for `sting` hearts each
-## `sting_every` seconds (ignoring invulnerability, no knockback; the first
-## the moment it steps in). It lasts `life` seconds, then fades.
+## `sting_every` seconds (a damage tick with no knockback and a short
+## immunity after; the first the moment it steps in). Stinging puddles bristle
+## with bright green spikes. It lasts `life` seconds, then fades.
 ##
 ## A trap puddle (left by a grub_rot as it dies) grows from `width` to
 ## `grow_to` over `grow_time` seconds, and the cat in it can't jump: it
-## has to walk out. It doesn't sting (sting 0).
+## has to walk out. A normal grub's trap doesn't sting (sting 0).
 
 const GOO := Color(0.32, 0.36, 0.12)
 const DARK := Color(0.2, 0.22, 0.07)
 const SHINE := Color(0.62, 0.68, 0.3)
+const SPIKE := Color(0.55, 1.0, 0.2)
+const SPIKE_TIP := Color(0.85, 1.0, 0.55)
 
 var normal := Vector2.UP
 var width := 32.0
@@ -21,6 +24,8 @@ var grow_time := 0.0
 var life := 4.0
 var sting := 0.5
 var sting_every := 1.0
+## After a sting the cat can't be hurt for this long (a short immunity).
+var immunity := 0.4
 var trap := false
 var _age := 0.0
 var _shape: RectangleShape2D
@@ -54,9 +59,9 @@ func _physics_process(delta: float) -> void:
 		_resize(lerpf(width, grow_to, clampf(_age / grow_time, 0.0, 1.0)))
 	if _player and is_instance_valid(_player) and sting > 0.0 and not _fading:
 		_next_sting -= delta
-		if _next_sting <= 0.0:
+		# Due a sting: it lands as soon as the cat can be hurt.
+		if _next_sting <= 0.0 and _player.sting(sting, immunity):
 			_next_sting = sting_every
-			_player.sting(sting)
 	if _age >= life and not _fading:
 		_fading = true
 		_release()
@@ -111,6 +116,16 @@ func _draw() -> void:
 	draw_rect(Rect2(-half + 2, -4, w - 4, 1), GOO)
 	draw_rect(Rect2(-half, -1, w, 1), DARK)
 	draw_rect(Rect2(-half + 4, -3, maxf(w * 0.3, 2.0), 1), SHINE)
+	# Bright green spikes poking up out of a stinging puddle.
+	if sting > 0.0:
+		var x := -half + 3.0
+		var i := 0
+		while x < half - 2.0:
+			var tall := 3.0 if i % 2 == 0 else 2.0
+			draw_rect(Rect2(x, -3.0 - tall, 2.0, tall), SPIKE)
+			draw_rect(Rect2(x, -4.0 - tall, 1.0, 1.0), SPIKE_TIP)
+			x += 6.0
+			i += 1
 	for b in _bubbles:
 		var up := 0.5 + 0.5 * sin(_age * 3.0 + b.y)
 		if up > 0.6:

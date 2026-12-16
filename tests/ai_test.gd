@@ -1652,6 +1652,13 @@ func _grub_checks() -> void:
 	var too_far: bool = g.ai.rushing
 	_check(rush and absf(rush_speed - 36.0) < 6.0 and not behind and not too_far,
 			"seeing the cat ahead within 8 tiles it speeds up threefold (%.0f px/s), not with the cat behind or 11 tiles off" % rush_speed)
+	# Rushing, it slows back down as soon as the cat's behind it.
+	g = await _grub("grub_pale", 44, 50)
+	await _frames(5)
+	var was: bool = g.ai.rushing
+	player.global_position = Vector2(40 * TILE + 8, FLOOR_Y)
+	await _frames(2)
+	_check(was and not g.ai.rushing, "and slows back down once the cat's behind it")
 	# Out of view, it slows back down.
 	g = await _grub("grub_pale", 52, 4)
 	player.global_position = Vector2(60 * TILE + 8, FLOOR_Y)  # beyond the pillar
@@ -1667,11 +1674,19 @@ func _grub_checks() -> void:
 	arena.rank = Enemy.Rank.ELITE
 	g = await _grub("grub_pale", 44, 55)  # 11 tiles: in an elite's sight
 	await _frames(5)
-	_check(g.max_health == 6 and g.ai.rushing, "an elite (6 health) sees the cat 50% further off")
+	x0 = g.ai._feet.x
+	await _frames(20)
+	var elite_rush: float = (g.ai._feet.x - x0) * 3.0
+	_check(g.max_health == 6 and g.ai.rushing and absf(elite_rush - 72.0) < 8.0,
+			"an elite (6 health) sees the cat 50%% further off, and rushes at 6x (%.0f px/s)" % elite_rush)
 	arena.rank = Enemy.Rank.ULTRA
-	g = await _grub("grub_pale", 44, 4)
-	_check(g.max_health == 8 and is_equal_approx(g.ai.speed_scale, 1.5) and g.contact_hitbox.heart_damage == 1.0,
-			"an ultra: 8 health, 50% faster, 1 heart on touch")
+	g = await _grub("grub_pale", 44, 52)
+	await _frames(5)
+	x0 = g.ai._feet.x
+	await _frames(20)
+	var ultra_rush: float = (g.ai._feet.x - x0) * 3.0
+	_check(g.max_health == 8 and is_equal_approx(g.ai.speed_scale, 1.5) and g.contact_hitbox.heart_damage == 1.0 and absf(ultra_rush - 108.0) < 10.0,
+			"an ultra: 8 health, 50%% faster, rushes at 9x (%.0f px/s), 1 heart on touch" % ultra_rush)
 	arena.rank = Enemy.Rank.NORMAL
 	# grub_rot leaves puddles of rot as it goes.
 	for n in get_tree().get_nodes_in_group(&"rot_puddles"):
@@ -1690,15 +1705,21 @@ func _grub_checks() -> void:
 	puddle.global_position = Vector2(30 * TILE + 8, FLOOR_Y)
 	await _frames(2)
 	GameState.refill()
-	player._invulnerable_timer = 5.0  # stings get through that
+	player._invulnerable_timer = 0.0
 	var slowed := false
+	var flashed := false
+	var immune := false
 	for i in 130:
 		player.global_position = Vector2(30 * TILE + 8, FLOOR_Y)
 		player.velocity = Vector2.ZERO
 		await _frames(1)
 		slowed = slowed or player.is_in_web()
+		if player.sting_flash() > 0.5 and not flashed:
+			flashed = player.get_node("Visual/Sprite").self_modulate.g < 0.8
+			immune = player.is_invulnerable()
 	_check(slowed and GameState.hearts == GameState.max_hearts - 1.5,
 			"a rot puddle slows the cat and stings half a heart a second (%.1f left after 2 s)" % GameState.hearts)
+	_check(flashed and immune, "each sting flashes the cat red, with a short immunity after")
 	_put_cat(4)
 	await _frames(250)
 	_check(not is_instance_valid(puddle), "it dries up after 4 s")
@@ -1723,9 +1744,12 @@ func _grub_checks() -> void:
 	player.velocity = Vector2.ZERO
 	await _frames(5)
 	Input.action_press(&"jump")
-	await _frames(3)
+	await _frames(2)
+	var tugged: bool = player.trap_tug() > 0.0 and player.get_node("Visual/Sprite").animation == &"jump"
+	await _frames(1)
 	Input.action_release(&"jump")
-	var stuck := player.is_trapped() and player.is_in_web() and player.velocity.y >= -1.0
+	var stuck: bool = player.is_trapped() and player.is_in_web() and player.velocity.y >= -1.0
+	_check(tugged, "trying to jump, the cat flashes and starts a jump it can't finish")
 	_check(stuck and GameState.hearts == GameState.max_hearts, "the cat in it is slowed and can't jump out (and isn't stung)")
 	_put_cat(4)
 	await _frames(130)
@@ -1737,6 +1761,14 @@ func _grub_checks() -> void:
 	arena.rank = Enemy.Rank.ELITE
 	rot = await _grub("grub_rot", 30, 4)
 	_check(rot.max_health == 4, "an elite grub_rot has 4 health")
+	rot._die()
+	await _frames(3)
+	var elite_trap: RotPuddle = null
+	for n in get_tree().get_nodes_in_group(&"rot_puddles"):
+		if n.trap:
+			elite_trap = n
+	_check(elite_trap != null and elite_trap.sting == 0.5 and GrubAI.ROT.trap_sting[2] == 0.5,
+			"elite and ultra trap puddles sting too, half a heart a second")
 	arena.rank = Enemy.Rank.ULTRA
 	rot = await _grub("grub_rot", 30, 4)
 	_check(rot.max_health == 6, "an ultra 6")

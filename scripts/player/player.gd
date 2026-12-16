@@ -132,6 +132,12 @@ var _last_safe_position := Vector2.ZERO
 ## Cobwebs the cat is touching (see Cobweb).
 var _webs: Array[Node] = []
 var _traps: Array = []
+## How long a damage tick (a rot puddle's sting) shows, and how long an
+## aborted jump (trying to jump out of a trap) plays.
+const STING_FLASH_TIME := 0.15
+const TRAP_TUG_TIME := 0.18
+var _sting_flash_timer := 0.0
+var _trap_tug_timer := 0.0
 ## Steam updrafts the cat is in (see Updraft).
 var _updrafts: Array[Node] = []
 ## Ladders the cat is touching (see Ladder), and a moment after jumping or
@@ -232,14 +238,29 @@ func is_trapped() -> bool:
 	return not _traps.is_empty()
 
 
-## Damage that ignores invulnerability and doesn't knock the cat back
-## (standing in a rot puddle, poison): `amount` hearts.
-func sting(amount: float) -> void:
-	if state == State.DEAD:
-		return
+## A damage tick that doesn't knock the cat back (standing in a rot
+## puddle): `amount` hearts, a quick flash, and `immunity` seconds of
+## invulnerability after. It doesn't land while the cat is invulnerable
+## (false then).
+func sting(amount: float, immunity := 0.0) -> bool:
+	if state == State.DEAD or is_invulnerable():
+		return false
+	_sting_flash_timer = STING_FLASH_TIME
+	_invulnerable_timer = maxf(_invulnerable_timer, immunity)
 	if GameState.damage(amount):
 		_holder = null
 		_die()
+	return true
+
+
+## 0-1 through a damage tick's flash (0: none).
+func sting_flash() -> float:
+	return _sting_flash_timer / STING_FLASH_TIME
+
+
+## 0-1 through an aborted jump (0: none).
+func trap_tug() -> float:
+	return _trap_tug_timer / TRAP_TUG_TIME
 
 
 ## Called by an Updraft when the cat enters and leaves its column.
@@ -322,6 +343,8 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"jump"):
 		_jump_buffer_timer = jump_buffer_time
 	if is_trapped():
+		if _jump_buffer_timer > 0.0 and Input.is_action_just_pressed(&"jump"):
+			_trap_tug_timer = TRAP_TUG_TIME  # tries, and can't: an aborted jump
 		_jump_buffer_timer = 0.0  # stuck in a trap (grub_rot's death puddle): no jumping out
 
 	match state:
@@ -354,6 +377,8 @@ func _physics_process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	_tick_poison(delta)
+	_sting_flash_timer = maxf(_sting_flash_timer - delta, 0.0)
+	_trap_tug_timer = maxf(_trap_tug_timer - delta, 0.0)
 	_coyote_timer -= delta
 	_jump_buffer_timer -= delta
 	_input_lock_timer -= delta
