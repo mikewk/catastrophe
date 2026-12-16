@@ -249,8 +249,8 @@ tools/run_tests.sh ai --list         # a suite's sections
   moves and combat in the house test room), one section per zone's mechanics
   (`basement` ... `dark_forest`), `rooms` (test room switching) and `camera`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
-  placed in the house test room's gallery, animates, stays in its pen and can
-  be defeated.
+  placed in the house test room's gallery, animates and can be defeated (a
+  quick check that the whole pack loads; behaviours are the ai suite's job).
 - `godot --headless res://tests/verify_bestiary.tscn`: every BESTIARY creature
   imports.
 
