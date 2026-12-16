@@ -18,7 +18,7 @@ var _failures: Array[String] = []
 ## (the arena switches to that type first). Run some with
 ##   godot --headless res://tests/ai_test.tscn -- bat ghost
 const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
-		"rat", "grub", "snake", "hand", "crow"]
+		"rat", "grub", "snake", "hand", "crow", "skull"]
 
 
 func _ready() -> void:
@@ -39,7 +39,7 @@ func _ready() -> void:
 		"controls": _control_checks, "slime": _slime_checks, "ooze": _ooze_checks, "cube": _cube_checks,
 		"bat": _bat_checks, "ghost": _ghost_checks, "wisp": _wisp_checks, "spider": _spider_checks,
 		"beetle": _beetle_checks, "rat": _rat_checks, "grub": _grub_checks, "snake": _snake_checks,
-		"hand": _hand_checks, "crow": _crow_checks,
+		"hand": _hand_checks, "crow": _crow_checks, "skull": _skull_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2511,6 +2511,337 @@ func _crow_checks() -> void:
 	await _frames(10)
 	_check(absf(elite_speed - 80.0) < 0.5 and absf(absf(p.velocity.x) - 120.0) < 0.5 and p.max_health == 4,
 			"an elite crow_plague flies twice as fast, an ultra three times (%.0f, %.0f px/s)" % [elite_speed, absf(p.velocity.x)])
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+
+
+## A skull at map column `x`, `up` px over the floor (bobbing there), the
+## cat at `cat_x`.
+func _skull(id: String, x: int, up: float, cat_x: int) -> BestiaryEnemy:
+	var k := await _solo(id, x, cat_x)
+	k.global_position = Vector2(x * TILE + 8, FLOOR_Y - up)
+	k.ai._home = k.global_position
+	k.ai.state = SkullAI.State.BOB
+	k.velocity = Vector2.ZERO
+	await _frames(1)
+	return k
+
+
+## Hits `k` with the cat's scratch, the cat facing `facing` and scratching
+## `dir`.
+func _scratch_at(k: BestiaryEnemy, facing: int, dir: Player.ScratchDir) -> void:
+	player.facing = facing
+	player.scratch_dir = dir
+	k._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+
+
+func _skull_checks() -> void:
+	_check(arena.current_type() == "skull" and arena.enemies.size() == 2, "then the skulls")
+	# skull_ember bobs in place with no cat about.
+	var k := await _skull("skull_ember", 12, 20.0, 70)
+	var y0 := k.global_position.y
+	var span := Vector2(INF, -INF)
+	for i in 90:
+		_put_cat(70)
+		await _frames(1)
+		span = Vector2(minf(span.x, k.global_position.y), maxf(span.y, k.global_position.y))
+	_check(k.max_health == 4 and k.ai.state == SkullAI.State.BOB and span.y - span.x > 3.0 and span.y - span.x < 10.0
+			and absf(k.global_position.x - (12 * TILE + 8)) < 1.0 and k.contact_hitbox.active,
+			"skull_ember (4 health, hurts to touch) bobs in place")
+	# Seeing the cat (within 8 tiles): a 0.5 s wind-up, then it launches at it.
+	var wound := 0
+	var charged := false
+	_put_cat(6)
+	for i in 60:
+		_put_cat(6)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.ai.state == SkullAI.State.WIND_UP:
+			wound += 1
+			charged = charged or k.ai.charge() > 0.5
+		elif k.ai.state == SkullAI.State.FLY:
+			break
+	_check(absf(wound / 60.0 - 0.5) < 0.05 and charged and k.ai.state == SkullAI.State.FLY
+			and absf(k.velocity.length() - 160.0) < 1.0 and k.velocity.x < -150.0,
+			"seeing the cat, it winds up for 0.5 s (%.2f s) and launches straight at it at 160 px/s" % (wound / 60.0))
+	# It flies on past the cat into the floor and ricochets off it.
+	var bounced := false
+	var trail := false
+	var before := k.velocity
+	for i in 90:
+		player.global_position = Vector2(70 * TILE + 8, FLOOR_Y)
+		await _frames(1)
+		trail = trail or k.get_parent().get_children().any(func(n: Node) -> bool: return n is FireTrail)
+		if k.ai._bounces == 1:
+			bounced = k.velocity.y < -20.0 and absf(k.velocity.x - before.x) < 1.0 and absf(k.velocity.length() - 160.0) < 1.0
+			break
+	_check(bounced and trail, "trailing fire, it ricochets off what it hits (the floor), at full speed")
+	# After its ricochets, the next wall: dazed for 1.5 s, then bobbing again.
+	k.ai._bounces = SkullAI.EMBER.ricochets
+	k.ai._timer = 10.0
+	var dazed_for := 0
+	var dim := false
+	for i in 400:
+		player.global_position = Vector2(70 * TILE + 8, FLOOR_Y)
+		await _frames(1)
+		if k.ai.state == SkullAI.State.DAZED:
+			dazed_for += 1
+			dim = dim or k.sprite.self_modulate.r < 0.8
+		elif dazed_for > 0:
+			break
+	_check(dazed_for > 0 and absf(dazed_for / 60.0 - 1.5) < 0.05 and dim and k.ai.state == SkullAI.State.BOB,
+			"after its ricochets it floats dazed (dimmed) for 1.5 s (%.2f s), then bobs again" % (dazed_for / 60.0))
+	# Flying into the cat costs a heart.
+	k = await _skull("skull_ember", 10, 16.0, 6)
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	var hit := false
+	for i in 120:
+		player.global_position = Vector2(6 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		if GameState.hearts < hearts:
+			hit = absf(hearts - GameState.hearts - 1.0) < 0.01
+			break
+	_check(hit, "flying into the cat costs it a heart")
+	# Scratched mid-flight it's batted away along the scratch, harmless to the
+	# cat, 2 damage to each enemy it hits, until a wall: then it's dazed.
+	k = await _skull("skull_ember", 12, 20.0, 9)
+	var other: BestiaryEnemy = null
+	arena.spawn_set()
+	await _frames(1)
+	for e in arena.enemies:
+		if is_instance_valid(e) and e != k:
+			if other == null and e.creature_id == "skull_void":
+				other = e
+			else:
+				e.queue_free()
+	other.global_position = Vector2(20 * TILE + 8, FLOOR_Y - 20.0)
+	other.ai._home = other.global_position
+	other.max_health = 9
+	other.health = 9
+	_put_cat(9)
+	for i in 60:
+		_put_cat(9)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.ai.state == SkullAI.State.FLY:
+			break
+	k.global_position.x = 12 * TILE + 8
+	await _scratch_at(k, 1, Player.ScratchDir.SIDE)
+	_check(k.ai.state == SkullAI.State.BATTED and k.velocity.x > 270.0 and absf(k.velocity.y) < 1.0
+			and not k.contact_hitbox.active and k.health == 3, "a side scratch mid-flight bats it away, the way the cat faces")
+	for i in 60:
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.ai.state != SkullAI.State.BATTED:
+			break
+	_check(other.health == 7, "hurting the enemies it hits (2 damage)")
+	_check(k.ai.state == SkullAI.State.DAZED and k.global_position.x < 24 * TILE, "until it hits a wall, then it's dazed")
+	other.queue_free()
+	# An up-scratch bats it upward.
+	k = await _skull("skull_ember", 10, 20.0, 7)
+	for i in 60:
+		_put_cat(7)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.ai.state == SkullAI.State.FLY:
+			break
+	await _scratch_at(k, -1, Player.ScratchDir.UP)
+	_check(k.ai.state == SkullAI.State.BATTED and k.velocity.y < -270.0, "an up-scratch bats it upward")
+	# Not mid-flight, a scratch just hurts it.
+	k = await _skull("skull_ember", 12, 20.0, 70)
+	await _scratch_at(k, 1, Player.ScratchDir.SIDE)
+	_check(k.ai.state == SkullAI.State.BOB and k.health == 3, "a hit while it bobs just hurts it")
+	# Elite: sees further, flies faster.
+	arena.rank = Enemy.Rank.ELITE
+	k = await _skull("skull_ember", 18, 20.0, 7)
+	var engaged := false
+	for i in 30:
+		_put_cat(7)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		engaged = engaged or k.ai.state != SkullAI.State.BOB
+	for i in 40:
+		_put_cat(7)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	_check(k.max_health == 6 and engaged and absf(k.velocity.length() - 240.0) < 1.0,
+			"an elite (6 health) sees the cat 11 tiles off and flies 50%% faster (%.0f px/s)" % k.velocity.length())
+	arena.rank = Enemy.Rank.NORMAL
+	k = await _skull("skull_ember", 18, 20.0, 7)
+	engaged = false
+	for i in 30:
+		_put_cat(7)
+		await _frames(1)
+		engaged = engaged or k.ai.state != SkullAI.State.BOB
+	_check(not engaged, "(a normal one doesn't, from there)")
+	# Ultra: retargets at every ricochet, never stops.
+	arena.rank = Enemy.Rank.ULTRA
+	k = await _skull("skull_ember", 10, 20.0, 6)
+	for i in 60:
+		_put_cat(6)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.ai.state == SkullAI.State.FLY:
+			break
+	player.global_position = Vector2(14 * TILE + 8, FLOOR_Y)
+	var retargeted := false
+	for i in 90:
+		player.global_position = Vector2(14 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.ai._bounces >= 1:
+			var to: Vector2 = (player.global_position + Vector2(0, -12)) - k.ai._middle()
+			retargeted = k.velocity.normalized().dot(to.normalized()) > 0.95
+			break
+	k.ai._bounces = 20
+	var stayed := true
+	for i in 240:
+		player.global_position = Vector2(14 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		stayed = stayed and k.ai.state == SkullAI.State.FLY
+	_check(k.max_health == 6 and absf(k.velocity.length() - 240.0) < 1.0 and retargeted and stayed,
+			"an ultra flies 50% faster, turns at the cat at every ricochet and never stops")
+	# It can't be hurt; batted, it flies until a wall, then bursts into a fireball and dies.
+	k = await _skull("skull_ember", 5, 20.0, 70)
+	await _scratch_at(k, -1, Player.ScratchDir.SIDE)
+	_check(k.health == k.max_health and k.ai.state == SkullAI.State.BATTED and k.velocity.x < -270.0,
+			"nothing hurts it, but a hit bats it away (even bobbing)")
+	player.global_position = Vector2(3 * TILE + 8, FLOOR_Y)
+	player.velocity = Vector2.ZERO
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	var fireball := false
+	for i in 40:
+		player.global_position = Vector2(3 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		fireball = fireball or k.get_parent().get_children().any(func(n: Node) -> bool: return n is AreaBlast)
+		if not is_instance_valid(k) or k.dead:
+			break
+	await _frames(15)
+	_check(fireball and (not is_instance_valid(k) or k.dead), "batted into a wall, it bursts into a fireball and dies")
+	_check(absf(hearts - GameState.hearts - SkullAI.EMBER.fireball_hearts) < 0.01, "the fireball burns the cat (2 hearts)")
+	# Batted into an enemy, it bursts there, hurting it.
+	k = await _skull("skull_ember", 12, 20.0, 70)
+	arena.spawn_set()
+	await _frames(1)
+	other = null
+	for e in arena.enemies:
+		if is_instance_valid(e) and e != k:
+			if other == null and e.creature_id == "skull_void":
+				other = e
+			else:
+				e.queue_free()
+	other.global_position = Vector2(17 * TILE + 8, FLOOR_Y - 20.0)
+	other.ai._home = other.global_position
+	other.max_health = 20
+	other.health = 20
+	await _frames(1)
+	await _scratch_at(k, 1, Player.ScratchDir.SIDE)
+	for i in 40:
+		await _frames(1)
+		if not is_instance_valid(k) or k.dead:
+			break
+	await _frames(15)
+	_check((not is_instance_valid(k) or k.dead) and other.health == 20 - SkullAI.EMBER.bat_damage - SkullAI.EMBER.fireball_damage,
+			"batted into an enemy it bursts there, hurting it (%d damage)" % (20 - other.health))
+	other.queue_free()
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+	# skull_void drifts in place until the cat's within 20 tiles.
+	var v := await _skull("skull_void", 30, 40.0, 55)
+	var x0 := v.global_position.x
+	for i in 60:
+		_put_cat(55)
+		await _frames(1)
+	_check(v.max_health == 2 and v.ai.state == SkullAI.State.BOB and absf(v.global_position.x - x0) < 8.0 and not v.contact_hitbox.active,
+			"skull_void (2 health, harmless to touch) drifts in place with the cat 25 tiles off")
+	# Within 20 tiles: it drifts slowly after the cat, through terrain.
+	for i in 60:
+		_put_cat(49)
+		await _frames(1)
+	_check(v.ai.state == SkullAI.State.FOLLOW and absf(v.velocity.length() - 20.0) < 1.0 and v.velocity.x > 0.0 and v.collision_mask == 0,
+			"with the cat within 20 tiles it drifts slowly after it (%.0f px/s), through terrain" % v.velocity.length())
+	# Its aura: off for 2 s, then on for 4 s, off for 2 s...
+	v = await _skull("skull_void", 30, 40.0, 40)
+	v.ai._pause_in = 99.0
+	var ons := []
+	var offs := []
+	var was_on := false
+	var run := 0
+	for i in 60 * 13:
+		player.global_position = Vector2(40 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		v.ai._pause_in = 99.0
+		await _frames(1)
+		if v.ai._aura.on != was_on:
+			(ons if was_on else offs).append(run)
+			run = 0
+			was_on = v.ai._aura.on
+		run += 1
+	_check(ons.size() >= 2 and ons.all(func(n: int) -> bool: return absf(n - 240) <= 2) and offs.size() >= 2
+			and offs.all(func(n: int) -> bool: return absf(n - 120) <= 3),
+			"its aura pulses on for 4 s and off for 2 s (on %s, off %s frames)" % [str(ons), str(offs)])
+	# The cat inside it, while on: half a heart every 0.5 s.
+	v.ai._aura.on = true
+	v.ai._aura_timer = 9.0
+	player.global_position = v.ai._middle() + Vector2(20.0, 12.0)
+	player.velocity = Vector2.ZERO
+	player._invulnerable_timer = 0.0
+	await _frames(2)
+	hearts = GameState.hearts
+	for i in 61:
+		player.global_position = v.ai._middle() + Vector2(20.0, 12.0)
+		player.velocity = Vector2.ZERO
+		v.ai._aura_timer = 9.0
+		await _frames(1)
+	var stung := hearts - GameState.hearts
+	_check(absf(stung - 1.0) < 0.01, "the cat inside it is stung half a heart every 0.5 s (%.1f in 1 s)" % stung)
+	player.global_position = v.ai._middle() + Vector2(48.0, 12.0)
+	GameState.refill()
+	await _frames(2)
+	hearts = GameState.hearts
+	for i in 40:
+		player.global_position = v.ai._middle() + Vector2(48.0, 12.0)
+		player.velocity = Vector2.ZERO
+		v.ai._aura_timer = 9.0
+		await _frames(1)
+	_check(GameState.hearts == hearts, "but not outside it (it reaches 32 px)")
+	# Now and then (every 8-10 s) it pauses for 2 s.
+	_put_cat(40)
+	v.ai._pause_in = 0.02
+	await _frames(3)
+	var paused := 0
+	for i in 150:
+		_put_cat(40)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if v.ai.state == SkullAI.State.PAUSE:
+			paused += 1
+	_check(absf(paused / 60.0 - 2.0) < 0.06 and v.ai.state == SkullAI.State.FOLLOW and v.ai._pause_in > 7.5 and v.ai._pause_in <= 10.0,
+			"now and then it pauses for 2 s (%.2f s), then again 8-10 s later" % (paused / 60.0))
+	# The cat dying: it goes back to drifting, aura off.
+	v.ai.forget_cat()
+	_check(v.ai.state == SkullAI.State.BOB and not v.ai._aura.on, "it forgets the cat when the cat dies")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	v = await _skull("skull_void", 30, 40.0, 40)
+	var elite_ok: bool = v.max_health == 4 and absf(v.ai.speed_scale - 1.5) < 0.01
+	arena.rank = Enemy.Rank.ULTRA
+	v = await _skull("skull_void", 30, 40.0, 40)
+	v.ai._pause_in = 0.02
+	var never := true
+	for i in 30:
+		_put_cat(40)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		never = never and v.ai.state != SkullAI.State.PAUSE
+	_check(elite_ok and v.max_health == 6 and absf(v.ai.speed_scale - 2.0) < 0.01 and never,
+			"an elite void skull is 50% faster (4 health); an ultra twice as fast, never pausing (6 health)")
 	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
 

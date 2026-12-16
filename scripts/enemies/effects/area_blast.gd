@@ -16,6 +16,8 @@ var radius := 64.0
 var damage := 1
 ## Hearts it costs the cat (0: `damage`, as usual).
 var heart_damage := 0.0
+## Whether it hurts enemies too (they take `damage`), not just the cat.
+var hits_enemies := false
 ## The telegraph's colours, then the ring's (hot front, flame, smoke).
 var tint := Color(0.58, 0.32, 0.9)
 var rim := Color(0.78, 0.55, 1.0)
@@ -51,7 +53,7 @@ func _ready() -> void:
 	_hitbox = Hitbox.new()
 	_hitbox.name = "Blast"
 	_hitbox.collision_layer = 0
-	_hitbox.collision_mask = 16  # the cat's hurtbox
+	_hitbox.collision_mask = 16 | (32 if hits_enemies else 0)  # the cat's hurtbox (and enemies')
 	_hitbox.damage = damage
 	_hitbox.heart_damage = heart_damage
 	_hitbox.knockback_force = 220.0
