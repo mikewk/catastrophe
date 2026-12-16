@@ -8,8 +8,8 @@ extends EnemyAI
 ## back. Its bite poisons like a spider_venom's: half a heart, then a heart
 ## more over 3 s. 3 health.
 ##
-## snake_void (the shadow): sees and attacks from twice as far (16 tiles, 6
-## in front). It fires 4 void orbs over 1 s, each straight at where the cat
+## snake_void (the shadow): notices the cat from 16 tiles and casts with it
+## up to 12 tiles in front. It fires 4 void orbs over 1 s, each straight at where the cat
 ## is as it's fired. An orb costs half a heart, and lasts 3 s or until it
 ## hits a surface. 4 health.
 ##
@@ -17,16 +17,17 @@ extends EnemyAI
 ## - snake_venom: elite 6 health, strikes 50% faster; ultra 8 health,
 ##   strikes 50% faster, reaching 3 tiles, twice in a row (the second on
 ##   from where the first ended), then snaps back.
-## - snake_void: elite 6 health, orbs 2.25x as fast; ultra 8 health, 6 orbs
-##   in the same second, which bounce off terrain and last 4 s.
+## - snake_void: elite 6 health, orbs 2.25x as fast, rests twice as long
+##   between casts; ultra 8 health, 6 orbs in the same second, which bounce
+##   off terrain and last 4 s.
+##
+## Each type's sight and reach can be scaled by rank (range_scale).
 
 enum State { COILED, SLITHER, RATTLE, STRIKE, RECOIL, CAST, REST }
 
 const COMMON := {
-	"sight": 128.0, "sight_height": 64.0, "memory": 1.5,
+	"memory": 1.5,
 	"slither": 20.0,
-	# Attacks with the cat this close in front (and not far above or below).
-	"reach_x": 48.0, "reach_y": 28.0,
 	"rattle": 0.5,
 	# Swaying while coiled.
 	"sway": 2.6,
@@ -34,22 +35,31 @@ const COMMON := {
 
 const VENOM := {
 	"health": [3, 6, 8],
+	# Notices the cat this far off (and up or down); strikes with it this
+	# close in front (and not far above or below). range_scale scales all
+	# four, by rank.
+	"sight": 128.0, "sight_height": 64.0, "reach_x": 48.0, "reach_y": 28.0,
+	"range_scale": [1.0, 1.0, 1.0],
 	# The strike: how far (tiles), and how long out and back, by rank.
 	"lunge": [2, 2, 3], "strike_time": [0.12, 0.08, 0.08], "recoil_time": [0.25, 0.17, 0.17],
 	# Strikes in a row after one rattle; each starts where the last ended.
 	"strikes": [1, 1, 2],
-	"rest": 1.0,
+	"rest": [1.0, 1.0, 1.0],
 	"bite": 0.5, "poison_ticks": 2, "poison_every": 1.5, "poison_amount": 0.5,
 }
 
 const VOID := {
 	"health": [4, 6, 8],
+	# Notices the cat from 16 tiles; casts with it up to 12 tiles in front.
+	# range_scale scales all four, by rank.
+	"sight": 256.0, "sight_height": 128.0, "reach_x": 192.0, "reach_y": 56.0,
+	"range_scale": [1.0, 1.0, 1.0],
 	# Four orbs over a second, then a rest.
 	# Orbs over the same 1 s cast, by rank (an ultra's come 50% thicker).
-	"orbs": [4, 4, 6], "cast": 1.0, "rest": 1.5,
+	# The rest between casts by rank (an elite's twice as long, to make up
+	# for its faster orbs).
+	"orbs": [4, 4, 6], "cast": 1.0, "rest": [1.5, 3.0, 1.5],
 	"orb_speed": [110.0, 247.5, 110.0], "orb_life": [3.0, 3.0, 4.0], "bounces": [false, false, true],
-	# It notices and casts at the cat from twice as far as snake_venom.
-	"range": 2.0,
 }
 
 const TILE := 16.0
@@ -64,8 +74,10 @@ var _to_x := 0.0
 var _fired := 0
 var _strikes_left := 0
 var _home_x := 0.0
-## Its sight and reach (snake_void's are twice snake_venom's).
-var _range := 1.0
+## Its sight and reach for its type and rank: sight across, sight up or down,
+## reach in front, reach up or down.
+var _sight := Vector2.ZERO
+var _reach := Vector2.ZERO
 
 
 func setup() -> void:
@@ -83,13 +95,15 @@ func setup() -> void:
 		enemy.contact_hitbox.heart_damage = VENOM.bite
 		enemy.contact_hitbox.hit_landed.connect(_on_bite)
 	_t = randf() * TAU
-	_range = VOID.range if is_void else 1.0
+	var scale: float = p.range_scale[r]
+	_sight = Vector2(p.sight, p.sight_height) * scale
+	_reach = Vector2(p.reach_x, p.reach_y) * scale
 
 
 func behave(delta: float) -> void:
 	_timer -= delta
 	_t += delta
-	var c := cat_in_sight(COMMON.sight * _range, COMMON.sight_height * _range)
+	var c := cat_in_sight(_sight.x, _sight.y)
 	if c:
 		_unseen = 0.0
 	else:
@@ -153,7 +167,7 @@ func behave(delta: float) -> void:
 			_slide_to(lerpf(_to_x, _from_x, p * p * (3.0 - 2.0 * p)))
 			if _timer <= 0.0:
 				state = State.REST
-				_timer = VENOM.rest
+				_timer = VENOM.rest[enemy.rank]
 		State.CAST:
 			enemy.velocity.x = 0.0
 			# Orbs at 0, 1/3, 2/3 and 1 s.
@@ -164,7 +178,7 @@ func behave(delta: float) -> void:
 				_fired += 1
 			if _fired >= orbs:
 				state = State.REST
-				_timer = VOID.rest
+				_timer = VOID.rest[enemy.rank]
 		State.REST:
 			enemy.velocity.x = move_toward(enemy.velocity.x, 0.0, 300.0 * delta)
 			_sway()
@@ -206,7 +220,7 @@ func _sway() -> void:
 
 func _in_reach(c: Node2D) -> bool:
 	var d := c.global_position - enemy.global_position
-	return absf(d.x) <= COMMON.reach_x * _range and absf(d.y) <= COMMON.reach_y * _range and signf(d.x) == float(enemy.facing)
+	return absf(d.x) <= _reach.x and absf(d.y) <= _reach.y and signf(d.x) == float(enemy.facing)
 
 
 # --- snake_venom ---------------------------------------------------------------------

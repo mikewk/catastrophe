@@ -1874,19 +1874,25 @@ func _snake_checks() -> void:
 	_check(v.max_health == 4 and orbs.size() == 4 and absf((last_at - first_at) / 60.0 - 1.0) < 0.05,
 			"snake_void (4 health) fires 4 orbs over 1 s (%d over %.2f s)" % [orbs.size(), (last_at - first_at) / 60.0])
 	_check(hit, "an orb costs the cat half a heart")
-	# It casts from twice as far as snake_venom strikes: 5 tiles in front.
-	v = await _solo("snake_void", 52, 47)
-	var cast_far := false
-	for i in 120:
-		_put_cat(47)
-		player._invulnerable_timer = 5.0
-		v.velocity.x = 0.0
-		v.global_position.x = 52 * TILE + 8  # held still: no slithering closer
-		await _frames(1)
-		if v.ai.state == SnakeAI.State.RATTLE:
-			cast_far = true
-			break
-	_check(cast_far and SnakeAI.VOID.range == 2.0, "snake_void sees and casts from twice as far (5 tiles in front)")
+	# It casts with the cat up to 12 tiles in front: 11 tiles off it does,
+	# 13 it doesn't (held still, so it can't slither closer).
+	var cast_at := {}
+	for gap in [11, 13]:
+		v = await _solo("snake_void", 55, 55 - gap)
+		v.ai.state = SnakeAI.State.COILED  # not a rattle begun where it spawned
+		var cast_far := false
+		for i in 90:
+			_put_cat(55 - gap)
+			player._invulnerable_timer = 5.0
+			v.velocity.x = 0.0
+			v.global_position.x = 55 * TILE + 8
+			await _frames(1)
+			if v.ai.state == SnakeAI.State.RATTLE:
+				cast_far = true
+				break
+		cast_at[gap] = cast_far
+	_check(cast_at[11] and not cast_at[13], "snake_void casts with the cat up to 12 tiles in front")
+	_check(SnakeAI.VOID.range_scale.size() == 3 and SnakeAI.VENOM.range_scale.size() == 3, "each snake's ranges can be scaled by rank")
 	# An orb flies straight, popping on a wall, or lasting 3 s.
 	var o := VoidOrb.new()
 	arena.add_child(o)
@@ -1905,7 +1911,8 @@ func _snake_checks() -> void:
 	# Ranks.
 	arena.rank = Enemy.Rank.ELITE
 	v = await _solo("snake_void", 50, 4)
-	_check(v.max_health == 6 and SnakeAI.VOID.orb_speed[1] == 247.5, "an elite snake_void (6 health): orbs 2.25x as fast")
+	_check(v.max_health == 6 and SnakeAI.VOID.orb_speed[1] == 247.5 and SnakeAI.VOID.rest[1] == 2.0 * SnakeAI.VOID.rest[0],
+			"an elite snake_void (6 health): orbs 2.25x as fast, resting twice as long between casts")
 	arena.rank = Enemy.Rank.ULTRA
 	v = await _solo("snake_void", 50, 4)
 	o = VoidOrb.new()
