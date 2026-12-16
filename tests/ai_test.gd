@@ -2592,6 +2592,45 @@ func _skull_checks() -> void:
 			break
 	_check(dazed_for > 0 and absf(dazed_for / 60.0 - 1.5) < 0.05 and dim and k.ai.state == SkullAI.State.BOB,
 			"after its ricochets it floats dazed (dimmed) for 1.5 s (%.2f s), then bobs again" % (dazed_for / 60.0))
+	# It bounces off one-way platforms, from below and from above (the one
+	# over column 16, its top at 304).
+	k = await _skull("skull_ember", 16, 80.0, 70)
+	k.ai._launch(Vector2.UP)
+	var highest := INF
+	var off_below := false
+	for i in 40:
+		_put_cat(70)
+		await _frames(1)
+		highest = minf(highest, k.global_position.y - k.art_size.y * 0.7)
+		if k.ai._bounces == 1:
+			off_below = k.velocity.y > 150.0
+	_check(off_below and highest >= 304.0, "it bounces off the underside of a one-way platform (its top got to %.0f)" % highest)
+	k = await _skull("skull_ember", 16, 200.0, 70)
+	k.ai._launch(Vector2.DOWN)
+	var lowest := -INF
+	var off_above := false
+	for i in 40:
+		_put_cat(70)
+		await _frames(1)
+		lowest = maxf(lowest, k.global_position.y)
+		if k.ai._bounces == 1:
+			off_above = k.velocity.y < -150.0
+	_check(off_above and lowest <= 305.0, "and off its top (its feet got to %.0f)" % lowest)
+	# A flight lasts at most 1.5 s: then it's dazed, however few its ricochets.
+	k = await _skull("skull_ember", 40, 120.0, 70)
+	k.ai._launch(Vector2.RIGHT)
+	var flew := 0
+	for i in 150:
+		_put_cat(70)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		k.ai._bounces = 0
+		if k.ai.state == SkullAI.State.FLY:
+			flew += 1
+		else:
+			break
+	_check(absf(flew / 60.0 - 1.5) < 0.05 and k.ai.state == SkullAI.State.DAZED, "a flight lasts at most 1.5 s (%.2f s)" % (flew / 60.0))
+	_check(not k.get_parent().get_children().any(func(n: Node) -> bool: return n is EmberSpark), "(a normal one drops no sparks)")
 	# Flying into the cat costs a heart.
 	k = await _skull("skull_ember", 10, 16.0, 6)
 	player._invulnerable_timer = 0.0
@@ -2677,6 +2716,26 @@ func _skull_checks() -> void:
 		await _frames(1)
 		engaged = engaged or k.ai.state != SkullAI.State.BOB
 	_check(not engaged, "(a normal one doesn't, from there)")
+	# The elite drops fire sparks as it flies: 1.5 s, half a heart.
+	arena.rank = Enemy.Rank.ELITE
+	k = await _skull("skull_ember", 40, 120.0, 70)
+	k.ai._launch(Vector2.RIGHT)
+	for i in 30:
+		_put_cat(70)
+		await _frames(1)
+	var sparks := k.get_parent().get_children().filter(func(n: Node) -> bool: return n is EmberSpark)
+	var spark: EmberSpark = sparks[0] if not sparks.is_empty() else null
+	_check(sparks.size() >= 3 and spark.life == 1.5 and spark.heart_damage == 0.5, "an elite drops fire sparks as it flies (%d in 0.5 s)" % sparks.size())
+	var landed_at := -1
+	for i in 150:
+		await _frames(1)
+		if landed_at < 0 and is_instance_valid(spark) and spark._landed:
+			landed_at = i
+		if landed_at >= 0 and (not is_instance_valid(spark) or not spark.active):
+			_check(absf((i - landed_at) / 60.0 - 1.5) < 0.05, "falling to the floor and burning there 1.5 s (%.2f s)" % ((i - landed_at) / 60.0))
+			break
+	_check(landed_at >= 0 and (not is_instance_valid(spark) or not spark.active), "(then going out)")
+	arena.rank = Enemy.Rank.NORMAL
 	# Ultra: retargets at every ricochet, never stops.
 	arena.rank = Enemy.Rank.ULTRA
 	k = await _skull("skull_ember", 10, 20.0, 6)

@@ -32,7 +32,10 @@ const EMBER := {
 	"speed": [160.0, 240.0, 240.0],
 	"wind_up": 0.5, "ricochets": 3, "daze": 1.5,
 	# A flight gives up after this long (it can't bounce about forever).
-	"flight": 6.0,
+	"flight": 1.5,
+	# The elite drops fire sparks as it flies: one every `spark_every` s,
+	# lasting `spark_life` s, half a heart to the cat.
+	"sparks": [false, true, false], "spark_every": 0.15, "spark_life": 1.5, "spark_damage": 0.5,
 	"retarget": [false, false, true], "endless": [false, false, true],
 	"bat_speed": 280.0, "bat_damage": 2,
 	# The ultra's dying fireball: how far it reaches, what it costs the cat
@@ -59,6 +62,7 @@ var _home := Vector2.ZERO
 var _phase := 0.0
 var _trail: FireTrail
 var _bat_hitbox: Hitbox
+var _spark_in := 0.0
 # skull_void
 var _aura: VoidAura
 var _aura_timer := 0.0
@@ -88,7 +92,7 @@ func setup() -> void:
 	else:
 		enemy.max_health = EMBER.health[r]
 		enemy.immune = EMBER.immune[r]
-		enemy.collision_mask = 1  # walls (through one-way platforms)
+		enemy.collision_mask = 1 | 64  # walls and one-way platforms (it bounces off both)
 		enemy.contact_hitbox.damage = 1
 		enemy.contact_hitbox.heart_damage = 0.0
 		speed_scale = EMBER.speed[r] / EMBER.speed[0]
@@ -197,11 +201,13 @@ func _behave_ember(delta: float) -> void:
 				_launch(_to_cat(c))
 		State.FLY:
 			_feed_trail()
+			if EMBER.sparks[r]:
+				_drop_sparks(delta)
 			var c := cat()
 			if EMBER.endless[r] and (c == null or c.global_position.distance_to(enemy.global_position) > EMBER.lose):
 				_daze()
 				return
-			var normal := _wall_normal()
+			var normal := _surface_normal(delta)
 			if normal != Vector2.ZERO:
 				_bounces += 1
 				if not EMBER.endless[r] and _bounces > EMBER.ricochets:
@@ -220,7 +226,7 @@ func _behave_ember(delta: float) -> void:
 			_face(_vel.x)
 		State.BATTED:
 			_feed_trail()
-			if _wall_normal() != Vector2.ZERO:
+			if _surface_normal(delta) != Vector2.ZERO:
 				if EMBER.immune[r]:
 					_fireball()
 				else:
@@ -327,6 +333,41 @@ func _wall_normal() -> Vector2:
 	if enemy.get_slide_collision_count() > 0:
 		return enemy.get_slide_collision(0).get_normal()
 	return Vector2.ZERO
+
+
+## The surface it ran into in its last move (`_wall_normal`), or the
+## underside of a one-way platform it's about to fly up into: the physics
+## lets it through those from below, but it bounces off them both ways.
+func _surface_normal(delta: float) -> Vector2:
+	var normal := _wall_normal()
+	if normal != Vector2.ZERO or _vel.y >= 0.0:
+		return normal
+	var half := enemy.art_size.x * 0.3
+	var top := enemy.global_position.y - enemy.art_size.y * 0.7
+	var rise := _vel.y * delta - 1.0
+	var space := get_world_2d().direct_space_state
+	for dx: float in [-half, 0.0, half]:
+		var x := enemy.global_position.x + dx + _vel.x * delta
+		# Rays only stop at a one-way platform coming down onto it, so look
+		# down from where its top is going to where it is.
+		var ray := PhysicsRayQueryParameters2D.create(Vector2(x, top + rise - 4.0), Vector2(x, top + 0.5), 64)
+		if not space.intersect_ray(ray).is_empty():
+			return Vector2.DOWN
+	return Vector2.ZERO
+
+
+## The elite's fire sparks, dropped as it flies.
+func _drop_sparks(delta: float) -> void:
+	_spark_in -= delta
+	if _spark_in > 0.0:
+		return
+	_spark_in = EMBER.spark_every
+	var spark := EmberSpark.new()
+	spark.life = EMBER.spark_life
+	spark.heart_damage = EMBER.spark_damage
+	spark.velocity = Vector2(randf_range(-30.0, 30.0), randf_range(-20.0, 10.0))
+	enemy.get_parent().add_child(spark)
+	spark.global_position = _middle()
 
 
 func _to_cat(c: Node2D) -> Vector2:
