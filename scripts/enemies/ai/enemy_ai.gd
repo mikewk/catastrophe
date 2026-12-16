@@ -18,6 +18,10 @@ var squash := Vector2.ONE
 ## Moves the sprite from where it would be drawn (e.g. to hang a flipped
 ## sprite from the ceiling).
 var sprite_shift := Vector2.ZERO
+## Hides the sprite past a line across the world (hit_flash.gdshader): 0
+## none, 1 below `clip_y`, 2 above it.
+var clip_mode := 0
+var clip_y := 0.0
 
 
 ## How fast this enemy moves and uses its abilities for its rank (see

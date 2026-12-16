@@ -30,6 +30,8 @@ const AI_SCRIPTS := {
 	"rat": "res://scripts/enemies/ai/rat_ai.gd",
 	"grub": "res://scripts/enemies/ai/grub_ai.gd",
 	"snake": "res://scripts/enemies/ai/snake_ai.gd",
+	"hand": "res://scripts/enemies/ai/hand_ai.gd",
+	"crow": "res://scripts/enemies/ai/crow_ai.gd",
 }
 ## Types drawn bigger than the pack's art (whole numbers keep the pixels
 ## square). The cube is doubled so a cat fits right inside it.
@@ -138,6 +140,9 @@ func _process(_delta: float) -> void:
 	if _flash_material:
 		_flash_material.set_shader_parameter(&"flash", 1.0 if is_flashing() else 0.0)
 		_flash_material.set_shader_parameter(&"aura", ai.charge() if ai and not dead else 0.0)
+		if ai:
+			_flash_material.set_shader_parameter(&"clip_mode", ai.clip_mode)
+			_flash_material.set_shader_parameter(&"clip_y", ai.clip_y)
 		if ai:
 			_flash_material.set_shader_parameter(&"aura_color", ai.charge_color())
 

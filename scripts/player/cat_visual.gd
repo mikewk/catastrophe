@@ -58,6 +58,7 @@ var _special_fx: ShaderBurst
 const POISON_TINT := Color(0.62, 1.0, 0.5)
 const STING_TINT := Color(1.0, 0.32, 0.28)
 const TUG_FLASH := Color(1.6, 1.6, 1.3)
+const TUG_RED := Color(1.7, 0.55, 0.5)
 
 @onready var player: Player = get_parent()
 @onready var sprite: AnimatedSprite2D = $Sprite
@@ -91,10 +92,11 @@ func _process(delta: float) -> void:
 	if sting > 0.0:
 		sprite.self_modulate = sprite.self_modulate.lerp(STING_TINT, sting)
 		sprite.position.x += roundf(sin(sting * 40.0) * 1.5)
-	# An aborted jump (stuck in a trap): a quick bright flash at the start.
+	# An aborted move (stuck in a trap, or no stamina): a quick flash at the
+	# start, bright (a trap) or red (stamina locked out).
 	var tug := player.trap_tug()
 	if tug > 0.7:
-		sprite.self_modulate = TUG_FLASH
+		sprite.self_modulate = TUG_FLASH if player.tug_kind() == &"trap" else TUG_RED
 
 
 func _update_sprite(delta: float, entered: bool) -> void:
@@ -122,7 +124,12 @@ func _update_sprite(delta: float, entered: bool) -> void:
 			sprite.flip_h = false
 			sprite.flip_v = f > 0
 			sprite.position = BODY_CENTER + Vector2(-f * 4.0, 0.0)
-			if player.state == Player.State.WALL_CLIMB and absf(player.velocity.y) > 1.0:
+			if player.state == Player.State.WALL_CLIMB and player.trap_tug() > 0.0 and player.tug_kind() == &"climb":
+				# Tries to climb with no stamina: a step up, and it slips back.
+				var t := player.trap_tug()
+				_hold(&"run", 1 if t > 0.5 else 0)
+				sprite.position.y += -2.0 if t > 0.5 else 0.0
+			elif player.state == Player.State.WALL_CLIMB and absf(player.velocity.y) > 1.0:
 				_play(&"run", absf(player.velocity.y) / player.climb_speed)
 			else:
 				_hold(&"run", 0 if player.state == Player.State.WALL_CLIMB else 2)

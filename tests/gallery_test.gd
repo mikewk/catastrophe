@@ -43,6 +43,8 @@ func _ready() -> void:
 	var immune := enemies.filter(func(e: BestiaryEnemy) -> bool: return e.immune)
 	enemies.assign(enemies.filter(func(e: BestiaryEnemy) -> bool: return not e.immune))
 	for e in enemies + immune:
+		# (a hidden hand can't be hit until it comes out: this is out of hiding)
+		e.hurtbox.invulnerable = false
 		e.hurtbox.receive_hit(hit)
 	await _frames(10)
 	_check(immune.all(func(e: BestiaryEnemy) -> bool: return is_instance_valid(e) and not e.dead),

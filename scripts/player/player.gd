@@ -10,6 +10,8 @@ extends CharacterBody2D
 signal died
 signal scratch_started(dir: ScratchDir)
 signal respawned
+## Any jump: off the ground, in the air, or off a wall.
+signal jumped
 
 enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD }
 enum ScratchDir { SIDE, UP, DOWN }
@@ -132,6 +134,11 @@ var _last_safe_position := Vector2.ZERO
 ## Cobwebs the cat is touching (see Cobweb).
 var _webs: Array[Node] = []
 var _traps: Array = []
+var _riders: Array = []
+var _pins: Array = []
+var _tug_kind := &"trap"
+## Each hand riding the cat slows it to this share of its speed.
+const RIDER_SLOW := 0.75
 ## How long a damage tick (a rot puddle's sting) shows, and how long an
 ## aborted jump (trying to jump out of a trap) plays.
 const STING_FLASH_TIME := 0.15
@@ -263,6 +270,68 @@ func trap_tug() -> float:
 	return _trap_tug_timer / TRAP_TUG_TIME
 
 
+## What the cat just tried and couldn't do (for its aborted-move flash):
+## "trap" (jumping out of a trap), "jump" (a double jump) or "climb"
+## (climbing up a wall) with its stamina locked out.
+func tug_kind() -> StringName:
+	return _tug_kind
+
+
+func _tug(kind: StringName) -> void:
+	_tug_kind = kind
+	_trap_tug_timer = TRAP_TUG_TIME
+
+
+## A move that needs stamina, while stamina's locked out (crow_plague's
+## cloud): it doesn't happen, and the cat flashes and starts it anyway.
+func _stamina_locked(kind: StringName) -> bool:
+	if not GameState.is_stamina_locked():
+		return false
+	if _trap_tug_timer <= 0.0:
+		_tug(kind)
+	return true
+
+
+## Hands riding on the cat's back (hand_flesh): each slows it by a quarter.
+func add_rider(rider: Node) -> void:
+	if rider not in _riders:
+		_riders.append(rider)
+
+
+func remove_rider(rider: Node) -> void:
+	_riders.erase(rider)
+
+
+## A jump or an up-scratch shakes the first hand on its back (each needs
+## its own).
+func _shake_rider() -> void:
+	if rider_count() > 0:
+		var rider: Node = _riders[0]
+		if rider is BestiaryEnemy and rider.ai and rider.ai.has_method(&"shake"):
+			rider.ai.shake()
+
+
+func rider_count() -> int:
+	_riders = _riders.filter(func(r: Node) -> bool: return is_instance_valid(r))
+	return _riders.size()
+
+
+## Pinned in place (hand_grave has its leg): it can't move across, but can
+## still scratch and jump (which frees it).
+func pin(holder: Node) -> void:
+	if holder not in _pins:
+		_pins.append(holder)
+
+
+func unpin(holder: Node) -> void:
+	_pins.erase(holder)
+
+
+func is_pinned() -> bool:
+	_pins = _pins.filter(func(p: Node) -> bool: return is_instance_valid(p))
+	return not _pins.is_empty()
+
+
 ## Called by an Updraft when the cat enters and leaves its column.
 func enter_updraft(updraft: Node) -> void:
 	if updraft not in _updrafts:
@@ -344,7 +413,7 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_timer = jump_buffer_time
 	if is_trapped():
 		if _jump_buffer_timer > 0.0 and Input.is_action_just_pressed(&"jump"):
-			_trap_tug_timer = TRAP_TUG_TIME  # tries, and can't: an aborted jump
+			_tug(&"trap")  # tries, and can't: an aborted jump
 		_jump_buffer_timer = 0.0  # stuck in a trap (grub_rot's death puddle): no jumping out
 
 	match state:
@@ -438,7 +507,7 @@ func _state_normal(delta: float) -> void:
 		elif _wall_dir != 0 and GameState.has_ability(GameState.WALL_JUMP):
 			_wall_jump(_wall_dir)
 		elif GameState.has_ability(GameState.DOUBLE_JUMP) and _air_jumps_used < 1 \
-				and GameState.try_spend_stamina(GameState.DOUBLE_JUMP_STAMINA):
+				and not _stamina_locked(&"jump") and GameState.try_spend_stamina(GameState.DOUBLE_JUMP_STAMINA):
 			_air_jumps_used += 1
 			_jump(_double_jump_velocity)
 
@@ -529,7 +598,9 @@ func _state_wall(delta: float) -> void:
 			return
 		var speed := climb_speed
 		var climb := y
-		if y < 0.0:
+		if y < 0.0 and _stamina_locked(&"climb"):
+			climb = 0.0  # no stamina: clings, and can't climb
+		elif y < 0.0:
 			if GameState.has_ability(GameState.DASH) and Input.is_action_pressed(&"dash"):
 				speed = climb_sprint_speed
 			# CLIMB_STAMINA_PER_SECOND is for climb_speed; scale it with the
@@ -632,6 +703,10 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 	var speed := sprint_speed if _sprinting else run_speed
 	if is_in_web():
 		speed *= web_slow
+	speed *= pow(RIDER_SLOW, rider_count())
+	if is_pinned():
+		velocity.x = 0.0  # held by the leg
+		return
 	var accel: float
 	if grounded:
 		accel = ground_accel if x != 0.0 else ground_decel
@@ -656,6 +731,8 @@ func _apply_gravity(delta: float) -> void:
 
 
 func _jump(jump_velocity: float) -> void:
+	jumped.emit()
+	_shake_rider()
 	velocity.y = jump_velocity
 	_jump_cuttable = true
 	_jump_buffer_timer = 0.0
@@ -663,6 +740,8 @@ func _jump(jump_velocity: float) -> void:
 
 
 func _wall_jump(wall_dir: int) -> void:
+	jumped.emit()
+	_shake_rider()
 	_change_state(State.NORMAL)
 	velocity = Vector2(-wall_dir * wall_jump_push, _wall_jump_velocity)
 	_input_lock_timer = wall_jump_input_lock
@@ -825,6 +904,8 @@ func _start_scratch() -> void:
 	_position_scratch_hitbox()
 	scratch_hitbox.activate()
 	scratch_started.emit(scratch_dir)
+	if scratch_dir == ScratchDir.UP:
+		_shake_rider()
 
 
 func _position_scratch_hitbox() -> void:
@@ -1025,6 +1106,8 @@ func _die() -> void:
 func _respawn() -> void:
 	GameState.refill()
 	_traps.clear()
+	_riders.clear()
+	_pins.clear()
 	global_position = spawn_position
 	_last_safe_position = spawn_position
 	velocity = Vector2.ZERO

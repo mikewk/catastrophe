@@ -92,7 +92,7 @@ func respawn() -> void:
 
 ## Adds one of each of the current type's subtypes at the spawn points.
 func spawn_set() -> void:
-	enemies.assign(enemies.filter(func(e: Enemy) -> bool: return is_instance_valid(e)))
+	enemies.assign(enemies.filter(func(e) -> bool: return is_instance_valid(e)))
 	var points: Array[Marker2D] = []
 	for child in get_children():
 		if child is Marker2D:

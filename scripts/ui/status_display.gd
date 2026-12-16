@@ -13,6 +13,8 @@ const DENIED := Color("e5484d")
 const PX_PER_ENERGY := 1.2
 const STAMINA := Color("f2d14b")
 const STAMINA_BG := Color("40391f")
+## The hatching over the stamina bar while stamina's locked out.
+const LOCKED := Color(0.9, 0.12, 0.1, 0.9)
 const PX_PER_STAMINA := 1.5
 const BAR_HEIGHT := 6.0
 
@@ -27,6 +29,7 @@ func _ready() -> void:
 	GameState.sickness_changed.connect(func(_sick: bool) -> void: queue_redraw())
 	GameState.stamina_changed.connect(func(_c: float, _m: float) -> void: queue_redraw())
 	GameState.stamina_denied.connect(func() -> void: _stamina_denied_timer = 0.3)
+	GameState.stamina_lock_changed.connect(func(_on: bool) -> void: queue_redraw())
 	GameState.ability_unlocked.connect(func(_a: StringName) -> void: queue_redraw())
 	GameState.abilities_reset.connect(queue_redraw)
 
@@ -52,6 +55,23 @@ func _draw() -> void:
 		_draw_bar(Vector2(8, 32), GameState.stamina, GameState.max_stamina, PX_PER_STAMINA,
 				GameState.stamina_cost(GameState.DOUBLE_JUMP_STAMINA),
 				DENIED if _stamina_denied_timer > 0.0 else STAMINA, STAMINA_BG)
+		if GameState.is_stamina_locked():
+			_draw_hatch(Rect2(Vector2(8, 32), Vector2(GameState.max_stamina * PX_PER_STAMINA, BAR_HEIGHT)), LOCKED)
+
+
+## Red diagonal hatching over a bar (stamina locked out: crow_plague).
+func _draw_hatch(bar: Rect2, color: Color) -> void:
+	var x := bar.position.x - bar.size.y
+	while x < bar.end.x:
+		# A line from bottom-left to top-right, clipped to the bar.
+		var a := Vector2(x, bar.end.y)
+		var b := Vector2(x + bar.size.y, bar.position.y)
+		if a.x < bar.position.x:
+			a = Vector2(bar.position.x, bar.end.y - (bar.position.x - a.x))
+		if b.x > bar.end.x:
+			b = Vector2(bar.end.x, bar.position.y + (b.x - bar.end.x))
+		draw_line(a, b, color, 1.0)
+		x += 3.0
 
 
 ## A bar with a black outline, divided by tick marks every `segment`.

@@ -64,11 +64,19 @@ var _world_flags: Dictionary[String, bool] = {}
 
 ## Sick (a rat_plague's bite): energy doesn't refill until this runs out.
 var sick_time := 0.0
+## Stamina locked out (crow_plague's cloud): nothing that spends stamina
+## works until this runs out.
+var stamina_lock_time := 0.0
+signal stamina_lock_changed(locked: bool)
 
 signal sickness_changed(sick: bool)
 
 
 func _process(delta: float) -> void:
+	if stamina_lock_time > 0.0:
+		stamina_lock_time -= delta
+		if stamina_lock_time <= 0.0:
+			stamina_lock_changed.emit(false)
 	if sick_time > 0.0:
 		sick_time -= delta
 		if sick_time <= 0.0:
@@ -167,6 +175,18 @@ func is_sick() -> bool:
 	return sick_time > 0.0
 
 
+## Locks out stamina for `seconds` (at least: it never cuts a lock short).
+func lock_stamina(seconds: float) -> void:
+	var was := stamina_lock_time > 0.0
+	stamina_lock_time = maxf(stamina_lock_time, seconds)
+	if not was:
+		stamina_lock_changed.emit(true)
+
+
+func is_stamina_locked() -> bool:
+	return stamina_lock_time > 0.0
+
+
 ## Takes energy away (an enemy's draining hit), down to nothing at most.
 func drain_energy(amount: float) -> void:
 	energy = maxf(energy - amount, 0.0)
@@ -180,6 +200,9 @@ func add_max_energy(amount: float = SPECIAL_COST) -> void:
 
 
 func refill() -> void:
+	if stamina_lock_time > 0.0:
+		stamina_lock_time = 0.0
+		stamina_lock_changed.emit(false)
 	sick_time = 0.0
 	hearts = max_hearts
 	energy = max_energy
@@ -207,6 +230,8 @@ func stamina_cost(base_cost: float) -> float:
 ## Spends stamina for a one-off move such as a double jump. Returns false (and
 ## emits stamina_denied) if there isn't enough; nothing is spent then.
 func try_spend_stamina(base_cost: float) -> bool:
+	if is_stamina_locked():
+		return false
 	var cost := stamina_cost(base_cost)
 	if stamina < cost:
 		stamina_denied.emit()
@@ -220,6 +245,8 @@ func try_spend_stamina(base_cost: float) -> bool:
 ## what it can and returns the fraction of `base_cost` that was covered (1 when
 ## there was enough, 0 when stamina is empty) so the move can scale itself.
 func drain_stamina(base_cost: float) -> float:
+	if is_stamina_locked():
+		return 0.0
 	var cost := stamina_cost(base_cost)
 	if cost <= 0.0:
 		return 1.0

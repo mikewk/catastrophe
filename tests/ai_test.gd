@@ -18,7 +18,7 @@ var _failures: Array[String] = []
 ## (the arena switches to that type first). Run some with
 ##   godot --headless res://tests/ai_test.tscn -- bat ghost
 const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
-		"rat", "grub", "snake"]
+		"rat", "grub", "snake", "hand", "crow"]
 
 
 func _ready() -> void:
@@ -39,6 +39,7 @@ func _ready() -> void:
 		"controls": _control_checks, "slime": _slime_checks, "ooze": _ooze_checks, "cube": _cube_checks,
 		"bat": _bat_checks, "ghost": _ghost_checks, "wisp": _wisp_checks, "spider": _spider_checks,
 		"beetle": _beetle_checks, "rat": _rat_checks, "grub": _grub_checks, "snake": _snake_checks,
+		"hand": _hand_checks, "crow": _crow_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2058,6 +2059,389 @@ func _snake_checks() -> void:
 	for n in arena.get_children():
 		if n is VoidOrb:
 			n.queue_free()
+	GameState.refill()
+
+
+## A hand at map column `x` (hiding again from there), the cat at `cat_x`.
+func _hand(id: String, x: int, cat_x: int) -> BestiaryEnemy:
+	var h := await _solo(id, x, cat_x)
+	h.ai._anchored = false
+	h.ai._cd = 0.0
+	await _frames(2)
+	return h
+
+
+func _hand_checks() -> void:
+	_check(arena.current_type() == "hand" and arena.enemies.size() == 2, "then the hands")
+	player.cure_poison()
+	# hand_flesh hides up in the platform over column 16, fingertips showing.
+	var h := await _hand("hand_flesh", 16, 4)
+	await _frames(10)
+	var tips: float = h.global_position.y - h.ai._surface
+	_check(h.max_health == 3 and h.ai.state == HandAI.State.HIDDEN and h.ai.clip_mode == 2 and h.hurtbox.invulnerable
+			and h.ai._surface < FLOOR_Y - 64.0 and tips > 0.0 and tips <= HandAI.TIPS + 0.5,
+			"hand_flesh (3 health) hides in the platform above, only its fingertips out, and can't be hit")
+	# The cat within a few tiles below: it drops and scuttles after it.
+	var x0 := h.global_position.x
+	var dropped := false
+	var chased := false
+	for i in 90:
+		_put_cat(19)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		dropped = dropped or h.ai.state == HandAI.State.DROP
+		chased = chased or (h.ai.state == HandAI.State.CHASE and h.is_on_floor() and h.global_position.x > x0 + 4.0)
+		if h.ai.state == HandAI.State.RIDE:
+			break
+	_check(dropped and chased, "with the cat a few tiles off below, it drops and scuttles after it")
+	# Catching it: on the cat's back, a quarter slower, half a heart every 2 s.
+	_check(h.ai.state == HandAI.State.RIDE and player.rider_count() == 1, "catching the cat, it climbs on its back")
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	var stung_at := -1
+	for i in 140:
+		await _frames(1)
+		if stung_at < 0 and GameState.hearts < hearts:
+			stung_at = i
+	_check(stung_at > 100 and stung_at < 130 and absf(hearts - GameState.hearts - 0.5) < 0.01,
+			"and stings half a heart every 2 s (after %.2f s)" % (stung_at / 60.0))
+	Input.action_press(&"move_right")
+	await _frames(20)
+	var vx := player.velocity.x
+	Input.action_release(&"move_right")
+	_check(absf(vx - player.run_speed * Player.RIDER_SLOW) < 2.0, "it slows the cat by a quarter (%.0f px/s)" % vx)
+	# A jump throws it off: stunned 1 s, taking double damage.
+	Input.action_press(&"jump")
+	await _frames(2)
+	Input.action_release(&"jump")
+	_check(h.ai.state == HandAI.State.THROWN and player.rider_count() == 0 and not h.hurtbox.invulnerable, "a jump throws it off, stunned")
+	var hp := h.health
+	h._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	_check(hp - h.health == player.scratch_hitbox.damage * 2, "and it takes double damage while stunned")
+	await _frames(70)
+	_check(h.ai.state != HandAI.State.THROWN, "for 1 s")
+	# Losing the cat, it goes back up into hiding.
+	h.ai._unseen = 99.0
+	h.ai.state = HandAI.State.RETURN
+	for i in 600:
+		_put_cat(70)
+		await _frames(1)
+		if h.ai.state == HandAI.State.HIDDEN:
+			break
+	_check(h.ai.state == HandAI.State.HIDDEN and absf(h.global_position.x - x0) < 3.0, "losing the cat, it climbs back into hiding")
+	# An up-scratch also throws it off.
+	h = await _hand("hand_flesh", 16, 4)
+	await _frames(5)
+	h.ai._drop()
+	await _frames(30)
+	player.global_position = h.global_position
+	await _frames(3)
+	_check(h.ai.state == HandAI.State.RIDE, "(riding again)")
+	Input.action_press(&"move_up")
+	Input.action_press(&"attack")
+	await _frames(2)
+	Input.action_release(&"attack")
+	Input.action_release(&"move_up")
+	_check(h.ai.state == HandAI.State.THROWN, "an up-scratch throws it off too")
+	await _frames(20)
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	h = await _hand("hand_flesh", 16, 4)
+	_check(h.max_health == 6 and absf(h.ai.speed_scale - 1.5) < 0.01, "an elite hand_flesh (6 health) is 50% faster")
+	arena.rank = Enemy.Rank.ULTRA
+	h = await _hand("hand_flesh", 16, 4)
+	await _frames(5)
+	h.ai._drop()
+	await _frames(30)
+	player.global_position = h.global_position
+	await _frames(3)
+	player._invulnerable_timer = 5.0
+	Input.action_press(&"jump")
+	await _frames(2)
+	Input.action_release(&"jump")
+	var still_on: bool = h.ai.state == HandAI.State.RIDE
+	await _frames(40)
+	Input.action_press(&"jump")
+	await _frames(2)
+	Input.action_release(&"jump")
+	_check(h.max_health == 6 and absf(h.ai.speed_scale - 2.0) < 0.01 and still_on and h.ai.state == HandAI.State.THROWN,
+			"an ultra hand_flesh (6 health) is twice as fast and takes two jumps to throw off")
+	await _frames(40)
+	# Several ride at once, slowing the cat more each.
+	arena.rank = Enemy.Rank.NORMAL
+	arena.respawn()
+	await _frames(2)
+	var riders: Array[BestiaryEnemy] = []
+	for e in arena.enemies:
+		if e.creature_id != "hand_flesh":
+			e.queue_free()
+	arena.spawn_set()
+	await _frames(2)
+	for e in arena.enemies:
+		if is_instance_valid(e) and e.creature_id == "hand_flesh":
+			riders.append(e)
+		elif is_instance_valid(e):
+			e.queue_free()
+	_put_cat(30)
+	await _frames(2)
+	for r in riders:
+		r.ai._ride(player)
+	_check(riders.size() == 2 and player.rider_count() == 2, "several can ride the cat at once")
+	for r in riders:
+		r.ai._let_go()
+		r.queue_free()
+	await _frames(2)
+	# hand_grave lies buried, fingertips poking up, and can't be hit.
+	player.cure_poison()
+	GameState.refill()
+	var g := await _hand("hand_grave", 33, 4)
+	await _frames(5)
+	_check(g.max_health == 2 and g.ai.state == HandAI.State.BURIED and g.ai.clip_mode == 1 and g.hurtbox.invulnerable
+			and absf(g.ai._surface - FLOOR_Y) < 1.0 and absf(g.global_position.y - (FLOOR_Y + g.art_size.y - HandAI.TIPS)) < 0.5,
+			"hand_grave (2 health) lies buried in the floor, fingertips up, and can't be hit")
+	# Walking over it: it bursts up and grabs the cat's leg; pinned 1.5 s, half a heart every 0.5 s.
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	player.global_position = Vector2(g.global_position.x - 40.0, FLOOR_Y)
+	Input.action_press(&"move_right")
+	var grabbed := false
+	for i in 60:
+		await _frames(1)
+		if g.ai.state == HandAI.State.GRIP:
+			grabbed = true
+			break
+	Input.action_release(&"move_right")
+	_check(grabbed and player.is_pinned() and not g.hurtbox.invulnerable, "the cat walking over it, it bursts up and grabs its leg")
+	var px := player.global_position.x
+	Input.action_press(&"move_right")
+	var held := 0
+	var px_end := px
+	for i in 120:
+		await _frames(1)
+		if g.ai.state == HandAI.State.GRIP:
+			held += 1
+			px_end = player.global_position.x
+	Input.action_release(&"move_right")
+	_check(absf(held / 60.0 - 1.5) < 0.06 and absf(px_end - px) < 1.0,
+			"pinning it for 1.5 s (%.2f s)" % (held / 60.0))
+	_check(absf(hearts - GameState.hearts - 1.5) < 0.01, "half a heart every 0.5 s (%.1f)" % (hearts - GameState.hearts))
+	await _frames(20)
+	_check(g.ai.state in [HandAI.State.SINK, HandAI.State.BURIED] and g.hurtbox.invulnerable and not player.is_pinned(), "then it sinks back down")
+	# A jump breaks free at once.
+	GameState.refill()
+	g = await _hand("hand_grave", 33, 33)
+	await _frames(3)
+	_check(g.ai.state == HandAI.State.GRIP, "(grabbed again)")
+	Input.action_press(&"jump")
+	await _frames(2)
+	Input.action_release(&"jump")
+	_check(g.ai.state == HandAI.State.SINK and not player.is_pinned() and player.velocity.y < -100.0, "a jump breaks free at once")
+	await _frames(40)
+	# Up, it can be hit.
+	g = await _hand("hand_grave", 33, 33)
+	await _frames(3)
+	hp = g.health
+	g._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	_check(g.health < hp, "it can be hit while it's up")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	g = await _hand("hand_grave", 33, 4)
+	_check(g.max_health == 4, "an elite hand_grave has 4 health")
+	arena.rank = Enemy.Rank.ULTRA
+	g = await _hand("hand_grave", 33, 4)
+	await _frames(3)
+	# A cat coming down on it: up it comes, and a downward scratch pogos off it.
+	player.global_position = g.global_position + Vector2(0.0, -40.0)
+	player.velocity = Vector2(0.0, 60.0)
+	player._invulnerable_timer = 5.0
+	Input.action_press(&"move_down")
+	Input.action_press(&"attack")
+	var pogo := false
+	var rose := false
+	for i in 30:
+		await _frames(1)
+		rose = rose or g.ai.state == HandAI.State.RISEN
+		if player.velocity.y < -player.pogo_velocity * 0.8:
+			pogo = true
+			break
+	Input.action_release(&"attack")
+	Input.action_release(&"move_down")
+	_check(rose and pogo and g.health == g.max_health and not g.dead, "an ultra rises at a cat coming down on it, and can be pogoed but not hurt")
+	_check(g.ai.state == HandAI.State.UNDER and g.hurtbox.invulnerable, "the hit sends it under, stunned")
+	await _frames(int(HandAI.GRAVE.stun_under * 60.0) - 20)
+	_put_cat(33)
+	await _frames(5)
+	var still_under: bool = g.ai.state == HandAI.State.UNDER
+	await _frames(30)
+	_check(still_under and g.ai.state == HandAI.State.GRIP, "for 4 s, then it can grab again")
+	_put_cat(4)
+	await _frames(5)
+	GameState.refill()
+
+
+func _crow(id: String, x: int, cat_x: int) -> BestiaryEnemy:
+	var c := await _solo(id, x, cat_x)
+	await _frames(30)
+	return c
+
+
+func _crow_checks() -> void:
+	_check(arena.current_type() == "crow" and arena.enemies.size() == 2, "then the crows")
+	# crow_black perches on the ground, hopping and pecking.
+	var c := await _crow("crow_black", 30, 4)
+	var x0 := c.global_position.x
+	var moved := 0.0
+	var perched := true
+	var pecks := 0
+	for i in 900:
+		_put_cat(4)
+		await _frames(1)
+		moved = maxf(moved, absf(c.global_position.x - x0))
+		perched = perched and c.ai.state == CrowAI.State.PERCH and c.global_position.y > FLOOR_Y - 20.0
+		pecks = c.ai.pecks
+		if moved > 3.0 and pecks > 0:
+			break
+	_check(c.max_health == 1 and perched and moved > 3.0 and pecks > 0 and not c.contact_hitbox.active,
+			"crow_black (1 health) perches on the ground, hopping about")
+	# Two more about, 13 tiles off.
+	c.global_position.x = 32 * TILE + 8
+	var flock: Array[BestiaryEnemy] = [c]
+	for x in [35, 45]:
+		arena.spawn_set()
+		await _frames(1)
+		var more: BestiaryEnemy = arena.enemies[-2] if arena.enemies[-2].creature_id == "crow_black" else arena.enemies[-1]
+		for e in arena.enemies.slice(-2):
+			if e != more:
+				e.queue_free()
+		more.global_position = Vector2(x * TILE + 8, FLOOR_Y)
+		flock.append(more)
+	await _frames(30)
+	_check(flock.all(func(e: BestiaryEnemy) -> bool: return e.ai.state == CrowAI.State.PERCH), "(with a few more perched about)")
+	# The cat comes near: it caws, and they all take off to circle over it.
+	_put_cat(50)
+	var swoops := []
+	var pecked := false
+	var circled := false
+	for i in 240:
+		_put_cat(50)
+		player._invulnerable_timer = 0.0
+		await _frames(1)
+		pecked = pecked or flock.any(func(e: BestiaryEnemy) -> bool: return e.ai._hit_this_swoop)
+		for e in flock:
+			if e.ai.state == CrowAI.State.SWOOP and e.ai._timer > CrowAI.BLACK.swoop_time - 0.01:
+				swoops.append(i)
+		circled = circled or flock.all(func(e: BestiaryEnemy) -> bool:
+				return e.ai.state in [CrowAI.State.MURDER, CrowAI.State.SWOOP, CrowAI.State.BACK])
+	_check(circled, "the cat coming near, it caws and every crow within 30 tiles flies up into the murder")
+	var gaps := []
+	for i in range(1, swoops.size()):
+		gaps.append(swoops[i] - swoops[i - 1])
+	_check(swoops.size() >= 4 and gaps.all(func(g: int) -> bool: return g >= 14),
+			"they swoop one at a time, at least 0.25 s apart (%s frames)" % str(gaps))
+	_check(pecked, "pecking the cat")
+	# Hit while swooping: it breaks off.
+	var swooper: BestiaryEnemy = null
+	for i in 180:
+		_put_cat(50)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		for e in flock:
+			if e.ai.state == CrowAI.State.SWOOP and e.ai._timer < CrowAI.BLACK.swoop_time - 0.05 \
+					and e.global_position.distance_to(player.global_position) > 24.0:
+				swooper = e
+		if swooper:
+			break
+	if swooper:
+		swooper.max_health = 9
+		swooper.health = 9
+		swooper._on_hit_received(player.scratch_hitbox)
+		await _frames(1)
+	_check(swooper != null and swooper.ai.state in [CrowAI.State.BACK, CrowAI.State.MURDER] and not swooper.contact_hitbox.active, "hit while swooping, it breaks off and goes back up")
+	# The cat 30+ tiles off: they settle on the ground.
+	_put_cat(4)
+	await _frames(1)
+	_check(flock.all(func(e: BestiaryEnemy) -> bool: return e.ai.state == CrowAI.State.SETTLE), "(the cat's 30+ tiles off)")
+	for i in 300:
+		_put_cat(4)
+		await _frames(1)
+		if flock.all(func(e: BestiaryEnemy) -> bool: return e.ai.state == CrowAI.State.PERCH):
+			break
+	var settled := flock.filter(func(e: BestiaryEnemy) -> bool: return e.ai.state == CrowAI.State.PERCH)
+	_check(settled.size() >= 1, "with the cat 30+ tiles off the murder settles, landing (%d of %d)" % [settled.size(), flock.size()])
+	for e in flock:
+		if is_instance_valid(e):
+			e.queue_free()
+	# The cat dying: they all settle.
+	c = await _crow("crow_black", 30, 4)
+	c.ai._caw()
+	await _frames(30)
+	c.ai.forget_cat()
+	await _frames(1)
+	_check(c.ai.state == CrowAI.State.SETTLE, "the murder settles when the cat dies")
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	c = await _crow("crow_black", 30, 4)
+	var elite_hp := c.max_health
+	arena.rank = Enemy.Rank.ULTRA
+	c = await _crow("crow_black", 30, 4)
+	_check(elite_hp == 2 and c.max_health == 4, "elite crow_black 2 health, ultra 4")
+	arena.rank = Enemy.Rank.NORMAL
+	# crow_plague flies straight, turning at walls, and does no harm to touch.
+	var p := await _solo("crow_plague", 33, 4)
+	p.global_position.y = FLOOR_Y - 40.0
+	var y0 := p.global_position.y
+	var dirs := {}
+	var xs := Vector2(INF, -INF)
+	for i in 600:
+		_put_cat(70)
+		await _frames(1)
+		dirs[int(signf(p.velocity.x))] = true
+		xs = Vector2(minf(xs.x, p.global_position.x), maxf(xs.y, p.global_position.x))
+	var straight: bool = absf(p.global_position.y - y0) < 0.5 and absf(absf(p.velocity.x) - 40.0) < 0.5
+	var turned: bool = dirs.has(1) and dirs.has(-1) and xs.x > 29 * TILE and xs.y < 57 * TILE
+	_check(p.max_health == 4 and straight and turned, "crow_plague (4 health) flies back and forth in a line at 40 px/s, turning at walls")
+	_check(not p.contact_hitbox.active, "it doesn't hurt to touch")
+	# Its trail: plague clouds that last 2 s.
+	var clouds := arena.get_children().filter(func(n: Node) -> bool: return n is PlagueCloud)
+	_check(clouds.size() >= 6 and clouds.size() <= 12, "it leaves a trail of plague cloud that's gone in 2 s (%d puffs)" % clouds.size())
+	# In it, the cat's stamina's locked out: no double jump, and a red hatch on the bar.
+	var cloud: PlagueCloud = clouds[-1]
+	player.global_position = cloud.global_position + Vector2(0.0, 10.0)
+	player.velocity = Vector2.ZERO
+	await _frames(3)
+	_check(GameState.is_stamina_locked() and not GameState.try_spend_stamina(1.0), "touching it locks the cat's stamina out")
+	_put_cat(70)
+	await _frames(90)
+	var locked_at_1_5: bool = GameState.is_stamina_locked()
+	await _frames(40)
+	_check(locked_at_1_5 and not GameState.is_stamina_locked(), "for 2 s")
+	GameState.lock_stamina(2.0)
+	player.global_position = Vector2(70 * TILE + 8, FLOOR_Y - 60.0)
+	player.velocity = Vector2.ZERO
+	GameState.unlock_ability(GameState.DOUBLE_JUMP)
+	await _frames(2)
+	player._air_jumps_used = 0
+	player._coyote_timer = 0.0
+	var vy := player.velocity.y
+	Input.action_press(&"jump")
+	await _frames(2)
+	Input.action_release(&"jump")
+	_check(player.velocity.y >= vy and player.tug_kind() == &"jump" and player.trap_tug() > 0.0,
+			"a double jump while locked out doesn't happen: the cat flashes red and starts it")
+	await _frames(130)
+	# Ranks.
+	arena.rank = Enemy.Rank.ELITE
+	p = await _solo("crow_plague", 33, 4)
+	await _frames(10)
+	var elite_speed := absf(p.velocity.x)
+	arena.rank = Enemy.Rank.ULTRA
+	p = await _solo("crow_plague", 33, 4)
+	await _frames(10)
+	_check(absf(elite_speed - 80.0) < 0.5 and absf(absf(p.velocity.x) - 120.0) < 0.5 and p.max_health == 4,
+			"an elite crow_plague flies twice as fast, an ultra three times (%.0f, %.0f px/s)" % [elite_speed, absf(p.velocity.x)])
+	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
 
 
