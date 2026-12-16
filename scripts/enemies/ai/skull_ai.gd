@@ -31,7 +31,8 @@ const EMBER := {
 	"sight": [8.0 * TILE, 12.0 * TILE, 8.0 * TILE],
 	"speed": [160.0, 240.0, 240.0],
 	"wind_up": 0.5, "ricochets": 3, "daze": 1.5,
-	# A flight gives up after this long (it can't bounce about forever).
+	# Each leg of a flight (launch to ricochet, ricochet to ricochet) gives up
+	# after this long, so it can't fly about forever.
 	"flight": 1.5,
 	# The elite drops fire sparks as it flies: one every `spark_every` s,
 	# lasting `spark_life` s, half a heart to the cat.
@@ -214,6 +215,7 @@ func _behave_ember(delta: float) -> void:
 					_daze()
 					return
 				_vel = _vel.bounce(normal)
+				_timer = EMBER.flight  # a fresh leg
 				if EMBER.retarget[r] and c:
 					_vel = _to_cat(c) * _vel.length()
 				squash = Vector2(0.8, 1.2) if absf(normal.x) > 0.5 else Vector2(1.2, 0.8)

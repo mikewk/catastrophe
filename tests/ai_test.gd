@@ -2630,6 +2630,22 @@ func _skull_checks() -> void:
 		else:
 			break
 	_check(absf(flew / 60.0 - 1.5) < 0.05 and k.ai.state == SkullAI.State.DAZED, "a flight lasts at most 1.5 s (%.2f s)" % (flew / 60.0))
+	# Each ricochet starts a fresh 1.5 s leg: launched at the left wall from
+	# close by, it ricochets quickly, then flies on 1.5 s more.
+	k = await _skull("skull_ember", 4, 120.0, 70)
+	k.ai._launch(Vector2.LEFT)
+	var total := 0
+	var after_bounce := -1
+	for i in 200:
+		_put_cat(70)
+		await _frames(1)
+		if k.ai.state != SkullAI.State.FLY:
+			break
+		total += 1
+		if k.ai._bounces >= 1:
+			after_bounce += 1
+	_check(k.ai._bounces == 1 and total > 100 and absf(after_bounce / 60.0 - 1.5) < 0.05,
+			"each ricochet starts a fresh 1.5 s leg (%.2f s in all, %.2f s after the ricochet)" % [total / 60.0, after_bounce / 60.0])
 	_check(not k.get_parent().get_children().any(func(n: Node) -> bool: return n is EmberSpark), "(a normal one drops no sparks)")
 	# Flying into the cat costs a heart.
 	k = await _skull("skull_ember", 10, 16.0, 6)
