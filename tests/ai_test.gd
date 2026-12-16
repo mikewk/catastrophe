@@ -1825,8 +1825,29 @@ func _snake_checks() -> void:
 	s = await _solo("snake_venom", 50, 4)
 	_check(s.max_health == 6 and SnakeAI.VENOM.strike_time[1] < SnakeAI.VENOM.strike_time[0] / 1.4, "an elite snake_venom (6 health) strikes 50% faster")
 	arena.rank = Enemy.Rank.ULTRA
-	s = await _solo("snake_venom", 50, 4)
-	_check(s.max_health == 8 and SnakeAI.VENOM.lunge[2] == 3, "an ultra (8 health) strikes 50% faster, reaching 3 tiles")
+	s = await _solo("snake_venom", 52, 49)
+	var strikes := 0
+	var was_striking := false
+	start_x = s.global_position.x
+	furthest = 0.0
+	for i in 120:
+		_put_cat(49)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if s.ai.state == SnakeAI.State.RATTLE:
+			start_x = s.global_position.x
+		var striking: bool = s.ai.state == SnakeAI.State.STRIKE
+		if striking and (not was_striking or s.ai._timer > SnakeAI.VENOM.strike_time[2] - 0.02):
+			if not was_striking or s.ai._from_x != start_x:
+				strikes += 1 if not was_striking else 0
+		was_striking = striking
+		if s.ai.state in [SnakeAI.State.STRIKE, SnakeAI.State.RECOIL]:
+			furthest = maxf(furthest, absf(s.global_position.x - start_x))
+		if s.ai.state == SnakeAI.State.REST:
+			break
+	_check(s.max_health == 8 and SnakeAI.VENOM.lunge[2] == 3 and SnakeAI.VENOM.strikes[2] == 2 and furthest > 80.0 and furthest < 100.0
+			and absf(s.global_position.x - start_x) < 3.0,
+			"an ultra (8 health) strikes twice, the second on from the first (%.0f px out), then snaps back" % furthest)
 	arena.rank = Enemy.Rank.NORMAL
 	# snake_void: rattles, then 4 orbs over 1 s at the cat (half a heart each).
 	var v := await _solo("snake_void", 50, 47)
@@ -1853,6 +1874,19 @@ func _snake_checks() -> void:
 	_check(v.max_health == 4 and orbs.size() == 4 and absf((last_at - first_at) / 60.0 - 1.0) < 0.05,
 			"snake_void (4 health) fires 4 orbs over 1 s (%d over %.2f s)" % [orbs.size(), (last_at - first_at) / 60.0])
 	_check(hit, "an orb costs the cat half a heart")
+	# It casts from twice as far as snake_venom strikes: 5 tiles in front.
+	v = await _solo("snake_void", 52, 47)
+	var cast_far := false
+	for i in 120:
+		_put_cat(47)
+		player._invulnerable_timer = 5.0
+		v.velocity.x = 0.0
+		v.global_position.x = 52 * TILE + 8  # held still: no slithering closer
+		await _frames(1)
+		if v.ai.state == SnakeAI.State.RATTLE:
+			cast_far = true
+			break
+	_check(cast_far and SnakeAI.VOID.range == 2.0, "snake_void sees and casts from twice as far (5 tiles in front)")
 	# An orb flies straight, popping on a wall, or lasting 3 s.
 	var o := VoidOrb.new()
 	arena.add_child(o)
@@ -1871,7 +1905,7 @@ func _snake_checks() -> void:
 	# Ranks.
 	arena.rank = Enemy.Rank.ELITE
 	v = await _solo("snake_void", 50, 4)
-	_check(v.max_health == 6 and SnakeAI.VOID.orb_speed[1] == 165.0, "an elite snake_void (6 health): orbs 50% faster")
+	_check(v.max_health == 6 and SnakeAI.VOID.orb_speed[1] == 247.5, "an elite snake_void (6 health): orbs 2.25x as fast")
 	arena.rank = Enemy.Rank.ULTRA
 	v = await _solo("snake_void", 50, 4)
 	o = VoidOrb.new()
@@ -1883,6 +1917,24 @@ func _snake_checks() -> void:
 	await _frames(40)
 	_check(v.max_health == 8 and SnakeAI.VOID.bounces[2] and is_instance_valid(o) and not o.is_popped() and o.velocity.x < 0.0 and o.life == 4.0,
 			"an ultra (8 health): orbs bounce off terrain and last 4 s")
+	o.queue_free()
+	v = await _solo("snake_void", 52, 47)
+	var ultra_orbs: Array = []
+	var first := -1
+	var last := -1
+	for i in 200:
+		_put_cat(47)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		for n in arena.get_children():
+			if n is VoidOrb and n not in ultra_orbs:
+				ultra_orbs.append(n)
+				first = i if first < 0 else first
+				last = i
+		if v.ai.state == SnakeAI.State.REST:
+			break
+	_check(ultra_orbs.size() == 6 and absf((last - first) / 60.0 - 1.0) < 0.05,
+			"and fires 6 orbs over the same 1 s (%d over %.2f s)" % [ultra_orbs.size(), (last - first) / 60.0])
 	arena.rank = Enemy.Rank.NORMAL
 	for n in arena.get_children():
 		if n is VoidOrb:
