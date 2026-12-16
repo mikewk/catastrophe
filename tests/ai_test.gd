@@ -66,6 +66,8 @@ func _control_checks() -> void:
 	var hud: Hud = game.hud
 	_check(not GameState.debug_controls and not hud.hint.visible and not arena._info.visible,
 			"debug controls are off to start, with no help text showing")
+	_check(not _name_labels().is_empty() and _name_labels().all(func(l: Label) -> bool: return not l.visible),
+			"and no names over the enemies' heads")
 	await _pull_trigger(JOY_AXIS_TRIGGER_LEFT)
 	_joy_button(JOY_BUTTON_DPAD_RIGHT)
 	await _frames(3)
@@ -75,10 +77,12 @@ func _control_checks() -> void:
 	_joy_button(JOY_BUTTON_BACK)
 	await _frames(3)
 	_check(GameState.debug_controls and hud.hint.visible and arena._info.visible, "View turns them on, with the help text at the top and bottom")
+	_check(_name_labels().all(func(l: Label) -> bool: return l.visible), "and the enemies' names over their heads")
 	_check(not _has_pad(&"move_right", JOY_BUTTON_DPAD_RIGHT) and not _has_axis(&"dash", JOY_AXIS_TRIGGER_RIGHT),
 			"and takes the D-pad and Right Trigger off moving and dashing")
 	await _pull_trigger(JOY_AXIS_TRIGGER_LEFT)
 	_check(arena.enemies.size() == 6, "Left Trigger spawns another set (%d enemies)" % arena.enemies.size())
+	_check(_name_labels().size() == 6 and _name_labels().all(func(l: Label) -> bool: return l.visible), "named too")
 	GameState.damage(1.0)
 	await _pull_trigger(JOY_AXIS_TRIGGER_RIGHT)
 	await _frames(3)
@@ -165,6 +169,7 @@ func _control_checks() -> void:
 	await _frames(3)
 	_check(not GameState.debug_controls and not hud.hint.visible and _has_pad(&"move_right", JOY_BUTTON_DPAD_RIGHT)
 			and _has_axis(&"dash", JOY_AXIS_TRIGGER_RIGHT), "View again turns them off and gives the D-pad and Right Trigger back")
+	_check(_name_labels().all(func(l: Label) -> bool: return not l.visible), "and hides the names again")
 	arena.rank = Enemy.Rank.NORMAL
 	arena.set_type("slime")
 	await _frames(2)
@@ -177,6 +182,11 @@ func _pull_trigger(axis: JoyAxis) -> void:
 	await _frames(6)
 	_joy_axis(axis, 0.0)
 	await _frames(4)
+
+
+func _name_labels() -> Array:
+	return get_tree().get_nodes_in_group(MobArena.NAME_LABELS).filter(func(l: Node) -> bool:
+		return is_instance_valid(l) and not l.is_queued_for_deletion())
 
 
 func _has_pad(action: StringName, button: JoyButton) -> bool:

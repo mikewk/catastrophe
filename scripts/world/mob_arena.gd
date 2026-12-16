@@ -2,7 +2,8 @@ class_name MobArena
 extends Node2D
 ## The AI arena's spawner (tools/rooms/test_arena): puts one of each subtype
 ## of the enemy type being worked on at its spawn points (its Marker2D
-## children, from "A" cells in the room map), labelled with id and rank.
+## children, from "A" cells in the room map), labelled with id and rank (labels
+## show only with the debug controls on).
 ##
 ## Test controls (with the test tools on, like F1-F4). The controller's are
 ## debug controls: on only after View turns them on (GameState).
@@ -29,6 +30,7 @@ extends Node2D
 @export var include_bosses := false
 
 const ENEMY_SCENE := preload("res://scenes/enemies/bestiary_enemy.tscn")
+const NAME_LABELS := &"arena_name_labels"
 
 var types: Array[String] = []
 var subtypes := {}  # type -> Array of creature ids
@@ -60,8 +62,16 @@ func _ready() -> void:
 	_info.add_theme_constant_override("outline_size", 4)
 	layer.add_child(_info)
 	_info.visible = GameState.debug_controls
-	GameState.debug_controls_changed.connect(func(on: bool) -> void: _info.visible = on)
+	GameState.debug_controls_changed.connect(_on_debug_controls)
 	respawn.call_deferred()
+
+
+## The arena's help line and the enemies' name labels show only with the
+## debug controls on.
+func _on_debug_controls(on: bool) -> void:
+	_info.visible = on
+	for label in get_tree().get_nodes_in_group(NAME_LABELS):
+		(label as CanvasItem).visible = on
 
 
 func current_type() -> String:
@@ -110,6 +120,8 @@ func spawn_set() -> void:
 		label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 3)
+		label.add_to_group(NAME_LABELS)
+		label.visible = GameState.debug_controls  # names only with the debug controls on
 		enemy.add_child(label)
 		add_child(enemy)
 		enemies.append(enemy)

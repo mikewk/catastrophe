@@ -39,7 +39,7 @@ before shipping.
 The controller plays normally until **View** (or **F8**) turns on its debug
 controls, and View again turns them off. While they're on, the test rooms show
 their control help at the top of the screen (and the AI arena its line at the
-bottom), and:
+bottom and its enemies' names over their heads), and:
 
 | Button | Debug control |
 |---|---|
