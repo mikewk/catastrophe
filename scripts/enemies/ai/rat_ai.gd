@@ -19,8 +19,8 @@ extends EnemyAI
 ## - rat_plague: elite 50% faster, jumps 6 tiles, 6 health; ultra 60%
 ##   faster, jumps 6 tiles, 8 health.
 ##
-## A hit from the cat stuns a rat for 0.15 s (times the cat's stun_length),
-## and a stunned rat is harmless to touch.
+## A hit from the cat stuns a rat for 0.35 s (times the cat's stun_length):
+## it pulses gently, and is harmless to touch.
 
 enum State { RUN, SNIFF, DASH, RETREAT, PAUSE, CHASE }
 
@@ -29,6 +29,11 @@ const TILE := 16.0
 ## Stunned this long by a hit from the cat (times the cat's stun_length);
 ## harmless to touch meanwhile.
 const STUN := 0.35
+## While stunned it pulses gently, in size and brightness, this many times a
+## second.
+const STUN_PULSE := 8.0
+const STUN_SWELL := 0.06
+const STUN_BRIGHT := 0.35
 
 const GREY := {
 	"health": [2, 4, 6], "speed": [1.0, 1.0, 1.2],
@@ -63,6 +68,7 @@ var _dir := 1.0
 var _run_from := 0.0
 var _airborne := false
 var _stun := 0.0
+var _stunned_for := 0.0
 
 
 func setup() -> void:
@@ -87,8 +93,14 @@ func behave(delta: float) -> void:
 		# Stunned by a hit: it just slides to a stop (any knockback still
 		# carries it).
 		_stun -= delta
+		_stunned_for += delta
 		if enemy.is_on_floor():
 			enemy.velocity.x = move_toward(enemy.velocity.x, 0.0, 500.0 * delta)
+		# A gentle pulse, so the stun shows.
+		var pulse := 0.5 - 0.5 * cos(TAU * STUN_PULSE * _stunned_for)
+		squash = Vector2.ONE * (1.0 + STUN_SWELL * pulse)
+		var glow := 1.0 + STUN_BRIGHT * pulse
+		enemy.sprite.self_modulate = Color(glow, glow, glow)
 		if _stun <= 0.0:
 			_end_stun()
 		return
@@ -141,6 +153,7 @@ func on_hit(hitbox: Hitbox) -> void:
 	if is_cat_attack(hitbox):
 		var p := get_tree().get_first_node_in_group(&"player") as Player
 		_stun = STUN * (p.stun_length if p else 1.0)
+		_stunned_for = 0.0
 		if _stun > 0.0:
 			enemy.contact_hitbox.deactivate()  # a stunned rat can't bite
 
@@ -156,6 +169,7 @@ func forget_cat() -> void:
 
 
 func _end_stun() -> void:
+	enemy.sprite.self_modulate = Color.WHITE
 	if not enemy.dead:
 		enemy.contact_hitbox.activate()
 

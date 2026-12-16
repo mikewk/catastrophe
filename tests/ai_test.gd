@@ -1543,8 +1543,9 @@ func _rat_checks() -> void:
 		await _frames(1)
 		stunned_long += 1
 	player.stun_length = 1.0
-	_check(absi(stunned - 9) <= 1 and absi(stunned_long - 18) <= 1,
-			"a hit from the cat stuns a rat for 0.15 s, longer with a bigger stun_length (%d, %d frames)" % [stunned, stunned_long])
+	var stun_frames := roundi(RatAI.STUN * 60.0)
+	_check(absi(stunned - stun_frames) <= 1 and absi(stunned_long - 2 * stun_frames) <= 1,
+			"a hit from the cat stuns a rat for %.2f s, longer with a bigger stun_length (%d, %d frames)" % [RatAI.STUN, stunned, stunned_long])
 	# Stunned, it's harmless to touch.
 	rat._on_hit_received(player.scratch_hitbox)
 	GameState.refill()
@@ -1552,7 +1553,16 @@ func _rat_checks() -> void:
 	player.global_position = rat.global_position
 	await _frames(3)
 	var harmless: bool = GameState.hearts == GameState.max_hearts and rat.ai.is_stunned()
-	await _frames(20)
+	# It pulses meanwhile, in size and brightness.
+	var sizes := Vector2(INF, -INF)
+	var lights := Vector2(INF, -INF)
+	while rat.ai.is_stunned():
+		await _frames(1)
+		sizes = Vector2(minf(sizes.x, rat.ai.squash.x), maxf(sizes.y, rat.ai.squash.x))
+		lights = Vector2(minf(lights.x, rat.sprite.self_modulate.r), maxf(lights.y, rat.sprite.self_modulate.r))
+	_check(sizes.y - sizes.x > 0.04 and lights.y - lights.x > 0.25 and rat.sprite.self_modulate == Color.WHITE,
+			"a stunned rat pulses gently, then looks normal again")
+	await _frames(5)
 	_check(harmless and rat.contact_hitbox.active, "a stunned rat can't hurt the cat, and can again once it's over")
 	var poked := await _solo("rat_grey", 50, 4)
 	var hazard := Hitbox.new()
