@@ -26,10 +26,14 @@ enum State { HIDDEN, DROP, CHASE, RIDE, THROWN, RETURN, CLIMB, BURIED, RISEN, GR
 
 const TILE := 16.0
 const SIGHT_MASK := 1 | 2
+## hand_flesh can't see through one-way platforms either.
+const FLESH_SIGHT_MASK := 1 | 2 | 64
 ## How much of a hidden hand shows: its fingertips.
 const TIPS := 6.0
 const ONE_WAY := 64
 const ONE_WAY_THICK := 4.0
+## How fast a ready hand_grave's fingertips poke back up.
+const PEEK_SPEED := 40.0
 
 const FLESH := {
 	"health": [3, 6, 6], "speed": [60.0, 90.0, 120.0],
@@ -43,9 +47,10 @@ const FLESH := {
 
 const GRAVE := {
 	"health": [2, 4, 4], "immune": [false, false, true],
-	# Grabs a cat whose feet are this close across, on its surface; rises
-	# (hittable) at a cat this far above it.
-	"reach_x": 14.0, "rise_above": 30.0, "risen_wait": 0.6,
+	# Grabs a cat whose feet are this close across (either side), on its
+	# surface; rises (hittable) at a cat this close across and this far above
+	# it, in view, staying up while it's there and `risen_wait` after.
+	"reach_x": 30.0, "rise_above": 190.0, "risen_wait": 0.6,
 	"hold": 1.5, "grip_damage": 0.5, "grip_every": 0.5,
 	"rest": 1.5, "sink": 0.3, "stun_under": 4.0,
 }
@@ -309,7 +314,7 @@ func _bury() -> void:
 	enemy.flying = true
 	enemy.collision_mask = 0
 	enemy.velocity = Vector2.ZERO
-	enemy.global_position.y = _surface + enemy.art_size.y - TIPS
+	enemy.global_position.y = _buried_y(false)
 	enemy.hurtbox.invulnerable = true
 	clip_mode = 1
 	clip_y = _surface
@@ -326,18 +331,24 @@ func _behave_grave(delta: float) -> void:
 		above = _surface - c.global_position.y
 	match state:
 		State.BURIED:
+			# Waiting to grab again, it's out of sight; ready, its fingertips
+			# poke back up.
+			enemy.global_position.y = move_toward(enemy.global_position.y, _buried_y(_cd > 0.0), PEEK_SPEED * delta)
 			if _cd > 0.0 or c == null or dx > GRAVE.reach_x:
 				return
 			if above <= 3.0 and above >= -3.0:
 				_rise()
 				_grip(c)
-			elif above > 0.0 and above <= GRAVE.rise_above:
+			elif above > 0.0 and above <= GRAVE.rise_above and _sees_from_ground(c):
 				_rise()  # coming down on it: up it comes (and can be pogoed)
 				_timer = GRAVE.risen_wait
 		State.RISEN:
 			if c and dx <= GRAVE.reach_x and absf(above) <= 3.0:
 				_grip(c)
-			elif _timer <= 0.0:
+				return
+			if c and dx <= GRAVE.reach_x and above > 0.0 and above <= GRAVE.rise_above:
+				_timer = GRAVE.risen_wait  # stays up while the cat's over it
+			if _timer <= 0.0:
 				_sink()
 		State.GRIP:
 			if not is_instance_valid(_held) or _held.state == Player.State.DEAD:
@@ -353,14 +364,31 @@ func _behave_grave(delta: float) -> void:
 				_sink()
 		State.SINK:
 			var t := clampf(1.0 - _timer / GRAVE.sink, 0.0, 1.0)
-			enemy.global_position.y = lerpf(_surface, _surface + enemy.art_size.y - TIPS, t)
+			enemy.global_position.y = lerpf(_surface, _buried_y(true), t)
 			if _timer <= 0.0:
 				_bury()
+				enemy.global_position.y = _buried_y(true)
 				_cd = GRAVE.rest
 		State.UNDER:
-			# Knocked under: dazed, it can't grab until this runs out.
+			# Knocked under: dazed, out of sight, it can't grab until this
+			# runs out; then its fingertips poke back up.
+			enemy.global_position.y = _buried_y(true)
 			if _timer <= 0.0:
 				_bury()
+				enemy.global_position.y = _buried_y(true)
+
+
+## Where it lies buried: with its fingertips poking up, or `hidden`
+## completely (stunned, or waiting to grab again).
+func _buried_y(hidden: bool) -> float:
+	return _surface + enemy.art_size.y + (1.0 if hidden else -TIPS)
+
+
+## A clear view straight up from its surface (solid things only).
+func _sees_from_ground(c: Node2D) -> bool:
+	var from := Vector2(enemy.global_position.x, _surface - 2.0)
+	var ray := PhysicsRayQueryParameters2D.create(from, c.global_position + Vector2(0.0, -8.0), SIGHT_MASK)
+	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 func _rise() -> void:
@@ -433,5 +461,9 @@ func _sees(c: Node2D) -> bool:
 	var from := enemy.global_position + Vector2(0.0, 8.0 if state == State.HIDDEN else -8.0)
 	if state == State.HIDDEN:
 		from = Vector2(_anchor_x, _surface + 4.0)
-	var ray := PhysicsRayQueryParameters2D.create(from, c.global_position + Vector2(0.0, -12.0), SIGHT_MASK)
-	return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+	# Rays only stop at a one-way platform coming down onto it, so look both
+	# ways: blocked either way, it can't see the cat.
+	var to := c.global_position + Vector2(0.0, -12.0)
+	var space := get_world_2d().direct_space_state
+	return space.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, FLESH_SIGHT_MASK)).is_empty() \
+			and space.intersect_ray(PhysicsRayQueryParameters2D.create(to, from, FLESH_SIGHT_MASK)).is_empty()

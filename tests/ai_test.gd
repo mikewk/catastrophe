@@ -2130,6 +2130,21 @@ func _hand_checks() -> void:
 		if h.ai.state == HandAI.State.HIDDEN:
 			break
 	_check(h.ai.state == HandAI.State.HIDDEN and absf(h.global_position.x - x0) < 3.0, "losing the cat, it climbs back into hiding")
+	# A one-way platform between it and the cat blocks its view: hiding in the
+	# upper platform over column 13, it doesn't see the cat under the lower one.
+	h = await _hand("hand_flesh", 13, 70)
+	h.ai._anchored = true
+	h.ai._anchor_x = 13 * TILE + 8
+	h.ai._surface = 304.0 + HandAI.ONE_WAY_THICK
+	h.ai._hide()
+	var blocked := true
+	for i in 30:
+		_put_cat(13)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		blocked = blocked and h.ai.state == HandAI.State.HIDDEN
+	_check(blocked and not h.ai._sees(player), "a one-way platform between it and the cat blocks its view")
+	h.queue_free()
 	# An up-scratch also throws it off.
 	h = await _hand("hand_flesh", 16, 4)
 	await _frames(5)
@@ -2228,6 +2243,38 @@ func _hand_checks() -> void:
 	_check(absf(hearts - GameState.hearts - 1.5) < 0.01, "half a heart every 0.5 s (%.1f)" % (hearts - GameState.hearts))
 	await _frames(20)
 	_check(g.ai.state in [HandAI.State.SINK, HandAI.State.BURIED] and g.hurtbox.invulnerable and not player.is_pinned(), "then it sinks back down")
+	_put_cat(4)
+	await _frames(20)
+	var gone: bool = g.ai.state == HandAI.State.BURIED and g.global_position.y - g.art_size.y > g.ai._surface
+	await _frames(int(HandAI.GRAVE.rest * 60.0))
+	_check(gone and absf(g.global_position.y - g.ai._buried_y(false)) < 0.5,
+			"hiding completely while it waits to grab again, then its fingertips poke back up")
+	# It rises at a cat over it: up to 1 tile beside it either way... wider and taller.
+	player._invulnerable_timer = 5.0
+	player.global_position = Vector2(g.global_position.x + 28.0, g.ai._surface - 180.0)
+	player.velocity = Vector2.ZERO
+	await _frames(1)
+	var rose_high: bool = g.ai.state == HandAI.State.RISEN
+	var stayed := true
+	for i in 50:
+		player.global_position = Vector2(g.global_position.x + 28.0, g.ai._surface - 150.0)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		stayed = stayed and g.ai.state == HandAI.State.RISEN
+	_put_cat(4)
+	await _frames(int(HandAI.GRAVE.risen_wait * 60.0) + 5)
+	var sank: bool = g.ai.state in [HandAI.State.SINK, HandAI.State.BURIED]
+	await _frames(int((HandAI.GRAVE.sink + HandAI.GRAVE.rest) * 60.0) + 15)
+	player.global_position = Vector2(g.global_position.x + 34.0, g.ai._surface - 100.0)
+	await _frames(1)
+	var wide: bool = g.ai.state == HandAI.State.BURIED
+	player.global_position = Vector2(g.global_position.x, g.ai._surface - 200.0)
+	await _frames(1)
+	var tall: bool = g.ai.state == HandAI.State.BURIED
+	_check(rose_high and stayed and sank and wide and tall,
+			"it rises at a cat up to 1.9 tiles across and 12 tiles above it, staying up while it's there")
+	_put_cat(4)
+	await _frames(2)
 	# A jump breaks free at once.
 	GameState.refill()
 	g = await _hand("hand_grave", 33, 33)
@@ -2269,7 +2316,9 @@ func _hand_checks() -> void:
 	Input.action_release(&"attack")
 	Input.action_release(&"move_down")
 	_check(rose and pogo and g.health == g.max_health and not g.dead, "an ultra rises at a cat coming down on it, and can be pogoed but not hurt")
-	_check(g.ai.state == HandAI.State.UNDER and g.hurtbox.invulnerable, "the hit sends it under, stunned")
+	await _frames(1)
+	_check(g.ai.state == HandAI.State.UNDER and g.hurtbox.invulnerable and g.global_position.y - g.art_size.y > g.ai._surface,
+			"the hit sends it under, stunned, out of sight")
 	await _frames(int(HandAI.GRAVE.stun_under * 60.0) - 20)
 	_put_cat(33)
 	await _frames(5)
