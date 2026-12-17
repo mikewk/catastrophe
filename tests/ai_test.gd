@@ -103,6 +103,24 @@ func _control_checks() -> void:
 	arena.respawn()
 	await _frames(1)
 	_check(arena.enemies.size() == 3, "and F5's respawn clears back to one set")
+	# L3 switches the spawn points to the platforms (one each) and back.
+	var floor_at := arena.enemies.map(func(e: Enemy) -> Vector2: return e.global_position)
+	_joy_button(JOY_BUTTON_LEFT_STICK)
+	await _frames(2)
+	var plats := arena.spawn_points(true)
+	var on: Array = arena.enemies.map(func(e: Enemy) -> Vector2: return e.global_position)
+	var heights := {}
+	for v: Vector2 in on:
+		heights[Vector2(snappedf(v.x, 1.0), snappedf(v.y, 1.0))] = true
+	_check(arena.on_platforms and arena.enemies.size() == 3 and plats.size() == 5
+			and on.all(func(v: Vector2) -> bool: return v.y < FLOOR_Y - 60.0) and heights.size() == 3
+			and absf(on[0].x - plats[0].position.x) < 1.0 and absf(on[1].x - plats[1].position.x) < 1.0,
+			"L3 switches to the platforms' spawn points, each subtype on a platform of its own (lowest first)")
+	_check(arena._info.text.contains("platforms"), "the help line says so")
+	_key(KEY_F12)
+	await _frames(2)
+	_check(not arena.on_platforms and arena.enemies.size() == 3
+			and arena.enemies.map(func(e: Enemy) -> Vector2: return e.global_position) == floor_at, "F12 switches back to the floor's")
 	# B freezes the enemies, X is god mode, Y shows hitboxes; they stay on with
 	# the debug controls off, and the HUD says which are on.
 	_check(not _has_pad(&"dash", JOY_BUTTON_B) and not _has_pad(&"attack", JOY_BUTTON_X) and not _has_pad(&"special", JOY_BUTTON_Y),
@@ -212,6 +230,15 @@ func _joy_button(button: JoyButton) -> void:
 	for pressed in [true, false]:
 		var e := InputEventJoypadButton.new()
 		e.button_index = button
+		e.pressed = pressed
+		Input.parse_input_event(e)
+
+
+func _key(key: Key) -> void:
+	for pressed in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = key
+		e.keycode = key
 		e.pressed = pressed
 		Input.parse_input_event(e)
 
@@ -2970,18 +2997,78 @@ func _skeleton_checks() -> void:
 			"skeleton_bone (3 health, harmless to touch) paces its whole platform end to end without falling off (%.0f-%.0f px)" % [span.x, span.y])
 	# Seeing the cat across the spike pit (columns 37-41), it walks to the
 	# edge and waits there: it never drops in or jumps to reach it.
-	k = await _solo("skeleton_bone", 33, 70)
+	k = await _solo("skeleton_bone", 35, 70)
 	k.ai.state = SkeletonAI.State.PATROL
 	var waited := true
 	var went := false
 	for i in 300:
-		player.global_position = Vector2(43 * TILE + 8, FLOOR_Y)
+		player.global_position = Vector2(42 * TILE + 8, FLOOR_Y)
 		player._invulnerable_timer = 5.0
 		await _frames(1)
 		waited = waited and absf(k.global_position.y - FLOOR_Y) < 1.0 and k.velocity.y <= 0.5
 		went = went or k.ai.state == SkeletonAI.State.CHASE
 	_check(went and k.ai.state == SkeletonAI.State.CHASE and waited and k.global_position.x > 37 * TILE - 14.0 and k.global_position.x < 37 * TILE,
 			"seeing the cat across a pit, it goes to the edge and waits there, never dropping in or jumping (%.0f px)" % k.global_position.x)
+	# Hit, it's knocked away from the cat, whichever way it faces, even up
+	# close (nearer the cat than the middle of the scratch).
+	for facing in [-1, 1]:
+		k = await _solo("skeleton_bone", 12, 70)
+		k.ai.state = SkeletonAI.State.RECOVER
+		k.ai._timer = 9.0
+		k.max_health = 20
+		k.health = 20
+		k.facing = facing
+		player.global_position = k.global_position + Vector2(-12.0, 0.0)
+		player.facing = 1
+		player.scratch_dir = Player.ScratchDir.SIDE
+		player._position_scratch_hitbox()
+		var x_hit := k.global_position.x
+		k._on_hit_received(player.scratch_hitbox)
+		for i in 15:
+			await _frames(1)
+		_check(k.global_position.x > x_hit + 8.0, "hit up close (facing %s), it's knocked away from the cat (%.0f px)"
+				% ["away" if facing == 1 else "the cat", k.global_position.x - x_hit])
+	# Knocked off an edge (the block's, 3 tiles up) it falls: 1 health for
+	# every 2 tiles, rounded up (2 here).
+	k = await _solo("skeleton_bone", 12, 70)
+	k.global_position = Vector2(29 * TILE + 6, 27 * TILE)
+	k.velocity = Vector2.ZERO
+	k.ai.state = SkeletonAI.State.RECOVER
+	k.ai._timer = 9.0
+	await _frames(3)
+	var on_block: bool = k.is_on_floor() and absf(k.global_position.y - 27 * TILE) < 1.0
+	player.global_position = k.global_position + Vector2(-14.0, 0.0)
+	player.facing = 1
+	player._position_scratch_hitbox()
+	k._on_hit_received(player.scratch_hitbox)
+	var hp_after_hit := k.health
+	var fell := false
+	for i in 90:
+		player.global_position = Vector2(26 * TILE, 27 * TILE)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if k.is_on_floor() and absf(k.global_position.y - FLOOR_Y) < 1.0:
+			fell = true
+			break
+	await _frames(2)
+	_check(on_block and fell and k.global_position.x > 30 * TILE, "knocked over the edge of the block, it topples off it")
+	_check(hp_after_hit - k.health == 2, "falling 3 tiles costs it 2 health (%d)" % (hp_after_hit - k.health))
+	# A fall of a tile or less doesn't hurt; 6 tiles costs 3 (a normal one dies).
+	var fall_cost := func(drop: float) -> int:
+		var f := await _solo("skeleton_bone", 12, 70)
+		f.max_health = 20
+		f.health = 20
+		await _frames(2)
+		f.global_position = Vector2(21 * TILE + 8, FLOOR_Y - drop)  # (clear of platforms)
+		f.ai._fall_from = INF
+		for i in 60:
+			_put_cat(70)
+			await _frames(1)
+		return 20 - f.health
+	var costs := [await fall_cost.call(15.0), await fall_cost.call(40.0), await fall_cost.call(96.0)]
+	_check(costs == [0, 2, 3], "falls of 1, 2.5 and 6 tiles cost 0, 2 and 3 health (%s)" % str(costs))
+	await _sweep()
 	# Seeing the cat: it walks up to it, winds up for 0.5 s and swings (1 heart).
 	k = await _solo("skeleton_bone", 12, 70)
 	k.ai.state = SkeletonAI.State.PATROL
@@ -3056,6 +3143,24 @@ func _skeleton_checks() -> void:
 	_check(absf(lunges[0] - 32.0) < 3.0 and absf(lunges[1] - 48.0) < 3.0, "the elite lunges 2 tiles into its swing, the ultra 3 (%.0f, %.0f px)" % lunges)
 	_check(absf(winds[1] / 60.0 - 0.25) < 0.05, "the ultra winds up half as long (%.2f s)" % (winds[1] / 60.0))
 	arena.rank = Enemy.Rank.NORMAL
+	# skeleton_cursed only takes notice of a cat it can see clearly: not over
+	# the block between them, though it'd see the cat's head over it.
+	var cc := await _solo("skeleton_cursed", 21, 70)
+	var noticed := false
+	for i in 60:
+		player.global_position = Vector2(31 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		noticed = noticed or cc.ai.state != SkeletonAI.State.PATROL
+	var lenient: bool = cc.ai.cat_in_sight(SkeletonAI.CURSED.sight, SkeletonAI.CURSED.sight_up) != null
+	_check(not noticed and lenient, "skeleton_cursed doesn't take notice of a cat it can't see clearly (behind the block)")
+	for i in 30:
+		player.global_position = Vector2(cc.global_position.x + 6 * TILE, FLOOR_Y) if cc.global_position.x < 18 * TILE else Vector2(cc.global_position.x - 6 * TILE, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		noticed = noticed or cc.ai.state != SkeletonAI.State.PATROL
+	_check(noticed, "but does, seeing it clearly")
+	await _sweep()
 	# skeleton_cursed keeps its distance.
 	var c := await _solo("skeleton_cursed", 48, 70)
 	for i in 30:

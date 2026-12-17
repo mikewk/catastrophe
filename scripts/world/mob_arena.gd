@@ -2,8 +2,10 @@ class_name MobArena
 extends Node2D
 ## The AI arena's spawner (tools/rooms/test_arena): puts one of each subtype
 ## of the enemy type being worked on at its spawn points (its Marker2D
-## children, from "A" cells in the room map), labelled with id and rank (labels
-## show only with the debug controls on).
+## children), labelled with id and rank (labels show only with the debug
+## controls on). There are two layouts of spawn points: on the floor ("A"
+## cells in the room map, Spawn*), and on the platforms ("B" cells,
+## PlatformSpawn*: one platform per subtype, lowest platforms first).
 ##
 ## Test controls (with the test tools on, like F1-F4). The controller's are
 ## debug controls: on only after View turns them on (GameState).
@@ -16,6 +18,8 @@ extends Node2D
 ##   D-pad up / down               rank up / down
 ##   F7, or D-pad right            next enemy type, in the pack's order
 ##   Shift+F7, or D-pad left       previous enemy type
+##   F12, or L3 (left stick click)  switch the spawn points: floor or
+##                                 platforms (and respawn)
 ## The line of help at the bottom shows only with the debug controls on.
 ##
 ## Enemy types are the BESTIARY creatures grouped by the first part of their
@@ -37,6 +41,8 @@ var subtypes := {}  # type -> Array of creature ids
 var type_index := 0
 var rank := Enemy.Rank.NORMAL
 var enemies: Array[Enemy] = []
+## Spawning on the platforms instead of the floor.
+var on_platforms := false
 var _info: Label
 var _trigger_down := false
 
@@ -93,10 +99,9 @@ func respawn() -> void:
 ## Adds one of each of the current type's subtypes at the spawn points.
 func spawn_set() -> void:
 	enemies.assign(enemies.filter(func(e) -> bool: return is_instance_valid(e)))
-	var points: Array[Marker2D] = []
-	for child in get_children():
-		if child is Marker2D:
-			points.append(child)
+	var points := spawn_points(on_platforms)
+	if points.is_empty():
+		points = spawn_points(not on_platforms)
 	if points.is_empty():
 		return
 	var ids: Array = subtypes[current_type()]
@@ -125,8 +130,28 @@ func spawn_set() -> void:
 		enemy.add_child(label)
 		add_child(enemy)
 		enemies.append(enemy)
-	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s   LT add a set  RT clear  D-pad type / rank" % [
-		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower()]
+	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s  on the %s   LT add a set  RT clear  D-pad type / rank  L3 floor / platforms" % [
+		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower(),
+		"platforms" if on_platforms else "floor"]
+
+
+## The spawn points of a layout: the floor's in the room map's order, the
+## platforms' lowest first, then left to right.
+func spawn_points(platforms: bool) -> Array[Marker2D]:
+	var points: Array[Marker2D] = []
+	for child in get_children():
+		if child is Marker2D and String(child.name).begins_with("PlatformSpawn") == platforms:
+			points.append(child)
+	if platforms:
+		points.sort_custom(func(a: Marker2D, b: Marker2D) -> bool:
+				return a.position.y > b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
+	return points
+
+
+## Switches between the floor's spawn points and the platforms', and respawns.
+func toggle_platforms() -> void:
+	on_platforms = not on_platforms
+	respawn()
 
 
 func next_type(step := 1) -> void:
@@ -184,6 +209,8 @@ func _pad_input(event: InputEvent) -> bool:
 				step_rank(1)
 			JOY_BUTTON_DPAD_DOWN:
 				step_rank(-1)
+			JOY_BUTTON_LEFT_STICK:
+				toggle_platforms()
 			_:
 				return false
 		return true
@@ -200,6 +227,8 @@ func _key_input(event: InputEvent) -> void:
 			cycle_rank()
 		KEY_F7:
 			next_type(-1 if event.shift_pressed else 1)
+		KEY_F12:
+			toggle_platforms()
 		_:
 			return
 	get_viewport().set_input_as_handled()

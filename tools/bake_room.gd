@@ -62,6 +62,9 @@ extends Node
 ##      (scripts/world/mob_arena.gd), which puts one of each subtype of the
 ##      enemy type being tested at these points (F5-F7 to respawn, change
 ##      rank and change type)
+##   B  AI arena platform spawn point: like A, but the arena's other layout
+##      (L3/F12 switches): put each on its own platform, so each subtype gets
+##      one. They're filled lowest first, then left to right
 ## An optional tools/rooms/<name>.hint.txt becomes the room's HUD hint text.
 ##
 ## An optional tools/rooms/<name>.decor.txt sets the room's art. One command per
@@ -479,7 +482,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					pickup.set("ability", ABILITIES[int(c) - 1])
 				"E":
 					creature_slots.append(cell)
-				"A":
+				"A", "B":
 					var arena := root.get_node_or_null(^"MobArena")
 					if arena == null:
 						arena = Node2D.new()
@@ -487,7 +490,9 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 						arena.set_script(load("res://scripts/world/mob_arena.gd"))
 						_add(root, root, arena)
 					var point := Marker2D.new()
-					point.name = "Spawn%d" % (arena.get_child_count() + 1)
+					var prefix := "Spawn" if c == "A" else "PlatformSpawn"
+					point.name = "%s%d" % [prefix, arena.get_children().filter(
+							func(n: Node) -> bool: return String(n.name).begins_with(prefix)).size() + 1]
 					point.position = feet
 					_add(root, arena, point)
 				"C":

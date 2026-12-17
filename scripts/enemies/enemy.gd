@@ -135,7 +135,14 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		if not flying:
 			velocity.y = -hazard_hop
 	else:
-		var away := signf(global_position.x - hitbox.global_position.x)
+		# Away from whoever hit it: the cat's own hitboxes reach out in front
+		# of it, so for those it's away from the cat, not the hitbox (an enemy
+		# closer to the cat than the middle of its scratch would otherwise be
+		# shoved toward it).
+		var from := hitbox.global_position
+		if hitbox.get_parent() is Player:
+			from = (hitbox.get_parent() as Node2D).global_position
+		var away := signf(global_position.x - from.x)
 		_knockback = away * hitbox.knockback_force * (1.0 - knockback_resistance)
 	health -= hitbox.damage
 	_flash_timer = 0.1

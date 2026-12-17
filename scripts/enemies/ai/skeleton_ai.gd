@@ -21,6 +21,9 @@ extends EnemyAI
 ##
 ## A skeleton a bonepile_grave raised (`raised`) climbs up out of the ground
 ## first, and crumbles away when it's killed (no pile).
+##
+## Both can be knocked off edges (they never walk off one), and a fall of more
+## than a tile hurts: 1 health for every 2 tiles fallen, rounded up.
 
 enum State { PATROL, CHASE, WIND_UP, SWING, RECOVER, KEEP_AWAY, THROW, RISE }
 
@@ -57,6 +60,15 @@ const CURSED := {
 
 ## How long a raised skeleton takes to climb up out of the ground.
 const RISE_TIME := 0.6
+## A fall longer than this hurts: 1 health per `FALL_PER_DAMAGE` px, rounded up.
+const SAFE_FALL := TILE
+const FALL_PER_DAMAGE := 2.0 * TILE
+## skeleton_cursed only takes notice of a cat it can see clearly: a line from
+## its head to the cat's middle, not through walls or one-way platforms.
+const CLEAR_SIGHT_MASK := 1 | 64
+## Knocked past the point of balance (no ground under its middle), it
+## topples off the edge at this speed.
+const TOPPLE := 60.0
 
 var state := State.PATROL
 var is_cursed := false
@@ -72,6 +84,8 @@ var _bones: Array[BoneShot] = []
 var _surface := 0.0
 var _wind_up := 0.4
 var _mask := 0
+## Where a fall began (its feet's height on leaving the ground), or INF.
+var _fall_from := INF
 
 
 func setup() -> void:
@@ -138,6 +152,9 @@ func behave(delta: float) -> void:
 			enemy.hurtbox.invulnerable = false
 			state = State.PATROL
 		return
+	_track_fall()
+	if enemy.dead:
+		return
 	var p: Dictionary = CURSED if is_cursed else BONE
 	var c := cat_in_sight(p.sight, p.sight_up)
 	if c:
@@ -148,6 +165,7 @@ func behave(delta: float) -> void:
 		_behave_cursed(delta, c)
 	else:
 		_behave_bone(delta, c)
+	_teeter()
 
 
 func animation() -> StringName:
@@ -265,7 +283,7 @@ func _behave_cursed(_delta: float, c: Node2D) -> void:
 	match state:
 		State.PATROL:
 			_patrol()
-			if c:
+			if c and _sees_clearly(c):
 				state = State.KEEP_AWAY
 		State.KEEP_AWAY:
 			var t := cat()
@@ -342,7 +360,66 @@ func _drop_bones() -> void:
 			b.thrower = null
 
 
+## A clear line from its head to the cat's middle, both ways (rays only stop
+## at a one-way platform coming down onto it).
+func _sees_clearly(c: Node2D) -> bool:
+	var eye := enemy.global_position + Vector2(0.0, -enemy.art_size.y * 0.75)
+	var at := c.global_position + Vector2(0.0, -9.0)
+	var space := get_world_2d().direct_space_state
+	return space.intersect_ray(PhysicsRayQueryParameters2D.create(eye, at, CLEAR_SIGHT_MASK)).is_empty() \
+			and space.intersect_ray(PhysicsRayQueryParameters2D.create(at, eye, CLEAR_SIGHT_MASK)).is_empty()
+
+
 # --- Shared ---------------------------------------------------------------------
+
+## Knocked past an edge far enough that its middle's over thin air (it never
+## walks that far): it topples off, away from the ground it was on.
+func _teeter() -> void:
+	if enemy.flying or not enemy.is_on_floor() or absf(enemy._knockback) > 1.0:
+		return
+	var p := enemy.global_position
+	if _ground_at(p.x):
+		return
+	var left := _ground_at(p.x - 8.0)
+	var right := _ground_at(p.x + 8.0)
+	if left != right:
+		enemy.velocity.x = TOPPLE if left else -TOPPLE
+		squash = Vector2(0.92, 1.06)
+
+
+func _ground_at(x: float) -> bool:
+	var y := enemy.global_position.y
+	var ray := PhysicsRayQueryParameters2D.create(Vector2(x, y - 4.0), Vector2(x, y + 4.0), enemy.collision_mask)
+	return not get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Knocked off an edge: on landing, a fall of more than a tile costs 1 health
+## per 2 tiles fallen (rounded up). Killed by it, it dies as usual (a
+## skeleton_bone collapsing into its pile).
+func _track_fall() -> void:
+	if enemy.flying:
+		_fall_from = INF
+		return
+	var y := enemy.global_position.y
+	if not enemy.is_on_floor():
+		if _fall_from == INF:
+			_fall_from = y
+		_fall_from = minf(_fall_from, y)  # (from the top, if it went up first)
+		return
+	if _fall_from == INF:
+		return
+	var fall := y - _fall_from
+	_fall_from = INF
+	if fall <= SAFE_FALL:
+		return
+	var damage := int(ceilf(fall / FALL_PER_DAMAGE))
+	enemy.health -= damage
+	enemy._flash_timer = 0.1
+	enemy.health_bar.show_health(enemy.health, enemy.max_health, false)
+	squash = Vector2(1.25, 0.75)
+	if enemy.health <= 0:
+		enemy._die()
+
 
 ## Pacing to and fro, stopping now and then at each end; never off an edge.
 ## skeleton_bone turns only at a wall or an edge (pacing its whole
