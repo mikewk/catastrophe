@@ -8,8 +8,9 @@ extends EnemyAI
 ## bonepile_bone of its rank (flagged a former skeleton). 3 health.
 ##
 ## skeleton_cursed: keeps its distance (backing off a cat that comes close,
-## never off an edge) and throws a femur like a boomerang: it arcs out past
-## the cat, turns, and comes back the same way (half a heart each way;
+## never off an edge) and throws a femur like a boomerang straight at the cat
+## (up or down at it, if it's higher or lower): it flies out past the cat,
+## turns, and comes back the same way (half a heart each way;
 ## nothing stops it). 3 health.
 ##
 ## Ranks:
@@ -342,13 +343,17 @@ func _throw(t: Node2D) -> void:
 	bone.mode = BoneShot.Mode.BOOMERANG
 	bone.thrower = enemy
 	bone.dir = signf(dx) if absf(dx) > 1.0 else float(enemy.facing)
-	bone.distance = clampf(absf(dx) + CURSED.past, CURSED.min_out, CURSED.max_out)
+	# Aimed at the cat's middle, from where it leaves its hand.
+	var from := enemy.global_position + Vector2(bone.dir * 6.0, -CURSED.throw_height)
+	var to := t.global_position + Vector2(0.0, -9.0) - from
+	bone.aim = to.normalized() if to.length() > 1.0 else Vector2(bone.dir, 0.0)
+	bone.distance = clampf(to.length() + CURSED.past, CURSED.min_out, CURSED.max_out)
 	bone.time = (CURSED.bone_time + bone.distance * CURSED.bone_time_per_px) / CURSED.bone_speed[r]
 	bone.arc = CURSED.arc
 	bone.homing = CURSED.homing[r]
 	enemy.get_parent().add_child(bone)
-	bone.global_position = enemy.global_position + Vector2(bone.dir * 6.0, -CURSED.throw_height)
-	bone.origin = bone.global_position
+	bone.global_position = from
+	bone.origin = from
 	_bones.append(bone)
 
 

@@ -5,8 +5,9 @@ extends Hitbox
 ## LOB (bonepile_bone, bonepile_grave): flies in an arc under gravity; it
 ## clatters to a stop where it lands, or breaks off the cat.
 ##
-## BOOMERANG (skeleton_cursed's femur): flies out `distance` px along a
-## shallow arc, turns, and comes back the same way to the thrower, taking
+## BOOMERANG (skeleton_cursed's femur): flies out `distance` px along `aim`
+## (at the cat: up, down or across), bowing up a little, turns, and comes
+## back the same way to the thrower, taking
 ## `time` s in all. Nothing stops it: it goes through terrain, and it can hit
 ## the cat once on the way out and once on the way back. `homing` (the
 ## ultra's) steers it gently toward the cat's height on its way back.
@@ -23,6 +24,9 @@ var fall_gravity := 520.0
 var thrower: Node2D
 var origin := Vector2.ZERO
 var dir := 1.0
+## Which way a boomerang flies out (unit length); straight along `dir` if
+## left at zero.
+var aim := Vector2.ZERO
 var distance := 96.0
 var time := 1.2
 var arc := 14.0
@@ -97,7 +101,8 @@ func _fly_boomerang(delta: float) -> void:
 	var home := origin
 	if returning and is_instance_valid(thrower):
 		home = origin.lerp(thrower.global_position + Vector2(0.0, -16.0), (f - 0.5) * 2.0)
-	global_position = Vector2(home.x + dir * distance * sin(PI * f), home.y - arc * sin(PI * f) + _y_off)
+	var out := aim if aim != Vector2.ZERO else Vector2(dir, 0.0)
+	global_position = home + out * distance * sin(PI * f) + Vector2(0.0, -arc * sin(PI * f) + _y_off)
 	if f >= 1.0:
 		_finish(not is_instance_valid(thrower))
 

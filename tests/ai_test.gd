@@ -3202,6 +3202,28 @@ func _skeleton_checks() -> void:
 			furthest = maxf(furthest, bone.global_position.x - c.global_position.x)
 	_check(bone != null and furthest > 6.0 * TILE + 20.0 and came_back, "it throws a femur that flies out past the cat (%.0f px) and comes back" % furthest)
 	_check(hits == 2 and absf(hearts - GameState.hearts - 1.0) < 0.01, "hitting the cat on the way out and on the way back (half a heart each; %d hits)" % hits)
+	# Thrown straight at the cat: up at a cat above it.
+	await _sweep()
+	c = await _solo("skeleton_cursed", 30, 70)
+	var above := Vector2(36 * TILE + 8, FLOOR_Y - 50.0)
+	var aimed: BoneShot = null
+	var closest := INF
+	for i in 300:
+		player.global_position = above
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if aimed == null:
+			for n in arena.get_children():
+				if n is BoneShot and n.mode == BoneShot.Mode.BOOMERANG:
+					aimed = n
+		if aimed and is_instance_valid(aimed) and not aimed.returning:
+			closest = minf(closest, aimed.global_position.distance_to(above + Vector2(0.0, -9.0)))
+		elif aimed:
+			break
+	var want := (above + Vector2(0.0, -9.0) - aimed.origin).normalized() if aimed else Vector2.ZERO
+	_check(aimed != null and aimed.aim.dot(want) > 0.999 and aimed.aim.y < -0.3 and closest < 8.0,
+			"it throws straight at the cat, up at one above it (passing %.0f px from its middle)" % closest)
 	await _sweep()
 	# Elite: 2 bones out at once, 25% faster; ultra 3, homing on the way back.
 	var most := []
