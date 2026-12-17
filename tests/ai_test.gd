@@ -3623,20 +3623,25 @@ func _shade_checks() -> void:
 	player._invulnerable_timer = 0.0
 	hearts = GameState.hearts
 	var still := player.global_position
-	var play0: float = b.ai._play
 	var caught_at := -1
 	var lag_at_bite := 0.0
+	var rates := []
+	var last_play: float = b.ai._play
 	for i in 150:
 		player.global_position = still
 		player.velocity = Vector2.ZERO
 		await _frames(1)
-		if i == 20:
-			play0 = b.ai._play  # (it takes 0.25 s to tell the cat's stopped)
+		rates.append((b.ai._play - last_play) * 60.0)
+		last_play = b.ai._play
 		if caught_at < 0 and GameState.hearts < hearts:
 			caught_at = i
 			lag_at_bite = b.global_position.distance_to(player.global_position)
 			break
-	var rate0: float = (b.ai._play - play0) / ((caught_at - 20) / 60.0) if caught_at > 20 else 0.0
+	var rate0: float = rates.max() if not rates.is_empty() else 0.0
+	var jolt := 0.0
+	for k in range(1, rates.size() - 1):
+		jolt = maxf(jolt, absf(rates[k] - rates[k - 1]))
+	_check(jolt < 0.2, "easing into its closing speed (at most %.2fx faster from one frame to the next)" % jolt)
 	_check(caught_at > 0 and absf(rate0 - 2.0) < 0.1 and lag_at_bite < 20.0 and absf(hearts - GameState.hearts - 1.0) < 0.01,
 			"with the cat standing still it closes the gap at double speed (%.1fx) and bites (1 heart) when it reaches it (%.0f px off)" % [rate0, lag_at_bite])
 	# Then, the cat walking on, it drops back to 2 s behind and follows on.
@@ -3648,9 +3653,35 @@ func _shade_checks() -> void:
 		await _frames(1)
 		dropped = dropped or b.ai._dropping_back
 	var lag: float = b.ai._clock - b.ai._play
-	_check(dropped and not b.ai._dropping_back and absf(lag - 2.0) < 0.05, "then drops back to 2 s behind (%.2f s)" % lag)
+	_check(dropped and not b.ai._dropping_back and absf(lag - 2.0) < 0.1, "then drops back to 2 s behind (%.2f s)" % lag)
+	# Standing still a moment, then walking on: it eases up to speed and back
+	# down again.
+	rates.clear()
+	last_play = b.ai._play
+	still = player.global_position
+	for i in 60 * 2:
+		if i < 50:
+			player.global_position = still
+		else:
+			player.global_position = route.call(t)
+			t += 1.0 / 60.0
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		rates.append((b.ai._play - last_play) * 60.0)
+		last_play = b.ai._play
+	jolt = 0.0
+	for k in range(1, rates.size()):
+		jolt = maxf(jolt, absf(rates[k] - rates[k - 1]))
+	_check(jolt < 0.2 and rates.max() > 1.4 and absf(rates[-1] - 1.0) < 0.1,
+			"stopping briefly, it eases up toward double speed (%.1fx) and eases back down (%.2fx per frame at most)" % [rates.max(), jolt])
+	for i in 120:
+		player.global_position = route.call(t)
+		t += 1.0 / 60.0
+		player._invulnerable_timer = 5.0
+		await _frames(1)
 	# Hit, it loses the trail for 1 s, then catches back up at double speed.
 	var held := b.global_position
+	var lag_before: float = b.ai._clock - b.ai._play
 	b._on_hit_received(player.scratch_hitbox)
 	var froze := true
 	for i in 55:
@@ -3667,7 +3698,7 @@ func _shade_checks() -> void:
 		player._invulnerable_timer = 5.0
 		await _frames(1)
 	lag = b.ai._clock - b.ai._play
-	_check(froze and lag_after > 2.5 and absf(lag - 2.0) < 0.05, "a hit makes it lose the trail for 1 s, then it catches back up (%.2f s behind, then %.2f s)" % [lag_after, lag])
+	_check(froze and lag_after > lag_before + 0.85 and absf(lag - 2.0) < 0.1, "a hit makes it lose the trail for 1 s, then it catches back up (%.2f s behind, then %.2f s)" % [lag_after, lag])
 	# It never gives up: the cat 30 tiles away, it's still on the trail.
 	for i in 60:
 		_put_cat(4)
@@ -3707,13 +3738,15 @@ func _shade_checks() -> void:
 	_check(b.health == b.max_health and b.ai._freeze > 0.9, "an ultra shade_blood can't be hurt, but a hit still loses it the trail")
 	await _frames(70)
 	still = player.global_position
-	var lag0: float = b.ai._clock - b.ai._play
+	var peak := 0.0
 	var before: float = b.ai._play
-	for i in 20:
+	for i in 60:
 		player.global_position = still
 		player._invulnerable_timer = 5.0
 		await _frames(1)
-	var rate: float = (b.ai._play - before) / (20.0 / 60.0)
+		peak = maxf(peak, (b.ai._play - before) * 60.0)
+		before = b.ai._play
+	var rate: float = peak
 	_check(absf(rate - 3.0) < 0.2, "and closes the gap at triple speed (%.1fx)" % rate)
 	arena.rank = Enemy.Rank.NORMAL
 	await _sweep()

@@ -46,9 +46,13 @@ const BLOOD := {
 	# the last `still_time` s.
 	"still": 2.0, "still_time": 0.25, "lose": 1.0,
 	"trail": [false, true, true], "trail_every": 10.0, "trail_life": 1.2,
+	# How quickly it eases into and out of its closing speed (a spring's
+	# stiffness: about 0.6 s to settle).
+	"ease": 7.0,
 }
 
-const TETHER := Color(0.85, 0.08, 0.12, 0.55)
+const TETHER := Color(0.9, 0.12, 0.14, 0.32)
+const TETHER_DARK := Color(0.55, 0.02, 0.06, 0.38)
 
 var state := State.IDLE
 var is_blood := false
@@ -64,6 +68,8 @@ var _play := 0.0
 var _freeze := 0.0
 var _dropping_back := false
 var _trail_left := 0.0
+var _rate := 1.0
+var _rate_vel := 0.0
 
 
 func setup() -> void:
@@ -223,12 +229,24 @@ func _behave_blood(delta: float) -> void:
 			if _dropping_back and lag >= behind:
 				_dropping_back = false
 			_freeze -= delta
+			# Its replay speed: stopped dead (losing the trail, dropping back),
+			# or easing in and out of its closing speed (a critically damped
+			# spring: no jolt either way, no overshoot).
+			var close: float = BLOOD.close[r]
 			var rate := 1.0
+			if _cat_still():
+				rate = close
+			elif lag > behind:
+				# Catching back up, slowing as it nears its usual delay.
+				rate = lerpf(1.0, close, clampf((lag - behind) / 0.4, 0.0, 1.0))
 			if _freeze > 0.0 or _dropping_back:
-				rate = 0.0
-			elif lag > behind + 0.02 or _cat_still():
-				rate = BLOOD.close[r]
-			_play = minf(_play + delta * rate, _clock)
+				_rate = 0.0
+				_rate_vel = 0.0
+			else:
+				var w: float = BLOOD.ease
+				_rate_vel += (w * w * (rate - _rate) - 2.0 * w * _rate_vel) * delta
+				_rate += _rate_vel * delta
+			_play = minf(_play + delta * maxf(_rate, 0.0), _clock)
 			_trim()
 			var was := enemy.global_position
 			var at := _at(_play)
@@ -250,6 +268,8 @@ func _start_trail(c: Node2D) -> void:
 	_path.append(Vector3(c.global_position.x, c.global_position.y, _clock))
 	_dropping_back = false
 	_freeze = 0.0
+	_rate = 1.0
+	_rate_vel = 0.0
 
 
 func _lose_trail() -> void:
@@ -306,7 +326,10 @@ func _bleed(moved: float) -> void:
 	drop.global_position = _middle()
 
 
-## The red tether: the whole path it's about to take, from it to the cat.
+## The red tether: the whole path it's about to take, from it to the cat, as
+## a thin, drifting cloud of red wisps. Each wisp's place and size come from
+## where it is along the path (so they don't swim about as the path grows),
+## plus a slow wobble; they thin out toward each end.
 func _draw() -> void:
 	if not is_blood or state != State.FOLLOW or _path.size() < 2:
 		return
@@ -316,8 +339,41 @@ func _draw() -> void:
 	for p in _path:
 		if p.z > _play:
 			points.append(Vector2(p.x, p.y) + lift)
-	if points.size() >= 2:
-		draw_polyline(points, TETHER, 1.0)
+	if points.size() < 2:
+		return
+	var length := 0.0
+	for i in range(1, points.size()):
+		length += points[i - 1].distance_to(points[i])
+	if length < 1.0:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var gone := 0.0  # how far along the path the current segment starts
+	var next := 0.0  # where the next wisp goes
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var b := points[i]
+		var seg := a.distance_to(b)
+		while next <= gone + seg and seg > 0.0:
+			var at := a.lerp(b, (next - gone) / seg)
+			_wisp(at, next, length, now)
+			next += TETHER_STEP
+		gone += seg
+
+
+const TETHER_STEP := 5.0
+
+
+func _wisp(at: Vector2, along: float, length: float, now: float) -> void:
+	# A steady random-looking number per spot on the path.
+	var seed := int(floorf(at.x / 4.0)) * 73856093 ^ int(floorf(at.y / 4.0)) * 19349663
+	var rnd := func(k: int) -> float: return float(absi((seed + k * 83492791) % 1000)) / 1000.0
+	var off := Vector2(rnd.call(1) - 0.5, rnd.call(2) - 0.5) * 6.0
+	off += Vector2(sin(now * 1.7 + rnd.call(3) * TAU), cos(now * 1.3 + rnd.call(4) * TAU)) * 1.5
+	var ends := clampf(minf(along, length - along) / 20.0, 0.25, 1.0)  # thinner at each end
+	var size := snappedf((3.0 + rnd.call(5) * 4.0) * (0.7 + 0.3 * ends), 1.0)
+	var color := TETHER_DARK if rnd.call(6) < 0.5 else TETHER
+	color.a *= ends * (0.6 + 0.4 * rnd.call(7))
+	draw_rect(Rect2((at + off - Vector2(size, size) / 2.0).round(), Vector2(size, size)), color)
 
 
 # --- Shared ---------------------------------------------------------------------
