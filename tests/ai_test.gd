@@ -3732,8 +3732,19 @@ func _shade_checks() -> void:
 		t += 1.0 / 60.0
 	lag = b.ai._clock - b.ai._play
 	var drops := arena.get_children().filter(func(n: Node) -> bool: return n is BloodDrop)
-	_check(b.max_health == 4 and absf(lag - 1.5) < 0.05 and drops.size() >= 3 and drops.all(func(x: BloodDrop) -> bool: return x.heart_damage == 0.5 and x.life == 1.2),
-			"an elite shade_blood (4 health) follows 1.5 s behind (%.2f s), leaving a short-lived blood trail (%d drops)" % [lag, drops.size()])
+	# (each resting on ground: the floor, or the pit's floor where it crossed the pit)
+	var space := player.get_world_2d().direct_space_state
+	var on_ground := drops.all(func(x: BloodDrop) -> bool:
+			var ray := PhysicsRayQueryParameters2D.create(x.global_position + Vector2(0, -2), x.global_position + Vector2(0, 2), 1 | 64)
+			return not space.intersect_ray(ray).is_empty() and x.global_position.y >= FLOOR_Y - 0.5)
+	var apart := true
+	for x in drops:
+		for y in drops:
+			if x != y and x.global_position.distance_to(y.global_position) < BloodDrop.WIDTH * 0.75 - 0.01:
+				apart = false
+	_check(b.max_health == 4 and absf(lag - 1.5) < 0.05 and drops.size() >= 3 and on_ground and apart
+			and drops.all(func(x: BloodDrop) -> bool: return x.heart_damage == 0.5 and x.life == 1.2),
+			"an elite shade_blood (4 health) follows 1.5 s behind (%.2f s), leaving short-lived blood puddles on the ground under its path (%d)" % [lag, drops.size()])
 	var elite_still := player.global_position
 	var elite_peak := 0.0
 	var elite_before: float = b.ai._play

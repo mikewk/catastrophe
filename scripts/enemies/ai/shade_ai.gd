@@ -21,10 +21,11 @@ extends EnemyAI
 ## - shade_void: elite 4 health, the curse lasts 3 s, bolts 50% faster; ultra
 ##   6 health, two bolts at a time in a spread (3 s, 50% faster), and the
 ##   curse also swaps up and down for scratching and climbing.
-## - shade_blood: elite 4 health, 1.5 s behind, closing at 1.75x, leaving a short-lived blood
-##   trail along its path (half a heart); ultra can't be killed but can be
+## - shade_blood: elite 4 health, 1.5 s behind, closing at 1.75x, leaving
+##   short-lived blood puddles on the ground under its path (`BloodDrop`,
+##   half a heart); ultra can't be killed but can be
 ##   pogoed (a hit still loses it the trail), closes the gap at 2x speed
-##   (1.5 s behind, with the blood trail).
+##   (1.5 s behind, with the blood puddles).
 
 enum State { IDLE, KEEP_AWAY, WIND_UP, FOLLOW }
 
@@ -45,7 +46,10 @@ const BLOOD := {
 	# The cat counts as standing still having moved less than `still` px in
 	# the last `still_time` s.
 	"still": 2.0, "still_time": 0.25, "lose": 1.0,
-	"trail": [false, true, true], "trail_every": 10.0, "trail_life": 1.2,
+	# Its blood trail: a puddle on the ground under it every `trail_every` px
+	# it goes (the ground up to `trail_drop` px below it), lasting
+	# `trail_life` s.
+	"trail": [false, true, true], "trail_every": 10.0, "trail_life": 1.2, "trail_drop": 160.0,
 	# How quickly it eases into and out of its closing speed (a spring's
 	# stiffness: about 0.6 s to settle).
 	"ease": 7.0,
@@ -68,6 +72,7 @@ var _dropping_back := false
 var _trail_left := 0.0
 var _rate := 1.0
 var _tether: Line2D
+var _last_puddle := Vector2(INF, INF)
 var _rate_vel := 0.0
 
 
@@ -327,10 +332,21 @@ func _bleed(moved: float) -> void:
 	if _trail_left > 0.0:
 		return
 	_trail_left = BLOOD.trail_every
+	# Onto the ground under it (none over a pit: no puddle), and not on top
+	# of the last one (its path going up and down over the same spot).
+	var from := _middle()
+	var ray := PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, BLOOD.trail_drop), 1 | 64)
+	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		return
+	var at: Vector2 = hit.position
+	if _last_puddle.distance_to(at) < BloodDrop.WIDTH * 0.75:
+		return
+	_last_puddle = at
 	var drop := BloodDrop.new()
 	drop.life = BLOOD.trail_life
 	enemy.get_parent().add_child(drop)
-	drop.global_position = _middle()
+	drop.global_position = at
 
 
 ## The red tether: the whole path it's about to take, from it to the cat, a
