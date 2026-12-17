@@ -51,9 +51,17 @@ run() {  # suite [sections...]
 	wait "$pid"
 	local status=$?
 	sed -n "$((shown + 1)),\$p" "$log"
+	# A script error part way through stops a section dead (its remaining
+	# checks never run), so it fails the run even if every check so far passed.
+	local errors=0
+	if grep -q "SCRIPT ERROR" "$log"; then errors=1; fi
 	rm -f "$log"
 	if [ "$broken" -eq 1 ]; then
 		echo "  FAIL: a test script failed to load (see the error above)"
+		return 1
+	fi
+	if [ "$errors" -eq 1 ]; then
+		echo "  FAIL: a script error stopped the tests part way (see the error above)"
 		return 1
 	fi
 	return $status

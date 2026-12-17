@@ -10,6 +10,10 @@ const MAX_SIZE := Vector2(1920, 1440)
 
 ## Text shown in the HUD while in this room (used by the test room for controls).
 @export_multiline var hud_hint := ""
+## The zone it's in (alley, basement, sewer, house, barn, rooftop, park,
+## dark_forest): which enemies an eye_blood calls in here (ZonePools). Left
+## empty, a test room's file name says (test_<zone>).
+@export var zone := ""
 
 @onready var terrain: TileMapLayer = $Terrain
 

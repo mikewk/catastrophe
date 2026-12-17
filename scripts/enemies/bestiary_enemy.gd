@@ -36,6 +36,8 @@ const AI_SCRIPTS := {
 	"skeleton": "res://scripts/enemies/ai/skeleton_ai.gd",
 	"bonepile": "res://scripts/enemies/ai/bonepile_ai.gd",
 	"shade": "res://scripts/enemies/ai/shade_ai.gd",
+	"mimic": "res://scripts/enemies/ai/mimic_ai.gd",
+	"eye": "res://scripts/enemies/ai/eye_ai.gd",
 }
 ## Types drawn bigger than the pack's art (whole numbers keep the pixels
 ## square). The cube is doubled so a cat fits right inside it.
@@ -71,6 +73,11 @@ var art_scale := 1.0
 ## The usual way a creature moves, from its id.
 ## A new creature `id` of `rank`, standing at `pos` (in the world) in
 ## `parent` (an enemy raised or left behind by another, mid-game).
+## An eye_blood's own list of the creature ids it calls in as reinforcements,
+## overriding its zone's (ZonePools); empty: the zone's.
+@export var reinforcements := PackedStringArray()
+
+
 static func spawn(parent: Node, id: String, rank: Enemy.Rank, pos: Vector2) -> BestiaryEnemy:
 	var enemy := (load("res://scenes/enemies/bestiary_enemy.tscn") as PackedScene).instantiate() as BestiaryEnemy
 	enemy.creature_id = id

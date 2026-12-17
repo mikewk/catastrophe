@@ -18,7 +18,7 @@ var _failures: Array[String] = []
 ## (the arena switches to that type first). Run some with
 ##   godot --headless res://tests/ai_test.tscn -- bat ghost
 const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
-		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile", "shade"]
+		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile", "shade", "mimic", "eye"]
 
 
 func _ready() -> void:
@@ -41,7 +41,7 @@ func _ready() -> void:
 		"beetle": _beetle_checks, "rat": _rat_checks, "grub": _grub_checks, "snake": _snake_checks,
 		"hand": _hand_checks, "crow": _crow_checks, "skull": _skull_checks,
 		"skeleton": _skeleton_checks, "bonepile": _bonepile_checks,
-		"shade": _shade_checks,
+		"shade": _shade_checks, "mimic": _mimic_checks, "eye": _eye_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2973,7 +2973,8 @@ func _all(id: String) -> Array:
 ## Clears away bonepiles, bones and the like left in the arena.
 func _sweep() -> void:
 	for n in arena.get_children():
-		if (n is BestiaryEnemy and not arena.enemies.has(n)) or n is BoneShot:
+		if (n is BestiaryEnemy and not arena.enemies.has(n)) or n is BoneShot or n is DirtClod or n is FakeUrn \
+				or n is EyeBeam or n is VenomPuddle or n is CurseBolt:
 			n.queue_free()
 	await _frames(1)
 
@@ -3819,6 +3820,447 @@ func _shade_checks() -> void:
 		before = b.ai._play
 	var rate: float = peak
 	_check(absf(rate - 2.0) < 0.05, "and closes the gap at 2x speed (%.2fx)" % rate)
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	GameState.refill()
+
+
+## A mimic at map column `x`, freshly disguised, the cat far off.
+func _mimic(id: String, x: int) -> BestiaryEnemy:
+	var m := await _solo(id, x, 70)
+	m.ai._disguise()
+	m.ai._rearm = 0.0
+	m.velocity = Vector2.ZERO
+	await _frames(1)
+	return m
+
+
+func _mimic_checks() -> void:
+	_check(arena.current_type() == "mimic" and arena.enemies.size() == 2, "then the mimics")
+	await _sweep()
+	# mimic_wood: a plain chest, no label or health bar (even with the debug
+	# controls on), harmless, twitching now and then (its tell).
+	GameState.set_debug_controls(true)
+	var m := await _solo("mimic_wood", 30, 70)
+	var twitches := []
+	for i in 60 * 17:
+		_put_cat(70)
+		await _frames(1)
+		if m.ai._twitch > 0.0 and (twitches.is_empty() or i - twitches[-1] > 30):
+			twitches.append(i)
+	var label_hidden := m.get_children().all(func(n: Node) -> bool: return not (n is Label and n.visible))
+	var gaps := []
+	for k in range(1, twitches.size()):
+		gaps.append(snappedf((twitches[k] - twitches[k - 1]) / 60.0, 0.1))
+	_check(m.max_health == 4 and m.ai.state == MimicAI.State.DISGUISED and not m.sprite.visible and not m.health_bar.visible
+			and label_hidden and not m.contact_hitbox.active, "mimic_wood (4 health) sits disguised as a chest, with no name label or health bar")
+	_check(gaps.size() >= 1 and gaps.all(func(g: float) -> bool: return g >= 4.95 and g <= 8.05), "twitching every 5 to 8 s, its tell (%s s apart)" % str(gaps))
+	GameState.set_debug_controls(false)
+	# The cat within 3 tiles: it snaps open and lunges, biting (1 heart).
+	m = await _mimic("mimic_wood", 12)
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	var woke := false
+	var bit := false
+	for i in 60:
+		player.global_position = Vector2(14 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		woke = woke or (m.ai.state == MimicAI.State.LUNGE and m.sprite.visible and m.contact_hitbox.active)
+		if GameState.hearts < hearts:
+			bit = absf(hearts - GameState.hearts - 1.0) < 0.01
+			break
+	_check(woke and bit, "the cat within 3 tiles, it snaps open and lunges with a bite (1 heart)")
+	# It hops after the cat for 4 s, then settles back into a chest where it stops.
+	var chased := 0
+	var hopped := false
+	for i in 60 * 6:
+		player.global_position = Vector2(17 * TILE + 8, FLOOR_Y) if i < 60 else Vector2(21 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if m.ai.state == MimicAI.State.CHASE:
+			chased += 1
+			hopped = hopped or m.velocity.y < -100.0
+		if m.ai.state == MimicAI.State.DISGUISED:
+			break
+	_check(hopped and absf(chased / 60.0 - 4.0) < 0.15 and m.ai.state == MimicAI.State.DISGUISED and not m.sprite.visible
+			and m.global_position.x > 14 * TILE, "it hops after the cat for 4 s (%.2f s), then settles back into a chest where it stopped" % (chased / 60.0))
+	# Hit while disguised, the hit lands and wakes it.
+	m = await _solo("mimic_wood", 30, 70)
+	m._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	_check(m.health == 3 and m.ai.state == MimicAI.State.LUNGE, "a hit on the disguise lands and wakes it")
+	await _sweep()
+	# Ranks: elite 6 health, 50% faster, 6 s; ultra 8 health, twice as fast,
+	# chasing until it loses sight of the cat.
+	arena.rank = Enemy.Rank.ELITE
+	m = await _solo("mimic_wood", 30, 70)
+	var elite_ok: bool = m.max_health == 6 and absf(m.ai.speed_scale - 1.5) < 0.01 and MimicAI.WOOD.chase[1] == 6.0
+	arena.rank = Enemy.Rank.ULTRA
+	m = await _solo("mimic_wood", 12, 70)
+	m._on_hit_received(player.scratch_hitbox)
+	var kept := 0
+	for i in 60 * 8:
+		# (the cat in view for 7 s, then hidden behind the block)
+		player.global_position = Vector2(15 * TILE + 8, FLOOR_Y) if i < 60 * 7 else Vector2(31 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if m.ai.state in [MimicAI.State.CHASE, MimicAI.State.LUNGE]:
+			kept += 1
+	_check(elite_ok and m.max_health == 8 and absf(m.ai.speed_scale - 2.0) < 0.01 and kept > 60 * 6.5 and m.ai.state != MimicAI.State.CHASE,
+			"an elite mimic_wood (6 health) hops 50% faster and chases 6 s; an ultra (8 health) twice as fast, until it loses sight of the cat")
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	# mimic_grave: an urn or headstone, twitching too.
+	var g := await _mimic("mimic_grave", 12)
+	_check(g.max_health == 3 and g.ai.state == MimicAI.State.DISGUISED and not g.sprite.visible and not g.contact_hitbox.active,
+			"mimic_grave (3 health, harmless to touch) sits disguised as an urn or headstone")
+	# The cat within 3 tiles: it rises, sprays 3 clods in a fan (half a heart
+	# each), hops 4 to 6 tiles away and disguises itself again.
+	var x0 := g.global_position.x
+	var clods := []
+	var angles := []
+	var clod_hearts := []
+	var rose := false
+	for i in 60 * 4:
+		player.global_position = Vector2(14 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		rose = rose or g.ai.state == MimicAI.State.RISE
+		for n in arena.get_children():
+			if n is DirtClod and not clods.has(n):
+				clods.append(n)
+				angles.append(n.velocity.angle())
+				clod_hearts.append(n.heart_damage)
+		if g.ai.state == MimicAI.State.DISGUISED and rose:
+			break
+	var moved := absf(g.global_position.x - x0)
+	_check(rose and clods.size() == 3 and angles.max() - angles.min() > 0.4 and clod_hearts.all(func(h: float) -> bool: return h == 0.5),
+			"the cat within 3 tiles, it rises and sprays 3 clods of dirt in a fan")
+	_check(g.ai.state == MimicAI.State.DISGUISED and moved >= 4.0 * TILE - 1.0 and moved <= 6.0 * TILE + 8.0 and g.global_position.x < x0,
+			"then hops 4 to 6 tiles away (%.1f) and disguises itself again" % (moved / TILE))
+	# A 2 s rest before it can ambush again.
+	var again := -1
+	for i in 60 * 3:
+		player.global_position = g.global_position + Vector2(24.0, 0.0)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if g.ai.state == MimicAI.State.RISE:
+			again = i
+			break
+	_check(again >= 0 and absf(again / 60.0 - 2.0) < 0.1, "resting 2 s before it can ambush again (%.2f s)" % (again / 60.0))
+	# Hit while disguised: it ambushes at once.
+	g = await _solo("mimic_grave", 30, 70)
+	g._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	_check(g.health == 2 and g.ai.state == MimicAI.State.RISE, "a hit on the disguise sets off its ambush at once")
+	await _sweep()
+	# Ranks: elite 5 health, 5 clods; ultra 6 health, 5 clods, and a fake urn
+	# where it ambushed that never twitches and bursts (1 heart) when touched.
+	arena.rank = Enemy.Rank.ELITE
+	g = await _solo("mimic_grave", 30, 70)
+	g._on_hit_received(player.scratch_hitbox)
+	for i in 40:
+		_put_cat(70)
+		await _frames(1)
+	var elite_clods := arena.get_children().filter(func(n: Node) -> bool: return n is DirtClod).size()
+	_check(g.max_health == 5 and elite_clods == 5, "an elite mimic_grave (5 health) sprays 5 clods")
+	await _sweep()
+	arena.rank = Enemy.Rank.ULTRA
+	g = await _solo("mimic_grave", 30, 70)
+	x0 = g.global_position.x
+	g._on_hit_received(player.scratch_hitbox)
+	var fake: FakeUrn = null
+	for i in 60 * 4:
+		player.global_position = Vector2(26 * TILE, 27 * TILE)  # (up on the block, out of reach)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		for n in arena.get_children():
+			if n is FakeUrn:
+				fake = n
+		if fake:
+			break
+	_check(g.max_health == 6 and fake != null and absf(fake.global_position.x - x0) < 1.0 and g.ai.state == MimicAI.State.DISGUISED,
+			"an ultra mimic_grave (6 health) leaves a fake urn where it ambushed when it disguises itself again")
+	var fake_at := fake.global_position
+	for i in 60 * 9:
+		await _frames(1)
+	_check(fake.global_position == fake_at and not "_twitch" in fake, "the fake never twitches (the real one does)")
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	player.global_position = fake.global_position
+	player.velocity = Vector2.ZERO
+	for i in 20:
+		player.global_position = fake.global_position
+		await _frames(1)
+	_check(absf(hearts - GameState.hearts - 1.0) < 0.01 and (not is_instance_valid(fake) or fake._burst), "touched, it bursts into a puff of dirt (1 heart)")
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	GameState.refill()
+
+
+## An eye at map column `x`, `up` px over the floor, the cat at `cat_x`.
+func _eye(id: String, x: int, up: float, cat_x: int) -> BestiaryEnemy:
+	var e := await _solo(id, x, cat_x)
+	e.global_position = Vector2(x * TILE + 8, FLOOR_Y - up)
+	e.ai._home = e.global_position
+	e.velocity = Vector2.ZERO
+	await _frames(1)
+	return e
+
+
+func _eye_checks() -> void:
+	_check(arena.current_type() == "eye" and arena.enemies.size() == 3, "then the eyes")
+	await _sweep()
+	# The pools: every zone's types exist and can turn up anywhere; the AI
+	# arena (no zone) calls on every finished type.
+	var ids := {}
+	for x in arena.subtypes.values():
+		for id in x:
+			ids[id] = true
+	var pools_ok := ZonePools.POOLS.keys().size() == 8
+	for zone in ZonePools.POOLS:
+		pools_ok = pools_ok and ZonePools.POOLS[zone].all(func(id: String) -> bool: return ids.has(id) and ZonePools.MOBILE.has(id))
+	var w := await _eye("eye_blood", 33, 90.0, 70)
+	_check(pools_ok and ZonePools.zone_of(w) == "arena" and ZonePools.pool_for(w) == ZonePools.MOBILE,
+			"each zone has a pool of types to call in; the AI arena uses every finished type")
+	# eye_blood sweeps its cone back and forth; harmless to touch.
+	var angles := []
+	for i in 60 * 3:
+		_put_cat(70)
+		await _frames(1)
+		angles.append(w.ai._angle)
+	_check(w.max_health == 2 and not w.contact_hitbox.active and angles.max() - angles.min() > 1.0 and w.ai._cone.size() == 14,
+			"eye_blood (2 health, harmless to touch) sweeps its cone back and forth (%.0f degrees)" % rad_to_deg(angles.max() - angles.min()))
+	# Walls cut the cone short.
+	var blocked := await _eye("eye_blood", 30, 30.0, 70)
+	blocked.ai._clock = 0.0
+	blocked.ai._angle = PI
+	var cone: PackedVector2Array = blocked.ai._cone_points(PI, deg_to_rad(40.0), 8.0 * TILE)
+	_check(cone[7].x >= 30 * TILE - 1.0, "walls cut its cone short (the block beside it)")
+	await _sweep()
+	# The cat in the cone for 0.75 s: spotted. It shrieks 1 s, marking where
+	# 2 reinforcements will appear (2 to 3 tiles from the cat), then calls
+	# them in at normal rank and rests 10 s.
+	w = await _eye("eye_blood", 33, 90.0, 70)
+	w.ai._clock = 0.0
+	var cat_at := Vector2(33 * TILE + 8, FLOOR_Y)
+	var spotted_at := -1
+	var spots: Array = []
+	var called: Array = []
+	for i in 60 * 4:
+		player.global_position = cat_at
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		w.ai._clock = 0.0  # (holding its cone straight down on the cat)
+		await _frames(1)
+		if spotted_at < 0 and w.ai.state == EyeAI.State.ALARM:
+			spotted_at = i
+			spots = w.ai._spots.duplicate()
+		if w.ai.state == EyeAI.State.REST:
+			called = w.ai._called.duplicate()
+			break
+	_check(spotted_at >= 44 and spotted_at <= 48, "a cat in its cone for 0.75 s is spotted (%.2f s)" % (spotted_at / 60.0))
+	_check(spots.size() == 2 and spots.all(func(p: Vector2) -> bool: return absf(absf(p.x - cat_at.x) - 40.0) <= 8.5 and absf(p.y - FLOOR_Y) < 1.0),
+			"it marks 2 spots on the ground 2 to 3 tiles from the cat while it shrieks")
+	_check(called.size() == 2 and called.all(func(e: BestiaryEnemy) -> bool: return e.rank == Enemy.Rank.NORMAL and ZonePools.MOBILE.has(e.creature_id)),
+			"then 2 reinforcements appear there, normal rank, from its pool (%s)" % str(called.map(func(e: BestiaryEnemy) -> String: return e.creature_id)))
+	var rest := 0
+	for i in 60 * 11:
+		player.global_position = cat_at
+		player._invulnerable_timer = 5.0
+		w.ai._clock = 0.0
+		for e in called:
+			if is_instance_valid(e):
+				e.global_position = Vector2(70 * TILE, FLOOR_Y)  # (out of the way)
+		await _frames(1)
+		if w.ai.state == EyeAI.State.REST:
+			rest += 1
+	_check(absf(rest / 60.0 - 9.98) < 0.1 and w.ai.state == EyeAI.State.WATCH and w.ai._spotted == 0.0,
+			"it rests 10 s, and won't call again while they're alive")
+	for e in called:
+		if is_instance_valid(e):
+			e.queue_free()
+	await _sweep()
+	# Its own list overrides the zone's.
+	w = await _eye("eye_blood", 33, 90.0, 70)
+	w.reinforcements = PackedStringArray(["rat_grey"])
+	w.ai._alarm(player)
+	_put_cat(33)
+	for i in 70:
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	_check(w.ai._called.size() == 2 and w.ai._called.all(func(e: BestiaryEnemy) -> bool: return e.creature_id == "rat_grey"),
+			"an eye_blood's own list of types overrides its zone's")
+	await _sweep()
+	# No room by the cat (right against the wall): near the eye instead.
+	w = await _eye("eye_blood", 33, 90.0, 70)
+	var far_spots: Array = w.ai._find_spots(player, 2)
+	_check(far_spots.size() == 2, "(it always finds its spots)")
+	await _sweep()
+	# Ranks: elite 3 health, a 60-degree cone, 3 reinforcements; ultra 4
+	# health, its cone follows the cat for 2 s, and it calls while they're alive.
+	arena.rank = Enemy.Rank.ELITE
+	w = await _eye("eye_blood", 33, 90.0, 70)
+	var elite_ok: bool = w.max_health == 3 and absf(EyeAI.BLOOD.width[1] - deg_to_rad(60.0)) < 0.01 and EyeAI.BLOOD.calls[1] == 3
+	arena.rank = Enemy.Rank.ULTRA
+	w = await _eye("eye_blood", 33, 90.0, 70)
+	w.ai._alarm(player)
+	var followed := true
+	for i in 100:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y) + Vector2(i * 0.5, 0.0)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		var want: float = (player.global_position + Vector2(0, -10) - w.ai._middle()).angle()
+		followed = followed and absf(angle_difference(w.ai._angle, want)) < 0.05
+	_check(elite_ok and w.max_health == 4 and followed and EyeAI.BLOOD.call_while_alive[2],
+			"an elite eye_blood (3 health) has a 60-degree cone and calls 3; an ultra (4 health) follows the cat with its cone for 2 s and calls while they're alive")
+	for e in w.ai._called:
+		if is_instance_valid(e):
+			e.queue_free()
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	# eye_void: notices the cat on screen in view, keeps 5 to 8 tiles off.
+	var v := await _eye("eye_void", 46, 60.0, 70)
+	for i in 60 * 6:
+		player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	var d: float = v.ai._middle().distance_to(player.global_position + Vector2(0, -10))
+	_check(v.max_health == 3 and not v.contact_hitbox.active and v.ai.state != EyeAI.State.IDLE and d >= 5.0 * TILE - 6.0 and d <= 8.0 * TILE + 6.0,
+			"eye_void (3 health, harmless) notices the cat 12 tiles off and keeps 5 to 8 tiles from it (%.1f)" % (d / TILE))
+	await _sweep()
+	# Every 3 s: a 1 s aiming line (fixed for its last 0.3 s), then a 0.6 s beam (1 heart).
+	v = await _eye("eye_void", 40, 40.0, 70)
+	v.ai.state = EyeAI.State.KEEP
+	v.ai._cast_in = 0.0
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	var aim := 0
+	var fixed_angle := INF
+	var fixed_ok := true
+	var beam_life := 0
+	var aims_at := []
+	for i in 60 * 7:
+		player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		if GameState.hearts < hearts:
+			player._invulnerable_timer = 5.0
+		await _frames(1)
+		if v.ai.state == EyeAI.State.AIM:
+			if aim == 0:
+				aims_at.append(i)
+			aim += 1
+			if v.ai._timer <= EyeAI.VOID.fixed:
+				if fixed_angle == INF:
+					fixed_angle = v.ai._angle
+				fixed_ok = fixed_ok and absf(v.ai._angle - fixed_angle) < 0.0001
+		else:
+			if aim > 0 and aims_at.size() == 1:
+				pass
+			aim = 0 if v.ai.state != EyeAI.State.AIM else aim
+		if arena.get_children().any(func(n: Node) -> bool: return n is EyeBeam):
+			beam_life += 1
+	_check(aims_at.size() >= 2 and absf(aims_at[1] - aims_at[0] - 180) <= 2 and fixed_ok,
+			"every 3 s it takes aim for 1 s, its line fixed for the last 0.3 s")
+	_check(beam_life >= 70 and absf(hearts - GameState.hearts - 1.0) < 0.01, "then fires its beam (0.6 s each; 1 heart)")
+	await _sweep()
+	# The beam: stopped by walls, not one-way platforms; the elite's goes through walls (1 s).
+	var beam := EyeBeam.new()
+	beam.angle = PI
+	arena.add_child(beam)
+	beam.global_position = Vector2(34 * TILE, FLOOR_Y - 30.0)
+	await _frames(2)
+	var stopped: bool = absf(beam.length - (34 * TILE - 30 * TILE)) < 2.0
+	var down := EyeBeam.new()
+	down.angle = PI / 2.0
+	arena.add_child(down)
+	down.global_position = Vector2(9 * TILE, 330.0)
+	await _frames(2)
+	var through_platform: bool = down.length > 384.0 - 330.0 + 20.0
+	var wall := EyeBeam.new()
+	wall.angle = PI
+	wall.through_walls = true
+	arena.add_child(wall)
+	wall.global_position = Vector2(34 * TILE, FLOOR_Y - 30.0)
+	await _frames(2)
+	_check(stopped and through_platform and wall.length == wall.reach, "walls stop its beam, one-way platforms don't; an elite's goes through walls too")
+	await _sweep()
+	# It stops chasing once a wall's between them (a platform isn't enough).
+	v = await _eye("eye_void", 34, 40.0, 70)
+	v.ai.state = EyeAI.State.KEEP
+	v.ai._cast_in = 9.0
+	for i in 90:
+		player.global_position = Vector2(26 * TILE, FLOOR_Y)  # (the block between them)
+		player._invulnerable_timer = 5.0
+		v.ai._cast_in = 9.0
+		v.global_position = Vector2(34 * TILE + 8, FLOOR_Y - 10.0)
+		await _frames(1)
+	_check(v.ai.state == EyeAI.State.IDLE, "a wall between them, it gives up the chase")
+	await _sweep()
+	# Ranks: elite 5 health, a 1 s beam through walls; ultra 6 health, the beam sweeping up to 30 degrees at the cat.
+	arena.rank = Enemy.Rank.ULTRA
+	v = await _eye("eye_void", 40, 40.0, 70)
+	v.ai._angle = PI
+	v.ai._fire_beam()
+	v.ai.state = EyeAI.State.FIRE
+	v.ai._timer = 1.0
+	v.ai._swept = 0.0
+	var start: float = v.ai._beam.angle
+	for i in 58:
+		player.global_position = Vector2(40 * TILE + 8, FLOOR_Y - 200.0)  # (straight above it)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	var swept: float = absf(angle_difference(start, v.ai._beam.angle)) if is_instance_valid(v.ai._beam) else 0.0
+	_check(v.max_health == 6 and absf(swept - deg_to_rad(30.0)) < 0.02 and EyeAI.VOID.health[1] == 5 and EyeAI.VOID.beam[1] == 1.0,
+			"an elite eye_void (5 health) beams for 1 s; an ultra (6 health) sweeps its beam up to 30 degrees toward the cat (%.0f)" % rad_to_deg(swept))
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	# eye_venom: keeps 3 to 4 tiles from the cat, quickly.
+	var n := await _eye("eye_venom", 44, 60.0, 70)
+	for i in 60 * 4:
+		player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		player.cure_poison()
+		await _frames(1)
+	d = n.ai._middle().distance_to(player.global_position + Vector2(0, -10))
+	_check(n.max_health == 3 and d >= 3.0 * TILE - 6.0 and d <= 4.0 * TILE + 6.0, "eye_venom (3 health) keeps 3 to 4 tiles from the cat (%.1f)" % (d / TILE))
+	# Every 2 s: a 30-degree cone aimed for 1 s, then a spray: poisoned, half a
+	# heart every 0.5 s, 3 ticks.
+	n.global_position = Vector2(34 * TILE + 8, FLOOR_Y) + Vector2(52.0, -30.0 + n.art_size.y / 2.0)
+	n.ai.state = EyeAI.State.KEEP
+	n.ai._cast_in = 0.0
+	var poisoned_at := -1
+	var aimed := false
+	for i in 120:
+		player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		aimed = aimed or (n.ai.state == EyeAI.State.AIM and n.ai._cone.size() == 14)
+		if poisoned_at < 0 and player.is_poisoned():
+			poisoned_at = i
+			break
+	_check(aimed and poisoned_at >= 58 and poisoned_at <= 70 and player._poison_ticks == 3 and player._poison_amount == 0.5,
+			"it aims a 30-degree cone for 1 s, then sprays: the cat's poisoned (3 ticks of half a heart)")
+	player.cure_poison()
+	await _sweep()
+	# Elite: the spray leaves 3 s poison puddles on walls and floors; ultra 50% faster.
+	arena.rank = Enemy.Rank.ELITE
+	n = await _eye("eye_venom", 33, 40.0, 70)
+	n.ai._angle = PI / 2.0
+	n.ai._splash()
+	var puddles := arena.get_children().filter(func(x: Node) -> bool: return x is VenomPuddle)
+	_check(n.max_health == 4 and not puddles.is_empty() and puddles.all(func(x: VenomPuddle) -> bool: return x.life == 3.0),
+			"an elite eye_venom's spray leaves poison puddles where it splashes (%d)" % puddles.size())
+	player.global_position = puddles[0].global_position if not puddles.is_empty() else player.global_position
+	player.cure_poison()
+	await _frames(3)
+	_check(player.is_poisoned(), "touching one poisons the cat")
+	player.cure_poison()
+	arena.rank = Enemy.Rank.ULTRA
+	n = await _eye("eye_venom", 44, 60.0, 70)
+	_check(n.max_health == 5 and absf(n.ai.speed_scale - 1.5) < 0.01, "an ultra eye_venom (5 health) moves 50% faster")
 	arena.rank = Enemy.Rank.NORMAL
 	await _sweep()
 	GameState.refill()
