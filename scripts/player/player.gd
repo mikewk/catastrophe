@@ -446,6 +446,8 @@ func _physics_process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	_tick_poison(delta)
+	if _curse_time > 0.0:
+		_curse_time = maxf(_curse_time - delta, 0.0)
 	_sting_flash_timer = maxf(_sting_flash_timer - delta, 0.0)
 	_trap_tug_timer = maxf(_trap_tug_timer - delta, 0.0)
 	_coyote_timer -= delta
@@ -516,7 +518,7 @@ func _state_normal(delta: float) -> void:
 		_jump_cuttable = false
 
 	# Grab a ladder by pressing up while touching it (or down, in the air).
-	var y_input := _input_y()
+	var y_input := _input_y_cursed()
 	if not _ladders.is_empty() and _ladder_lock_timer <= 0.0 \
 			and (y_input < 0.0 or (y_input > 0.0 and not grounded)):
 		_change_state(State.LADDER)
@@ -543,7 +545,7 @@ func _state_ladder(delta: float) -> void:
 		_change_state(State.NORMAL)
 		return
 	var x := _input_x()
-	var y := _input_y()
+	var y := _input_y_cursed()
 	_air_jumps_used = 0
 	if _jump_buffer_timer > 0.0:
 		_ladder_lock_timer = 0.3
@@ -573,7 +575,7 @@ func _state_ladder(delta: float) -> void:
 
 func _state_wall(delta: float) -> void:
 	var x := _input_x()
-	var y := _input_y()
+	var y := _input_y_cursed()
 	_wall_dir = _get_wall_dir()
 	if _wall_dir == 0 or is_on_floor():
 		_change_state(State.NORMAL)
@@ -687,14 +689,25 @@ func _enter_wall_state(wall_state: State) -> void:
 
 # --- Movement helpers --------------------------------------------------------
 
+## Left / right, swapped while cursed (shade_void): every left / right input
+## (walking, facing, dashing, wall jumps) comes through here.
 func _input_x() -> float:
 	var x := Input.get_axis(&"move_left", &"move_right")
-	return 0.0 if absf(x) < 0.3 else signf(x)
+	x = 0.0 if absf(x) < 0.3 else signf(x)
+	return -x if _curse_time > 0.0 else x
 
 
+## Up / down as pressed (dropping through platforms, pouncing).
 func _input_y() -> float:
 	var y := Input.get_axis(&"move_up", &"move_down")
 	return 0.0 if absf(y) < 0.3 else signf(y)
+
+
+## Up / down for scratching and climbing: swapped too while under an ultra
+## shade_void's curse.
+func _input_y_cursed() -> float:
+	var y := _input_y()
+	return -y if _curse_time > 0.0 and _curse_vertical else y
 
 
 func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -> void:
@@ -892,7 +905,7 @@ func _handle_attack_input() -> void:
 
 
 func _start_scratch() -> void:
-	var y := _input_y()
+	var y := _input_y_cursed()
 	if y < 0.0:
 		scratch_dir = ScratchDir.UP
 	elif y > 0.0 and not is_on_floor():
@@ -997,6 +1010,8 @@ var _poison_ticks := 0
 var _poison_every := 0.0
 var _poison_amount := 0.0
 var _poison_timer := 0.0
+var _curse_time := 0.0
+var _curse_vertical := false
 
 
 ## Something has swallowed the cat: it can't move and stays at `holder`'s
@@ -1078,6 +1093,25 @@ func cure_poison() -> void:
 	_poison_ticks = 0
 
 
+## Curses the cat (shade_void's bolt): left and right swap for `seconds`
+## (and up and down for scratching and climbing too, if `vertical`). A cat
+## already cursed shrugs it off: returns whether it took.
+func curse(seconds: float, vertical := false) -> bool:
+	if _curse_time > 0.0 or state == State.DEAD:
+		return false
+	_curse_time = seconds
+	_curse_vertical = vertical
+	return true
+
+
+func is_cursed() -> bool:
+	return _curse_time > 0.0
+
+
+func cure_curse() -> void:
+	_curse_time = 0.0
+
+
 func _tick_poison(delta: float) -> void:
 	if _poison_ticks <= 0:
 		return
@@ -1097,6 +1131,7 @@ func _tick_poison(delta: float) -> void:
 
 func _die() -> void:
 	_poison_ticks = 0
+	_curse_time = 0.0
 	_change_state(State.DEAD)
 	_hazard_pending = false
 	_state_timer = death_respawn_delay

@@ -18,7 +18,7 @@ var _failures: Array[String] = []
 ## (the arena switches to that type first). Run some with
 ##   godot --headless res://tests/ai_test.tscn -- bat ghost
 const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
-		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile"]
+		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile", "shade"]
 
 
 func _ready() -> void:
@@ -41,6 +41,7 @@ func _ready() -> void:
 		"beetle": _beetle_checks, "rat": _rat_checks, "grub": _grub_checks, "snake": _snake_checks,
 		"hand": _hand_checks, "crow": _crow_checks, "skull": _skull_checks,
 		"skeleton": _skeleton_checks, "bonepile": _bonepile_checks,
+		"shade": _shade_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -3435,6 +3436,287 @@ func _bonepile_checks() -> void:
 		e.queue_free()
 	await _sweep()
 	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+
+
+## A shade at map column `x`, `up` px over the floor, the cat at `cat_x`.
+func _shade(id: String, x: int, up: float, cat_x: int) -> BestiaryEnemy:
+	var k := await _solo(id, x, cat_x)
+	k.global_position = Vector2(x * TILE + 8, FLOOR_Y - up)
+	k.ai._home = k.global_position
+	k.ai.state = ShadeAI.State.IDLE
+	k.velocity = Vector2.ZERO
+	await _frames(1)
+	return k
+
+
+func _shade_checks() -> void:
+	_check(arena.current_type() == "shade" and arena.enemies.size() == 2, "then the shades")
+	await _sweep()
+	player.cure_curse()
+	# shade_void: idles with the cat far off; harmless to touch, through terrain.
+	var v := await _shade("shade_void", 30, 40.0, 70)
+	for i in 30:
+		_put_cat(70)
+		await _frames(1)
+	_check(v.max_health == 3 and v.ai.state == ShadeAI.State.IDLE and not v.contact_hitbox.active and v.collision_mask == 0,
+			"shade_void (3 health, harmless to touch, through terrain) idles with the cat far off")
+	# The cat in view within 10 tiles: it drifts to about 6 tiles off.
+	for i in 60 * 6:
+		player.global_position = Vector2(38 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		player.cure_curse()
+		await _frames(1)
+	var d := v.global_position.distance_to(player.global_position)
+	_check(v.ai.state in [ShadeAI.State.KEEP_AWAY, ShadeAI.State.WIND_UP] and absf(d - 96.0) < 16.0, "seeing the cat, it keeps about 6 tiles off (%.0f px)" % d)
+	await _sweep()
+	# Every 4 s: a 1 s wind-up (violet aura), then a curse bolt.
+	v = await _shade("shade_void", 32, 30.0, 70)
+	var throws := []
+	var wound := 0
+	var charged := false
+	for i in 60 * 10:
+		player.global_position = Vector2(37 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		player.cure_curse()
+		if v.ai.state == ShadeAI.State.WIND_UP:
+			wound += 1
+			charged = charged or v.ai.charge() > 0.5
+		await _frames(1)
+		for n in arena.get_children():
+			if n is CurseBolt and not n.has_meta(&"seen"):
+				n.set_meta(&"seen", true)
+				throws.append(i)
+				n.queue_free()  # (out of the way)
+	var gaps := []
+	for k in range(1, throws.size()):
+		gaps.append(throws[k] - throws[k - 1])
+	_check(throws.size() >= 2 and gaps.all(func(g: int) -> bool: return absf(g - 240) <= 2) and charged
+			and absf(float(wound) / throws.size() / 60.0 - 1.0) < 0.1,
+			"every 4 s it winds up for 1 s (violet aura) and throws a curse bolt (gaps %s)" % str(gaps))
+	await _sweep()
+	# A bolt: slow, homing, through terrain; no damage, but a 2 s curse.
+	var bolt := CurseBolt.new()
+	bolt.velocity = Vector2(40.0, 0.0)
+	bolt.speed = 40.0
+	arena.add_child(bolt)
+	bolt.global_position = Vector2(22 * TILE, FLOOR_Y - 20.0)
+	for i in 60 * 4:
+		_put_cat(70)
+		await _frames(1)
+	_check(is_instance_valid(bolt) and not bolt._popped and bolt.global_position.x > 30 * TILE, "the bolt passes through terrain (through the block)")
+	if is_instance_valid(bolt):
+		bolt.queue_free()
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	bolt = CurseBolt.new()
+	bolt.speed = 40.0
+	arena.add_child(bolt)
+	_put_cat(20)
+	bolt.global_position = player.global_position + Vector2(-40.0, -10.0)
+	bolt.target = player
+	bolt.velocity = Vector2(40.0, 0.0)
+	var cursed := false
+	for i in 90:
+		_put_cat(20)
+		await _frames(1)
+		if player.is_cursed():
+			cursed = true
+			break
+	_check(cursed and GameState.hearts == hearts and not is_instance_valid(bolt) or (cursed and bolt._popped), "it curses the cat it hits, doing no damage")
+	await _frames(1)
+	var tint: Color = player.get_node("Visual/Sprite").self_modulate
+	_check(tint.is_equal_approx(preload("res://scripts/player/cat_visual.gd").CURSE_TINT), "tinting the cat violet")
+	# Cursed, left and right swap: pressing right walks it left.
+	Input.action_press(&"move_right")
+	await _frames(12)
+	var vx := player.velocity.x
+	Input.action_release(&"move_right")
+	_check(vx < -50.0 and player.facing == -1, "cursed, pressing right walks it left (%.0f px/s)" % vx)
+	# A second bolt while it's cursed does nothing.
+	var left := player._curse_time
+	_check(not player.curse(2.0) and absf(player._curse_time - left) < 0.001, "a cursed cat shrugs off another curse")
+	await _frames(int(left * 60.0) + 3)
+	Input.action_press(&"move_right")
+	await _frames(12)
+	vx = player.velocity.x
+	Input.action_release(&"move_right")
+	_check(not player.is_cursed() and vx > 50.0, "after 2 s it wears off")
+	# A scratch pops a bolt.
+	bolt = CurseBolt.new()
+	arena.add_child(bolt)
+	bolt.global_position = Vector2(20 * TILE, FLOOR_Y - 40.0)
+	await _frames(1)
+	(bolt.get_child(1) as Hurtbox).receive_hit(player.scratch_hitbox)
+	await _frames(1)
+	_check(not is_instance_valid(bolt) or bolt._popped, "a scratch pops a bolt")
+	await _sweep()
+	# Ranks: elite 4 health, 3 s curse, 50% faster bolts; ultra 6 health, two
+	# bolts in a spread, and up and down swapped too.
+	for rank in [Enemy.Rank.ELITE, Enemy.Rank.ULTRA]:
+		arena.rank = rank
+		v = await _shade("shade_void", 32, 30.0, 70)
+		v.ai.state = ShadeAI.State.KEEP_AWAY
+		v.ai._cast_in = 0.0
+		var bolts := []
+		for i in 120:
+			player.global_position = Vector2(37 * TILE + 8, FLOOR_Y)
+			player._invulnerable_timer = 5.0
+			await _frames(1)
+			bolts = arena.get_children().filter(func(n: Node) -> bool: return n is CurseBolt)
+			if not bolts.is_empty():
+				await _frames(1)
+				bolts = arena.get_children().filter(func(n: Node) -> bool: return n is CurseBolt)
+				break
+		var n: int = [1, 2][rank - 1]
+		var apart := absf(angle_difference(bolts[0].velocity.angle(), bolts[-1].velocity.angle())) if bolts.size() >= 2 else 0.0
+		_check(v.max_health == [4, 6][rank - 1] and bolts.size() == n and bolts.all(func(b: CurseBolt) -> bool:
+				return b.speed == 60.0 and b.curse_time == 3.0 and b.vertical == (rank == Enemy.Rank.ULTRA))
+				and (n == 1 or apart > 0.3),
+				"an %s shade_void (%d health) throws %d bolt%s, 50%% faster, cursing for 3 s%s" % [["elite", "ultra"][rank - 1],
+				v.max_health, n, "" if n == 1 else "s in a spread", " and swapping up and down too" if rank == Enemy.Rank.ULTRA else ""])
+		await _sweep()
+	arena.rank = Enemy.Rank.NORMAL
+	# The ultra's curse: a down-scratch in the air comes out up, and the
+	# other way round; jumping's untouched.
+	_put_cat(20)
+	player.curse(3.0, true)
+	player.global_position.y = FLOOR_Y - 60.0
+	player.velocity = Vector2.ZERO
+	await _frames(2)
+	Input.action_press(&"move_down")
+	Input.action_press(&"attack")
+	await _frames(2)
+	Input.action_release(&"attack")
+	Input.action_release(&"move_down")
+	var dir_was := player.scratch_dir
+	player.cure_curse()
+	_check(dir_was == Player.ScratchDir.UP, "under the ultra's curse, a down-scratch comes out up")
+	await _frames(30)
+	# shade_blood: idles until it sees the cat within 8 tiles.
+	var b := await _shade("shade_blood", 30, 30.0, 70)
+	for i in 30:
+		_put_cat(70)
+		await _frames(1)
+	_check(b.max_health == 3 and b.ai.state == ShadeAI.State.IDLE and b.contact_hitbox.active, "shade_blood (3 health, 1 heart on touch) idles with the cat far off")
+	# It follows the cat's exact path, 2 s behind: the cat walks a set route
+	# (with a hop) and the shade retraces it.
+	var route := func(t: float) -> Vector2:
+		return Vector2(34 * TILE + 8 + t * 40.0, FLOOR_Y - maxf(0.0, sin(t * 3.0) * 30.0))
+	var t := 0.0
+	var off := 0.0
+	var samples := 0
+	for i in 60 * 7:
+		player.global_position = route.call(t)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		t += 1.0 / 60.0
+		if t > 3.0 and t < 5.0:
+			off = maxf(off, b.global_position.distance_to(route.call(t - 2.0)))
+			samples += 1
+	_check(b.ai.state == ShadeAI.State.FOLLOW and samples > 60 and off < 3.0,
+			"spotting the cat, it follows its exact path 2 s behind (off by at most %.1f px)" % off)
+	_check(b.ai._path.size() > 10, "(its tether: the path between them)")
+	# The cat standing still: it closes the gap at double speed, catches it
+	# (1 heart) and drops back to 2 s behind.
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	var still := player.global_position
+	var play0: float = b.ai._play
+	var caught_at := -1
+	var lag_at_bite := 0.0
+	for i in 150:
+		player.global_position = still
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		if i == 20:
+			play0 = b.ai._play  # (it takes 0.25 s to tell the cat's stopped)
+		if caught_at < 0 and GameState.hearts < hearts:
+			caught_at = i
+			lag_at_bite = b.global_position.distance_to(player.global_position)
+			break
+	var rate0: float = (b.ai._play - play0) / ((caught_at - 20) / 60.0) if caught_at > 20 else 0.0
+	_check(caught_at > 0 and absf(rate0 - 2.0) < 0.1 and lag_at_bite < 20.0 and absf(hearts - GameState.hearts - 1.0) < 0.01,
+			"with the cat standing still it closes the gap at double speed (%.1fx) and bites (1 heart) when it reaches it (%.0f px off)" % [rate0, lag_at_bite])
+	# Then, the cat walking on, it drops back to 2 s behind and follows on.
+	var dropped := false
+	for i in 60 * 3:
+		player.global_position = route.call(t)
+		t += 1.0 / 60.0
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		dropped = dropped or b.ai._dropping_back
+	var lag: float = b.ai._clock - b.ai._play
+	_check(dropped and not b.ai._dropping_back and absf(lag - 2.0) < 0.05, "then drops back to 2 s behind (%.2f s)" % lag)
+	# Hit, it loses the trail for 1 s, then catches back up at double speed.
+	var held := b.global_position
+	b._on_hit_received(player.scratch_hitbox)
+	var froze := true
+	for i in 55:
+		player.global_position = route.call(t)
+		t += 1.0 / 60.0
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		froze = froze and b.global_position.distance_to(held) < 0.5
+	await _frames(10)
+	var lag_after: float = b.ai._clock - b.ai._play
+	for i in 120:
+		player.global_position = route.call(t)
+		t += 1.0 / 60.0
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	lag = b.ai._clock - b.ai._play
+	_check(froze and lag_after > 2.5 and absf(lag - 2.0) < 0.05, "a hit makes it lose the trail for 1 s, then it catches back up (%.2f s behind, then %.2f s)" % [lag_after, lag])
+	# It never gives up: the cat 30 tiles away, it's still on the trail.
+	for i in 60:
+		_put_cat(4)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	_check(b.ai.state == ShadeAI.State.FOLLOW, "it never gives up the trail (the cat 30+ tiles off)")
+	b.ai.forget_cat()
+	_check(b.ai.state == ShadeAI.State.IDLE and b.ai._path.is_empty(), "only the cat dying ends it")
+	await _sweep()
+	# Elite: 1.5 s behind, leaving a blood trail (half a heart, short-lived).
+	arena.rank = Enemy.Rank.ELITE
+	b = await _shade("shade_blood", 30, 30.0, 70)
+	t = 0.0
+	for i in 60 * 4:
+		player.global_position = route.call(t)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		t += 1.0 / 60.0
+	lag = b.ai._clock - b.ai._play
+	var drops := arena.get_children().filter(func(n: Node) -> bool: return n is BloodDrop)
+	_check(b.max_health == 4 and absf(lag - 1.5) < 0.05 and drops.size() >= 3 and drops.all(func(x: BloodDrop) -> bool: return x.heart_damage == 0.5 and x.life == 1.2),
+			"an elite shade_blood (4 health) follows 1.5 s behind (%.2f s), leaving a short-lived blood trail (%d drops)" % [lag, drops.size()])
+	await _sweep()
+	# Ultra: can't be killed (a hit still loses it the trail), triple speed.
+	arena.rank = Enemy.Rank.ULTRA
+	b = await _shade("shade_blood", 30, 30.0, 70)
+	t = 0.0
+	for i in 60 * 3:
+		player.global_position = route.call(t)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		t += 1.0 / 60.0
+	b._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	_check(b.health == b.max_health and b.ai._freeze > 0.9, "an ultra shade_blood can't be hurt, but a hit still loses it the trail")
+	await _frames(70)
+	still = player.global_position
+	var lag0: float = b.ai._clock - b.ai._play
+	var before: float = b.ai._play
+	for i in 20:
+		player.global_position = still
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	var rate: float = (b.ai._play - before) / (20.0 / 60.0)
+	_check(absf(rate - 3.0) < 0.2, "and closes the gap at triple speed (%.1fx)" % rate)
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
 	GameState.refill()
 
 

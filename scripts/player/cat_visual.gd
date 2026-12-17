@@ -60,15 +60,21 @@ const STING_TINT := Color(1.0, 0.32, 0.28)
 ## The plague cloud's olive (PlagueCloud.PUFF, brightened to a tint) while
 ## stamina's locked out.
 const PLAGUE_TINT := Color(0.8, 1.0, 0.4)
+## Violet while cursed (shade_void), with swirls over its head.
+const CURSE_TINT := Color(0.78, 0.55, 1.0)
+const SWIRL := Color(0.75, 0.45, 1.0)
 const TUG_FLASH := Color(1.6, 1.6, 1.3)
 const TUG_RED := Color(1.7, 0.55, 0.5)
 
 @onready var player: Player = get_parent()
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var effects: Node2D = $Effects
+var _swirl_time := 0.0
+var _swirling := false
 
 
 func _ready() -> void:
+	effects.draw.connect(_draw_curse)
 	player.scratch_started.connect(_on_scratch_started)
 	# The Player's @onready vars aren't set yet (children are ready first).
 	(player.get_node(^"ScratchHitbox") as Hitbox).hit_landed.connect(_on_scratch_landed)
@@ -76,6 +82,18 @@ func _ready() -> void:
 		var hitbox := player.get_node(special) as Hitbox
 		hitbox.hit_landed.connect(_on_special_landed.bind(hitbox))
 	sprite.animation_finished.connect(func() -> void: _attacking = false)
+
+
+## The curse's swirls: three violet motes circling over the cat's head.
+func _draw_curse() -> void:
+	if not player.is_cursed():
+		return
+	var head := Vector2(0.0, -30.0)
+	for i in 3:
+		var a := _swirl_time * 4.0 + TAU * i / 3.0
+		var at := head + Vector2(cos(a) * 7.0, sin(a) * 2.5)
+		var size := 2.0 if sin(a) > 0.0 else 1.0
+		effects.draw_rect(Rect2(at.round() - Vector2(size, size) / 2.0, Vector2(size, size)), SWIRL)
 
 
 func _process(delta: float) -> void:
@@ -93,6 +111,12 @@ func _process(delta: float) -> void:
 	# Tinted plague olive while its stamina's locked out (crow_plague).
 	if GameState.is_stamina_locked():
 		sprite.self_modulate *= PLAGUE_TINT
+	if player.is_cursed():
+		sprite.self_modulate *= CURSE_TINT
+	_swirl_time += delta
+	if player.is_cursed() or _swirling:
+		_swirling = player.is_cursed()
+		effects.queue_redraw()
 	# A damage tick (a rot puddle's sting): a red flash and a shudder.
 	var sting := player.sting_flash()
 	if sting > 0.0:
