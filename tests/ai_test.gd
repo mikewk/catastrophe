@@ -2947,19 +2947,44 @@ func _kill(e: BestiaryEnemy) -> void:
 func _skeleton_checks() -> void:
 	_check(arena.current_type() == "skeleton" and arena.enemies.size() == 2, "then the skeletons")
 	await _sweep()
-	# skeleton_bone paces near home, harmless to touch.
-	var k := await _solo("skeleton_bone", 12, 70)
-	var x0 := k.global_position.x
-	k.ai._home_x = x0
+	# skeleton_bone paces its whole platform (the one-way platform over
+	# columns 6-13, its top at 384), end to end, never falling off.
+	var k := await _solo("skeleton_bone", 9, 70)
+	k.global_position = Vector2(9 * TILE + 8, 384.0)
+	k.velocity = Vector2.ZERO
 	var span := Vector2(INF, -INF)
-	for i in 300:
+	var stayed := true
+	var turns := 0
+	var last_dir: float = k.ai._patrol_dir
+	for i in 60 * 14:
 		_put_cat(70)
 		await _frames(1)
 		span = Vector2(minf(span.x, k.global_position.x), maxf(span.y, k.global_position.x))
-	_check(k.max_health == 3 and span.y - span.x > 30.0 and span.x >= x0 - 50.0 and span.y <= x0 + 50.0 and not k.contact_hitbox.active,
-			"skeleton_bone (3 health, harmless to touch) paces near home (%.0f px)" % (span.y - span.x))
+		stayed = stayed and absf(k.global_position.y - 384.0) < 1.0
+		if k.ai._patrol_dir != last_dir:
+			turns += 1
+			last_dir = k.ai._patrol_dir
+		if turns >= 3:
+			break
+	_check(k.max_health == 3 and stayed and turns >= 3 and span.x < 6 * TILE + 12.0 and span.y > 14 * TILE - 12.0 and not k.contact_hitbox.active,
+			"skeleton_bone (3 health, harmless to touch) paces its whole platform end to end without falling off (%.0f-%.0f px)" % [span.x, span.y])
+	# Seeing the cat across the spike pit (columns 37-41), it walks to the
+	# edge and waits there: it never drops in or jumps to reach it.
+	k = await _solo("skeleton_bone", 33, 70)
+	k.ai.state = SkeletonAI.State.PATROL
+	var waited := true
+	var went := false
+	for i in 300:
+		player.global_position = Vector2(43 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		waited = waited and absf(k.global_position.y - FLOOR_Y) < 1.0 and k.velocity.y <= 0.5
+		went = went or k.ai.state == SkeletonAI.State.CHASE
+	_check(went and k.ai.state == SkeletonAI.State.CHASE and waited and k.global_position.x > 37 * TILE - 14.0 and k.global_position.x < 37 * TILE,
+			"seeing the cat across a pit, it goes to the edge and waits there, never dropping in or jumping (%.0f px)" % k.global_position.x)
 	# Seeing the cat: it walks up to it, winds up for 0.5 s and swings (1 heart).
 	k = await _solo("skeleton_bone", 12, 70)
+	k.ai.state = SkeletonAI.State.PATROL
 	player._invulnerable_timer = 0.0
 	var hearts := GameState.hearts
 	var chased := false

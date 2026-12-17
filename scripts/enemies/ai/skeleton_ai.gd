@@ -2,8 +2,9 @@ class_name SkeletonAI
 extends EnemyAI
 ## Skeletons walk the ground, turning at walls and edges.
 ##
-## skeleton_bone: paces near home until it sees the cat, walks up to it and
-## swings after a short wind-up (1 heart). Killed, it collapses into a
+## skeleton_bone: paces the whole platform it's on until it sees the cat,
+## walks up to it and swings after a short wind-up (1 heart). It never falls
+## off an edge or jumps to reach the cat: it waits at the edge. Killed, it collapses into a
 ## bonepile_bone of its rank (flagged a former skeleton). 3 health.
 ##
 ## skeleton_cursed: keeps its distance (backing off a cat that comes close,
@@ -27,7 +28,8 @@ const TILE := 16.0
 
 const BONE := {
 	"health": [3, 4, 6], "speed": [1.0, 1.25, 1.5],
-	"patrol": 26.0, "chase": 42.0, "patrol_range": 48.0,
+	# It paces the whole platform it's on, end to end (wall or edge).
+	"patrol": 26.0, "chase": 42.0,
 	"sight": 8.0 * TILE, "sight_up": 3.0 * TILE, "memory": 2.0,
 	# Swings with the cat this close in front.
 	"reach": 24.0, "wind_up": [0.5, 0.5, 0.25],
@@ -36,7 +38,8 @@ const BONE := {
 
 const CURSED := {
 	"health": [3, 4, 6],
-	"walk": 28.0, "sight": 12.0 * TILE, "sight_up": 4.0 * TILE, "memory": 3.0,
+	# It paces near home (this far either way) until it sees the cat.
+	"walk": 28.0, "patrol_range": 48.0, "sight": 12.0 * TILE, "sight_up": 4.0 * TILE, "memory": 3.0,
 	# Backs off a cat closer than `near`, walks up to one further than `far`.
 	"near": 4.0 * TILE, "far": 8.0 * TILE, "throw_range": 10.0 * TILE,
 	# A throw's wind-up, a quicker one for a follow-up (another bone while
@@ -341,14 +344,17 @@ func _drop_bones() -> void:
 
 # --- Shared ---------------------------------------------------------------------
 
-## Pacing to and fro near home, stopping now and then; never off an edge.
+## Pacing to and fro, stopping now and then at each end; never off an edge.
+## skeleton_bone turns only at a wall or an edge (pacing its whole
+## platform), skeleton_cursed also `patrol_range` from home.
 func _patrol() -> void:
 	if _pause > 0.0:
 		enemy.velocity.x = 0.0
 		return
 	var x := enemy.global_position.x
-	if (x > _home_x + BONE.patrol_range and _patrol_dir > 0.0) or (x < _home_x - BONE.patrol_range and _patrol_dir < 0.0) \
-			or not ground_ahead(_patrol_dir, 10.0, 20.0) or wall_ahead(_patrol_dir, 6.0):
+	var past_range := is_cursed and ((x > _home_x + CURSED.patrol_range and _patrol_dir > 0.0) \
+			or (x < _home_x - CURSED.patrol_range and _patrol_dir < 0.0))
+	if past_range or not ground_ahead(_patrol_dir, 10.0, 20.0) or wall_ahead(_patrol_dir, 6.0):
 		_patrol_dir = -_patrol_dir
 		_pause = randf_range(0.5, 1.5)
 		enemy.velocity.x = 0.0
