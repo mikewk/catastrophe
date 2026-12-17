@@ -46,9 +46,9 @@ const BLOOD := {
 	# The cat counts as standing still having moved less than `still` px in
 	# the last `still_time` s.
 	"still": 2.0, "still_time": 0.25, "lose": 1.0,
-	# Its blood trail: a puddle on the ground under it every `trail_every` px
-	# it goes (the ground up to `trail_drop` px below it), lasting
-	# `trail_life` s.
+	# Its blood trail: a drop drips from it every `trail_every` px it goes,
+	# falling to the ground below (up to `trail_drop` px down) to leave a
+	# puddle lasting `trail_life` s.
 	"trail": [false, true, true], "trail_every": 10.0, "trail_life": 1.2, "trail_drop": 160.0,
 	# How quickly it eases into and out of its closing speed (a spring's
 	# stiffness: about 0.6 s to settle).
@@ -343,10 +343,12 @@ func _bleed(moved: float) -> void:
 	if _last_puddle.distance_to(at) < BloodDrop.WIDTH * 0.75:
 		return
 	_last_puddle = at
-	var drop := BloodDrop.new()
-	drop.life = BLOOD.trail_life
-	enemy.get_parent().add_child(drop)
-	drop.global_position = at
+	# It drips: a drop falls from its body and the puddle forms where it lands.
+	var fall := BloodFall.new()
+	fall.ground_y = at.y
+	fall.puddle_life = BLOOD.trail_life
+	enemy.get_parent().add_child(fall)
+	fall.global_position = Vector2(at.x, minf(from.y + enemy.art_size.y * 0.3, at.y))
 
 
 ## The red tether: the whole path it's about to take, from it to the cat, a

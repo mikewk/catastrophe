@@ -122,6 +122,28 @@ func unlock_ability(ability: StringName) -> void:
 	ability_unlocked.emit(ability)
 
 
+func unlock_all_abilities() -> void:
+	for ability in ALL_ABILITIES:
+		unlock_ability(ability)
+
+
+func clear_abilities() -> void:
+	_abilities.clear()
+	abilities_reset.emit()
+
+
+func has_all_abilities() -> bool:
+	return ALL_ABILITIES.all(func(a: StringName) -> bool: return has_ability(a))
+
+
+## R3 with the debug controls on: every ability, or (with them all) none.
+func toggle_all_abilities() -> void:
+	if has_all_abilities():
+		clear_abilities()
+	else:
+		unlock_all_abilities()
+
+
 func ability_display_name(ability: StringName) -> String:
 	return ABILITY_NAMES.get(ability, String(ability))
 
@@ -398,6 +420,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_god_mode(not god_mode)
 			JOY_BUTTON_Y:
 				set_show_hitboxes(not show_hitboxes)
+			JOY_BUTTON_RIGHT_STICK:
+				toggle_all_abilities()
 			_:
 				return
 		get_viewport().set_input_as_handled()
@@ -414,10 +438,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F11:
 			set_show_hitboxes(not show_hitboxes)
 		KEY_F1:
-			for ability in ALL_ABILITIES:
-				unlock_ability(ability)
+			unlock_all_abilities()
 		KEY_F2:
-			_abilities.clear()
-			abilities_reset.emit()
+			clear_abilities()
 		KEY_F3:
 			refill()

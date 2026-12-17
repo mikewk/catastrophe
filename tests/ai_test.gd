@@ -69,6 +69,20 @@ func _control_checks() -> void:
 	var hud: Hud = game.hud
 	_check(not GameState.debug_controls and not hud.hint.visible and not arena._info.visible,
 			"debug controls are off to start, with no help text showing")
+	_check(GameState.has_all_abilities(), "starting in the AI arena, the cat has every ability")
+	# R3 (debug controls on) toggles every ability off, then on again.
+	_joy_button(JOY_BUTTON_RIGHT_STICK)
+	await _frames(1)
+	var ignored := GameState.has_all_abilities()
+	GameState.set_debug_controls(true)
+	_joy_button(JOY_BUTTON_RIGHT_STICK)
+	await _frames(1)
+	var none := GameState.ALL_ABILITIES.all(func(a: StringName) -> bool: return not GameState.has_ability(a))
+	_joy_button(JOY_BUTTON_RIGHT_STICK)
+	await _frames(1)
+	_check(ignored and none and GameState.has_all_abilities(), "with the debug controls on, R3 turns every ability off, and on again")
+	GameState.set_debug_controls(false)
+	await _frames(1)
 	_check(not _name_labels().is_empty() and _name_labels().all(func(l: Label) -> bool: return not l.visible),
 			"and no names over the enemies' heads")
 	await _pull_trigger(JOY_AXIS_TRIGGER_LEFT)
@@ -3745,6 +3759,30 @@ func _shade_checks() -> void:
 	_check(b.max_health == 4 and absf(lag - 1.5) < 0.05 and drops.size() >= 3 and on_ground and apart
 			and drops.all(func(x: BloodDrop) -> bool: return x.heart_damage == 0.5 and x.life == 1.2),
 			"an elite shade_blood (4 health) follows 1.5 s behind (%.2f s), leaving short-lived blood puddles on the ground under its path (%d)" % [lag, drops.size()])
+	# (each dripped: a drop fell from it, and the puddle formed where it
+	# landed; the cat leading it along 4 tiles up, so the drops fall a way)
+	var fell: BloodFall = null
+	var falling_at := Vector2.ZERO
+	var landed_ok := false
+	var high := func(at: float) -> Vector2: return Vector2(20 * TILE + at * 40.0, FLOOR_Y - 64.0)
+	t = 0.0
+	for i in 60 * 4:
+		player.global_position = high.call(t)
+		player.velocity = Vector2.ZERO
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		t += 1.0 / 60.0
+		if falling_at == Vector2.ZERO:
+			for n in arena.get_children():
+				if n is BloodFall and n.global_position.y < n.ground_y - 8.0:
+					fell = n
+					falling_at = Vector2(n.global_position.x, n.ground_y)
+					break
+		elif not is_instance_valid(fell):
+			landed_ok = arena.get_children().any(func(n: Node) -> bool:
+					return n is BloodDrop and n.global_position.distance_to(falling_at) < 0.5)
+			break
+	_check(falling_at != Vector2.ZERO and landed_ok, "its blood drips: a drop falls to the ground, and the puddle forms where it lands")
 	var elite_still := player.global_position
 	var elite_peak := 0.0
 	var elite_before: float = b.ai._play

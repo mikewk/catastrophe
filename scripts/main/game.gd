@@ -12,8 +12,14 @@ var current_room: Room
 @onready var hud: Hud = $HUD
 
 
+## Starting in the AI arena (a test build), the cat has every ability.
+const ARENA := "res://scenes/rooms/test_arena.tscn"
+
+
 func _ready() -> void:
 	GameState.new_game()
+	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
+		GameState.unlock_all_abilities()
 	load_room(start_room)
 
 

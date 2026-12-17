@@ -19,7 +19,7 @@
 script = ExtResource("1_supjm")
 hud_hint = "AI ARENA - enemy behaviour tests (scripts/world/mob_arena.gd)
 LT add a set   D-pad left/right: enemy type   D-pad up/down: rank (normal/elite/ultra)   F5 respawn   F6 rank   F7/Shift+F7 type   L3/F12 spawn on floor/platforms
-View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   F1 unlock all abilities   F3 refill   Esc/Start pause
+View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   R3 all abilities on/off   F1 unlock all abilities   F3 refill   Esc/Start pause
 B/F9 freeze enemies   X/F10 god mode   Y/F11 show hitboxes   (they stay on with debug controls off)"
 
 [node name="MidLayer" type="Parallax2D" parent="." unique_id=120226597]
