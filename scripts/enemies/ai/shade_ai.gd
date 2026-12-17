@@ -51,8 +51,6 @@ const BLOOD := {
 	"ease": 7.0,
 }
 
-const TETHER := Color(0.9, 0.12, 0.14, 0.32)
-const TETHER_DARK := Color(0.55, 0.02, 0.06, 0.38)
 
 var state := State.IDLE
 var is_blood := false
@@ -69,6 +67,7 @@ var _freeze := 0.0
 var _dropping_back := false
 var _trail_left := 0.0
 var _rate := 1.0
+var _tether: Line2D
 var _rate_vel := 0.0
 
 
@@ -93,6 +92,9 @@ func setup() -> void:
 		enemy.blocked.connect(func(h: Hitbox) -> void:
 			if is_cat_attack(h):
 				_lose_trail())
+		enemy.defeated.connect(func() -> void:
+			if _tether:
+				_tether.visible = false)
 	else:
 		enemy.max_health = VOID.health[r]
 		enemy.contact_hitbox.deactivate()  # its bolts are its attack
@@ -106,7 +108,12 @@ func behave(delta: float) -> void:
 		_behave_blood(delta)
 	else:
 		_behave_void(delta)
-	queue_redraw()
+
+
+## The tether's rebuilt every frame drawn (not every physics step), from
+## where the shade and the cat are right then, so its ends never trail them.
+func _process(_delta: float) -> void:
+	_update_tether()
 
 
 func animation() -> StringName:
@@ -326,54 +333,70 @@ func _bleed(moved: float) -> void:
 	drop.global_position = _middle()
 
 
-## The red tether: the whole path it's about to take, from it to the cat, as
-## a thin, drifting cloud of red wisps. Each wisp's place and size come from
-## where it is along the path (so they don't swim about as the path grows),
-## plus a slow wobble; they thin out toward each end.
-func _draw() -> void:
-	if not is_blood or state != State.FOLLOW or _path.size() < 2:
+## The red tether: the whole path it's about to take, from it to the cat, a
+## soft ribbon of red cloud (a Line2D drawn with blood_tether.gdshader, whose
+## cloud is fixed in the world so it doesn't jitter). The path is resampled
+## every TETHER_STEP px along its length, so the ribbon's shape is steady too.
+func _update_tether() -> void:
+	var show := is_blood and state == State.FOLLOW and _path.size() >= 2
+	if not show:
+		if _tether:
+			_tether.visible = false
 		return
-	draw_set_transform_matrix(get_global_transform().affine_inverse())
+	if _tether == null:
+		_tether = Line2D.new()
+		_tether.name = "Tether"
+		_tether.top_level = true  # (drawn in the world, not moving with the shade)
+		_tether.width = TETHER_WIDTH
+		_tether.joint_mode = Line2D.LINE_JOINT_ROUND
+		_tether.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		_tether.end_cap_mode = Line2D.LINE_CAP_ROUND
+		_tether.texture_mode = Line2D.LINE_TEXTURE_STRETCH
+		var white := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		white.fill(Color.WHITE)
+		_tether.texture = ImageTexture.create_from_image(white)  # (so it has UVs)
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/blood_tether.gdshader")
+		_tether.material = material
+		_tether.z_index = -1
+		enemy.add_child(_tether)
 	var lift := Vector2(0.0, -enemy.art_size.y / 2.0)
-	var points := PackedVector2Array([enemy.global_position + lift])
+	var raw := PackedVector2Array([enemy.global_position + lift])
 	for p in _path:
 		if p.z > _play:
-			points.append(Vector2(p.x, p.y) + lift)
-	if points.size() < 2:
-		return
-	var length := 0.0
-	for i in range(1, points.size()):
-		length += points[i - 1].distance_to(points[i])
-	if length < 1.0:
-		return
-	var now := Time.get_ticks_msec() / 1000.0
-	var gone := 0.0  # how far along the path the current segment starts
-	var next := 0.0  # where the next wisp goes
-	for i in range(1, points.size()):
-		var a := points[i - 1]
-		var b := points[i]
+			raw.append(Vector2(p.x, p.y) + lift)
+	var c := cat()
+	if c:
+		raw.append(c.global_position + lift)  # (right up to the cat)
+	var points := _resample(raw, TETHER_STEP)
+	_tether.visible = points.size() >= 2
+	_tether.global_position = Vector2.ZERO
+	_tether.points = points
+
+
+const TETHER_STEP := 4.0
+const TETHER_WIDTH := 12.0
+
+
+## Points every `step` px along a line (and its last point).
+static func _resample(line: PackedVector2Array, step: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if line.is_empty():
+		return out
+	out.append(line[0])
+	var carry := 0.0  # how far past the last point placed
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
 		var seg := a.distance_to(b)
-		while next <= gone + seg and seg > 0.0:
-			var at := a.lerp(b, (next - gone) / seg)
-			_wisp(at, next, length, now)
-			next += TETHER_STEP
-		gone += seg
-
-
-const TETHER_STEP := 5.0
-
-
-func _wisp(at: Vector2, along: float, length: float, now: float) -> void:
-	# A steady random-looking number per spot on the path.
-	var seed := int(floorf(at.x / 4.0)) * 73856093 ^ int(floorf(at.y / 4.0)) * 19349663
-	var rnd := func(k: int) -> float: return float(absi((seed + k * 83492791) % 1000)) / 1000.0
-	var off := Vector2(rnd.call(1) - 0.5, rnd.call(2) - 0.5) * 6.0
-	off += Vector2(sin(now * 1.7 + rnd.call(3) * TAU), cos(now * 1.3 + rnd.call(4) * TAU)) * 1.5
-	var ends := clampf(minf(along, length - along) / 20.0, 0.25, 1.0)  # thinner at each end
-	var size := snappedf((3.0 + rnd.call(5) * 4.0) * (0.7 + 0.3 * ends), 1.0)
-	var color := TETHER_DARK if rnd.call(6) < 0.5 else TETHER
-	color.a *= ends * (0.6 + 0.4 * rnd.call(7))
-	draw_rect(Rect2((at + off - Vector2(size, size) / 2.0).round(), Vector2(size, size)), color)
+		var d := step - carry
+		while d <= seg:
+			out.append(a.lerp(b, d / seg))
+			d += step
+		carry = seg - (d - step)
+	if out[-1].distance_to(line[-1]) > 0.5:
+		out.append(line[-1])
+	return out
 
 
 # --- Shared ---------------------------------------------------------------------

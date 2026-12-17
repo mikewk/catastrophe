@@ -3617,7 +3617,18 @@ func _shade_checks() -> void:
 			samples += 1
 	_check(b.ai.state == ShadeAI.State.FOLLOW and samples > 60 and off < 3.0,
 			"spotting the cat, it follows its exact path 2 s behind (off by at most %.1f px)" % off)
-	_check(b.ai._path.size() > 10, "(its tether: the path between them)")
+	b.ai._update_tether()  # (as it is each frame drawn)
+	var tether: Line2D = b.ai._tether
+	var spaced := true
+	if tether:
+		for k in range(1, tether.points.size() - 1):
+			var gap: float = tether.points[k].distance_to(tether.points[k - 1])
+			spaced = spaced and gap <= ShadeAI.TETHER_STEP + 0.01 and gap > ShadeAI.TETHER_STEP * 0.8  # (along the path; a bit less across a bend)
+	_check(tether != null and tether.visible and tether.points.size() > 10 and spaced
+			and tether.points[0].distance_to(b.global_position + Vector2(0.0, -b.art_size.y / 2.0)) < 0.5
+			and tether.points[-1].distance_to(player.global_position + Vector2(0.0, -b.art_size.y / 2.0)) < 0.5
+			and (tether.material as ShaderMaterial).shader.resource_path.ends_with("blood_tether.gdshader"),
+			"its tether: a cloud ribbon along the whole path from it to the cat, evenly spaced")
 	# The cat standing still: it closes the gap at double speed, catches it
 	# (1 heart) and drops back to 2 s behind.
 	player._invulnerable_timer = 0.0
@@ -3706,7 +3717,8 @@ func _shade_checks() -> void:
 		await _frames(1)
 	_check(b.ai.state == ShadeAI.State.FOLLOW, "it never gives up the trail (the cat 30+ tiles off)")
 	b.ai.forget_cat()
-	_check(b.ai.state == ShadeAI.State.IDLE and b.ai._path.is_empty(), "only the cat dying ends it")
+	await _frames(1)
+	_check(b.ai.state == ShadeAI.State.IDLE and b.ai._path.is_empty() and not b.ai._tether.visible, "only the cat dying ends it (the tether goes too)")
 	await _sweep()
 	# Elite: 1.5 s behind, leaving a blood trail (half a heart, short-lived).
 	arena.rank = Enemy.Rank.ELITE
