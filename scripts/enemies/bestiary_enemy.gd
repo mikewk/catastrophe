@@ -33,6 +33,8 @@ const AI_SCRIPTS := {
 	"hand": "res://scripts/enemies/ai/hand_ai.gd",
 	"crow": "res://scripts/enemies/ai/crow_ai.gd",
 	"skull": "res://scripts/enemies/ai/skull_ai.gd",
+	"skeleton": "res://scripts/enemies/ai/skeleton_ai.gd",
+	"bonepile": "res://scripts/enemies/ai/bonepile_ai.gd",
 }
 ## Types drawn bigger than the pack's art (whole numbers keep the pixels
 ## square). The cube is doubled so a cat fits right inside it.
@@ -66,6 +68,19 @@ var art_scale := 1.0
 
 
 ## The usual way a creature moves, from its id.
+## A new creature `id` of `rank`, standing at `pos` (in the world) in
+## `parent` (an enemy raised or left behind by another, mid-game).
+static func spawn(parent: Node, id: String, rank: Enemy.Rank, pos: Vector2) -> BestiaryEnemy:
+	var enemy := (load("res://scenes/enemies/bestiary_enemy.tscn") as PackedScene).instantiate() as BestiaryEnemy
+	enemy.creature_id = id
+	enemy.movement = movement_for(id)
+	enemy.rank = rank
+	enemy.name = id.to_pascal_case()
+	enemy.position = (parent as Node2D).to_local(pos) if parent is Node2D else pos
+	parent.add_child(enemy)
+	return enemy
+
+
 static func movement_for(id: String) -> Movement:
 	for prefix: String in FLYING_PREFIXES:
 		if id.begins_with(prefix):

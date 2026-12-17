@@ -18,7 +18,7 @@ var _failures: Array[String] = []
 ## (the arena switches to that type first). Run some with
 ##   godot --headless res://tests/ai_test.tscn -- bat ghost
 const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
-		"rat", "grub", "snake", "hand", "crow", "skull"]
+		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile"]
 
 
 func _ready() -> void:
@@ -40,6 +40,7 @@ func _ready() -> void:
 		"bat": _bat_checks, "ghost": _ghost_checks, "wisp": _wisp_checks, "spider": _spider_checks,
 		"beetle": _beetle_checks, "rat": _rat_checks, "grub": _grub_checks, "snake": _snake_checks,
 		"hand": _hand_checks, "crow": _crow_checks, "skull": _skull_checks,
+		"skeleton": _skeleton_checks, "bonepile": _bonepile_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2917,6 +2918,335 @@ func _skull_checks() -> void:
 		never = never and v.ai.state != SkullAI.State.PAUSE
 	_check(elite_ok and v.max_health == 6 and absf(v.ai.speed_scale - 2.0) < 0.01 and never,
 			"an elite void skull is 50% faster (4 health); an ultra twice as fast, never pausing (6 health)")
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+
+
+## Every creature `id` in the arena now (spawned by others included).
+func _all(id: String) -> Array:
+	return arena.get_children().filter(func(n: Node) -> bool:
+			return n is BestiaryEnemy and not n.dead and n.creature_id == id)
+
+
+## Clears away bonepiles, bones and the like left in the arena.
+func _sweep() -> void:
+	for n in arena.get_children():
+		if (n is BestiaryEnemy and not arena.enemies.has(n)) or n is BoneShot:
+			n.queue_free()
+	await _frames(1)
+
+
+## Kills `e` outright (its death plays as usual).
+func _kill(e: BestiaryEnemy) -> void:
+	e.health = 1
+	e.hurtbox.invulnerable = false
+	e._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+
+
+func _skeleton_checks() -> void:
+	_check(arena.current_type() == "skeleton" and arena.enemies.size() == 2, "then the skeletons")
+	await _sweep()
+	# skeleton_bone paces near home, harmless to touch.
+	var k := await _solo("skeleton_bone", 12, 70)
+	var x0 := k.global_position.x
+	k.ai._home_x = x0
+	var span := Vector2(INF, -INF)
+	for i in 300:
+		_put_cat(70)
+		await _frames(1)
+		span = Vector2(minf(span.x, k.global_position.x), maxf(span.y, k.global_position.x))
+	_check(k.max_health == 3 and span.y - span.x > 30.0 and span.x >= x0 - 50.0 and span.y <= x0 + 50.0 and not k.contact_hitbox.active,
+			"skeleton_bone (3 health, harmless to touch) paces near home (%.0f px)" % (span.y - span.x))
+	# Seeing the cat: it walks up to it, winds up for 0.5 s and swings (1 heart).
+	k = await _solo("skeleton_bone", 12, 70)
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	var chased := false
+	var wound := 0
+	var charged := false
+	var hit := false
+	for i in 300:
+		player.global_position = Vector2(18 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		chased = chased or (k.ai.state == SkeletonAI.State.CHASE and absf(k.velocity.x - 42.0) < 1.0)
+		if k.ai.state == SkeletonAI.State.WIND_UP:
+			wound += 1
+			charged = charged or k.ai.charge() > 0.5
+		if GameState.hearts < hearts:
+			hit = absf(hearts - GameState.hearts - 1.0) < 0.01
+			break
+	_check(chased, "seeing the cat, it walks up to it")
+	_check(absf(wound / 60.0 - 0.5) < 0.05 and charged and hit, "winds up for 0.5 s (%.2f s) and swings for a heart" % (wound / 60.0))
+	# Killed, it collapses into a bonepile_bone, flagged a former skeleton.
+	k = await _solo("skeleton_bone", 12, 70)
+	var where := k.global_position
+	await _kill(k)
+	var pile: BestiaryEnemy = null
+	for i in 120:
+		await _frames(1)
+		var piles := _all("bonepile_bone")
+		if not piles.is_empty():
+			pile = piles[0]
+			break
+	_check(pile != null and pile.global_position.distance_to(where) < 2.0 and pile.ai.former_skeleton and pile.get_meta(&"former_skeleton", false)
+			and pile.rank == Enemy.Rank.NORMAL and not is_instance_valid(k),
+			"killed, it collapses into a bonepile_bone where it fell, flagged a former skeleton")
+	await _sweep()
+	# Elite: lunges 2 tiles into its swing; ultra 3, with half the wind-up.
+	var lunges := []
+	var winds := []
+	for rank in [Enemy.Rank.ELITE, Enemy.Rank.ULTRA]:
+		arena.rank = rank
+		k = await _solo("skeleton_bone", 12, 70)
+		var from := 0.0
+		var w := 0
+		for i in 300:
+			player.global_position = Vector2(17 * TILE + 8, FLOOR_Y)
+			player.velocity = Vector2.ZERO
+			player._invulnerable_timer = 5.0
+			if k.ai.state == SkeletonAI.State.WIND_UP:
+				w += 1
+				from = k.global_position.x
+				# (the cat steps back out of reach so the lunge isn't cut short)
+			await _frames(1)
+			if k.ai.state == SkeletonAI.State.RECOVER:
+				break
+		lunges.append(k.global_position.x - from)
+		winds.append(w)
+		_check(k.max_health == [4, 6][rank - 1] and absf(k.ai.speed_scale - [1.25, 1.5][rank - 1]) < 0.01,
+				"an %s skeleton_bone has %d health and is %d%% faster" % [["elite", "ultra"][rank - 1], k.max_health, int((k.ai.speed_scale - 1.0) * 100.0)])
+		if rank == Enemy.Rank.ULTRA:
+			where = k.global_position
+			await _kill(k)
+			pile = null
+			for i in 120:
+				await _frames(1)
+				if not _all("bonepile_bone").is_empty():
+					pile = _all("bonepile_bone")[0]
+					break
+			_check(pile != null and pile.rank == Enemy.Rank.ULTRA and pile.max_health == 6, "an ultra collapses into an ultra bonepile_bone")
+			await _sweep()
+	_check(absf(lunges[0] - 32.0) < 3.0 and absf(lunges[1] - 48.0) < 3.0, "the elite lunges 2 tiles into its swing, the ultra 3 (%.0f, %.0f px)" % lunges)
+	_check(absf(winds[1] / 60.0 - 0.25) < 0.05, "the ultra winds up half as long (%.2f s)" % (winds[1] / 60.0))
+	arena.rank = Enemy.Rank.NORMAL
+	# skeleton_cursed keeps its distance.
+	var c := await _solo("skeleton_cursed", 48, 70)
+	for i in 30:
+		player.global_position = Vector2(46 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	var backed := c.global_position.x
+	for i in 90:
+		player.global_position = Vector2(46 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	_check(c.max_health == 3 and c.ai.state in [SkeletonAI.State.KEEP_AWAY, SkeletonAI.State.THROW] and c.global_position.x > backed + 15.0,
+			"skeleton_cursed (3 health) backs off a cat that comes close (%.0f px)" % (c.global_position.x - backed))
+	await _sweep()
+	# It throws its femur: out past the cat and back, through anything, half a heart each way.
+	c = await _solo("skeleton_cursed", 30, 70)
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	var bone: BoneShot = null
+	var furthest := 0.0
+	var came_back := false
+	var hits := 0
+	var last_hearts := hearts
+	for i in 400:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		if GameState.hearts < last_hearts:
+			hits += 1
+			last_hearts = GameState.hearts
+			player._invulnerable_timer = 0.0
+		await _frames(1)
+		var bones := arena.get_children().filter(func(n: Node) -> bool: return n is BoneShot and n.mode == BoneShot.Mode.BOOMERANG)
+		if bone == null and not bones.is_empty():
+			bone = bones[0]
+		if bone:
+			if not is_instance_valid(bone) or not bone.active:
+				came_back = true
+				break
+			furthest = maxf(furthest, bone.global_position.x - c.global_position.x)
+	_check(bone != null and furthest > 6.0 * TILE + 20.0 and came_back, "it throws a femur that flies out past the cat (%.0f px) and comes back" % furthest)
+	_check(hits == 2 and absf(hearts - GameState.hearts - 1.0) < 0.01, "hitting the cat on the way out and on the way back (half a heart each; %d hits)" % hits)
+	await _sweep()
+	# Elite: 2 bones out at once, 25% faster; ultra 3, homing on the way back.
+	var most := []
+	for rank in [Enemy.Rank.NORMAL, Enemy.Rank.ELITE, Enemy.Rank.ULTRA]:
+		arena.rank = rank
+		c = await _solo("skeleton_cursed", 30, 70)
+		var n := 0
+		for i in 360:
+			player.global_position = Vector2(37 * TILE + 8, FLOOR_Y)
+			player._invulnerable_timer = 5.0
+			await _frames(1)
+			n = maxi(n, c.ai._bones.size())
+		most.append(n)
+		if rank == Enemy.Rank.ULTRA:
+			_check(c.max_health == 6 and c.ai._bones.all(func(b: BoneShot) -> bool: return b.homing > 0.0),
+					"an ultra skeleton_cursed (6 health) throws bones that home on the cat on their way back")
+		elif rank == Enemy.Rank.ELITE:
+			_check(c.max_health == 4 and CURSED_FASTER(c), "an elite skeleton_cursed (4 health) throws 25% faster bones")
+		await _sweep()
+	_check(most == [1, 2, 3], "out at once: 1 bone, 2 for an elite, 3 for an ultra (%s)" % str(most))
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+
+
+func CURSED_FASTER(c: BestiaryEnemy) -> bool:
+	return absf(SkeletonAI.CURSED.bone_speed[c.rank] - 1.25) < 0.01 and c.ai._bones.all(func(b: BoneShot) -> bool:
+			return absf(b.time - (SkeletonAI.CURSED.bone_time + b.distance * SkeletonAI.CURSED.bone_time_per_px) / 1.25) < 0.01)
+
+
+func _bonepile_checks() -> void:
+	_check(arena.current_type() == "bonepile" and arena.enemies.size() == 2, "then the bonepiles")
+	await _sweep()
+	# bonepile_bone lies there with the cat far off.
+	var p := await _solo("bonepile_bone", 30, 70)
+	for i in 90:
+		_put_cat(42)
+		await _frames(1)
+	_check(p.max_health == 2 and p.ai.state == BonepileAI.State.DORMANT and arena.get_children().all(func(n: Node) -> bool: return not n is BoneShot)
+			and not p.contact_hitbox.active, "bonepile_bone (2 health, harmless to touch) lies still with the cat 12 tiles off")
+	# The cat within a few tiles: its skull rises, and it lobs bones at the cat every 2 s.
+	var lobs := []
+	var landed_near := false
+	player._invulnerable_timer = 5.0
+	for i in 330:
+		player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		for n in arena.get_children():
+			if n is BoneShot and not n.has_meta(&"seen"):
+				n.set_meta(&"seen", true)
+				lobs.append(i)
+			if n is BoneShot and n._done and absf(n.global_position.x - player.global_position.x) < 12.0:
+				landed_near = true
+	var gaps := []
+	for i in range(1, lobs.size()):
+		gaps.append(lobs[i] - lobs[i - 1])
+	_check(p.ai.state == BonepileAI.State.RISEN and lobs.size() >= 3 and lobs[0] < 70 and gaps.all(func(g: int) -> bool: return absf(g - 120) <= 2),
+			"with the cat 4 tiles off its skull rises, and it lobs a bone at the cat every 2 s (%s)" % str(gaps))
+	_check(landed_near, "landing on the cat")
+	# A lobbed bone costs half a heart.
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	for i in 150:
+		player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		if GameState.hearts < hearts:
+			break
+	_check(absf(hearts - GameState.hearts - 0.5) < 0.01, "half a heart a bone")
+	# The cat gone: it sinks back down.
+	for i in 30:
+		_put_cat(50)
+		await _frames(1)
+	_check(p.ai.state == BonepileAI.State.DORMANT, "the cat gone, it sinks back down")
+	await _sweep()
+	# Elite: 2 bones a volley every 1.5 s; ultra 3 every 1 s.
+	for rank in [Enemy.Rank.ELITE, Enemy.Rank.ULTRA]:
+		arena.rank = rank
+		p = await _solo("bonepile_bone", 30, 70)
+		var times := {}
+		for i in 300:
+			player.global_position = Vector2(34 * TILE + 8, FLOOR_Y)
+			player._invulnerable_timer = 5.0
+			await _frames(1)
+			for n in arena.get_children():
+				if n is BoneShot and not n.has_meta(&"seen"):
+					n.set_meta(&"seen", true)
+					times[i] = times.get(i, 0) + 1
+		var frames := times.keys()
+		var per: Array = times.values()
+		var g := []
+		for i in range(1, frames.size()):
+			g.append(frames[i] - frames[i - 1])
+		var every: float = BonepileAI.PILE.every[rank] * 60.0
+		_check(p.max_health == [4, 6][rank - 1] and per.all(func(v: int) -> bool: return v == rank + 1) and g.all(func(x: int) -> bool: return absf(x - every) <= 2),
+				"an %s bonepile_bone (%d health) lobs %d bones a volley every %.1f s (%s, gaps %s)" % [["elite", "ultra"][rank - 1], p.max_health, rank + 1, every / 60.0, str(per), str(g)])
+		await _sweep()
+	arena.rank = Enemy.Rank.NORMAL
+	# bonepile_grave: with the cat near, it rattles and raises a skeleton_bone
+	# out of the ground beside it every 4 s, up to 2.
+	var g := await _solo("bonepile_grave", 33, 70)
+	var raised := []
+	var rose := false
+	var rattled := false
+	for i in 60 * 11:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		rattled = rattled or (g.ai.state == BonepileAI.State.RATTLE and g.ai.charge() > 0.5)
+		for s in _all("skeleton_bone"):
+			if not raised.has(s):
+				raised.append(s)
+				s.set_meta(&"at", i)
+				s.set_meta(&"from", s.global_position)
+				rose = rose or (s.ai.state == SkeletonAI.State.RISE and s.ai.clip_mode == 1 and s.hurtbox.invulnerable)
+		for s in raised:
+			if is_instance_valid(s) and s.ai.state == SkeletonAI.State.RISE and s.ai._timer < SkeletonAI.RISE_TIME / 2.0 and s.ai._timer > SkeletonAI.RISE_TIME / 2.0 - 0.02:
+				# halfway up, half of it's still in the ground
+				s.set_meta(&"halfway", s.global_position.y - FLOOR_Y)
+	_check(g.max_health == 10 and rattled and raised.size() == 2 and rose and absf(raised[1].get_meta(&"at") - raised[0].get_meta(&"at") - 240) <= 3,
+			"bonepile_grave (10 health) rattles and raises a skeleton_bone out of the ground every 4 s, up to 2")
+	_check(raised.all(func(s: BestiaryEnemy) -> bool: return s.ai.raised and absf(absf(s.get_meta(&"from").x - g.global_position.x) - BonepileAI.GRAVE.beside) < 1.0),
+			"beside it, one side then the other")
+	_check(raised[0].get_meta(&"from").x != raised[1].get_meta(&"from").x, "(one each side)")
+	_check(raised.all(func(r: BestiaryEnemy) -> bool: return absf(r.get_meta(&"halfway", 0.0) - r.art_size.y / 2.0) < 2.0) \
+			and raised.all(func(r: BestiaryEnemy) -> bool: return is_instance_valid(r) and r.ai.state != SkeletonAI.State.RISE and r.is_on_floor()),
+			"climbing up out of the ground over 0.6 s, then standing on it")
+	# At its cap it throws a bone at the cat instead.
+	var thrown := false
+	for i in 300:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		thrown = thrown or arena.get_children().any(func(n: Node) -> bool: return n is BoneShot and n.mode == BoneShot.Mode.LOB)
+	_check(thrown and _all("skeleton_bone").size() == 2, "at its cap it throws a bone at the cat instead")
+	# A skeleton it raised crumbles away when killed (no pile); then it raises another.
+	await _kill(raised[0])
+	for i in 90:
+		await _frames(1)
+	_check(_all("bonepile_bone").is_empty(), "a skeleton it raised crumbles away when killed, leaving no pile")
+	var more := false
+	for i in 300:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		if _all("skeleton_bone").size() == 2:
+			more = true
+			break
+	_check(more, "and it raises another in its place")
+	# Broken, no more come.
+	await _kill(g)
+	for i in 60 * 5:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+	_check(_all("skeleton_bone").size() <= 2 and _all("skeleton_cursed").is_empty(), "broken, it raises no more")
+	for s in _all("skeleton_bone"):
+		s.queue_free()
+	await _sweep()
+	# Ranks: elite cap 3, sometimes skeleton_cursed; ultra cap 6, half cursed.
+	for rank in [Enemy.Rank.ELITE, Enemy.Rank.ULTRA]:
+		arena.rank = rank
+		g = await _solo("bonepile_grave", 30, 70)
+		var cursed := 0
+		for i in 200:
+			g.ai._raise()
+			cursed += 1 if _all("skeleton_cursed").size() > 0 else 0
+			for s in _all("skeleton_cursed") + _all("skeleton_bone"):
+				s.free()
+		var share := cursed / 200.0
+		_check(absf(share - BonepileAI.GRAVE.cursed[rank]) < 0.1 and BonepileAI.GRAVE.cap[rank] == [3, 6][rank - 1],
+				"an %s bonepile_grave raises up to %d, %d%% of them skeleton_cursed (%.0f%% of 200)"
+				% [["elite", "ultra"][rank - 1], BonepileAI.GRAVE.cap[rank], int(BonepileAI.GRAVE.cursed[rank] * 100.0), share * 100.0])
+		g.ai._raised.clear()
+		await _sweep()
 	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
 
