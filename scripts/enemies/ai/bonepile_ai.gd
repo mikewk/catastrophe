@@ -17,7 +17,9 @@ extends EnemyAI
 ## - bonepile_bone: elite 4 health, lobs 2 bones in a spread every 1.5 s;
 ##   ultra 6 health, 3 bones every 1 s.
 ## - bonepile_grave: elite cap 3, now and then (25%) raising a
-##   skeleton_cursed instead; ultra cap 6, half its raisings skeleton_cursed.
+##   skeleton_cursed instead; ultra cap 6, half its raisings skeleton_cursed,
+##   raising faster the fewer it has out (every 1 s with none, slowing to 3 s
+##   for the 6th; bones at its cap every 3 s).
 
 enum State { DORMANT, RISING, RISEN, RATTLE }
 
@@ -39,6 +41,10 @@ const GRAVE := {
 	"health": [10, 15, 20],
 	"near": 10.0 * TILE,
 	"every": 4.0, "rattle": 0.6,
+	# The ultra raises faster the fewer it has out: every `ramp[0]` s with
+	# none, slowing evenly to `ramp[1]` s for its last (its cap'th), and its
+	# bones at the cap come every `ramp[1]` s too. Others keep to `every`.
+	"ramp": [[], [], [1.0, 3.0]],
 	"cap": [2, 3, 6], "cursed": [0.0, 0.25, 0.5],
 	# Raises skeletons this far to either side of it, by turns.
 	"beside": 22.0, "flight": 0.9,
@@ -65,7 +71,7 @@ func setup() -> void:
 	enemy.knockback_resistance = 1.0
 	enemy.contact_hitbox.deactivate()
 	former_skeleton = enemy.get_meta(&"former_skeleton", false)
-	_timer = GRAVE.every * 0.5 if is_grave else 0.0
+	_timer = (_interval() if not GRAVE.ramp[r].is_empty() else GRAVE.every * 0.5) - GRAVE.rattle if is_grave else 0.0
 
 
 func behave(delta: float) -> void:
@@ -171,13 +177,23 @@ func _behave_grave(delta: float) -> void:
 			if _timer <= 0.0:
 				squash = Vector2.ONE
 				state = State.DORMANT
-				_timer = GRAVE.every - GRAVE.rattle  # every 4 s, rattle included
-				if c == null:
-					return
-				if _raised.size() < GRAVE.cap[enemy.rank]:
-					_raise()
-				else:
-					_lob(c.global_position, GRAVE.flight)  # at its cap: a bone instead
+				if c != null:
+					if _raised.size() < GRAVE.cap[enemy.rank]:
+						_raise()
+					else:
+						_lob(c.global_position, GRAVE.flight)  # at its cap: a bone instead
+				_timer = _interval() - GRAVE.rattle  # (the rattle's part of the wait)
+
+
+## How long until it next raises a skeleton (or throws a bone, at its cap),
+## counting its rattle: the ultra's quicker the fewer it has out.
+func _interval() -> float:
+	var ramp: Array = GRAVE.ramp[enemy.rank]
+	if ramp.is_empty():
+		return GRAVE.every
+	var cap: int = GRAVE.cap[enemy.rank]
+	var t := clampf(float(_raised.size()) / float(maxi(cap - 1, 1)), 0.0, 1.0)
+	return lerpf(ramp[0], ramp[1], t)
 
 
 ## Up comes a skeleton (now and then a skeleton_cursed, for an elite or

@@ -13,9 +13,10 @@
 #
 # For a small change (one enemy type, one mechanic), run just its section;
 # run everything when a change reaches into shared code or several files.
-# Set GODOT to the Godot binary if it isn't `godot` on your PATH. Each run
-# is stopped after TEST_TIMEOUT seconds (default 900), so a script error that
-# leaves Godot hanging doesn't hang the run.
+# Set GODOT to the Godot binary if it isn't `godot` on your PATH. A test
+# script that fails to load (a parse error) leaves Godot idling, so a run is
+# stopped as soon as Godot reports one, and in any case after TEST_TIMEOUT
+# seconds (default 900).
 
 GODOT="${GODOT:-godot}"
 TEST_TIMEOUT="${TEST_TIMEOUT:-900}"
@@ -28,11 +29,34 @@ cd "$(dirname "$0")/.." || exit 1
 run() {  # suite [sections...]
 	local suite="$1"; shift
 	echo "== $suite $*"
-	if [ $# -gt 0 ]; then
-		"${LIMIT[@]}" "$GODOT" --headless "res://tests/${suite}_test.tscn" -- "$@"
-	else
-		"${LIMIT[@]}" "$GODOT" --headless "res://tests/${suite}_test.tscn"
+	local args=()
+	if [ $# -gt 0 ]; then args=(-- "$@"); fi
+	local log; log="$(mktemp)"
+	"${LIMIT[@]}" "$GODOT" --headless "res://tests/${suite}_test.tscn" "${args[@]}" >"$log" 2>&1 &
+	local pid=$! shown=0 broken=0
+	# Pass the output on as it comes, watching for a script that won't load.
+	while kill -0 "$pid" 2>/dev/null; do
+		sleep 1
+		local lines; lines=$(wc -l <"$log")
+		if [ "$lines" -gt "$shown" ]; then
+			sed -n "$((shown + 1)),${lines}p" "$log"
+			shown=$lines
+		fi
+		if grep -qE "Parse Error|Failed to load script" "$log"; then
+			broken=1
+			kill "$pid" 2>/dev/null
+			break
+		fi
+	done
+	wait "$pid"
+	local status=$?
+	sed -n "$((shown + 1)),\$p" "$log"
+	rm -f "$log"
+	if [ "$broken" -eq 1 ]; then
+		echo "  FAIL: a test script failed to load (see the error above)"
+		return 1
 	fi
+	return $status
 }
 
 if [ $# -eq 0 ]; then

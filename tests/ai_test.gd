@@ -3399,6 +3399,41 @@ func _bonepile_checks() -> void:
 				% [["elite", "ultra"][rank - 1], BonepileAI.GRAVE.cap[rank], int(BonepileAI.GRAVE.cursed[rank] * 100.0), share * 100.0])
 		g.ai._raised.clear()
 		await _sweep()
+	# The ultra raises faster the fewer it has out: 1 s for its first, slowing
+	# evenly to 3 s for its 6th, then a bone every 3 s at its cap.
+	arena.rank = Enemy.Rank.ULTRA
+	g = await _solo("bonepile_grave", 33, 70)
+	g.ai._timer = g.ai._interval() - BonepileAI.GRAVE.rattle
+	var seen := {}
+	var events := []
+	for i in 60 * 19:
+		player.global_position = Vector2(36 * TILE + 8, FLOOR_Y)
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		for n in arena.get_children():
+			if (n is BestiaryEnemy and n.creature_id.begins_with("skeleton")) or (n is BoneShot and n.mode == BoneShot.Mode.LOB):
+				if not seen.has(n):
+					seen[n] = true
+					events.append([i, "bone" if n is BoneShot else "skeleton"])
+	var raises := events.filter(func(e: Array) -> bool: return e[1] == "skeleton")
+	var throws := events.filter(func(e: Array) -> bool: return e[1] == "bone")
+	var raise_gaps := []
+	for k in range(1, raises.size()):
+		raise_gaps.append(snappedf((raises[k][0] - raises[k - 1][0]) / 60.0, 0.01))
+	var throw_gaps := []
+	for k in range(1, throws.size()):
+		throw_gaps.append(snappedf((throws[k][0] - throws[k - 1][0]) / 60.0, 0.01))
+	var want := [1.4, 1.8, 2.2, 2.6, 3.0]
+	var ramp_ok := raises.size() == 6 and absf(raises[0][0] / 60.0 - 1.0) < 0.05
+	for k in want.size():
+		ramp_ok = ramp_ok and k < raise_gaps.size() and absf(raise_gaps[k] - want[k]) < 0.05
+	_check(ramp_ok, "an ultra bonepile_grave raises its first after 1 s, then slower and slower to 3 s for its 6th (%.2f s, then %s)"
+			% [raises[0][0] / 60.0 if not raises.is_empty() else -1.0, str(raise_gaps)])
+	_check(throws.size() >= 2 and absf((throws[0][0] - raises[-1][0]) / 60.0 - 3.0) < 0.05 and throw_gaps.all(func(x: float) -> bool: return absf(x - 3.0) < 0.05),
+			"then, at its cap, a bone every 3 s (%s)" % str(throw_gaps))
+	for e in _all("skeleton_bone") + _all("skeleton_cursed"):
+		e.queue_free()
+	await _sweep()
 	arena.rank = Enemy.Rank.NORMAL
 	GameState.refill()
 
