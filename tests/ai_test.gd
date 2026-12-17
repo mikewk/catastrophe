@@ -3629,7 +3629,7 @@ func _shade_checks() -> void:
 			and tether.points[-1].distance_to(player.global_position + Vector2(0.0, -b.art_size.y / 2.0)) < 0.5
 			and (tether.material as ShaderMaterial).shader.resource_path.ends_with("blood_tether.gdshader"),
 			"its tether: a cloud ribbon along the whole path from it to the cat, evenly spaced")
-	# The cat standing still: it closes the gap at double speed, catches it
+	# The cat standing still: it closes the gap at 1.5x speed, catches it
 	# (1 heart) and drops back to 2 s behind.
 	player._invulnerable_timer = 0.0
 	hearts = GameState.hearts
@@ -3653,8 +3653,8 @@ func _shade_checks() -> void:
 	for k in range(1, rates.size() - 1):
 		jolt = maxf(jolt, absf(rates[k] - rates[k - 1]))
 	_check(jolt < 0.2, "easing into its closing speed (at most %.2fx faster from one frame to the next)" % jolt)
-	_check(caught_at > 0 and absf(rate0 - 2.0) < 0.1 and lag_at_bite < 20.0 and absf(hearts - GameState.hearts - 1.0) < 0.01,
-			"with the cat standing still it closes the gap at double speed (%.1fx) and bites (1 heart) when it reaches it (%.0f px off)" % [rate0, lag_at_bite])
+	_check(caught_at > 0 and absf(rate0 - 1.5) < 0.05 and lag_at_bite < 20.0 and absf(hearts - GameState.hearts - 1.0) < 0.01,
+			"with the cat standing still it closes the gap at 1.5x speed (%.2fx) and bites (1 heart) when it reaches it (%.0f px off)" % [rate0, lag_at_bite])
 	# Then, the cat walking on, it drops back to 2 s behind and follows on.
 	var dropped := false
 	for i in 60 * 3:
@@ -3683,14 +3683,14 @@ func _shade_checks() -> void:
 	jolt = 0.0
 	for k in range(1, rates.size()):
 		jolt = maxf(jolt, absf(rates[k] - rates[k - 1]))
-	_check(jolt < 0.2 and rates.max() > 1.4 and absf(rates[-1] - 1.0) < 0.1,
-			"stopping briefly, it eases up toward double speed (%.1fx) and eases back down (%.2fx per frame at most)" % [rates.max(), jolt])
+	_check(jolt < 0.2 and rates.max() > 1.25 and rates.max() <= 1.51 and absf(rates[-1] - 1.0) < 0.1,
+			"stopping briefly, it eases up toward its 1.5x (%.2fx) and eases back down (%.2fx per frame at most)" % [rates.max(), jolt])
 	for i in 120:
 		player.global_position = route.call(t)
 		t += 1.0 / 60.0
 		player._invulnerable_timer = 5.0
 		await _frames(1)
-	# Hit, it loses the trail for 1 s, then catches back up at double speed.
+	# Hit, it loses the trail for 1 s, then catches back up at its closing speed.
 	var held := b.global_position
 	var lag_before: float = b.ai._clock - b.ai._play
 	b._on_hit_received(player.scratch_hitbox)
@@ -3703,7 +3703,7 @@ func _shade_checks() -> void:
 		froze = froze and b.global_position.distance_to(held) < 0.5
 	await _frames(10)
 	var lag_after: float = b.ai._clock - b.ai._play
-	for i in 120:
+	for i in 240:
 		player.global_position = route.call(t)
 		t += 1.0 / 60.0
 		player._invulnerable_timer = 5.0
@@ -3734,6 +3734,16 @@ func _shade_checks() -> void:
 	var drops := arena.get_children().filter(func(n: Node) -> bool: return n is BloodDrop)
 	_check(b.max_health == 4 and absf(lag - 1.5) < 0.05 and drops.size() >= 3 and drops.all(func(x: BloodDrop) -> bool: return x.heart_damage == 0.5 and x.life == 1.2),
 			"an elite shade_blood (4 health) follows 1.5 s behind (%.2f s), leaving a short-lived blood trail (%d drops)" % [lag, drops.size()])
+	var elite_still := player.global_position
+	var elite_peak := 0.0
+	var elite_before: float = b.ai._play
+	for i in 60:
+		player.global_position = elite_still
+		player._invulnerable_timer = 5.0
+		await _frames(1)
+		elite_peak = maxf(elite_peak, (b.ai._play - elite_before) * 60.0)
+		elite_before = b.ai._play
+	_check(absf(elite_peak - 1.75) < 0.05, "and closes the gap at 1.75x speed (%.2fx)" % elite_peak)
 	await _sweep()
 	# Ultra: can't be killed (a hit still loses it the trail), triple speed.
 	arena.rank = Enemy.Rank.ULTRA
@@ -3759,7 +3769,7 @@ func _shade_checks() -> void:
 		peak = maxf(peak, (b.ai._play - before) * 60.0)
 		before = b.ai._play
 	var rate: float = peak
-	_check(absf(rate - 3.0) < 0.2, "and closes the gap at triple speed (%.1fx)" % rate)
+	_check(absf(rate - 2.0) < 0.05, "and closes the gap at 2x speed (%.2fx)" % rate)
 	arena.rank = Enemy.Rank.NORMAL
 	await _sweep()
 	GameState.refill()

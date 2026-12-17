@@ -12,7 +12,7 @@ extends EnemyAI
 ## shade_blood (the echo): once it spots the cat (within 8 tiles, in view) it
 ## follows the cat's exact path 2 s behind, replaying its moves, a red tether
 ## showing the whole path between them; if the cat stands still it closes the
-## gap at double speed. 1 heart on touch, after which it drops back to 2 s
+## gap at 1.5x speed. 1 heart on touch, after which it drops back to 2 s
 ## behind. A hit makes it lose the trail for 1 s (then it catches back up at
 ## its closing speed). It never gives up (only the cat dying ends it). 3
 ## health.
@@ -21,9 +21,9 @@ extends EnemyAI
 ## - shade_void: elite 4 health, the curse lasts 3 s, bolts 50% faster; ultra
 ##   6 health, two bolts at a time in a spread (3 s, 50% faster), and the
 ##   curse also swaps up and down for scratching and climbing.
-## - shade_blood: elite 4 health, 1.5 s behind, leaving a short-lived blood
+## - shade_blood: elite 4 health, 1.5 s behind, closing at 1.75x, leaving a short-lived blood
 ##   trail along its path (half a heart); ultra can't be killed but can be
-##   pogoed (a hit still loses it the trail), closes the gap at triple speed
+##   pogoed (a hit still loses it the trail), closes the gap at 2x speed
 ##   (1.5 s behind, with the blood trail).
 
 enum State { IDLE, KEEP_AWAY, WIND_UP, FOLLOW }
@@ -41,7 +41,7 @@ const VOID := {
 const BLOOD := {
 	"health": [3, 4, 6], "immune": [false, false, true],
 	"sight": 8.0 * TILE,
-	"behind": [2.0, 1.5, 1.5], "close": [2.0, 2.0, 3.0],
+	"behind": [2.0, 1.5, 1.5], "close": [1.5, 1.75, 2.0],
 	# The cat counts as standing still having moved less than `still` px in
 	# the last `still_time` s.
 	"still": 2.0, "still_time": 0.25, "lose": 1.0,
