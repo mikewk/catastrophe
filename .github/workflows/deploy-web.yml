@@ -71,7 +71,19 @@ jobs:
             printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
             echo "::warning::SFTP_KNOWN_HOSTS isn't set: trusting the host key the server offers now."
-            ssh-keyscan -p "${SFTP_PORT:-22}" "$SFTP_HOST" > ~/.ssh/known_hosts 2>/dev/null
+            # A few tries, with time to answer: a slow or busy server can miss one.
+            for try in 1 2 3; do
+              if ssh-keyscan -T 15 -p "${SFTP_PORT:-22}" "$SFTP_HOST" > ~/.ssh/known_hosts 2>/dev/null \
+                  && [ -s ~/.ssh/known_hosts ]; then
+                break
+              fi
+              echo "No host key from the server yet (try $try of 3)"
+              sleep 5
+            done
+            if [ ! -s ~/.ssh/known_hosts ]; then
+              echo "::error::Couldn't get the server's host key: is SFTP_HOST right, and is the server up? (Setting SFTP_KNOWN_HOSTS avoids this step.)"
+              exit 1
+            fi
           fi
           chmod 600 ~/.ssh/known_hosts
           if [ -n "$SFTP_KEY" ]; then
