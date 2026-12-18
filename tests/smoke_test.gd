@@ -1197,7 +1197,39 @@ func _title_checks() -> void:
 	for action: StringName in [&"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
 		await _tap_action(action)
 		picks.append(title.selected)
-	_check(picks == [1, 0, 1, 0, 1], "up and down (arrows, stick, D-pad) move the selection, wrapping round (%s)" % str(picks))
+	_check(picks == [1, 0, 1, 0, 1], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
+	# The stick: one step per push, however it wobbles past the threshold.
+	title.select(0)
+	await _stick(0.9)
+	var once := title.selected
+	for wobble: float in [0.6, 0.95, 0.55, 1.0]:  # pushed all along
+		await _stick(wobble, 1)
+	_check(once == 1 and title.selected == 1, "the stick moves the selection once per push, not on every wobble")
+	await _stick(0.0, 2)
+	await _stick(0.9)
+	_check(title.selected == 0, "back to neutral, it can move again")
+	await _stick(0.0, 2)
+	# Held over, it steps again every stick_repeat (0.25 s).
+	title.select(0)
+	await _stick(0.9)
+	await _frames(int(title.stick_repeat * 60) - 4)
+	var before := title.selected
+	await _frames(8)
+	_check(before == 1 and title.selected == 0, "held over, it steps again after %.2f s" % title.stick_repeat)
+	title.stick_repeat = 0.5
+	title.select(0)
+	await _stick(0.0, 2)
+	await _stick(0.9)
+	await _frames(20)
+	var slow := title.selected
+	await _frames(14)
+	_check(slow == 1 and title.selected == 0, "the timeout is configurable (0.5 s)")
+	title.stick_repeat = 0.25
+	await _stick(-0.9)
+	var flicked := title.selected
+	await _stick(0.0, 2)
+	_check(flicked == 1, "up on the stick goes up, even flicked straight from down")
+	title.select(1)
 	_check(title.options[1].selected and not title.options[0].selected, "only the selected option glows")
 	title.select(0)
 	await _tap_action(&"ui_accept")
@@ -1220,6 +1252,15 @@ func _title_checks() -> void:
 			"the background shots take turns, fading from one to the next")
 	layer.queue_free()
 	await _frames(2)
+
+
+## The left stick's up / down (positive is down), held for `frames`.
+func _stick(y: float, frames := 2) -> void:
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = JOY_AXIS_LEFT_Y
+	motion.axis_value = y
+	Input.parse_input_event(motion)
+	await _frames(frames)
 
 
 func _tap_action(action: StringName) -> void:

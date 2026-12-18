@@ -9,7 +9,9 @@ scratch attack plus energy-powered specials.
 Open the folder in Godot 4.7 and press **F5**. The game opens on the title
 screen (`scenes/main/title.tscn`): the logo over shots of the alley, basement
 and sewer taking turns, and two options, chosen with up / down (stick, D-pad,
-arrows, W / S) and picked with A / Enter / Space, or with the mouse; the
+arrows, W / S; the stick steps once per push, again when it's back to
+neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
+Space, or with the mouse; the
 selected one glows yellow. **New Game** does nothing yet. **Test Rooms**
 starts the game as it was: in the AI arena, with every ability and the test
 rooms a press of F4 / RB away. The test room with every mechanic has its
