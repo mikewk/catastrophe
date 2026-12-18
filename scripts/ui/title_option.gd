@@ -42,8 +42,8 @@ func _init(label := "", size_px := 16) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()  # first: being chosen can take it out of the tree at once
 		chosen.emit()
-		accept_event()
 
 
 func _process(delta: float) -> void:

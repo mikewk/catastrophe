@@ -93,15 +93,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			_stick[motion.device] = motion.axis_value
 			get_viewport().set_input_as_handled()
 		return
+	var step := 0
 	if event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"move_up"):
-		select(wrapi(selected - 1, 0, options.size()))
+		step = -1
 	elif event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"move_down"):
-		select(wrapi(selected + 1, 0, options.size()))
-	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
-		choose()
-	else:
+		step = 1
+	elif not (event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump")):
 		return
+	# Handled first: picking an option can take the menu out of the tree at
+	# once (Exit leaves the scene), and then it has no viewport to tell.
 	get_viewport().set_input_as_handled()
+	if step != 0:
+		select(wrapi(selected + step, 0, options.size()))
+	else:
+		choose()
 
 
 ## The stick: one step per push. Back to neutral (or flicked the other

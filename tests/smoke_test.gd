@@ -1247,6 +1247,20 @@ func _title_checks() -> void:
 	await _frames(30)
 	_check(started == [TitleScreen.NEW_GAME_ROOM, TitleScreen.TEST_ROOM] and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
 			"Test Rooms starts in the AI arena, as it did")
+	# Picking an option that takes the menu away at once (Exit on the pause
+	# map leaves the scene) mustn't trip over the menu being gone.
+	var holder := Control.new()
+	layer.add_child(holder)
+	var gone := MenuList.new(["Leave"])
+	holder.add_child(gone)
+	var picked := []
+	gone.chosen.connect(func(_i: int) -> void:
+			picked.append(true)
+			holder.remove_child(gone))
+	await _tap_action(&"ui_accept")
+	_check(picked.size() == 1 and not gone.is_inside_tree(), "an option that takes its menu away is picked cleanly")
+	gone.free()
+	holder.queue_free()
 	title._shot_clock = TitleScreen.SHOT_TIME - 0.01
 	await _frames(3)
 	var next := title.current_shot()
