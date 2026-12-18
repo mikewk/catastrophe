@@ -31,6 +31,24 @@ far end).
 | Look around | Right stick | — |
 | Pause (shows the map) | Start | Esc |
 
+### Touch controls
+
+On a phone or tablet the game shows touch controls (`scripts/ui/touch_controls.gd`,
+on a layer over the HUD): touch anywhere on the left half of the screen and a
+joystick appears under the thumb (analog; letting go hides it, leaving a faint
+one as a hint); four buttons at the bottom right sit like a controller's: jump
+(bottom), scratch (left), special (top) and dash (right, held to sprint); the
+pause button at the top right opens the map, and tapping it again goes back.
+While paused only the pause button shows and everything held is let go; the
+menus (title, map) take taps as clicks. There are no debug controls on touch
+yet.
+
+They come on by themselves when `TouchControls.is_mobile()`: the web build in
+a browser on Android or iOS (Godot's `web_android` / `web_ios` feature tags),
+on an iPad (whose Safari says it's a Mac, so: `web_macos` with a touchscreen),
+or a native Android / iOS build. `GameState.touch_controls` holds the choice;
+elsewhere it's off and there's no way yet to turn it on.
+
 Specials: **Spin** (press Special), **Pounce** (down + Special in the air),
 **Dash attack** (Special while sprinting).
 

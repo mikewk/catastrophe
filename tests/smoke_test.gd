@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "touch"]
 
 
 func _ready() -> void:
@@ -35,6 +35,7 @@ func _ready() -> void:
 		"rooftop": _rooftop_checks, "park": _park_checks, "dark_forest": _dark_forest_checks,
 		"rooms": _test_room_switching, "camera": _camera_look_checks, "title": _title_checks,
 		"world": _world_checks,
+		"touch": _touch_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1502,3 +1503,88 @@ func _until_room(id: String, frames: int, from := "") -> bool:
 			return true
 	return false
 
+
+## The touch controls: a dynamic joystick on the left, four buttons at the
+## bottom right, a pause button at the top right.
+func _touch_checks() -> void:
+	var t: TouchControls = game.touch
+	_check(not TouchControls.is_mobile() and not GameState.touch_controls and not t.visible,
+			"off a phone or tablet, the touch controls start hidden")
+	t.visible = true
+	game.load_room(load("res://scenes/rooms/test_room.tscn"))
+	player.place_at(Vector2(200, 400))
+	await _frames(10)
+	# The joystick appears where the thumb lands, and pushing it moves the cat.
+	var at := Vector2(120, 250)
+	await _touch(0, at, true)
+	var appeared := t.stick_touch == 0 and t.stick_center.is_equal_approx(at)
+	await _drag(0, at + Vector2(40, 0))
+	var right := Input.get_action_strength(&"move_right")
+	var x0 := player.global_position.x
+	await _frames(20)
+	_check(appeared and is_equal_approx(right, 1.0) and not Input.is_action_pressed(&"move_left") and player.global_position.x > x0 + 20.0,
+			"the joystick appears under the thumb, and pushing it right runs the cat right")
+	# A mostly sideways push doesn't press up or down too.
+	await _drag(0, at + Vector2(30, -8))
+	_check(Input.is_action_pressed(&"move_right") and not Input.is_action_pressed(&"move_up"), "a mostly sideways push is only sideways")
+	await _drag(0, at + Vector2(0, 30))
+	_check(Input.is_action_pressed(&"move_down") and not Input.is_action_pressed(&"move_right"), "pushed down, it's down")
+	# With the stick still held, a button works too (two thumbs).
+	var jump := t.button_center(0)
+	await _touch(1, jump, true)
+	var both := Input.is_action_pressed(&"jump") and Input.is_action_pressed(&"move_down")
+	await _touch(1, jump, false)
+	_check(both and not Input.is_action_pressed(&"jump"), "a button held with the stick: both at once")
+	await _touch(0, at, false)
+	var none := true
+	for action: StringName in TouchControls.AXES:
+		none = none and not Input.is_action_pressed(action)
+	_check(none and t.stick_touch == -1, "letting go of the stick lets go of every direction")
+	# Each button presses its action while held.
+	var held := []
+	for i in TouchControls.BUTTONS.size():
+		var action: StringName = TouchControls.BUTTONS[i].action
+		await _touch(2, t.button_center(i), true)
+		var down := Input.is_action_pressed(action)
+		await _touch(2, t.button_center(i), false)
+		if down and not Input.is_action_pressed(action):
+			held.append(String(action))
+	_check(held == ["jump", "attack", "special", "dash"], "the four buttons: jump, scratch, special, dash (%s)" % str(held))
+	# A touch on the right half that misses the buttons does nothing.
+	await _touch(3, Vector2(t.size.x * 0.7, 100), true)
+	_check(t.stick_touch == -1 and t._held.is_empty(), "a touch on the right, away from the buttons, does nothing")
+	await _touch(3, Vector2(t.size.x * 0.7, 100), false)
+	# Pause: the map; everything held is let go; only the pause button works.
+	await _touch(2, t.button_center(3), true)  # holding dash
+	await _touch(4, t.pause_center(), true)
+	await _touch(4, t.pause_center(), false)
+	await _frames(2)
+	var paused: bool = get_tree().paused and game.hud.map_screen.visible and not Input.is_action_pressed(&"dash")
+	await _touch(2, t.button_center(3), false)
+	await _touch(5, t.button_center(0), true)
+	var ignored := not Input.is_action_pressed(&"jump")
+	await _touch(5, t.button_center(0), false)
+	_check(paused and ignored, "the pause button opens the map, lets go of what's held, and the other buttons wait")
+	await _touch(4, t.pause_center(), true)
+	await _touch(4, t.pause_center(), false)
+	await _frames(2)
+	_check(not get_tree().paused and not game.hud.map_screen.visible, "and tapping it again goes back to the game")
+	t.release_all()
+	t.visible = false
+
+
+func _touch(index: int, at: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = at
+	e.pressed = pressed
+	Input.parse_input_event(e)
+	await _frames(2)
+
+
+func _drag(index: int, at: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = at
+	Input.parse_input_event(e)
+	await _frames(2)

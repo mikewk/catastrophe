@@ -88,6 +88,10 @@ func _process(delta: float) -> void:
 		energy_changed.emit(energy, max_energy)
 
 
+## The on-screen touch controls (TouchControls) show in the game: on by
+## default on a phone or tablet.
+var touch_controls := TouchControls.is_mobile()
+
 ## Rooms the cat has been in (by room id): the map shows these.
 var visited_rooms := {}
 

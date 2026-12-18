@@ -43,6 +43,8 @@ var current_room_id := ""
 ## Mid-crossing through a portal (the fade).
 var crossing := false
 var _fade: ColorRect
+## The on-screen touch controls (shown when GameState.touch_controls is on).
+var touch: TouchControls
 
 @onready var rooms: Node2D = $World/Rooms
 @onready var player: Player = $World/Player
@@ -62,6 +64,12 @@ func _ready() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_layer.add_child(_fade)
+	var touch_layer := CanvasLayer.new()
+	touch_layer.layer = 20  # over the HUD and its map (the pause button shows on it)
+	add_child(touch_layer)
+	touch = TouchControls.new()
+	touch.visible = GameState.touch_controls
+	touch_layer.add_child(touch)
 	hud.map_screen.game = self
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
