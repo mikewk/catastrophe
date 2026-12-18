@@ -100,6 +100,8 @@ const ONE_WAY_LAYER := 7
 @export_group("Cobwebs")
 ## Running and falling speed are multiplied by this while caught in a cobweb.
 @export var web_slow := 0.4
+## Running speed is multiplied by this while drowsy (a fungus_rot's spores).
+@export var drowsy_slow := 0.6
 
 var state := State.NORMAL
 var facing := 1
@@ -446,6 +448,7 @@ func _physics_process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	_tick_poison(delta)
+	_drowsy_time = maxf(_drowsy_time - delta, 0.0)
 	if _curse_time > 0.0:
 		_curse_time = maxf(_curse_time - delta, 0.0)
 	_sting_flash_timer = maxf(_sting_flash_timer - delta, 0.0)
@@ -716,6 +719,8 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 	var speed := sprint_speed if _sprinting else run_speed
 	if is_in_web():
 		speed *= web_slow
+	if is_drowsy():
+		speed *= drowsy_slow
 	speed *= pow(RIDER_SLOW, rider_count())
 	if is_pinned():
 		velocity.x = 0.0  # held by the leg
@@ -830,10 +835,24 @@ func _track_safe_ground(delta: float) -> void:
 		_safe_ground_timer += delta
 		if _safe_ground_timer > 0.15:
 			var spot: Variant = _safe_spot_near()
-			if spot != null:
+			if spot != null and not _touches_hazard(spot):
 				_last_safe_position = spot
 	else:
 		_safe_ground_timer = 0.0
+
+
+## Whether the cat standing at `feet` would touch (or almost touch) a
+## hazard that isn't part of the ground: an enemy whose touch works like
+## spikes (a fungus_blood). Each one is in the "hazard_zones" group and
+## gives its area with hazard_rect(). The cat is never sent back to such a
+## spot, or it would land straight back in the hazard.
+func _touches_hazard(feet: Vector2) -> bool:
+	var me := Rect2(feet + Vector2(-12.0, -BODY_HEIGHT - 4.0), Vector2(24.0, BODY_HEIGHT + 8.0))
+	for zone in get_tree().get_nodes_in_group(&"hazard_zones"):
+		var r: Rect2 = zone.hazard_rect()
+		if r.has_area() and me.intersects(r):
+			return true
+	return false
 
 
 ## The nearest spot to the cat (within safe_ground_margin, along the ground
@@ -1012,6 +1031,7 @@ var _poison_amount := 0.0
 var _poison_timer := 0.0
 var _curse_time := 0.0
 var _curse_vertical := false
+var _drowsy_time := 0.0
 
 
 ## Something has swallowed the cat: it can't move and stays at `holder`'s
@@ -1104,6 +1124,18 @@ func curse(seconds: float, vertical := false) -> bool:
 	return true
 
 
+## Drowsy (in a fungus_rot's spore cloud): 40% slower for `seconds`, or
+## longer if it already was. The cloud keeps it topped up while the cat's
+## inside, so it wears off just after the cat leaves.
+func drowse(seconds: float) -> void:
+	if state != State.DEAD:
+		_drowsy_time = maxf(_drowsy_time, seconds)
+
+
+func is_drowsy() -> bool:
+	return _drowsy_time > 0.0
+
+
 func is_cursed() -> bool:
 	return _curse_time > 0.0
 
@@ -1132,6 +1164,7 @@ func _tick_poison(delta: float) -> void:
 func _die() -> void:
 	_poison_ticks = 0
 	_curse_time = 0.0
+	_drowsy_time = 0.0
 	_change_state(State.DEAD)
 	_hazard_pending = false
 	_state_timer = death_respawn_delay

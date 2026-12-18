@@ -223,6 +223,13 @@ func drain_energy(amount: float) -> void:
 	energy_changed.emit(energy, max_energy)
 
 
+## Gives energy back (an imp_ember's stolen energy, picked up), up to the
+## most the cat can hold.
+func restore_energy(amount: float) -> void:
+	energy = minf(energy + amount, max_energy)
+	energy_changed.emit(energy, max_energy)
+
+
 func add_max_energy(amount: float = SPECIAL_COST) -> void:
 	max_energy += amount
 	energy = max_energy

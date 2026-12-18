@@ -12,7 +12,7 @@ extends Enemy
 enum Movement { WALK, FLY, STATIC }
 
 ## Creatures that hover, and ones that stay rooted in place. Everything else walks.
-const FLYING_PREFIXES := ["bat_", "crow_", "ghost_", "imp_", "wisp_", "eye_", "jelly_",
+const FLYING_PREFIXES := ["bat_", "crow_", "ghost_", "imp_", "wisp_", "eye_",
 		"skull_", "shade_", "wraith_"]
 const STATIC_PREFIXES := ["mimic_", "fungus_", "hand_", "bonepile_"]
 const HIT_FLASH_SHADER := preload("res://shaders/hit_flash.gdshader")
@@ -38,6 +38,9 @@ const AI_SCRIPTS := {
 	"shade": "res://scripts/enemies/ai/shade_ai.gd",
 	"mimic": "res://scripts/enemies/ai/mimic_ai.gd",
 	"eye": "res://scripts/enemies/ai/eye_ai.gd",
+	"fungus": "res://scripts/enemies/ai/fungus_ai.gd",
+	"jelly": "res://scripts/enemies/ai/jelly_ai.gd",
+	"imp": "res://scripts/enemies/ai/imp_ai.gd",
 }
 ## Types drawn bigger than the pack's art (whole numbers keep the pixels
 ## square). The cube is doubled so a cat fits right inside it.
@@ -52,6 +55,9 @@ const ART_SCALE := {
 ## Distance at which the creature plays its attack animation at the cat.
 @export var attack_range := 40.0
 @export var attack_cooldown := 1.6
+## Drawn (and sized) this much bigger or smaller than usual: a jelly_venom's
+## smaller splits.
+@export var size_scale := 1.0
 
 ## Opaque area of each creature's first idle frame, shared between instances.
 static var _bounds_cache: Dictionary[String, Rect2] = {}
@@ -78,11 +84,16 @@ var art_scale := 1.0
 @export var reinforcements := PackedStringArray()
 
 
-static func spawn(parent: Node, id: String, rank: Enemy.Rank, pos: Vector2) -> BestiaryEnemy:
+## `size` scales it (size_scale), and `meta` is set on it before it's ready,
+## for its AI to read (a decoy's original, a split jelly's generation).
+static func spawn(parent: Node, id: String, rank: Enemy.Rank, pos: Vector2, size := 1.0, meta := {}) -> BestiaryEnemy:
 	var enemy := (load("res://scenes/enemies/bestiary_enemy.tscn") as PackedScene).instantiate() as BestiaryEnemy
 	enemy.creature_id = id
 	enemy.movement = movement_for(id)
 	enemy.rank = rank
+	enemy.size_scale = size
+	for key: StringName in meta:
+		enemy.set_meta(key, meta[key])
 	enemy.name = id.to_pascal_case()
 	enemy.position = (parent as Node2D).to_local(pos) if parent is Node2D else pos
 	parent.add_child(enemy)
@@ -111,7 +122,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	var cell := frames.get_frame_texture(&"idle", 0).get_size()
-	art_scale = ART_SCALE.get(creature_id.get_slice("_", 0), 1.0)
+	art_scale = ART_SCALE.get(creature_id.get_slice("_", 0), 1.0) * size_scale
 	var used := _opaque_bounds(creature_id, frames)
 	art_size = used.size * art_scale
 	if max_health <= 0:
@@ -143,6 +154,13 @@ func _ready() -> void:
 		add_child(ai)
 		ai.setup()
 		_flash_material.set_shader_parameter(&"aura_color", ai.charge_color())
+
+
+## Sets a parameter of the sprite's shader (hit_flash.gdshader), e.g. an
+## AI's own effect on its sprite.
+func set_shader(param: StringName, value: Variant) -> void:
+	if _flash_material:
+		_flash_material.set_shader_parameter(param, value)
 
 
 func _set_box(shape_node: CollisionShape2D, size: Vector2, from_feet: bool, art_height := 0.0) -> void:

@@ -22,6 +22,10 @@ extends Node2D
 ##                                 platforms (and respawn)
 ## The line of help at the bottom shows only with the debug controls on.
 ##
+## Fungi grow on walls and ceilings too, so on the floor layout each fungus
+## subtype also gets one on a wall (a side of the block in the middle) and
+## one on a ceiling (under the ledge in the room on the right): SURFACE_SPOTS.
+##
 ## Enemy types are the BESTIARY creatures grouped by the first part of their
 ## id (slime_green, slime_blood -> "slime"), in the pack's order. The big
 ## creatures (48 px art and up: slime kings, broodmothers, wraiths, armours)
@@ -34,6 +38,13 @@ extends Node2D
 @export var include_bosses := false
 
 const ENEMY_SCENE := preload("res://scenes/enemies/bestiary_enemy.tscn")
+## Extra spots for types that grow on walls and ceilings, one list per
+## subtype (in order): just off the block's left and right sides, and just
+## under the right-hand room's ledge. FungusAI roots each to the surface
+## beside it.
+const SURFACE_SPOTS := {
+	"fungus": [[Vector2(378, 464), Vector2(1064, 382)], [Vector2(486, 464), Vector2(1192, 382)]],
+}
 const NAME_LABELS := &"arena_name_labels"
 
 var types: Array[String] = []
@@ -106,33 +117,42 @@ func spawn_set() -> void:
 		return
 	var ids: Array = subtypes[current_type()]
 	for i in ids.size():
-		var id: String = ids[i]
-		var enemy := ENEMY_SCENE.instantiate() as BestiaryEnemy
-		enemy.creature_id = id
-		enemy.movement = BestiaryEnemy.movement_for(id)
-		enemy.rank = rank
-		enemy.name = id.to_pascal_case()
-		enemy.position = points[i % points.size()].position
-		if enemy.movement == BestiaryEnemy.Movement.FLY:
-			enemy.position.y -= flyer_height
-			enemy.move_speed = 30.0
-		var label := Label.new()
-		label.text = id if rank == Enemy.Rank.NORMAL else "%s (%s)" % [id, Enemy.Rank.keys()[rank].to_lower()]
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.position = Vector2(-48, -56)
-		label.size = Vector2(96, 12)
-		label.add_theme_font_size_override("font_size", 8)
-		label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 3)
-		label.add_to_group(NAME_LABELS)
-		label.visible = GameState.debug_controls  # names only with the debug controls on
-		enemy.add_child(label)
-		add_child(enemy)
-		enemies.append(enemy)
+		_spawn_one(ids[i], points[i % points.size()].position, true)
+	if not on_platforms and SURFACE_SPOTS.has(current_type()):
+		var spots: Array = SURFACE_SPOTS[current_type()]
+		for i in mini(ids.size(), spots.size()):
+			for at: Vector2 in spots[i]:
+				_spawn_one(ids[i], at, false)
 	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s  on the %s   LT add a set  RT clear  D-pad type / rank  L3 floor / platforms" % [
 		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower(),
 		"platforms" if on_platforms else "floor"]
+
+
+## One creature `id` at `at` (flyers `lifted` above it), labelled.
+func _spawn_one(id: String, at: Vector2, lifted: bool) -> void:
+	var enemy := ENEMY_SCENE.instantiate() as BestiaryEnemy
+	enemy.creature_id = id
+	enemy.movement = BestiaryEnemy.movement_for(id)
+	enemy.rank = rank
+	enemy.name = id.to_pascal_case()
+	enemy.position = at
+	if enemy.movement == BestiaryEnemy.Movement.FLY and lifted:
+		enemy.position.y -= flyer_height
+		enemy.move_speed = 30.0
+	var label := Label.new()
+	label.text = id if rank == Enemy.Rank.NORMAL else "%s (%s)" % [id, Enemy.Rank.keys()[rank].to_lower()]
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.position = Vector2(-48, -56)
+	label.size = Vector2(96, 12)
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.add_to_group(NAME_LABELS)
+	label.visible = GameState.debug_controls  # names only with the debug controls on
+	enemy.add_child(label)
+	add_child(enemy)
+	enemies.append(enemy)
 
 
 ## The spawn points of a layout: the floor's in the room map's order, the

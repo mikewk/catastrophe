@@ -15,10 +15,21 @@ uniform vec4 aura_color : source_color = vec4(0.7, 1.0, 1.0, 1.0);
 // fingertips poking up), 2 above it (a hand hidden in a ceiling).
 uniform int clip_mode = 0;
 uniform float clip_y = 0.0;
+// An imp_void blinking: its glowing eyes (the only pixels this blue) shut.
+uniform float blink : hint_range(0.0, 1.0) = 0.0;
+// An imp_void decoy's shimmer, like a heat haze (0-1): rows of the sprite
+// sway a pixel side to side and it goes a little see-through. The AI moves
+// `shimmer_phase` along with game time.
+uniform float shimmer : hint_range(0.0, 1.0) = 0.0;
+uniform float shimmer_phase = 0.0;
 varying vec2 world_pos;
+varying vec4 vertex_color;
+
+const vec3 LID = vec3(0.19, 0.09, 0.31);
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	vertex_color = COLOR;
 }
 
 const vec2 DIRS[8] = vec2[](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
@@ -28,13 +39,23 @@ void fragment() {
 	if ((clip_mode == 1 && world_pos.y > clip_y) || (clip_mode == 2 && world_pos.y < clip_y)) {
 		discard;
 	}
+	vec2 uv = UV;
+	if (shimmer > 0.0) {
+		float row = floor(UV.y / TEXTURE_PIXEL_SIZE.y);
+		uv.x += round(sin(row * 0.9 + shimmer_phase) * shimmer) * TEXTURE_PIXEL_SIZE.x;
+		COLOR = texture(TEXTURE, uv) * vertex_color;
+		COLOR.a *= 1.0 - 0.25 * shimmer;
+	}
+	if (blink > 0.0 && COLOR.a > 0.0 && COLOR.b > 0.85) {
+		COLOR.rgb = mix(COLOR.rgb, LID, blink);
+	}
 	if (aura > 0.0) {
 		// How much sprite there is within the aura's reach of this pixel.
 		float reach = 1.0 + aura;
 		float near = 0.0;
 		for (int i = 0; i < 8; i++) {
-			near = max(near, texture(TEXTURE, UV + DIRS[i] * TEXTURE_PIXEL_SIZE * reach).a);
-			near = max(near, texture(TEXTURE, UV + DIRS[i] * TEXTURE_PIXEL_SIZE).a);
+			near = max(near, texture(TEXTURE, uv + DIRS[i] * TEXTURE_PIXEL_SIZE * reach).a);
+			near = max(near, texture(TEXTURE, uv + DIRS[i] * TEXTURE_PIXEL_SIZE).a);
 		}
 		float pulse = 0.7 + 0.3 * sin(TIME * (8.0 + 18.0 * aura));
 		float glow = min(1.0, 1.4 * near * (1.0 - COLOR.a) * aura * pulse);

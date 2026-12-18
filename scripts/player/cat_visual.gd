@@ -63,6 +63,9 @@ const PLAGUE_TINT := Color(0.8, 1.0, 0.4)
 ## Violet while cursed (shade_void), with swirls over its head.
 const CURSE_TINT := Color(0.78, 0.55, 1.0)
 const SWIRL := Color(0.75, 0.45, 1.0)
+## A sleepy grey-blue while drowsy (fungus_rot), with little z's drifting up.
+const DROWSY_TINT := Color(0.72, 0.76, 0.95)
+const ZED := Color(0.85, 0.88, 1.0)
 const TUG_FLASH := Color(1.6, 1.6, 1.3)
 const TUG_RED := Color(1.7, 0.55, 0.5)
 
@@ -75,6 +78,7 @@ var _swirling := false
 
 func _ready() -> void:
 	effects.draw.connect(_draw_curse)
+	effects.draw.connect(_draw_drowsy)
 	player.scratch_started.connect(_on_scratch_started)
 	# The Player's @onready vars aren't set yet (children are ready first).
 	(player.get_node(^"ScratchHitbox") as Hitbox).hit_landed.connect(_on_scratch_landed)
@@ -96,6 +100,21 @@ func _draw_curse() -> void:
 		effects.draw_rect(Rect2(at.round() - Vector2(size, size) / 2.0, Vector2(size, size)), SWIRL)
 
 
+## Drowsy: small z's rising from the cat's head, one after another.
+func _draw_drowsy() -> void:
+	if not player.is_drowsy():
+		return
+	for i in 2:
+		var t := fmod(_swirl_time * 0.8 + i * 0.5, 1.0)
+		var at := (Vector2(4.0 + t * 6.0, -26.0 - t * 12.0)).round()
+		var c := ZED
+		c.a = 1.0 - t
+		var s := 3.0 if t > 0.4 else 2.0
+		effects.draw_line(at, at + Vector2(s, 0.0), c, 1.0)
+		effects.draw_line(at + Vector2(s, 0.0), at + Vector2(0.0, s), c, 1.0)
+		effects.draw_line(at + Vector2(0.0, s), at + Vector2(s, s), c, 1.0)
+
+
 func _process(delta: float) -> void:
 	var entered := player.state != _last_state
 	if entered:
@@ -113,9 +132,11 @@ func _process(delta: float) -> void:
 		sprite.self_modulate *= PLAGUE_TINT
 	if player.is_cursed():
 		sprite.self_modulate *= CURSE_TINT
+	if player.is_drowsy():
+		sprite.self_modulate *= DROWSY_TINT
 	_swirl_time += delta
-	if player.is_cursed() or _swirling:
-		_swirling = player.is_cursed()
+	if player.is_cursed() or player.is_drowsy() or _swirling:
+		_swirling = player.is_cursed() or player.is_drowsy()
 		effects.queue_redraw()
 	# A damage tick (a rot puddle's sting): a red flash and a shudder.
 	var sting := player.sting_flash()

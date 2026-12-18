@@ -18,7 +18,8 @@ var _failures: Array[String] = []
 ## (the arena switches to that type first). Run some with
 ##   godot --headless res://tests/ai_test.tscn -- bat ghost
 const SECTIONS := ["controls", "slime", "ooze", "cube", "bat", "ghost", "wisp", "spider", "beetle",
-		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile", "shade", "mimic", "eye"]
+		"rat", "grub", "snake", "hand", "crow", "skull", "skeleton", "bonepile", "shade", "mimic", "eye",
+		"fungus", "jelly", "imp"]
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _ready() -> void:
 		"hand": _hand_checks, "crow": _crow_checks, "skull": _skull_checks,
 		"skeleton": _skeleton_checks, "bonepile": _bonepile_checks,
 		"shade": _shade_checks, "mimic": _mimic_checks, "eye": _eye_checks,
+		"fungus": _fungus_checks, "jelly": _jelly_checks, "imp": _imp_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2974,7 +2976,8 @@ func _all(id: String) -> Array:
 func _sweep() -> void:
 	for n in arena.get_children():
 		if (n is BestiaryEnemy and not arena.enemies.has(n)) or n is BoneShot or n is DirtClod or n is FakeUrn \
-				or n is EyeBeam or n is VenomPuddle or n is CurseBolt:
+				or n is EyeBeam or n is VenomPuddle or n is CurseBolt or n is SporeCloud or n is IceShard \
+				or n is ImpShot or n is EnergyOrb or n is ImpPuff:
 			n.queue_free()
 	await _frames(1)
 
@@ -4264,6 +4267,625 @@ func _eye_checks() -> void:
 	arena.rank = Enemy.Rank.NORMAL
 	await _sweep()
 	GameState.refill()
+
+
+## A fungus at map column `x` on the floor (rooted afresh), the cat far off.
+func _fungus(id: String, x: int) -> BestiaryEnemy:
+	var f := await _solo(id, x, 70)
+	for other in _all(id):
+		if other != f:
+			other.queue_free()
+	f.rotation = 0.0
+	f.ai._root()
+	f.ai.state = FungusAI.State.GROW
+	f.ai._timer = 0.0
+	await _frames(1)
+	return f
+
+
+func _fungus_checks() -> void:
+	_fresh_cat()
+	_check(arena.current_type() == "fungus" and arena.enemies.size() == 6, "then the fungi, each on the floor, a wall and a ceiling")
+	await _sweep()
+	# Rooted to the floor, a wall (facing away from it) and a ceiling (upside
+	# down), with their health bars upright.
+	var e: Array = arena.enemies
+	var ok := true
+	for i in [0, 1]:
+		ok = ok and absf(e[i].rotation) < 0.01
+	ok = ok and absf(angle_difference(e[2].rotation, -PI / 2.0)) < 0.01 and absf(angle_difference(e[4].rotation, PI / 2.0)) < 0.01
+	ok = ok and absf(angle_difference(e[3].rotation, PI)) < 0.01 and absf(angle_difference(e[5].rotation, PI)) < 0.01
+	ok = ok and e.all(func(f: BestiaryEnemy) -> bool: return absf(f.health_bar.global_rotation) < 0.01 and f.velocity == Vector2.ZERO)
+	_check(ok and absf(e[2].global_position.x - 24 * TILE) < 1.0 and absf(e[3].global_position.y - 23 * TILE) < 1.0,
+			"fungi root to the floor, a wall or a ceiling, facing away from it (health bars upright)")
+	_check(e[2].ai.middle().x < 24 * TILE - 8.0 and e[3].ai.middle().y > 23 * TILE + 8.0, "sticking out from the wall and down from the ceiling")
+	# fungus_blood: touching it is like spikes, a heart and back to safe ground.
+	var b := await _fungus("fungus_blood", 16)
+	_check(b.max_health == 4 and b.contact_hitbox.is_hazard and b.contact_hitbox.active and not b.immune,
+			"fungus_blood (4 health): its touch is a hazard")
+	_put_cat(10)
+	await _frames(20)
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	player.global_position = b.global_position
+	await _frames(45)
+	_check(absf(hearts - GameState.hearts - 1.0) < 0.01 and absf(player.global_position.x - (10 * TILE + 8)) < 12.0,
+			"touching it costs a heart and sends the cat back to safe ground")
+	# Walking into it, the cat's sent back to a spot clear of it (not into it again).
+	_put_cat(10)
+	await _frames(20)
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	Input.action_press(&"move_right")
+	for i in 60:
+		await _frames(1)
+		if GameState.hearts < hearts:
+			break
+	Input.action_release(&"move_right")
+	await _frames(60 * 2)
+	_check(absf(hearts - GameState.hearts - 1.0) < 0.01 and b.global_position.x - player.global_position.x > 16.0,
+			"walking into it, the cat's sent back clear of it, not into it again")
+	# Hit: it flinches shut for 0.5 s, still a hazard; it can be killed.
+	_put_cat(10)
+	b._on_hit_received(player.scratch_hitbox)
+	await _frames(2)
+	var flinch: bool = b.ai.state == FungusAI.State.FLINCH and b.contact_hitbox.active and b.health == 3
+	await _frames(30)
+	_check(flinch and b.ai.state == FungusAI.State.GROW, "hit, it flinches shut for 0.5 s (still a hazard)")
+	for i in 3:
+		b._on_hit_received(player.scratch_hitbox)
+		await _frames(1)
+	_check(b.dead and not b.contact_hitbox.active, "and it can be killed, clearing the way")
+	# Elite: 6 health, throbbing 50% bigger every 3 s.
+	arena.rank = Enemy.Rank.ELITE
+	b = await _fungus("fungus_blood", 16)
+	b.ai._throb_clock = 0.0
+	var biggest := 1.0
+	var glow := 0.0
+	for i in 60 * 4:
+		await _frames(1)
+		biggest = maxf(biggest, b.ai.throb_size())
+		glow = maxf(glow, b.ai.charge())
+	_check(b.max_health == 6 and absf(biggest - 1.5) < 0.01 and glow > 0.9, "an elite fungus_blood (6 health) throbs 50% bigger every 3 s, glowing first")
+	# Ultra: can't be killed; a hit makes a harmless stump for 1 s; pogo.
+	arena.rank = Enemy.Rank.ULTRA
+	b = await _fungus("fungus_blood", 16)
+	b.ai._throb_clock = 0.0
+	var hp := b.health
+	b.hurtbox.receive_hit(player.scratch_hitbox)
+	await _frames(2)
+	var stump: bool = b.ai.is_stump() and not b.contact_hitbox.active and not b.sprite.visible and b.health == hp
+	_put_cat(10)
+	await _frames(20)
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	player.global_position = b.global_position
+	await _frames(10)
+	var passed := GameState.hearts == hearts
+	_put_cat(10)
+	await _frames(55)
+	_check(stump and passed and not b.ai.is_stump() and b.contact_hitbox.active and b.sprite.visible,
+			"an ultra fungus_blood can't be killed: a hit makes it a harmless stump for 1 s")
+	player.global_position = b.global_position + Vector2(0.0, -40.0)
+	player.velocity = Vector2(0.0, 60.0)
+	player._invulnerable_timer = 5.0
+	Input.action_press(&"move_down")
+	Input.action_press(&"attack")
+	var pogo := false
+	for i in 20:
+		await _frames(1)
+		Input.action_release(&"attack")
+		if player.velocity.y < -player.pogo_velocity * 0.8:
+			pogo = true
+			break
+	Input.action_release(&"move_down")
+	_check(pogo and not b.dead, "and a downward scratch pogos off it")
+	arena.rank = Enemy.Rank.NORMAL
+	await _frames(30)
+	# fungus_rot: harmless to touch; the cat within 3 tiles, it swells 0.5 s
+	# and puffs a spore cloud.
+	var r := await _fungus("fungus_rot", 16)
+	_check(r.max_health == 3 and not r.contact_hitbox.active, "fungus_rot (3 health) is harmless to touch")
+	player.global_position = Vector2(16 * TILE + 8 + 36, FLOOR_Y)
+	player._invulnerable_timer = 5.0
+	var swell_at := -1
+	var cloud: SporeCloud = null
+	for i in 60:
+		await _frames(1)
+		if swell_at < 0 and r.ai.state == FungusAI.State.SWELL:
+			swell_at = i
+		if cloud == null:
+			for n in arena.get_children():
+				if n is SporeCloud:
+					cloud = n
+	_check(swell_at >= 0 and swell_at <= 2 and cloud != null and r.ai.is_refilling(), "with the cat within 3 tiles it swells, then puffs a spore cloud")
+	_check(cloud and absf(cloud.radius - 32.0) < 0.1 and absf(cloud.life - 3.0) < 0.01, "about 4 tiles across, lasting 3 s")
+	# In the cloud: drowsy, 40% slower; no damage.
+	hearts = GameState.hearts
+	player.global_position = Vector2(16 * TILE - 12, FLOOR_Y)
+	Input.action_press(&"move_right")
+	await _frames(15)
+	var vx := player.velocity.x
+	var drowsy := player.is_drowsy()
+	Input.action_release(&"move_right")
+	_check(drowsy and absf(vx - player.run_speed * player.drowsy_slow) < 3.0 and GameState.hearts == hearts,
+			"in it the cat is drowsy, 40%% slower (%.0f px/s), unhurt" % vx)
+	player.global_position = Vector2(30 * TILE, FLOOR_Y - 48.0)
+	await _frames(12)
+	_check(not player.is_drowsy(), "and wakes up just after leaving it")
+	# It refills for 4 s before it can puff again.
+	_put_cat(18)
+	player._invulnerable_timer = 9.0
+	var again := -1
+	for i in 60 * 5:
+		await _frames(1)
+		if again < 0 and r.ai.state == FungusAI.State.SWELL:
+			again = i
+	_check(again > 60 * 3 - 30, "it refills for 4 s before it puffs again (%.2f s more)" % (again / 60.0))
+	# A hit sets it off too.
+	r = await _fungus("fungus_rot", 16)
+	r._on_hit_received(player.scratch_hitbox)
+	await _frames(2)
+	_check(r.ai.state == FungusAI.State.SWELL, "a hit sets it off too")
+	await _sweep_clouds()
+	# Elite: 5 health, a 5 s cloud. Ultra: 6 health, and no energy refill in it.
+	arena.rank = Enemy.Rank.ELITE
+	r = await _fungus("fungus_rot", 16)
+	r.ai._puff()
+	await _frames(1)
+	var elite_life: float = _clouds()[0].life if _clouds().size() == 1 else 0.0
+	await _sweep_clouds()
+	arena.rank = Enemy.Rank.ULTRA
+	r = await _fungus("fungus_rot", 16)
+	r.ai._puff()
+	await _frames(1)
+	GameState.energy = 10.0
+	player.global_position = Vector2(16 * TILE + 8, FLOOR_Y)
+	player._invulnerable_timer = 9.0
+	await _frames(60)
+	var sick_in := GameState.is_sick() and GameState.energy < 10.5
+	player.global_position = Vector2(30 * TILE, FLOOR_Y - 48.0)
+	await _frames(20)
+	_check(r.max_health == 6 and absf(elite_life - 5.0) < 0.01 and absf(_clouds()[0].life - 5.0) < 0.01 and sick_in
+			and not GameState.is_sick() and GameState.energy > 10.0,
+			"elite (5 health) and ultra (6) clouds last 5 s; an ultra's stops the cat's energy refilling while it's inside")
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep_clouds()
+	GameState.refill()
+
+
+func _clouds() -> Array:
+	return arena.get_children().filter(func(n: Node) -> bool: return n is SporeCloud and not n.is_spent())
+
+
+func _sweep_clouds() -> void:
+	for n in arena.get_children():
+		if n is SporeCloud:
+			n.queue_free()
+	await _frames(1)
+
+
+## A jelly at map column `x` on the floor, the cat at `cat_x`.
+func _jelly(id: String, x: int, cat_x: int) -> BestiaryEnemy:
+	var j := await _solo(id, x, cat_x)
+	j.ai._home = j.global_position
+	j.ai.state = JellyAI.State.GROUND
+	j.ai._clock = 0.0
+	j.ai._timer = 0.0
+	j.velocity = Vector2.ZERO
+	player._invulnerable_timer = 9.0
+	await _frames(1)
+	return j
+
+
+func _jelly_checks() -> void:
+	_fresh_cat()
+	_check(arena.current_type() == "jelly" and arena.enemies.size() == 2, "then the jellies")
+	await _sweep()
+	await _frames(30)
+	_check(arena.enemies.all(func(j: BestiaryEnemy) -> bool: return not j.flying and absf(j.global_position.y - FLOOR_Y) < 24.0),
+			"jellies keep to the ground")
+	# jelly_frost hops slowly toward a cat within 6 tiles; half a heart on touch.
+	var f := await _jelly("jelly_frost", 8, 13)
+	var x0 := f.global_position.x
+	var hopped := false
+	for i in 150:
+		await _frames(1)
+		player._invulnerable_timer = 9.0
+		hopped = hopped or f.ai.state == JellyAI.State.AIR
+	_check(f.max_health == 4 and absf(f.contact_hitbox.heart_damage - 0.5) < 0.01 and hopped and f.global_position.x - x0 > 8.0,
+			"jelly_frost (4 health, half a heart on touch) hops toward a cat within 6 tiles (%.0f px)" % (f.global_position.x - x0))
+	f = await _jelly("jelly_frost", 8, 40)
+	var far := 0.0
+	for i in 150:
+		await _frames(1)
+		far = maxf(far, absf(f.global_position.x - f.ai._home.x))
+	_check(far <= 40.0, "with the cat away, it hops about near home (%.0f px)" % far)
+	# Every 5 s: frost creeps over it 0.5 s, then a spiky shell 2 s, not moving.
+	f = await _jelly("jelly_frost", 8, 40)
+	f.ai._clock = 2.45
+	await _frames(15)
+	var frosting: bool = f.ai.charge() > 0.2 and not f.ai.is_spiky()
+	await _frames(20)
+	var spiky: bool = f.ai.is_spiky()
+	var x := f.global_position.x
+	var still := true
+	var spiky_frames := 0
+	for i in 150:
+		await _frames(1)
+		if f.ai.is_spiky():
+			spiky_frames += 1
+			still = still and absf(f.global_position.x - x) < 0.5
+	_check(frosting and spiky and still and absf(spiky_frames / 60.0 - 2.0) < 0.2,
+			"every 5 s frost creeps over it for 0.5 s, then it's a spiky shell for 2 s (%.2f s), not moving" % (spiky_frames / 60.0))
+	# Spiky: a scratch still lands, but the cat takes half a heart back;
+	# specials don't.
+	f = await _jelly("jelly_frost", 8, 13)
+	f.ai._clock = 3.1
+	await _frames(2)
+	player._invulnerable_timer = 0.0
+	var hearts := GameState.hearts
+	f.hurtbox.receive_hit(player.scratch_hitbox)
+	await _frames(1)
+	var thorned := absf(hearts - GameState.hearts - 0.5) < 0.01 and f.health == 3
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	f.hurtbox.receive_hit(player.spin_hitbox)
+	await _frames(1)
+	var special_ok := GameState.hearts == hearts and f.health < 3
+	_check(f.ai.is_spiky() and thorned, "a scratch on the spiky shell lands, but the cat takes half a heart back")
+	_check(special_ok, "a special doesn't get stung")
+	_check(absf(f.contact_hitbox.heart_damage - 0.5) < 0.01, "touching the shell costs half a heart too")
+	f.ai._clock = 0.5
+	f.ai._thaw()
+	f.health = f.max_health
+	await _frames(1)
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	var hp := f.health
+	f.hurtbox.receive_hit(player.scratch_hitbox)
+	await _frames(1)
+	_check(GameState.hearts == hearts and f.health < hp, "thawed, scratches don't sting")
+	# Elite: 6 health, spiky 3 s of 5. Ultra: 8 health, a heart of thorns,
+	# and it shatters into shards when it thaws.
+	arena.rank = Enemy.Rank.ELITE
+	f = await _jelly("jelly_frost", 8, 40)
+	f.ai._clock = 1.9
+	await _frames(12)
+	var elite_spiky: bool = f.ai.is_spiky()
+	arena.rank = Enemy.Rank.ULTRA
+	f = await _jelly("jelly_frost", 8, 13)
+	f.ai._clock = 2.1
+	await _frames(2)
+	player._invulnerable_timer = 0.0
+	GameState.refill()
+	hearts = GameState.hearts
+	f.hurtbox.receive_hit(player.scratch_hitbox)
+	await _frames(1)
+	var heart_back := absf(hearts - GameState.hearts - 1.0) < 0.01
+	_check(f.max_health == 8 and elite_spiky and heart_back, "elite (6 health) is spiky 3 s of every 5; an ultra's thorns (8 health) cost a heart")
+	f.ai._clock = 4.98
+	await _frames(3)
+	var shards := arena.get_children().filter(func(n: Node) -> bool: return n is IceShard)
+	_check(not f.ai.is_spiky() and shards.size() == 8 and shards.all(func(s: IceShard) -> bool: return absf(s.heart_damage - 0.5) < 0.01),
+			"and its shell shatters into ice shards when it thaws (%d, half a heart each)" % shards.size())
+	await _frames(100)
+	arena.rank = Enemy.Rank.NORMAL
+	GameState.refill()
+	# jelly_venom: its touch poisons; killed, it splits 2, then 2 each: 7.
+	var v := await _jelly("jelly_venom", 12, 40)
+	player.cure_poison()
+	player._invulnerable_timer = 0.0
+	player.global_position = v.global_position
+	await _frames(3)
+	_check(v.max_health == 3 and player.is_poisoned(), "jelly_venom (3 health): its touch poisons")
+	player.cure_poison()
+	_put_cat(40)
+	player._invulnerable_timer = 9.0
+	var counts := await _split_all(v)
+	_check(counts == [1, 2, 4], "killed, it splits into 2, and those into 2 tiny ones that don't split: 7 in all (%s)" % str(counts))
+	GameState.refill()
+	arena.rank = Enemy.Rank.ELITE
+	v = await _jelly("jelly_venom", 12, 40)
+	var hp_elite := v.max_health
+	counts = await _split_all(v)
+	_check(hp_elite == 4 and counts == [1, 3, 9], "elite (4 health) splits into 3 each time: 13 in all (%s)" % str(counts))
+	arena.rank = Enemy.Rank.ULTRA
+	v = await _jelly("jelly_venom", 12, 40)
+	await _sweep()
+	var hp_ultra := v.max_health
+	counts = await _split_all(v)
+	var puddles := arena.get_children().filter(func(n: Node) -> bool: return n is VenomPuddle)
+	_check(hp_ultra == 6 and counts == [1, 3, 9] and puddles.size() == 9 and puddles.all(func(p: VenomPuddle) -> bool: return absf(p.life - 2.0) < 0.01),
+			"ultra (6 health, into 3): its tiny ones leave a 2 s poison puddle when they pop (%d)" % puddles.size())
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	player.cure_poison()
+	GameState.refill()
+
+
+## Kills a jelly_venom and then every split it makes, generation by
+## generation. How many there were of each: the first, its splits, theirs.
+## Splits checked on the way: half size and 2 health, then smaller and 1
+## health, faster, briefly out of reach.
+func _split_all(first: BestiaryEnemy) -> Array:
+	var counts := [1]
+	var gen := [first]
+	var first_speed: float = first.ai._speed
+	for g in [1, 2]:
+		for j in gen:
+			await _kill(j)
+		await _frames(3)
+		var next := _all("jelly_venom").filter(func(j: BestiaryEnemy) -> bool: return j.ai.generation == g)
+		var ok := next.all(func(j: BestiaryEnemy) -> bool:
+				return (j.max_health == [0, 2, 1][g] and absf(j.size_scale - JellyAI.VENOM.size[g]) < 0.01
+						and j.hurtbox.invulnerable and j.ai._speed > first_speed))
+		if not ok:
+			_check(false, "split generation %d: sized %s, %s health, out of reach a moment, faster" % [g, JellyAI.VENOM.size[g], [0, 2, 1][g]])
+		counts.append(next.size())
+		await _frames(30)
+		gen = next
+	for j in gen:
+		await _kill(j)
+	await _frames(5)
+	if not _all("jelly_venom").is_empty():
+		counts.append(_all("jelly_venom").size())
+	return counts
+
+
+## An imp at map column `x`, `up` px over the floor, the cat at `cat_x`.
+func _imp(id: String, x: int, up: float, cat_x: int) -> BestiaryEnemy:
+	var m := await _solo(id, x, cat_x)
+	m.global_position = Vector2(x * TILE + 8, FLOOR_Y - up)
+	m.ai._home = m.global_position
+	m.ai._target = m.global_position
+	m.ai.state = ImpAI.State.FLIT if id == "imp_ember" else ImpAI.State.IDLE
+	m.ai._rearm = 0.0
+	m.velocity = Vector2.ZERO
+	for d in m.ai.decoys:
+		if is_instance_valid(d):
+			d.global_position = m.global_position + Vector2(randf_range(-24.0, 24.0), -8.0)
+	player._invulnerable_timer = 9.0
+	await _frames(1)
+	return m
+
+
+func _imp_checks() -> void:
+	_fresh_cat()
+	_check(arena.current_type() == "imp" and arena.enemies.size() == 2, "then the imps")
+	await _sweep()
+	# imp_ember flits about near home.
+	var m := await _imp("imp_ember", 12, 64.0, 70)
+	var moved := 0.0
+	var turns := 0
+	var furthest := 0.0
+	var last := m.global_position
+	var last_v := Vector2.ZERO
+	for i in 180:
+		await _frames(1)
+		moved += m.global_position.distance_to(last)
+		last = m.global_position
+		if absf(m.velocity.x) > 10.0:
+			if last_v.x != 0.0 and signf(m.velocity.x) != signf(last_v.x):
+				turns += 1  # darting back the other way
+			last_v = m.velocity
+		furthest = maxf(furthest, m.global_position.distance_to(m.ai._home))
+	_check(m.max_health == 3 and not m.contact_hitbox.active and moved > 40.0 and turns >= 3 and furthest < 48.0,
+			"imp_ember (3 health, harmless to touch) flits about near home (%.0f px, %d turns, within %.0f px)" % [moved, turns, furthest])
+	# The cat in view within 8 tiles: it dives and snatches 25 energy (no
+	# damage); no refill for 4 s; it flees with it.
+	m = await _imp("imp_ember", 12, 64.0, 16)
+	GameState.refill()
+	var hearts := GameState.hearts
+	var energy := GameState.energy
+	var states := {}
+	for i in 90:
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		states[m.ai.state] = true
+		if m.ai.state == ImpAI.State.FLEE:
+			break
+	_check(states.has(ImpAI.State.WIND) and states.has(ImpAI.State.DIVE) and m.ai.state == ImpAI.State.FLEE,
+			"with the cat in view within 8 tiles it winds up and dives")
+	_check(absf(energy - GameState.energy - 25.0) < 0.5 and GameState.hearts == hearts and GameState.is_sick()
+			and absf(m.ai.carrying() - 25.0) < 0.5, "reaching the cat it snatches 25 energy (no damage), and the cat's energy won't refill")
+	await _frames(60 * 3)
+	var still_sick := GameState.is_sick()
+	_check(still_sick and absf(energy - 25.0 - GameState.energy) < 0.5, "for 4 s")
+	# Killed within 4 s: it drops the energy as an orb to pick up.
+	await _kill(m)
+	await _frames(2)
+	var orbs := arena.get_children().filter(func(n: Node) -> bool: return n is EnergyOrb)
+	_check(orbs.size() == 1 and absf(orbs[0].amount - 25.0) < 0.5, "killed within 4 s, it drops the energy as an orb")
+	if orbs.size() == 1:
+		var before := GameState.energy
+		await _frames(60)
+		player.global_position = orbs[0].global_position + Vector2(0.0, 8.0)
+		await _frames(3)
+		_check(GameState.energy - before > 24.0, "picking it up gives the energy back")
+	# Not killed in time: the energy's gone, and it comes back for more.
+	await _sweep()
+	m = await _imp("imp_ember", 12, 64.0, 16)
+	GameState.refill()
+	var came_back := false
+	var spent := false
+	var phase := 0
+	for i in 60 * 12:
+		player.velocity = Vector2.ZERO
+		_put_cat_keep(16)
+		await _frames(1)
+		if phase == 0 and m.ai.state == ImpAI.State.FLEE:
+			phase = 1
+		elif phase == 1 and m.ai.state != ImpAI.State.FLEE:
+			spent = m.ai.carrying() == 0.0
+			phase = 2
+		elif phase == 2 and m.ai.state == ImpAI.State.WIND:
+			came_back = true
+			break
+	_check(spent and came_back, "not killed in time, the energy's gone, and it comes back for more")
+	# A cat with no energy to take: it bites instead (1 heart).
+	m = await _imp("imp_ember", 12, 64.0, 16)
+	GameState.refill()
+	GameState.energy = 0.0
+	GameState.sick_time = 5.0
+	player._invulnerable_timer = 0.0
+	hearts = GameState.hearts
+	for i in 90:
+		player.velocity = Vector2.ZERO
+		await _frames(1)
+		if GameState.hearts < hearts:
+			break
+	_check(absf(hearts - GameState.hearts - 1.0) < 0.01 and m.ai.carrying() == 0.0, "with no energy to take, the dive bites (1 heart)")
+	GameState.refill()
+	# Elite flees 50% faster (4 health); ultra (6 health) flings fireballs as it flees.
+	var speeds := []
+	for rank in [Enemy.Rank.NORMAL, Enemy.Rank.ELITE]:
+		arena.rank = rank
+		m = await _imp("imp_ember", 30, 96.0, 26)
+		m.ai._carried = 25.0
+		m.ai._carry_time = 4.0
+		m.ai.state = ImpAI.State.FLEE
+		await _frames(40)
+		speeds.append(m.velocity.length())
+	_check(m.max_health == 4 and absf(speeds[0] - 90.0) < 5.0 and absf(speeds[1] - 135.0) < 6.0,
+			"an elite imp_ember (4 health) flees 50%% faster (%.0f vs %.0f px/s)" % [speeds[1], speeds[0]])
+	arena.rank = Enemy.Rank.ULTRA
+	m = await _imp("imp_ember", 30, 96.0, 26)
+	m.ai._carried = 25.0
+	m.ai._carry_time = 4.0
+	m.ai.state = ImpAI.State.FLEE
+	await _frames(60)
+	var fire := arena.get_children().filter(func(n: Node) -> bool: return n is ImpShot and n.fire and not n.harmless)
+	_check(m.max_health == 6 and fire.size() >= 1, "an ultra (6 health) flings fireballs back at the cat as it flees (%d)" % fire.size())
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	GameState.refill()
+	# imp_void: hovers 3 to 5 tiles from the cat and above it, throwing a
+	# spark every 2 s (half a heart).
+	var w := await _imp("imp_void", 12, 64.0, 18)
+	var gaps := []
+	var seen_sparks := {}
+	for i in 60 * 4:
+		_put_cat_keep(18)
+		if i == 120:
+			# (Settled on the side it's on: no switching sides, crossing over
+			# the cat, while measuring.)
+			var side := signf(w.global_position.x - player.global_position.x)
+			w.ai._side = side
+			w.ai._target = Vector2(side * 64.0, -36.0)
+			w.ai._retarget = 99.0
+		await _frames(1)
+		if i > 180:
+			gaps.append(Vector2(absf(w.global_position.x - player.global_position.x), player.global_position.y - w.global_position.y))
+		for n in arena.get_children():
+			if n is ImpShot and not n.harmless:
+				seen_sparks[n] = true
+	var sparks := seen_sparks.size()
+	var near_ok := gaps.all(func(g: Vector2) -> bool: return g.x > 28.0 and g.x < 100.0 and g.y > 8.0)
+	# The spots it picks: 3 to 5 tiles to one side, 1.5 to 3 above.
+	var spots_ok := true
+	for i in 50:
+		w.ai._retarget = 0.0
+		w.ai._hover_near(player, 0.0)
+		var t: Vector2 = w.ai._target
+		spots_ok = spots_ok and absf(t.x) >= 48.0 and absf(t.x) <= 80.0 and t.y <= -24.0 and t.y >= -48.0
+	_check(w.max_health == 3 and w.ai.state == ImpAI.State.HOVER and near_ok and spots_ok and sparks >= 1,
+			"imp_void (3 health) hovers 3 to 5 tiles from the cat, above it, throwing void sparks (%d)" % sparks)
+	var shot := ImpShot.new()
+	_check(absf(shot.heart_damage - 0.5) < 0.01 and not w.contact_hitbox.active, "half a heart each; harmless to touch")
+	shot.free()
+	# Every 6 s it splits off a decoy, keeping 1 at most.
+	w.ai._decoy_cd = 0.05
+	await _frames(6)
+	var decoy: BestiaryEnemy = w.ai.decoys[0] if w.ai.decoys.size() == 1 else null
+	_check(decoy != null and decoy.ai.is_decoy and decoy.max_health == 1 and decoy.creature_id == "imp_void" and decoy.ai.real == w,
+			"every 6 s it splits off a decoy, an identical imp_void")
+	w.ai._decoy_cd = 0.05
+	await _frames(6)
+	_check(w.ai.decoys.size() == 1, "keeping at most 1")
+	if decoy:
+		# The decoy throws too, but its sparks are harmless.
+		decoy.ai._throw_cd = 0.01
+		await _frames(2)
+		var fakes := arena.get_children().filter(func(n: Node) -> bool: return n is ImpShot and n.harmless and not n.active)
+		_check(fakes.size() >= 1, "the decoy moves and throws too, but its sparks do nothing")
+		# The tells: blinks a beat apart, the decoy's shimmer, the real one's shadow.
+		var first := {"real": -1, "decoy": -1}
+		var was := {"real": true, "decoy": true}  # (only blinks that start while watching count)
+		var shimmer := 0.0
+		var real_shimmer := 0.0
+		for i in 60 * 3:
+			_put_cat_keep(18)
+			await _frames(1)
+			var now := {"real": w.ai.is_blinking(), "decoy": decoy.ai.is_blinking()}
+			for k in now:
+				if first[k] < 0 and now[k] and not was[k]:
+					first[k] = i
+			was = now
+			shimmer = maxf(shimmer, decoy._flash_material.get_shader_parameter(&"shimmer"))
+			real_shimmer = maxf(real_shimmer, w._flash_material.get_shader_parameter(&"shimmer"))
+		var lag: int = (first.real - first.decoy + 150) % 150
+		_check(first.real >= 0 and first.decoy >= 0 and lag >= 13 and lag <= 17, "the real one blinks a beat after its decoys (%d frames)" % lag)
+		_check(shimmer > 0.5 and real_shimmer == 0.0, "decoys shimmer now and then; the real one doesn't")
+		_check(w.ai.has_shadow() and not decoy.ai.has_shadow(), "only the real one casts a shadow")
+		# One hit pops a decoy.
+		await _kill(decoy)
+		await _frames(30)
+		_check(not is_instance_valid(decoy) or decoy.dead, "one hit pops a decoy")
+	# Elite: 4 health and 2 decoys from the start, splitting off more to keep 2.
+	arena.rank = Enemy.Rank.ELITE
+	w = await _imp("imp_void", 12, 64.0, 18)
+	await _frames(2)
+	var start: int = w.ai.decoys.size()
+	await _kill(w.ai.decoys[0])
+	await _frames(2)
+	var left: int = w.ai.decoys.filter(func(d) -> bool: return is_instance_valid(d) and not d.dead).size()
+	w.ai.state = ImpAI.State.HOVER
+	w.ai._decoy_cd = 0.05
+	await _frames(6)
+	_check(w.max_health == 4 and start == 2 and left == 1 and w.ai.decoys.size() == 2,
+			"an elite imp_void (4 health) starts with 2 decoys, and splits off more to keep 2")
+	# The real one dies: its decoys all pop.
+	var mine: Array = w.ai.decoys.duplicate()
+	await _kill(w)
+	await _frames(2)
+	_check(mine.all(func(d) -> bool: return not is_instance_valid(d) or d.dead), "killing the real one pops its decoys")
+	# Ultra: 5 health, 3 decoys; hit, it swaps places with one.
+	arena.rank = Enemy.Rank.ULTRA
+	w = await _imp("imp_void", 12, 64.0, 18)
+	await _frames(2)
+	var spots := {}
+	for d in w.ai.decoys:
+		spots[d] = d.global_position
+	var was := w.global_position
+	w._on_hit_received(player.scratch_hitbox)
+	await _frames(1)
+	var swapped := false
+	for d in spots:
+		if is_instance_valid(d) and w.global_position.distance_to(spots[d]) < 6.0 and d.global_position.distance_to(was) < 6.0:
+			swapped = true
+	_check(w.max_health == 5 and spots.size() == 3 and swapped, "an ultra (5 health, 3 decoys) swaps places with a decoy when hit")
+	arena.rank = Enemy.Rank.NORMAL
+	await _sweep()
+	GameState.refill()
+
+
+## The cat free of anything an earlier section left on it (poison, a
+## curse, drowsiness, sickness), so a section stands alone.
+func _fresh_cat() -> void:
+	player.cure_poison()
+	player.cure_curse()
+	player._drowsy_time = 0.0
+	GameState.sick_time = 0.0
+	GameState.refill()
+
+
+## The cat at map column `x` on the floor, keeping its energy and the like
+## (unlike _put_cat).
+func _put_cat_keep(x: int) -> void:
+	player.global_position = Vector2(x * TILE + 8, FLOOR_Y)
+	player.velocity = Vector2.ZERO
+	player._invulnerable_timer = maxf(player._invulnerable_timer, 1.0)
 
 
 func _pale_hide(g: BestiaryEnemy) -> Array:

@@ -13,14 +13,15 @@ extends RefCounted
 
 const POOLS := {
 	"alley": ["rat_grey", "rat_plague", "crow_black", "slime_green", "grub_pale"],
-	"basement": ["rat_grey", "spider_venom", "cube_gel", "ooze_rot", "grub_pale", "ghost_pale"],
-	"sewer": ["ooze_rot", "ooze_brine", "slime_green", "rat_plague", "grub_rot", "snake_venom", "beetle_venom"],
-	"house": ["rat_grey", "ghost_pale", "spider_venom", "wisp_arcane", "slime_green"],
+	"basement": ["rat_grey", "spider_venom", "cube_gel", "ooze_rot", "grub_pale", "ghost_pale", "jelly_frost"],
+	"sewer": ["ooze_rot", "ooze_brine", "slime_green", "rat_plague", "grub_rot", "snake_venom", "beetle_venom",
+			"jelly_venom"],
+	"house": ["rat_grey", "ghost_pale", "spider_venom", "wisp_arcane", "slime_green", "imp_ember"],
 	"barn": ["rat_grey", "crow_black", "snake_venom", "beetle_venom", "grub_pale"],
-	"rooftop": ["crow_black", "crow_plague", "bat_void", "wisp_ember", "skull_ember"],
-	"park": ["slime_green", "grub_pale", "snake_venom", "beetle_venom", "crow_black"],
+	"rooftop": ["crow_black", "crow_plague", "bat_void", "wisp_ember", "skull_ember", "imp_ember"],
+	"park": ["slime_green", "grub_pale", "snake_venom", "beetle_venom", "crow_black", "jelly_venom"],
 	"dark_forest": ["ghost_pale", "ghost_void", "wisp_arcane", "skull_void", "skeleton_bone",
-			"skeleton_cursed", "shade_void", "shade_blood", "spider_venom", "snake_void"],
+			"skeleton_cursed", "shade_void", "shade_blood", "spider_venom", "snake_void", "imp_void"],
 }
 
 ## Every finished type that can be called in anywhere (the pool for a room
@@ -31,6 +32,7 @@ const MOBILE := [
 	"beetle_venom", "rat_grey", "rat_plague", "grub_pale", "grub_rot", "snake_venom",
 	"snake_void", "crow_black", "crow_plague", "skull_ember", "skull_void",
 	"skeleton_bone", "skeleton_cursed", "shade_void", "shade_blood",
+	"jelly_frost", "jelly_venom", "imp_ember", "imp_void",
 ]
 
 
