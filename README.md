@@ -27,7 +27,7 @@ far end).
 | Special (25 energy) | Y | K / C |
 | Sprint (needs Dash) | B / RT (hold) | Shift / L |
 | Look around | Right stick | — |
-| Pause | Start | Esc |
+| Pause (shows the map) | Start | Esc |
 
 Specials: **Spin** (press Special), **Pounce** (down + Special in the air),
 **Dash attack** (Special while sprinting).
@@ -262,6 +262,57 @@ Dark Forest mechanics:
 godot --headless --script res://tools/build_cat_frames.gd
 ```
 
+## World and portals
+
+Rooms link through **portals**: openings in a room's outer edge (a run of
+open cells along its map's top, bottom, left or right border; corners never
+count, soft blocks close an edge). Each is named by its side and where its
+run starts: `N<col>` top, `S<col>` bottom, `W<row>` left, `E<row>` right
+(e.g. `E12`). When the cat's middle passes out through one, the screen
+fades quickly to black (0.12 s out, 0.15 s back) and it carries on from the
+matching spot in the portal it leads to, moving as it was; coming up through
+a floor opening, it hops onto the floor beside it.
+
+Where rooms sit, and any links set by hand, are in `tools/world/world.json`:
+
+```
+{
+  "rooms": {"test_world_hub": {"zone": "house", "pos": [0, 0]}, ...},
+  "links": [["test_world_down:E18", "test_world_west:W18"]]
+}
+```
+
+`pos` is the room's top-left tile on one world grid (in tiles). A portal
+links by itself to the opening it faces in the room touching that edge (the
+openings overlapping); `links` pair two portals both ways instead, wherever
+they are. `python3 tools/world.py build` works out every portal and link
+from that and the room maps and writes `data/world.json`, which the game
+reads (`WorldData`); `python3 tools/world.py check` lists problems (rooms
+overlapping, portals leading nowhere, bad links) and whether
+`data/world.json` is stale. **After changing a room's map or the world
+file, rebake the room and rebuild the world**; the tests check both.
+
+`python3 tools/world_editor.py` opens a visual editor in the browser
+(standard library only): rooms drawn from their maps on the world grid; drag
+to move them, drag the background to pan, scroll to zoom, arrow keys to
+nudge. Portals show as bars: green links to the room beside it, blue is a
+link set by hand, red leads nowhere. Click one to see where it goes and
+point it elsewhere. Rooms not yet in the world are listed, to add. Save
+writes the world file and rebuilds `data/world.json`.
+
+The map (`MapScreen`) shows while paused: each room the cat has been in
+(`GameState.visited_rooms`) at its place in the world, filled in its zone's
+colour and outlined, with gaps where its portals are; the cat's room is
+brighter and the cat blinks where it is. It opens centred on the cat; the
+stick / D-pad / arrows pan, LT / RT, - / + or the mouse wheel zoom. With the
+debug controls on, unvisited rooms show faintly too.
+
+The test world (`test_world_*`, the last test room on F4 / RB) has a hub
+with two openings on the left (both to the west room, to two different
+portals), two on the right (to two different rooms), one up through the
+ceiling and one down through a pit, plus a link set by hand from the bottom
+room's right side to the west room's left.
+
 ## Tests
 
 `tools/run_tests.sh` runs the suites, all of them or in part (set `GODOT` to
@@ -291,7 +342,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera` and `title` (the title screen).
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen) and `world` (portals between the test world's rooms, and the map). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

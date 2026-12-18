@@ -10,3 +10,7 @@
   unthrottled tests run far faster than wall-clock time.
 - New enemy types get an `ai_test.gd` section (added to `SECTIONS` and the
   `checks` table) that stands alone: it may not rely on an earlier section.
+- Rooms link through portals (openings in a map's outer edge) by
+  `tools/world/world.json`. After changing a room map or the world file,
+  rebake the room and run `python3 tools/world.py build` (the tests run
+  `tools/world.py check`, which fails when data/world.json is stale).

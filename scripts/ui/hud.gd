@@ -1,12 +1,15 @@
 class_name Hud
 extends CanvasLayer
-## Hearts, energy, ability-unlock messages, room hint text and the pause label.
+## Hearts, energy, ability-unlock messages, room hint text, and the map
+## (MapScreen) while paused.
 
 @onready var toast: Label = $Toast
 @onready var hint: Label = $Hint
 @onready var paused_label: Label = $Paused
 
 var _toast_timer := 0.0
+## The map, shown while paused.
+var map_screen: MapScreen
 
 
 var _hint_text := ""
@@ -16,6 +19,9 @@ var _toggles: Label
 
 
 func _ready() -> void:
+	map_screen = MapScreen.new()
+	map_screen.name = "Map"
+	add_child(map_screen)
 	_toggles = Label.new()
 	_toggles.name = "DebugToggles"
 	# Under the hearts and energy, clear of the room's help text.
@@ -56,8 +62,13 @@ func _show_hint() -> void:
 	hint.visible = GameState.debug_controls and not _hint_text.is_empty()
 
 
+## Paused, the map shows (centred on the cat); unpaused, it goes.
 func set_paused(is_paused: bool) -> void:
-	paused_label.visible = is_paused
+	paused_label.visible = false
+	if is_paused:
+		map_screen.open()
+	else:
+		map_screen.close()
 
 
 func _on_ability_unlocked(ability: StringName) -> void:

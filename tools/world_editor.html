@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat-astrophe world editor</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #15131c; --panel: #1f1c29; --line: #34304a; --text: #e8e4f0; --dim: #9a94ad;
+          --auto: #57c26a; --override: #4aa3ff; --none: #e65a5a; --pick: #ffd34d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+               font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #wrap { display: flex; height: 100%; }
+  #view { flex: 1; position: relative; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  #side { width: 320px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 14px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 18px 0 6px; }
+  button { background: #2e2a40; color: var(--text); border: 1px solid #4a4466; border-radius: 4px;
+           padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover { background: #3a3552; }
+  button.primary { background: #5a3fb0; border-color: #7a5ce0; }
+  button.primary:disabled { opacity: .45; cursor: default; }
+  select { background: #2a2639; color: var(--text); border: 1px solid #4a4466; border-radius: 4px; padding: 4px; font: inherit; width: 100%; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+  .row > span:first-child { color: var(--dim); width: 64px; flex: none; }
+  .list div { padding: 3px 6px; border-radius: 3px; cursor: pointer; display: flex; justify-content: space-between; }
+  .list div:hover { background: #2a2639; }
+  .problem { color: #ffb0b0; }
+  .ok { color: var(--auto); }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #status { position: absolute; left: 10px; bottom: 8px; color: var(--dim); background: #15131ccc; padding: 2px 6px; border-radius: 3px; }
+  .muted { color: var(--dim); }
+  code { background: #2a2639; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view"><canvas id="c"></canvas><div id="status"></div></div>
+  <div id="side">
+    <h1>World editor</h1>
+    <div class="row">
+      <button class="primary" id="save" disabled>Save</button>
+      <button id="fit">Fit view</button>
+      <span id="dirty" class="muted"></span>
+    </div>
+    <div class="muted" style="margin-top:6px">
+      <span class="key" style="background:var(--auto)"></span>links to the room beside it
+      <br><span class="key" style="background:var(--override)"></span>linked by hand
+      <br><span class="key" style="background:var(--none)"></span>leads nowhere
+    </div>
+
+    <h2>Problems</h2>
+    <div id="problems" class="list"></div>
+
+    <h2>Selected</h2>
+    <div id="selected" class="muted">Click a room or a portal.</div>
+
+    <h2>Rooms not in the world</h2>
+    <div id="unplaced" class="list"></div>
+
+    <h2>How to</h2>
+    <div class="muted">
+      Drag a room to move it; drag empty space to pan; scroll to zoom.
+      Arrow keys nudge the selected room a tile (Shift: 10).
+      A portal links by itself to the opening it faces in a room touching
+      that edge; to send it somewhere else, click it and pick a target.
+      Save writes <code>tools/world/world.json</code> and rebuilds
+      <code>data/world.json</code>.
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const ZONE_COLORS = { alley: "#8a8d94", basement: "#9c7a55", sewer: "#4f9a8c", house: "#c98a8f",
+  barn: "#c0563f", rooftop: "#8b77b8", park: "#74b05a", dark_forest: "#4d63a8" };
+const CELL = { "#": "#3b3750", "S": "#7a6a4a", "-": "#b08850", "^": "#d04848", "~": "#3a6fc0",
+  "L": "#3a6fc0", "F": "#3a6fc0", "P": "#57c26a", " ": null };
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let maps = {}, source = { rooms: {}, links: [] }, resolved = {}, problems = [], zones = [];
+let view = { x: -60, y: -40, scale: 6 };   // world tile at the top-left, px per tile
+let selected = null;                       // {room} or {room, portal}
+let dirty = false;
+const thumbs = {};                         // room id -> offscreen canvas, 1 px per tile
+
+// --- Talking to tools/world_editor.py ---------------------------------------------
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : { method: "POST", body: JSON.stringify(body) });
+  const data = await res.json();
+  if (data.error) { alert(data.error); throw new Error(data.error); }
+  return data;
+}
+function take(s) { source = s.source; resolved = s.resolved; problems = s.problems; if (s.zones) zones = s.zones; }
+async function load() {
+  const s = await api("/api/state");
+  maps = s.maps; take(s);
+  for (const id in maps) thumbs[id] = thumb(id);
+  fit(); refresh();
+}
+// Each change is sent off to be linked up again; a reply only updates the
+// links and problems (never the edits, which may have moved on), and a reply
+// to an older change than the last one sent is dropped.
+let asked = 0;
+async function resolveNow() {
+  const mine = ++asked;
+  const s = await api("/api/resolve", source);
+  if (mine !== asked) return;
+  resolved = s.resolved; problems = s.problems; refresh();
+}
+async function saveNow() {
+  const mine = ++asked;
+  const s = await api("/api/save", source);
+  if (mine === asked) { resolved = s.resolved; problems = s.problems; }
+  dirty = false; refresh(); flash("Saved");
+}
+function changed() { dirty = true; resolveNow(); }
+
+// --- Drawing -------------------------------------------------------------------------
+function thumb(id) {
+  const rows = maps[id].rows, h = rows.length, w = rows[0].length;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const ch = rows[y][x];
+    const col = ch in CELL ? CELL[ch] : "#e0a040";
+    if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  }
+  return c;
+}
+function toScreen(wx, wy) { return [(wx - view.x) * view.scale, (wy - view.y) * view.scale]; }
+function toWorld(sx, sy) { return [sx / view.scale + view.x, sy / view.scale + view.y]; }
+function roomSize(id) { const r = maps[id].rows; return [r[0].length, r.length]; }
+
+// A portal's bar on the screen: along its opening, on the room's own edge
+// cells (so the two ends of a link, in rooms side by side, sit side by side).
+function portalRect(id, p) {
+  const [px, py] = source.rooms[id].pos, [w, h] = roomSize(id);
+  let x, y, bw, bh;
+  if (p.side === "N" || p.side === "S") {
+    x = px + p.start; bw = p.length; bh = 1;
+    y = p.side === "N" ? py : py + h - 1;
+  } else {
+    y = py + p.start; bh = p.length; bw = 1;
+    x = p.side === "W" ? px : px + w - 1;
+  }
+  const [sx, sy] = toScreen(x, y);
+  const r = { x: sx, y: sy, w: bw * view.scale, h: bh * view.scale };
+  // Never thinner than 6 px, grown into the room, so it's easy to click.
+  const grow = Math.max(0, 6 - Math.min(r.w, r.h));
+  if (bw === 1) { r.w += grow; if (p.side === "E") r.x -= grow; }
+  else { r.h += grow; if (p.side === "S") r.y -= grow; }
+  return r;
+}
+function portalMid(id, pid) {
+  const r = portalRect(id, resolved[id].portals[pid]);
+  return [r.x + r.w / 2, r.y + r.h / 2];
+}
+
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#15131c"; ctx.fillRect(0, 0, W, H);
+  // The grid: every 10 tiles, and every tile when zoomed in.
+  const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(W, H);
+  for (const step of view.scale >= 8 ? [1, 10] : [10]) {
+    ctx.strokeStyle = step === 1 ? "#1c1a26" : "#24212f"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = Math.floor(x0 / step) * step; x <= x1; x += step) { const s = toScreen(x, 0)[0] + .5; ctx.moveTo(s, 0); ctx.lineTo(s, H); }
+    for (let y = Math.floor(y0 / step) * step; y <= y1; y += step) { const s = toScreen(0, y)[1] + .5; ctx.moveTo(0, s); ctx.lineTo(W, s); }
+    ctx.stroke();
+  }
+  const [ox, oy] = toScreen(0, 0);
+  ctx.strokeStyle = "#3a3550"; ctx.beginPath(); ctx.moveTo(ox + .5, 0); ctx.lineTo(ox + .5, H); ctx.moveTo(0, oy + .5); ctx.lineTo(W, oy + .5); ctx.stroke();
+  ctx.imageSmoothingEnabled = false;
+  for (const id in source.rooms) {
+    const info = source.rooms[id]; if (!maps[id]) continue;
+    const [w, h] = roomSize(id), [sx, sy] = toScreen(info.pos[0], info.pos[1]);
+    const zc = ZONE_COLORS[info.zone] || "#888";
+    ctx.fillStyle = zc + "33"; ctx.fillRect(sx, sy, w * view.scale, h * view.scale);
+    ctx.drawImage(thumbs[id], sx, sy, w * view.scale, h * view.scale);
+    ctx.lineWidth = selected && selected.room === id && !selected.portal ? 3 : 2;
+    ctx.strokeStyle = selected && selected.room === id && !selected.portal ? "#fff" : zc;
+    ctx.strokeRect(sx + 1, sy + 1, w * view.scale - 2, h * view.scale - 2);
+    if (view.scale >= 3) {
+      ctx.font = "12px system-ui";
+      const label = id + "  (" + info.zone + ")", lw = ctx.measureText(label).width;
+      ctx.fillStyle = "#15131ccc"; ctx.fillRect(sx + 4, sy + 4, lw + 8, 17);
+      ctx.fillStyle = "#fff"; ctx.fillText(label, sx + 8, sy + 17);
+    }
+  }
+  // Links set by hand: a dashed line between their ends.
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = "#4aa3ffaa"; ctx.lineWidth = 2;
+  for (const pair of source.links) {
+    const [a, b] = pair.map(e => e.split(":"));
+    if (!resolved[a[0]] || !resolved[b[0]] || !resolved[a[0]].portals[a[1]] || !resolved[b[0]].portals[b[1]]) continue;
+    const pa = portalMid(a[0], a[1]), pb = portalMid(b[0], b[1]);
+    ctx.beginPath(); ctx.moveTo(pa[0], pa[1]);
+    ctx.bezierCurveTo(pa[0], pa[1] - 60, pb[0], pb[1] - 60, pb[0], pb[1]); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // The portals.
+  for (const id in resolved) {
+    for (const pid in resolved[id].portals) {
+      const p = resolved[id].portals[pid], r = portalRect(id, p);
+      const isSel = selected && selected.room === id && selected.portal === pid;
+      ctx.fillStyle = isSel ? "#ffd34d" : p.link === "auto" ? "#57c26a" : p.link === "override" ? "#4aa3ff" : "#e65a5a";
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      if (isSel && p.to) {
+        const t = portalRect(p.to[0], resolved[p.to[0]].portals[p.to[1]]);
+        ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2; ctx.strokeRect(t.x - 2, t.y - 2, t.w + 4, t.h + 4);
+      }
+    }
+  }
+  document.getElementById("status").textContent =
+    "zoom " + view.scale.toFixed(1) + " px/tile" + (hover ? "   tile " + hover[0] + ", " + hover[1] : "");
+}
+
+// --- Sidebar ---------------------------------------------------------------------------
+function refresh() {
+  document.getElementById("save").disabled = !dirty;
+  document.getElementById("dirty").textContent = dirty ? "Unsaved changes" : "";
+  const pr = document.getElementById("problems"); pr.innerHTML = "";
+  if (!problems.length) pr.innerHTML = '<div class="ok">None</div>';
+  for (const p of problems) {
+    const d = document.createElement("div"); d.className = "problem"; d.textContent = p;
+    const id = p.split(/[: ]/)[0];
+    if (source.rooms[id]) d.onclick = () => { selected = { room: id }; centreOn(id); refresh(); };
+    pr.appendChild(d);
+  }
+  const un = document.getElementById("unplaced"); un.innerHTML = "";
+  for (const id of Object.keys(maps).sort()) {
+    if (source.rooms[id]) continue;
+    const d = document.createElement("div");
+    d.innerHTML = "<span>" + id + "</span><span class='muted'>add</span>";
+    d.onclick = () => addRoom(id);
+    un.appendChild(d);
+  }
+  showSelected(); draw();
+}
+
+function showSelected() {
+  const el = document.getElementById("selected");
+  if (!selected || !source.rooms[selected.room]) { el.className = "muted"; el.textContent = "Click a room or a portal."; return; }
+  el.className = "";
+  const id = selected.room, info = source.rooms[id];
+  if (!selected.portal) {
+    const [w, h] = roomSize(id);
+    el.innerHTML =
+      '<div class="row"><span>Room</span><b>' + id + '</b></div>' +
+      '<div class="row"><span>Size</span>' + w + " x " + h + ' tiles</div>' +
+      '<div class="row"><span>Position</span>' + info.pos[0] + ", " + info.pos[1] + '</div>' +
+      '<div class="row"><span>Zone</span><select id="zone"></select></div>' +
+      '<div class="row" style="margin-top:8px"><button id="remove">Remove from the world</button></div>';
+    const zs = document.getElementById("zone");
+    for (const z of zones) { const o = document.createElement("option"); o.value = o.textContent = z; o.selected = z === info.zone; zs.appendChild(o); }
+    zs.onchange = () => { info.zone = zs.value; changed(); };
+    document.getElementById("remove").onclick = () => {
+      delete source.rooms[id];
+      source.links = source.links.filter(pair => !pair.some(e => e.startsWith(id + ":")));
+      selected = null; changed();
+    };
+    return;
+  }
+  const pid = selected.portal, p = resolved[id] && resolved[id].portals[pid];
+  if (!p) { selected = { room: id }; showSelected(); return; }
+  const sides = { N: "top", S: "bottom", W: "left", E: "right" };
+  const what = p.link === "auto" ? "the room beside it" : p.link === "override" ? "a link set by hand" : "nowhere";
+  el.innerHTML =
+    '<div class="row"><span>Portal</span><b>' + id + ":" + pid + '</b></div>' +
+    '<div class="row"><span>Where</span>' + sides[p.side] + " edge, " + p.length + " tile" + (p.length > 1 ? "s" : "") + " from " + (p.side === "N" || p.side === "S" ? "column " : "row ") + p.start + '</div>' +
+    '<div class="row"><span>Leads to</span>' + (p.to ? p.to.join(":") : "nowhere") + '</div>' +
+    '<div class="row"><span>By</span>' + what + '</div>' +
+    '<div class="row"><span>Link to</span><select id="target"></select></div>';
+  const sel = document.getElementById("target");
+  const auto = document.createElement("option"); auto.value = ""; auto.textContent = "Automatic (the room beside it)"; sel.appendChild(auto);
+  const mine = id + ":" + pid;
+  const current = source.links.find(pair => pair.includes(mine));
+  for (const rid of Object.keys(resolved).sort()) {
+    const grp = document.createElement("optgroup"); grp.label = rid;
+    for (const qid of Object.keys(resolved[rid].portals)) {
+      const key = rid + ":" + qid; if (key === mine) continue;
+      const o = document.createElement("option"); o.value = key;
+      o.textContent = qid + " (" + sides[resolved[rid].portals[qid].side] + ")";
+      if (current && current.includes(key)) o.selected = true;
+      grp.appendChild(o);
+    }
+    sel.appendChild(grp);
+  }
+  sel.onchange = () => {
+    source.links = source.links.filter(pair => !pair.includes(mine) && !pair.includes(sel.value));
+    if (sel.value) source.links.push([mine, sel.value]);
+    changed();
+  };
+}
+
+function addRoom(id) {
+  const [w, h] = roomSize(id);
+  const [cx, cy] = toWorld(canvas.clientWidth / 2, canvas.clientHeight / 2);
+  source.rooms[id] = { zone: guessZone(id), pos: [Math.round(cx - w / 2), Math.round(cy - h / 2)] };
+  selected = { room: id }; changed();
+}
+function guessZone(id) {
+  for (const z of zones) if (id.includes(z)) return z;
+  return zones.includes("house") ? "house" : zones[0];
+}
+
+// --- Views -----------------------------------------------------------------------------
+function fit() {
+  const ids = Object.keys(source.rooms).filter(id => maps[id]);
+  if (!ids.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const id of ids) {
+    const [w, h] = roomSize(id), p = source.rooms[id].pos;
+    x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0] + w); y1 = Math.max(y1, p[1] + h);
+  }
+  const W = canvas.clientWidth, H = canvas.clientHeight, m = 6;
+  view.scale = Math.max(0.5, Math.min(24, Math.min(W / (x1 - x0 + m * 2), H / (y1 - y0 + m * 2))));
+  view.x = (x0 + x1) / 2 - W / 2 / view.scale; view.y = (y0 + y1) / 2 - H / 2 / view.scale;
+  draw();
+}
+function centreOn(id) {
+  const [w, h] = roomSize(id), p = source.rooms[id].pos;
+  view.x = p[0] + w / 2 - canvas.clientWidth / 2 / view.scale;
+  view.y = p[1] + h / 2 - canvas.clientHeight / 2 / view.scale;
+}
+let toastTimer = null;
+function flash(text) {
+  const d = document.getElementById("dirty"); d.textContent = text; d.className = "ok";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { d.className = "muted"; refresh(); }, 1500);
+}
+
+// --- Mouse and keys ----------------------------------------------------------------
+let drag = null, hover = null;
+function hit(sx, sy) {
+  for (const id in resolved) for (const pid in resolved[id].portals) {
+    const r = portalRect(id, resolved[id].portals[pid]);
+    if (sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h) return { room: id, portal: pid };
+  }
+  const [wx, wy] = toWorld(sx, sy);
+  const ids = Object.keys(source.rooms).reverse();
+  for (const id of ids) {
+    if (!maps[id]) continue;
+    const [w, h] = roomSize(id), p = source.rooms[id].pos;
+    if (wx >= p[0] && wx < p[0] + w && wy >= p[1] && wy < p[1] + h) return { room: id };
+  }
+  return null;
+}
+canvas.addEventListener("mousedown", e => {
+  const h = hit(e.offsetX, e.offsetY);
+  if (h && h.portal) { selected = h; refresh(); return; }
+  if (h) {
+    selected = h;
+    drag = { kind: "room", id: h.room, sx: e.offsetX, sy: e.offsetY, start: source.rooms[h.room].pos.slice(), moved: false };
+  } else {
+    drag = { kind: "pan", sx: e.offsetX, sy: e.offsetY, vx: view.x, vy: view.y };
+  }
+  canvas.classList.add("dragging"); refresh();
+});
+window.addEventListener("mousemove", e => {
+  const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const w = toWorld(mx, my); hover = [Math.floor(w[0]), Math.floor(w[1])];
+  if (!drag) { draw(); return; }
+  const dx = (mx - drag.sx) / view.scale, dy = (my - drag.sy) / view.scale;
+  if (drag.kind === "pan") { view.x = drag.vx - dx; view.y = drag.vy - dy; }
+  else {
+    const pos = [drag.start[0] + Math.round(dx), drag.start[1] + Math.round(dy)];
+    if (pos[0] !== source.rooms[drag.id].pos[0] || pos[1] !== source.rooms[drag.id].pos[1]) {
+      source.rooms[drag.id].pos = pos; drag.moved = true;
+    }
+  }
+  draw();
+});
+window.addEventListener("mouseup", () => {
+  if (drag && drag.kind === "room" && drag.moved) changed();
+  drag = null; canvas.classList.remove("dragging");
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const before = toWorld(e.offsetX, e.offsetY);
+  view.scale = Math.max(0.5, Math.min(32, view.scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+  const after = toWorld(e.offsetX, e.offsetY);
+  view.x += before[0] - after[0]; view.y += before[1] - after[1];
+  draw();
+}, { passive: false });
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT") return;
+  if (!selected || selected.portal || !source.rooms[selected.room]) return;
+  const step = e.shiftKey ? 10 : 1;
+  const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const p = source.rooms[selected.room].pos; p[0] += d[0]; p[1] += d[1];
+  changed();
+});
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("resize", draw);
+document.getElementById("save").onclick = saveNow;
+document.getElementById("fit").onclick = fit;
+load();
+</script>
+</body>
+</html>

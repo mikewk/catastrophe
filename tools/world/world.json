@@ -1,0 +1,13 @@
+{
+  "rooms": {
+    "test_world_hub": {"zone": "house", "pos": [0, 0]},
+    "test_world_west": {"zone": "house", "pos": [-40, 0]},
+    "test_world_east_a": {"zone": "house", "pos": [40, 0]},
+    "test_world_east_b": {"zone": "house", "pos": [40, 12]},
+    "test_world_up": {"zone": "house", "pos": [0, -23]},
+    "test_world_down": {"zone": "house", "pos": [0, 23]}
+  },
+  "links": [
+    ["test_world_down:E18", "test_world_west:W18"]
+  ]
+}

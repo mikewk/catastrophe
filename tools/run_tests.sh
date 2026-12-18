@@ -10,6 +10,9 @@
 # Suites: ai (enemy behaviours in the AI arena, a section per enemy type,
 # plus "controls"), smoke (the cat's moves and each zone's mechanics) and
 # gallery (every creature in the house test room loads, animates and dies).
+# A full run (and any smoke run) first checks the world with
+# `python3 tools/world.py check`: no problems in tools/world/world.json, and
+# data/world.json up to date with it and the room maps.
 #
 # For a small change (one enemy type, one mechanic), run just its section;
 # run everything when a change reaches into shared code or several files.
@@ -76,8 +79,18 @@ run() {  # suite [sections...]
 	return $status
 }
 
+world() {
+	echo "== world"
+	if ! command -v python3 >/dev/null 2>&1; then
+		echo "  (python3 not found: world not checked)"
+		return 0
+	fi
+	python3 tools/world.py check
+}
+
 if [ $# -eq 0 ]; then
 	status=0
+	world || status=1
 	for suite in ai smoke gallery; do
 		run "$suite" || status=1
 	done
@@ -86,6 +99,7 @@ fi
 
 suite="$1"; shift
 case "$suite" in
-	ai|smoke|gallery) run "$suite" "$@" ;;
+	ai|gallery) run "$suite" "$@" ;;
+	smoke) world; w=$?; run "$suite" "$@"; s=$?; [ $w -eq 0 ] && exit $s; exit 1 ;;
 	*) echo "unknown suite '$suite' (ai, smoke or gallery)"; exit 2 ;;
 esac

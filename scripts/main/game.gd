@@ -1,11 +1,36 @@
+class_name Game
 extends Node
 ## Root of a play session. Owns the cat and the HUD, which persist while rooms
 ## are swapped underneath them.
+##
+## Rooms in the world (WorldData) are linked by portals, openings at their
+## edges: when the cat's middle passes out through one, the screen fades
+## quickly to black, the room it leads to comes in, and the cat carries on
+## from the matching spot in that portal, moving as it was (coming up
+## through a floor, it hops onto the ledge beside the opening).
+
+signal room_changed(room_id: String)
+## The cat's just come into a room through a portal (placed, not yet moved).
+signal entered_through(room_id: String, portal_id: String)
 
 @export var start_room: PackedScene
 
+const FADE_OUT := 0.12
+const FADE_IN := 0.15
+## How far inside a room's edge the cat appears, coming through a portal.
+const ENTRY_INSET := 10.0
+## Coming up through a floor: how high it hops, and for how long its push
+## toward the ledge holds whatever's pressed.
+const HOP_HEIGHT := 44.0
+const HOP_HOLD := 0.45
+
 var _rt_down := false
 var current_room: Room
+## The current room's id in the world ("" for a room that isn't in it).
+var current_room_id := ""
+## Mid-crossing through a portal (the fade).
+var crossing := false
+var _fade: ColorRect
 
 @onready var rooms: Node2D = $World/Rooms
 @onready var player: Player = $World/Player
@@ -17,6 +42,15 @@ const ARENA := "res://scenes/rooms/test_arena.tscn"
 
 
 func _ready() -> void:
+	var fade_layer := CanvasLayer.new()
+	fade_layer.layer = 90
+	add_child(fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_layer.add_child(_fade)
+	hud.map_screen.game = self
 	GameState.new_game()
 	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
 		GameState.unlock_all_abilities()
@@ -24,6 +58,12 @@ func _ready() -> void:
 
 
 func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> void:
+	_swap_room(room_scene)
+	player.place_at(current_room.get_spawn(spawn_name))
+
+
+## Puts a room in place of the current one (the cat stays where it is).
+func _swap_room(room_scene: PackedScene) -> void:
 	if current_room:
 		# Out of the world at once: freed only at the end of the frame, its
 		# bodies would still be there and shove the new room's (re-entering
@@ -33,12 +73,122 @@ func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> 
 	current_room = room_scene.instantiate()
 	rooms.add_child(current_room)
 	player.set_camera_limits(current_room.get_bounds())
-	player.place_at(current_room.get_spawn(spawn_name))
 	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
+	current_room_id = current_room.room_id
+	if current_room_id == "":
+		current_room_id = room_scene.resource_path.get_file().get_basename()
+	if not WorldData.has_room(current_room_id):
+		current_room_id = ""
+	GameState.visit_room(current_room_id)
+	room_changed.emit(current_room_id)
 
+
+func _physics_process(_delta: float) -> void:
+	if crossing or get_tree().paused or current_room == null or current_room_id == "":
+		return
+	if player.state == Player.State.DEAD:
+		return
+	var exit := _portal_exit()
+	if not exit.is_empty():
+		_cross(exit)
+
+
+## The portal the cat's passing out through, if any: {side, portal, along}
+## (`along`: how far along the opening the cat is, in px from its start).
+func _portal_exit() -> Dictionary:
+	var bounds := current_room.get_bounds()
+	var middle := player.global_position + Vector2(0.0, -Player.BODY_HEIGHT / 2.0) - bounds.position
+	var side := ""
+	if middle.x > bounds.size.x:
+		side = "E"
+	elif middle.x < 0.0:
+		side = "W"
+	elif middle.y > bounds.size.y:
+		side = "S"
+	elif middle.y < 0.0:
+		side = "N"
+	else:
+		return {}
+	var tile := WorldData.TILE
+	var along_px: float = middle.y if side in ["W", "E"] else middle.x
+	var portal := WorldData.portal_at(current_room_id, side, along_px / tile)
+	if portal == "" or WorldData.target(current_room_id, portal).is_empty():
+		return {}
+	var p: Dictionary = WorldData.portals(current_room_id)[portal]
+	# For the sides, how far down the opening the cat's feet are.
+	var feet := player.global_position - bounds.position
+	var along: float = (feet.y if side in ["W", "E"] else feet.x) - float(p.start) * tile
+	return {"side": side, "portal": portal, "along": along}
+
+
+## Through a portal: fade out, the next room in, the cat placed, fade in.
+func _cross(exit: Dictionary) -> void:
+	crossing = true
+	var to := WorldData.target(current_room_id, exit.portal)
+	var vel := player.velocity
+	var was_paused := get_tree().paused
+	get_tree().paused = true
+	var out := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	out.tween_property(_fade, ^"color:a", 1.0, FADE_OUT)
+	await out.finished
+	var room_info := WorldData.room(to[0])
+	_swap_room(load(room_info.scene))
+	_enter(exit, to[1], vel)
+	entered_through.emit(current_room_id, to[1])
+	var back := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	back.tween_property(_fade, ^"color:a", 0.0, FADE_IN)
+	get_tree().paused = was_paused
+	await back.finished
+	crossing = false
+
+
+## Puts the cat just inside portal `portal_id` of the room now in place, at
+## the spot matching where it left (`exit.along`), moving as it was, turned
+## to suit the side it comes in by.
+func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
+	var tile := WorldData.TILE
+	var bounds := current_room.get_bounds()
+	var q: Dictionary = WorldData.portals(current_room_id)[portal_id]
+	var lo: float = q.start * tile
+	var hi: float = (q.start + q.length) * tile
+	var outward := {"N": Vector2.UP, "S": Vector2.DOWN, "W": Vector2.LEFT, "E": Vector2.RIGHT}
+	var out_dir: Vector2 = outward[exit.side]
+	var in_dir: Vector2 = -outward[q.side]
+	# The velocity, turned from the way it left to the way it comes in.
+	var ahead := vel.dot(out_dir)
+	var aside := vel - out_dir * ahead
+	vel = in_dir * maxf(ahead, 0.0) + aside.rotated(out_dir.angle_to(in_dir))
+	var along: float = exit.along
+	var pos := Vector2.ZERO
+	var hold := 0.0
+	match q.side:
+		"W", "E":
+			var x := ENTRY_INSET if q.side == "W" else bounds.size.x - ENTRY_INSET
+			if exit.side in ["N", "S"]:
+				along = (hi - lo) / 2.0 + Player.BODY_HEIGHT / 2.0  # from above or below: the middle
+			var feet := clampf(lo + along, lo + Player.BODY_HEIGHT + 1.0, hi - 1.0)
+			pos = Vector2(x, feet)
+		"N":
+			var x := clampf(lo + along if exit.side in ["N", "S"] else (lo + hi) / 2.0, lo + 6.0, hi - 6.0)
+			pos = Vector2(x, Player.BODY_HEIGHT + ENTRY_INSET)
+		"S":
+			var x := clampf(lo + along if exit.side in ["N", "S"] else (lo + hi) / 2.0, lo + 6.0, hi - 6.0)
+			pos = Vector2(x, bounds.size.y - 2.0)
+			# Hop up and over onto the floor beside the opening: the side it's
+			# heading for, or else the nearer one.
+			vel.y = minf(vel.y, player.jump_velocity_for(HOP_HEIGHT))
+			var dir := signf(vel.x) if absf(vel.x) > 40.0 else (-1.0 if x - lo < hi - x else 1.0)
+			var ledge := (lo - 8.0) if dir < 0.0 else (hi + 8.0)
+			vel.x = clampf((ledge - x) / (HOP_HOLD * 0.8), -player.run_speed, player.run_speed)
+			hold = HOP_HOLD
+	player.enter_at(bounds.position + pos, vel, hold)
+	# Dying here brings the cat back at the room's start (until checkpoints).
+	player.spawn_position = current_room.get_spawn() if current_room.has_spawn() else bounds.position + pos
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameState.test_tools_enabled():
+	if crossing:
+		return
+	if GameState.test_tools_enabled() and not get_tree().paused:
 		var step := _test_room_step(event)
 		if step != 0:
 			_cycle_test_room(step)
@@ -63,7 +213,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## With the test tools on (GameState.test_tools_enabled: debug builds, and
 ## release builds while catastrophe/debug/test_tools is set): F4 goes to the
 ## next test room, Shift+F4 to the previous one (the AI arena, the house
-## mechanics room, then one art room per zone); with the debug controls on
+## mechanics room, one art room per zone, then the test world of rooms linked
+## by portals); with the debug controls on
 ## (View), RB and LB do too.
 ## Rooms that haven't been baked are skipped.
 const TEST_ROOMS := [
@@ -76,6 +227,7 @@ const TEST_ROOMS := [
 	"res://scenes/rooms/test_rooftop.tscn",
 	"res://scenes/rooms/test_park.tscn",
 	"res://scenes/rooms/test_dark_forest.tscn",
+	"res://scenes/rooms/test_world_hub.tscn",
 ]
 
 
@@ -103,6 +255,8 @@ func clear_enemies() -> void:
 
 func _cycle_test_room(step: int) -> void:
 	var current := TEST_ROOMS.find(current_room.scene_file_path) if current_room else -1
+	if current < 0 and current_room_id.begins_with("test_world"):
+		current = TEST_ROOMS.find("res://scenes/rooms/test_world_hub.tscn")  # anywhere in the test world
 	for i in range(1, TEST_ROOMS.size() + 1):
 		var next: String = TEST_ROOMS[posmod(current + i * step, TEST_ROOMS.size())]
 		if ResourceLoader.exists(next):

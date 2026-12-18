@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world"]
 
 
 func _ready() -> void:
@@ -34,6 +34,7 @@ func _ready() -> void:
 		"core": _run, "basement": _basement_checks, "sewer": _sewer_checks, "barn": _barn_checks,
 		"rooftop": _rooftop_checks, "park": _park_checks, "dark_forest": _dark_forest_checks,
 		"rooms": _test_room_switching, "camera": _camera_look_checks, "title": _title_checks,
+		"world": _world_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1274,3 +1275,171 @@ func _tap_action(action: StringName) -> void:
 	release.pressed = false
 	Input.parse_input_event(release)
 	await _frames(2)
+
+
+## The test world: rooms linked by portals (tools/world/world.json, built
+## into data/world.json by tools/world.py).
+const HUB := "res://scenes/rooms/test_world_hub.tscn"
+
+
+## Where the cat was, and how it was moving, the moment it came through its
+## last portal.
+var _entry := {}
+
+
+func _world_checks() -> void:
+	game.entered_through.connect(func(_id: String, _p: String) -> void:
+			_entry = {"pos": player.global_position, "vel": player.velocity})
+	WorldData.reload()
+	var ids := WorldData.rooms().keys()
+	_check(ids.size() >= 6 and WorldData.has_room("test_world_hub"), "the world's rooms load (%d)" % ids.size())
+	# Every world room's scene matches the world data: its size, and an
+	# opening in its terrain at every portal.
+	var bad := []
+	for id: String in ids:
+		var info := WorldData.room(id)
+		var room: Room = load(info.scene).instantiate()
+		add_child(room)
+		if room.size_tiles != Vector2i(int(info.size[0]), int(info.size[1])) or room.room_id != id:
+			bad.append("%s size" % id)
+		for pid: String in info.portals:
+			var p: Dictionary = info.portals[pid]
+			for i in int(p.length):
+				var cell := Vector2i.ZERO
+				match p.side:
+					"N": cell = Vector2i(int(p.start) + i, 0)
+					"S": cell = Vector2i(int(p.start) + i, int(info.size[1]) - 1)
+					"W": cell = Vector2i(0, int(p.start) + i)
+					"E": cell = Vector2i(int(info.size[0]) - 1, int(p.start) + i)
+				if room.terrain.get_cell_source_id(cell) != -1 and room.terrain.get_cell_tile_data(cell) != null \
+						and room.terrain.get_cell_tile_data(cell).get_collision_polygons_count(0) > 0:
+					bad.append("%s:%s" % [id, pid])
+					break
+		room.free()
+	_check(bad.is_empty(), "every room's scene matches the world: its size, and an opening at each portal %s" % str(bad))
+	# Links: two openings on one side to two portals of one room, two to two
+	# rooms, up and down, and a link set by hand.
+	var links := {
+		"test_world_hub:W8": ["test_world_west", "E8"], "test_world_hub:W18": ["test_world_west", "E18"],
+		"test_world_hub:E4": ["test_world_east_a", "W4"], "test_world_hub:E18": ["test_world_east_b", "W6"],
+		"test_world_hub:N18": ["test_world_up", "S18"], "test_world_hub:S30": ["test_world_down", "N30"],
+		"test_world_down:E18": ["test_world_west", "W18"],
+	}
+	var wrong := []
+	for k: String in links:
+		var to := WorldData.target(k.get_slice(":", 0), k.get_slice(":", 1))
+		if to != links[k]:
+			wrong.append("%s -> %s" % [k, str(to)])
+	_check(wrong.is_empty(), "portals link to the room beside them, or where a link sends them %s" % str(wrong))
+	GameState.unlock_all_abilities()
+	game.load_room(load(HUB))
+	await _frames(5)
+	_check(game.current_room_id == "test_world_hub" and GameState.visited_rooms.has("test_world_hub"), "the hub is in the world, and visited")
+	# Out the right, upper opening (from its ledge) into the room it faces.
+	await _walk_out("test_world_hub", Vector2(36 * TILE, 7 * TILE), &"move_right")
+	var into: Vector2 = _entry.pos
+	var still_moving: bool = _entry.vel.x > 50.0
+	_check(game.current_room_id == "test_world_east_a" and absf(into.x - Game.ENTRY_INSET) < 1.0 and absf(into.y - 7 * TILE) < 3.0 and still_moving,
+			"out of the upper right opening into the room beside it, at the same height, still moving (%s)" % str(into))
+	_check(not get_tree().paused and not game.crossing and game._fade.color.a < 0.01, "the fade's done and the game's going again")
+	await _walk_out("test_world_east_a", Vector2(3 * TILE, 7 * TILE), &"move_left")
+	_check(game.current_room_id == "test_world_hub" and absf(_entry.pos.x - (40 * TILE - Game.ENTRY_INSET)) < 1.0,
+			"and back the way it came")
+	# The lower right opening goes to a different room.
+	await _walk_out("test_world_hub", Vector2(35 * TILE, 22 * TILE), &"move_right")
+	_check(game.current_room_id == "test_world_east_b" and absf(player.global_position.y - 10 * TILE) < 3.0,
+			"the lower right opening leads to a different room")
+	# The two left openings go to two portals of one room.
+	await _walk_out("test_world_hub", Vector2(4 * TILE, 22 * TILE), &"move_left")
+	var lower := [game.current_room_id, roundi(player.global_position.y / TILE)]
+	await _walk_out("test_world_hub", Vector2(4 * TILE, 11 * TILE), &"move_left")
+	var upper := [game.current_room_id, roundi(player.global_position.y / TILE)]
+	_check(lower == ["test_world_west", 22] and upper == ["test_world_west", 11],
+			"the two left openings lead to the two openings of one room (%s, %s)" % [str(lower), str(upper)])
+	# Down through the pit: still falling at the top of the room below.
+	game.load_room(load(HUB))
+	player.place_at(Vector2(31 * TILE + 8, 21 * TILE))
+	var fell := await _until_room("test_world_down", 90)
+	_check(fell and _entry.pos.y < 3 * TILE and _entry.vel.y > 0.0, "down through the pit into the room below, still falling")
+	# Up through its ceiling: the cat hops onto the floor beside the pit.
+	player.place_at(Vector2(31 * TILE + 8, 3 * TILE))
+	await _frames(3)
+	Input.action_press(&"jump")
+	var rose := await _until_room("test_world_hub", 60)
+	Input.action_release(&"jump")
+	var landed := false
+	for i in 90:
+		await _frames(1)
+		if player.is_on_floor():
+			landed = true
+			break
+	_check(rose and landed and game.current_room_id == "test_world_hub" and player.global_position.y <= 22 * TILE + 1.0,
+			"up through a ceiling opening, it hops onto the floor beside it (%s)" % str(player.global_position))
+	# Up through the hub's ceiling the same way.
+	player.place_at(Vector2(19 * TILE + 8, 3 * TILE))
+	await _frames(3)
+	Input.action_press(&"jump")
+	rose = await _until_room("test_world_up", 60)
+	Input.action_release(&"jump")
+	landed = false
+	for i in 90:
+		await _frames(1)
+		if player.is_on_floor():
+			landed = true
+			break
+	_check(rose and landed and game.current_room_id == "test_world_up", "and up into the room above, landing beside the opening")
+	# A link set by hand: out of the room below's right side, into the west
+	# room's left.
+	game.load_room(load("res://scenes/rooms/test_world_down.tscn"))
+	await _walk_out("test_world_down", Vector2(36 * TILE, 22 * TILE), &"move_right")
+	_check(game.current_room_id == "test_world_west" and absf(_entry.pos.x - Game.ENTRY_INSET) < 1.0 and _entry.vel.x > 0.0,
+			"a link set by hand: out of one room's right side into a room it doesn't touch")
+	# The map: pausing shows it, centred on the cat, with the rooms visited.
+	await _frames(10)
+	await _tap_action(&"pause")
+	var map: MapScreen = game.hud.map_screen
+	var at: Variant = map.cat_world()
+	var r := WorldData.rect("test_world_west")
+	_check(get_tree().paused and map.visible and at != null and Rect2(r).has_point(at) and map.center.is_equal_approx(at),
+			"pausing shows the map, centred on the cat in its room")
+	var shown := map.shown_rooms()
+	_check(shown.has("test_world_west") and shown.has("test_world_east_a") and shown.size() == GameState.visited_rooms.size(),
+			"it shows the rooms visited (%d)" % shown.size())
+	var before := map.scale_px()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_EQUAL
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _frames(2)
+	var zoomed := map.scale_px() > before
+	Input.action_press(&"move_right")
+	await _frames(20)
+	Input.action_release(&"move_right")
+	_check(zoomed and map.center.x > at.x + 1.0, "it zooms and pans")
+	await _tap_action(&"pause")
+	_check(not get_tree().paused and not map.visible, "unpausing closes it")
+
+
+## The cat at `at` (its feet) in room `id`, walking `dir` until it's in
+## another room (or 3 s pass).
+func _walk_out(id: String, at: Vector2, dir: StringName) -> void:
+	if game.current_room_id != id:
+		game.load_room(load(WorldData.room(id).scene))
+	player.place_at(at)
+	await _frames(5)
+	Input.action_press(dir)
+	await _until_room("", 180, id)
+	Input.action_release(dir)
+	await _frames(15)
+
+
+## Waits until the cat's in room `id` (or, with `from`, any room but that
+## one) and the crossing's done; false if `frames` pass first.
+func _until_room(id: String, frames: int, from := "") -> bool:
+	for i in frames:
+		await _frames(1)
+		var there: bool = game.current_room_id != from if from != "" else game.current_room_id == id
+		if there and not game.crossing:
+			return true
+	return false
+

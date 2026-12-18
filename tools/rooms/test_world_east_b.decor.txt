@@ -1,0 +1,4 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset house
+background house
+wallpaper Damask 1 1 38 9

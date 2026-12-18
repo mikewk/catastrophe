@@ -194,6 +194,23 @@ func place_at(spawn: Vector2) -> void:
 	camera.snap()
 
 
+## Coming into a room through a portal: at `pos`, moving at `vel` (carried
+## over from the room it left), the camera jumping there. For `hold` seconds
+## it keeps that sideways speed whatever's pressed (hopping up through a
+## floor onto the ledge beside it).
+func enter_at(pos: Vector2, vel: Vector2, hold := 0.0) -> void:
+	global_position = pos
+	velocity = vel
+	_last_safe_position = pos
+	_input_lock_timer = maxf(_input_lock_timer, hold)
+	camera.snap()
+
+
+## The upward speed that rises `height` px (negative: up).
+func jump_velocity_for(height: float) -> float:
+	return -sqrt(2.0 * _gravity * height)
+
+
 func set_camera_limits(bounds: Rect2) -> void:
 	camera.limit_left = int(bounds.position.x)
 	camera.limit_top = int(bounds.position.y)

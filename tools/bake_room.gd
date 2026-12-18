@@ -3,6 +3,9 @@ extends Node
 ##   godot --headless res://tools/bake_room.tscn -- test_room
 ## (Runs as a scene rather than with --script so autoloads like GameState exist.)
 ##
+## Openings in a map's outer border are portals to other rooms (see
+## tools/world.py): after changing a map, run `python3 tools/world.py build`.
+##
 ## Map legend (one character per 16x16 tile):
 ##   #  solid ground          -  one-way platform
 ##   S  soft block (Dig)      ^  hazard: faces away from the solid ground it
@@ -411,6 +414,11 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var root := Node2D.new()
 	root.name = room_name.to_pascal_case()
 	root.set_script(load("res://scripts/world/room.gd"))
+	root.set("room_id", room_name)
+	var width := 0
+	for line in lines:
+		width = maxi(width, line.length())
+	root.set("size_tiles", Vector2i(width, lines.size()))
 	var hint_path := "res://tools/rooms/%s.hint.txt" % room_name
 	if FileAccess.file_exists(hint_path):
 		root.set("hud_hint", FileAccess.get_file_as_string(hint_path).strip_edges())

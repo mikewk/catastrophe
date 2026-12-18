@@ -3,6 +3,7 @@ extends Node
 ## energy and stamina. Gameplay nodes read and change the run through this node and listen
 ## to its signals (the HUD, ability gates, pickups).
 
+signal room_visited(id: String)
 signal hearts_changed(current: float, maximum: int)
 signal energy_changed(current: float, maximum: float)
 signal ability_unlocked(ability: StringName)
@@ -87,7 +88,19 @@ func _process(delta: float) -> void:
 		energy_changed.emit(energy, max_energy)
 
 
+## Rooms the cat has been in (by room id): the map shows these.
+var visited_rooms := {}
+
+
+## The cat's come into a room: it's on the map from now on.
+func visit_room(id: String) -> void:
+	if id != "" and not visited_rooms.has(id):
+		visited_rooms[id] = true
+		room_visited.emit(id)
+
+
 func new_game() -> void:
+	visited_rooms.clear()
 	max_hearts = STARTING_HEARTS
 	max_energy = STARTING_ENERGY
 	bonus_stamina = 0.0
