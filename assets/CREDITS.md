@@ -8,3 +8,5 @@ Add one row per pack used. This list feeds the in-game credits screen.
 | BESTIARY - Animated Pixel Enemy Sprites v1.1 | (unnamed author) | (bundled with the pack) | Art: commercial use, no credit required, no resale of raw files. Code in engine/: MIT | BESTIARY/ (project root) |
 | House tiles, props, soft blocks and backgrounds | Generated for this project by tools/art/house_art.py | (this repo) | Project-owned | tilesets/house, backgrounds/house |
 | Alley tiles, props, soft blocks and backgrounds | Generated for this project by tools/art/alley_art.py | (this repo) | Project-owned | tilesets/alley, backgrounds/alley |
+| Press Start 2P (menu font) | CodeMan38 (The Press Start 2P Project Authors), via Fontsource | https://fonts.google.com/specimen/Press+Start+2P | SIL Open Font License 1.1 (fonts/PressStart2P-OFL.txt) | fonts |
+| Title logo and background shots | Generated for this project by tools/art/title_art.py and tools/title_shots.tscn | (this repo) | Project-owned | ui/title |

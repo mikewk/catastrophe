@@ -19,7 +19,7 @@ func _init() -> void:
 
 func _set_general() -> void:
 	ProjectSettings.set_setting("application/config/name", "Cat-astrophe")
-	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/main/game.tscn")
+	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/main/title.tscn")
 	ProjectSettings.set_setting("autoload/GameState", "*res://scripts/autoload/game_state.gd")
 
 

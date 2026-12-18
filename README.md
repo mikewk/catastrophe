@@ -6,10 +6,16 @@ scratch attack plus energy-powered specials.
 
 ## Running
 
-Open the folder in Godot 4.7 and press **F5**. The game currently starts in a
-test room containing every mechanic. Controls are listed in the room's
-on-screen hint. Through the door on the right is a gallery with one pen for
-each of the 53 BESTIARY creatures (two floors; stairs at the far end).
+Open the folder in Godot 4.7 and press **F5**. The game opens on the title
+screen (`scenes/main/title.tscn`): the logo over shots of the alley, basement
+and sewer taking turns, and two options, chosen with up / down (stick, D-pad,
+arrows, W / S) and picked with A / Enter / Space, or with the mouse; the
+selected one glows yellow. **New Game** does nothing yet. **Test Rooms**
+starts the game as it was: in the AI arena, with every ability and the test
+rooms a press of F4 / RB away. The test room with every mechanic has its
+controls in its on-screen hint; through the door on the right is a gallery
+with one pen for each of the 53 BESTIARY creatures (two floors; stairs at the
+far end).
 
 | Action | Controller (Xbox) | Keyboard |
 |---|---|---|
@@ -137,6 +143,21 @@ xvfb-run godot --rendering-driver opengl3 res://tools/room_snapshot.tscn -- test
 
 `tools/art/preview_room.py <room> out.png` draws a rough version without
 Godot. Shared drawing helpers are in `tools/art/pixelkit.py`.
+
+The title screen's art is generated too. `tools/art/title_art.py` draws the
+logo (`assets/ui/title/logo.png`, with its glow and the light of its cracks
+on layers of their own, which the title screen pulses and flickers), and
+`tools/title_shots.tscn` retakes the background shots of the early zones'
+test rooms (`assets/ui/title/bg_<zone>.png`; it needs a display too):
+
+```
+python3 tools/art/title_art.py
+xvfb-run godot --rendering-driver opengl3 res://tools/title_shots.tscn
+```
+
+The menu text is Press Start 2P (`assets/fonts/`, SIL Open Font License),
+imported without antialiasing, hinting or subpixel positioning so it stays
+crisp; drawn at 16 px, each of its pixels is 2x2.
 
 In room maps a hazard (`^`) turns to face away from the ground it touches, so
 it can line floors, ceilings and walls. A row of floor hazards with solid
@@ -268,7 +289,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching) and `camera`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera` and `title` (the title screen).
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).
@@ -285,7 +306,7 @@ An enemy the cat hits is knocked away from the cat (not from its scratch, which 
 
 When the cat dies, every enemy forgets it (`EnemyAI.forget_cat`): chases, wind-ups and memories of having seen it end, and a dead cat can't be seen, so nothing goes after it again until it's back in sight.
 
-The game starts in the AI arena (`tools/rooms/test_arena`) for now: a papered
+Test Rooms on the title screen starts in the AI arena (`tools/rooms/test_arena`) for now: a papered
 hall with steps, platforms, a pillar, a low ceiling and a spiked pit. It
 spawns one of each subtype of an enemy type (BESTIARY creatures grouped by
 the first part of their id); F5 respawns them, F6 cycles the rank they

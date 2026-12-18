@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title"]
 
 
 func _ready() -> void:
@@ -33,7 +33,7 @@ func _ready() -> void:
 	var checks := {
 		"core": _run, "basement": _basement_checks, "sewer": _sewer_checks, "barn": _barn_checks,
 		"rooftop": _rooftop_checks, "park": _park_checks, "dark_forest": _dark_forest_checks,
-		"rooms": _test_room_switching, "camera": _camera_look_checks,
+		"rooms": _test_room_switching, "camera": _camera_look_checks, "title": _title_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1174,3 +1174,62 @@ func _block_at(cell_x: int, cell_y: int) -> Node2D:
 		if n is SoftBlock and n.global_position.distance_to(pos) < 1.0:
 			return n
 	return null
+
+
+## The title screen: the game opens on it; up and down choose, accept picks;
+## New Game does nothing yet, Test Rooms starts the game as it was (the AI
+## arena); the background shots take turns.
+func _title_checks() -> void:
+	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/main/title.tscn", "the game opens on the title screen")
+	var title: TitleScreen = load("res://scenes/main/title.tscn").instantiate()
+	title.change_scene = false
+	var started: Array[String] = []
+	title.started.connect(func(path: String) -> void: started.append(path))
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	layer.add_child(title)
+	await _frames(3)
+	var names := title.options.map(func(o: TitleOption) -> String: return o.text)
+	_check(names == ["New Game", "Test Rooms"] and title.selected == 0 and title.options[0].selected and not title.options[1].selected,
+			"it offers New Game and Test Rooms, New Game selected")
+	var picks := []
+	for action: StringName in [&"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
+		await _tap_action(action)
+		picks.append(title.selected)
+	_check(picks == [1, 0, 1, 0, 1], "up and down (arrows, stick, D-pad) move the selection, wrapping round (%s)" % str(picks))
+	_check(title.options[1].selected and not title.options[0].selected, "only the selected option glows")
+	title.select(0)
+	await _tap_action(&"ui_accept")
+	await _frames(30)
+	_check(started.is_empty() and not title.leaving, "New Game does nothing yet")
+	title.options[1].hovered.emit()
+	_check(title.selected == 1, "the mouse selects an option it's over")
+	await _tap_action(&"jump")
+	await _frames(30)
+	_check(started == [TitleScreen.GAME], "Test Rooms starts the game")
+	var packed := load(TitleScreen.GAME) as PackedScene
+	var probe := packed.instantiate()
+	_check(probe.start_room != null and probe.start_room.resource_path == "res://scenes/rooms/test_arena.tscn", "which starts in the AI arena, as it did")
+	probe.free()
+	title._shot_clock = TitleScreen.SHOT_TIME - 0.01
+	await _frames(3)
+	var next := title.current_shot()
+	await _frames(int(TitleScreen.FADE_TIME * 60) + 5)
+	_check(next == 1 and is_equal_approx(title._shots[1].modulate.a, 1.0) and title._shots[0].modulate.a == 0.0,
+			"the background shots take turns, fading from one to the next")
+	layer.queue_free()
+	await _frames(2)
+
+
+func _tap_action(action: StringName) -> void:
+	var press := InputEventAction.new()
+	press.action = action
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(2)
+	var release := InputEventAction.new()
+	release.action = action
+	release.pressed = false
+	Input.parse_input_event(release)
+	await _frames(2)
