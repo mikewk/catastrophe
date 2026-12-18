@@ -13,6 +13,13 @@
 #
 # For a small change (one enemy type, one mechanic), run just its section;
 # run everything when a change reaches into shared code or several files.
+# The tests run unthrottled (--fixed-fps 60): every frame is exactly 1/60 s
+# of game time, and frames run as fast as the CPU allows rather than at
+# wall-clock speed (the full suites take well under a minute this way).
+# Set TEST_REALTIME=1 to run at wall-clock speed instead, now and then, to
+# catch anything timed by the real clock rather than game time
+# (GameState.game_time()).
+#
 # Set GODOT to the Godot binary if it isn't `godot` on your PATH. A test
 # script that fails to load (a parse error) leaves Godot idling, so a run is
 # stopped as soon as Godot reports one, and in any case after TEST_TIMEOUT
@@ -32,7 +39,9 @@ run() {  # suite [sections...]
 	local args=()
 	if [ $# -gt 0 ]; then args=(-- "$@"); fi
 	local log; log="$(mktemp)"
-	"${LIMIT[@]}" "$GODOT" --headless "res://tests/${suite}_test.tscn" "${args[@]}" >"$log" 2>&1 &
+	local speed=(--fixed-fps 60)
+	if [ "${TEST_REALTIME:-0}" = "1" ]; then speed=(); fi
+	"${LIMIT[@]}" "$GODOT" --headless "${speed[@]}" "res://tests/${suite}_test.tscn" "${args[@]}" >"$log" 2>&1 &
 	local pid=$! shown=0 broken=0
 	# Pass the output on as it comes, watching for a script that won't load.
 	while kill -0 "$pid" 2>/dev/null; do

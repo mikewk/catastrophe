@@ -244,6 +244,14 @@ godot --headless --script res://tools/build_cat_frames.gd
 `tools/run_tests.sh` runs the suites, all of them or in part (set `GODOT` to
 the Godot binary if it isn't `godot` on your PATH):
 
+The tests run unthrottled (`--fixed-fps 60`): every frame is exactly 1/60 s of
+game time, and frames run as fast as the CPU allows instead of at wall-clock
+speed, so all three suites take about 20 s (about 15 minutes at wall-clock
+speed). Anything timed in the game must use game time,
+`GameState.game_time()` (or frames, timers and tweens), never the real clock
+(`Time.get_ticks_msec()`), or it falls out of step. Set `TEST_REALTIME=1` to
+run at wall-clock speed now and then, as a check.
+
 `run_tests.sh` fails a run that hits a script error part way through (it stops a section dead, so its remaining checks never run), and stops a run as soon as Godot reports a test script that fails to
 load (a parse error leaves the test scene idling), instead of waiting out
 `TEST_TIMEOUT`.
@@ -256,7 +264,7 @@ tools/run_tests.sh ai --list         # a suite's sections
 ```
 
 - **ai** (`tests/ai_test.tscn`): enemy behaviours in the AI arena, a section
-  per enemy type (`slime` ... `snake`) plus `controls` (the debug controls).
+  per enemy type (`slime` ... `eye`) plus `controls` (the debug controls).
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
@@ -267,9 +275,8 @@ tools/run_tests.sh ai --list         # a suite's sections
 - `godot --headless res://tests/verify_bestiary.tscn`: every BESTIARY creature
   imports.
 
-For a small change to one enemy or mechanic, run its section; run everything
-when a change reaches into shared code (the cat, `Enemy`, `EnemyAI`, rooms) or
-several files. Run directly, a suite takes section names after `--`
+Run everything before pushing (it takes about 20 s); a section on its own is
+handy while working on one enemy or mechanic. Run directly, a suite takes section names after `--`
 (`godot --headless res://tests/ai_test.tscn -- bat`).
 
 ## Enemy AI

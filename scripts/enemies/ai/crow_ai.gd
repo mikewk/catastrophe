@@ -40,8 +40,8 @@ const PLAGUE := {
 	"puff_every": 10.0, "life": 2.0, "lock": 2.0,
 }
 
-## When the next swoop may start, shared by the whole murder (msec).
-static var _next_swoop := 0
+## When the next swoop may start (game time, s), shared by the whole murder.
+static var _next_swoop := 0.0
 
 var state := State.PERCH
 var is_plague := false
@@ -95,7 +95,7 @@ func behave(delta: float) -> void:
 				_settle()
 				return
 			_circle(c, delta)
-			if _rest <= 0.0 and Time.get_ticks_msec() >= _next_swoop:
+			if _rest <= 0.0 and GameState.game_time() >= _next_swoop:
 				_swoop(c)
 		State.SWOOP:
 			if _should_settle(c):
@@ -212,7 +212,7 @@ func _circle(c: Node2D, delta: float) -> void:
 func _swoop(c: Node2D) -> void:
 	if c == null:
 		return
-	_next_swoop = Time.get_ticks_msec() + int(BLACK.swoop_every * 1000.0)
+	_next_swoop = GameState.game_time() + BLACK.swoop_every
 	state = State.SWOOP
 	_timer = BLACK.swoop_time
 	_hit_this_swoop = false

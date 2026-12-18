@@ -1017,11 +1017,11 @@ func _camera_look_checks() -> void:
 	_check(left_edge >= cam.limit_left - 0.5 and absf(rest) < 0.5, "looking never shows past the room's edge (view starts at x=%d)" % left_edge)
 
 
-## Waits `seconds` of real time, then returns the camera's sideways look.
+## Waits `seconds` of game time, then returns the camera's sideways look.
 func _look_after(cam: LookCamera, seconds: float) -> float:
-	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < until:
-		await get_tree().process_frame
+	var until := GameState.game_time() + seconds
+	while GameState.game_time() < until:
+		await get_tree().physics_frame
 	return cam.look.x
 
 

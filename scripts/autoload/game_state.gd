@@ -122,6 +122,14 @@ func unlock_ability(ability: StringName) -> void:
 	ability_unlocked.emit(ability)
 
 
+## Game time in seconds: physics steps taken so far. Use this, not the real
+## clock (Time.get_ticks_msec), for anything timed in the game: it keeps in
+## step with the game however fast frames run (the tests run unthrottled,
+## with --fixed-fps).
+static func game_time() -> float:
+	return Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
+
+
 func unlock_all_abilities() -> void:
 	for ability in ALL_ABILITIES:
 		unlock_ability(ability)

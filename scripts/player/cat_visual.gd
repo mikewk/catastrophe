@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 	_update_sprite(delta, entered)
 
 	# Flicker while invulnerable; fade while dead.
-	visible = not (player.is_invulnerable() and int(Time.get_ticks_msec() / 60.0) % 2 == 0)
+	visible = not (player.is_invulnerable() and int(GameState.game_time() * 1000.0 / 60.0) % 2 == 0)
 	modulate = Color(1, 1, 1, 0.4) if player.state == Player.State.DEAD else Color.WHITE
 	# Tinted green while poisoned.
 	sprite.self_modulate = POISON_TINT if player.is_poisoned() else Color.WHITE

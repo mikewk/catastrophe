@@ -1,9 +1,12 @@
 # Working on Cat-astrophe
 
 - Godot 4.7, GDScript. Push straight to main.
-- Tests: `tools/run_tests.sh` (see README, Tests). For a small change to one
-  enemy type or mechanic, run just its section (`tools/run_tests.sh ai rat`,
-  `tools/run_tests.sh smoke sewer`); run the full suites when a change reaches
-  shared code (the cat, `Enemy`, `EnemyAI`, rooms, the HUD) or several files.
+- Tests: `tools/run_tests.sh` (see README, Tests). They run unthrottled, so
+  the full suites take about 20 s: run them before every push. While working
+  on one enemy type or mechanic, its section alone is handy
+  (`tools/run_tests.sh ai rat`, `tools/run_tests.sh smoke sewer`).
+- Time anything in the game with game time (`GameState.game_time()`, frames,
+  timers, tweens), never the real clock (`Time.get_ticks_msec()`): the
+  unthrottled tests run far faster than wall-clock time.
 - New enemy types get an `ai_test.gd` section (added to `SECTIONS` and the
   `checks` table) that stands alone: it may not rely on an earlier section.

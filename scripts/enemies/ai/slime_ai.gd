@@ -286,7 +286,7 @@ func _make_patch() -> void:
 
 
 func _draw_patch() -> void:
-	var t := Time.get_ticks_msec() / 1000.0
+	var t := GameState.game_time()
 	var w := roundf(11.0 + sin(t * 9.0) * 1.0)
 	# A dark, rounded puddle on the floor with a glowing rim and bubbles.
 	_patch.draw_rect(Rect2(-w, -3.0, w * 2.0, 3.0), PATCH_COLOR)

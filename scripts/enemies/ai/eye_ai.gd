@@ -415,7 +415,7 @@ func _draw() -> void:
 				rim.a = wash.a * 1.8
 				draw_polyline(_cone + PackedVector2Array([_cone[0]]), rim, 1.0)
 			for spot in _spots:
-				var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 60.0)
+				var pulse := 0.5 + 0.5 * sin(GameState.game_time() * 1000.0 / 60.0)
 				draw_circle(spot + Vector2(0.0, -6.0), 7.0 + 2.0 * pulse, Color(1.0, 0.15, 0.1, 0.25 + 0.2 * pulse))
 				draw_arc(spot + Vector2(0.0, -6.0), 9.0, 0.0, TAU, 16, Color(1.0, 0.3, 0.25, 0.8), 1.0)
 		"void":
