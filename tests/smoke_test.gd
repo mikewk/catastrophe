@@ -1191,6 +1191,12 @@ func _title_checks() -> void:
 	add_child(layer)
 	layer.add_child(title)
 	await _frames(3)
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	var label := title.version_label
+	var logo_right := title.size_or_viewport().x / 2.0 + TitleScreen.LOGO.get_width()
+	_check(version.split(".").size() == 3 and label.text == "v" + version and label.position.x > title.size_or_viewport().x / 2.0
+			and label.position.x + label.size.x < logo_right and label.position.y < TitleScreen.MENU_TOP,
+			"the version (%s) is under the title, on the right" % label.text)
 	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
 	_check(names == ["New Game", "Test Rooms"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
 			"it offers New Game and Test Rooms, New Game selected")

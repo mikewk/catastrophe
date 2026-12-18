@@ -3,7 +3,12 @@
 # ready to commit; pushing it to main deploys it to the website
 # (.github/workflows/deploy-web.yml).
 #
+# Each build bumps the version's last number first (application/config/version
+# in project.godot, shown on the title screen: 0.1.00, 0.1.01, ...); commit
+# project.godot with the build.
+#
 #   tools/export_web.sh            # uses `godot` on the PATH, or $GODOT
+#   tools/export_web.sh --no-bump  # rebuild the same version
 #
 # Needs Godot's export templates for this version (in the editor: Editor >
 # Manage Export Templates; only the web ones are used). The build is
@@ -12,6 +17,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
+version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
+if [ -z "$version" ]; then
+	echo "No application/config/version in project.godot" >&2
+	exit 1
+fi
+if [ "${1:-}" != "--no-bump" ]; then
+	build=${version##*.}
+	printf -v build "%0${#build}d" $((10#$build + 1))
+	version="${version%.*}.$build"
+	sed -i "s/^config\/version=.*/config\/version=\"$version\"/" project.godot
+fi
+echo "Exporting v$version"
 mkdir -p web
 rm -f web/index.*
 touch web/.gdignore  # Godot leaves the build alone (no importing its images)

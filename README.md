@@ -349,7 +349,10 @@ The game builds for the web with the "Web" preset (`export_presets.cfg`):
 single-threaded, so it runs on any host without special headers, and on the
 Compatibility renderer (the only one browsers run; the project setting
 `rendering/renderer/rendering_method.web` picks it, desktop keeps Mobile).
-`tools/export_web.sh` exports it to `web/` (`GODOT=/path/to/godot` if
+`tools/export_web.sh` exports it to `web/`, first bumping the version's last
+number (`application/config/version` in `project.godot`, shown on the title
+screen under the logo: 0.1.00, 0.1.01, ...; `--no-bump` rebuilds the same
+version; commit `project.godot` with the build) (`GODOT=/path/to/godot` if
 `godot` isn't on the PATH; Godot's export templates for this version must be
 installed: in the editor, Editor > Manage Export Templates). The build is
 committed: about 43 MB, nearly all of it the engine (`index.wasm`), which

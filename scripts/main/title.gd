@@ -38,6 +38,9 @@ const MENU_GAP := 34.0
 @export var change_scene := true
 
 var menu: MenuList
+## The version number under the logo's right end ("v0.1.00": the project's
+## application/config/version, bumped by tools/export_web.sh each build).
+var version_label: PixelText
 ## True once an option's been picked and the screen is fading out.
 var leaving := false
 var _shots: Array[TextureRect] = []
@@ -78,6 +81,11 @@ func _ready() -> void:
 	_glow = _logo_layer(LOGO_GLOW, logo_at)
 	_logo_layer(LOGO, logo_at)
 	_cracks = _logo_layer(LOGO_CRACKS, logo_at)
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	version_label = PixelText.new("v" + version if version != "" else "")
+	add_child(version_label)
+	var logo_right := logo_at.x + LOGO.get_width() * LOGO_SCALE
+	version_label.position = Vector2(logo_right - version_label.size.x - 40.0, LOGO_TOP + LOGO.get_height() * LOGO_SCALE - 26.0).round()
 	_motes = TitleMotes.new()
 	_motes.area = Rect2(logo_at + Vector2(LOGO.get_width() * 0.42, 12.0) * LOGO_SCALE,
 			Vector2(LOGO.get_width() * 0.55, LOGO.get_height() - 24.0) * LOGO_SCALE)
