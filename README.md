@@ -12,9 +12,11 @@ and sewer taking turns, and two options, chosen with up / down (stick, D-pad,
 arrows, W / S; the stick steps once per push, again when it's back to
 neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
-selected one glows yellow. **New Game** does nothing yet. **Test Rooms**
-starts the game as it was: in the AI arena, with every ability and the test
-rooms a press of F4 / RB away. The test room with every mechanic has its
+selected one glows yellow. **New Game** starts the test world (rooms linked
+by portals) in its hub, with no abilities: the debug controls work as ever,
+but F4 / LB / RB don't switch test rooms, since the world isn't one of them.
+**Test Rooms** starts in the AI arena with every ability, the test rooms a
+press of F4 / RB away. The test room with every mechanic has its
 controls in its on-screen hint; through the door on the right is a gallery
 with one pen for each of the 53 BESTIARY creatures (two floors; stairs at the
 far end).
@@ -304,10 +306,13 @@ The map (`MapScreen`) shows while paused: each room the cat has been in
 (`GameState.visited_rooms`) at its place in the world, filled in its zone's
 colour and outlined, with gaps where its portals are; the cat's room is
 brighter and the cat blinks where it is. It opens centred on the cat; the
-stick / D-pad / arrows pan, LT / RT, - / + or the mouse wheel zoom. With the
-debug controls on, unvisited rooms show faintly too.
+right stick, I / J / K / L or dragging with the mouse pan, LT / RT, - / + or
+the mouse wheel zoom. With the debug controls on, unvisited rooms show
+faintly too. At the bottom is a small menu, worked like the title screen's
+(`MenuList`, shared by both): **Continue** (or Start again) goes back to the
+game, **Exit** to the title screen.
 
-The test world (`test_world_*`, the last test room on F4 / RB) has a hub
+The test world (`test_world_*`, New Game on the title screen) has a hub
 with two openings on the left (both to the west room, to two different
 portals), two on the right (to two different rooms), one up through the
 ceiling and one down through a pit, plus a link set by hand from the bottom

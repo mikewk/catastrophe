@@ -14,6 +14,18 @@ signal room_changed(room_id: String)
 signal entered_through(room_id: String, portal_id: String)
 
 @export var start_room: PackedScene
+## With the test tools on, F4 (and LB / RB with the debug controls on) go
+## through the test rooms. Off for a game started with New Game: its world
+## isn't one of them (the other debug controls still work).
+@export var test_rooms := true
+## Off (for tests), Exit on the pause map only emits `exited`, rather than
+## going back to the title screen.
+@export var exit_to_title_scene := true
+
+## Exit picked on the pause map.
+signal exited
+
+const TITLE := "res://scenes/main/title.tscn"
 
 const FADE_OUT := 0.12
 const FADE_IN := 0.15
@@ -51,6 +63,8 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_layer.add_child(_fade)
 	hud.map_screen.game = self
+	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
+	hud.map_screen.exit_chosen.connect(exit_to_title)
 	GameState.new_game()
 	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
 		GameState.unlock_all_abilities()
@@ -189,7 +203,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if crossing:
 		return
 	if GameState.test_tools_enabled() and not get_tree().paused:
-		var step := _test_room_step(event)
+		var step := _test_room_step(event) if test_rooms else 0
 		if step != 0:
 			_cycle_test_room(step)
 			get_viewport().set_input_as_handled()
@@ -206,15 +220,28 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rt_down = false
 			return
 	if event.is_action_pressed(&"pause"):
-		get_tree().paused = not get_tree().paused
-		hud.set_paused(get_tree().paused)
+		set_paused(not get_tree().paused)
+		get_viewport().set_input_as_handled()
+
+
+## Paused, the map shows (with Continue and Exit); unpaused, it goes.
+func set_paused(paused: bool) -> void:
+	get_tree().paused = paused
+	hud.set_paused(paused)
+
+
+## Back to the title screen (Exit on the pause map).
+func exit_to_title() -> void:
+	set_paused(false)
+	exited.emit()
+	if exit_to_title_scene:
+		get_tree().change_scene_to_file(TITLE)
 
 
 ## With the test tools on (GameState.test_tools_enabled: debug builds, and
 ## release builds while catastrophe/debug/test_tools is set): F4 goes to the
 ## next test room, Shift+F4 to the previous one (the AI arena, the house
-## mechanics room, one art room per zone, then the test world of rooms linked
-## by portals); with the debug controls on
+## mechanics room, then one art room per zone); with the debug controls on
 ## (View), RB and LB do too.
 ## Rooms that haven't been baked are skipped.
 const TEST_ROOMS := [
@@ -227,7 +254,6 @@ const TEST_ROOMS := [
 	"res://scenes/rooms/test_rooftop.tscn",
 	"res://scenes/rooms/test_park.tscn",
 	"res://scenes/rooms/test_dark_forest.tscn",
-	"res://scenes/rooms/test_world_hub.tscn",
 ]
 
 
@@ -255,8 +281,6 @@ func clear_enemies() -> void:
 
 func _cycle_test_room(step: int) -> void:
 	var current := TEST_ROOMS.find(current_room.scene_file_path) if current_room else -1
-	if current < 0 and current_room_id.begins_with("test_world"):
-		current = TEST_ROOMS.find("res://scenes/rooms/test_world_hub.tscn")  # anywhere in the test world
 	for i in range(1, TEST_ROOMS.size() + 1):
 		var next: String = TEST_ROOMS[posmod(current + i * step, TEST_ROOMS.size())]
 		if ResourceLoader.exists(next):

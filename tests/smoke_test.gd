@@ -1191,60 +1191,62 @@ func _title_checks() -> void:
 	add_child(layer)
 	layer.add_child(title)
 	await _frames(3)
-	var names := title.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["New Game", "Test Rooms"] and title.selected == 0 and title.options[0].selected and not title.options[1].selected,
+	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
+	_check(names == ["New Game", "Test Rooms"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
 			"it offers New Game and Test Rooms, New Game selected")
 	var picks := []
 	for action: StringName in [&"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
 		await _tap_action(action)
-		picks.append(title.selected)
+		picks.append(title.menu.selected)
 	_check(picks == [1, 0, 1, 0, 1], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
 	# The stick: one step per push, however it wobbles past the threshold.
-	title.select(0)
+	title.menu.select(0)
 	await _stick(0.9)
-	var once := title.selected
+	var once := title.menu.selected
 	for wobble: float in [0.6, 0.95, 0.55, 1.0]:  # pushed all along
 		await _stick(wobble, 1)
-	_check(once == 1 and title.selected == 1, "the stick moves the selection once per push, not on every wobble")
+	_check(once == 1 and title.menu.selected == 1, "the stick moves the selection once per push, not on every wobble")
 	await _stick(0.0, 2)
 	await _stick(0.9)
-	_check(title.selected == 0, "back to neutral, it can move again")
+	_check(title.menu.selected == 0, "back to neutral, it can move again")
 	await _stick(0.0, 2)
 	# Held over, it steps again every stick_repeat (0.25 s).
-	title.select(0)
+	title.menu.select(0)
 	await _stick(0.9)
-	await _frames(int(title.stick_repeat * 60) - 4)
-	var before := title.selected
+	await _frames(int(title.menu.stick_repeat * 60) - 4)
+	var before := title.menu.selected
 	await _frames(8)
-	_check(before == 1 and title.selected == 0, "held over, it steps again after %.2f s" % title.stick_repeat)
-	title.stick_repeat = 0.5
-	title.select(0)
+	_check(before == 1 and title.menu.selected == 0, "held over, it steps again after %.2f s" % title.menu.stick_repeat)
+	title.menu.stick_repeat = 0.5
+	title.menu.select(0)
 	await _stick(0.0, 2)
 	await _stick(0.9)
 	await _frames(20)
-	var slow := title.selected
+	var slow := title.menu.selected
 	await _frames(14)
-	_check(slow == 1 and title.selected == 0, "the timeout is configurable (0.5 s)")
-	title.stick_repeat = 0.25
+	_check(slow == 1 and title.menu.selected == 0, "the timeout is configurable (0.5 s)")
+	title.menu.stick_repeat = 0.25
 	await _stick(-0.9)
-	var flicked := title.selected
+	var flicked := title.menu.selected
 	await _stick(0.0, 2)
 	_check(flicked == 1, "up on the stick goes up, even flicked straight from down")
-	title.select(1)
-	_check(title.options[1].selected and not title.options[0].selected, "only the selected option glows")
-	title.select(0)
+	title.menu.select(1)
+	_check(title.menu.options[1].selected and not title.menu.options[0].selected, "only the selected option glows")
+	# New Game starts the test world; Test Rooms, the AI arena.
+	title.menu.select(0)
 	await _tap_action(&"ui_accept")
 	await _frames(30)
-	_check(started.is_empty() and not title.leaving, "New Game does nothing yet")
-	title.options[1].hovered.emit()
-	_check(title.selected == 1, "the mouse selects an option it's over")
+	_check(started == [TitleScreen.NEW_GAME_ROOM] and TitleScreen.NEW_GAME_ROOM.ends_with("test_world_hub.tscn"),
+			"New Game starts the test world, in its hub")
+	title.leaving = false
+	title.menu.enabled = true
+	title._fade.color.a = 0.0
+	title.menu.options[1].hovered.emit()
+	_check(title.menu.selected == 1, "the mouse selects an option it's over")
 	await _tap_action(&"jump")
 	await _frames(30)
-	_check(started == [TitleScreen.GAME], "Test Rooms starts the game")
-	var packed := load(TitleScreen.GAME) as PackedScene
-	var probe := packed.instantiate()
-	_check(probe.start_room != null and probe.start_room.resource_path == "res://scenes/rooms/test_arena.tscn", "which starts in the AI arena, as it did")
-	probe.free()
+	_check(started == [TitleScreen.NEW_GAME_ROOM, TitleScreen.TEST_ROOM] and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
+			"Test Rooms starts in the AI arena, as it did")
 	title._shot_clock = TitleScreen.SHOT_TIME - 0.01
 	await _frames(3)
 	var next := title.current_shot()
@@ -1412,12 +1414,40 @@ func _world_checks() -> void:
 	Input.parse_input_event(key)
 	await _frames(2)
 	var zoomed := map.scale_px() > before
-	Input.action_press(&"move_right")
+	Input.action_press(&"look_right")
 	await _frames(20)
-	Input.action_release(&"move_right")
-	_check(zoomed and map.center.x > at.x + 1.0, "it zooms and pans")
+	Input.action_release(&"look_right")
+	_check(zoomed and map.center.x > at.x + 1.0, "it zooms, and the right stick pans")
+	# Its menu: Continue and Exit, worked like the title screen's.
+	var names := map.menu.options.map(func(o: TitleOption) -> String: return o.text)
+	_check(names == ["Continue", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),
+			"at the bottom, a menu: Continue and Exit, Continue selected")
+	await _tap_action(&"ui_accept")
+	_check(not get_tree().paused and not map.visible, "Continue goes back to the game")
 	await _tap_action(&"pause")
-	_check(not get_tree().paused and not map.visible, "unpausing closes it")
+	await _stick(0.9)
+	await _stick(0.0, 2)
+	var exits := []
+	game.exit_to_title_scene = false
+	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
+	var on_exit := map.menu.selected
+	await _tap_action(&"jump")
+	_check(on_exit == 1 and exits.size() == 1 and not get_tree().paused, "Exit (chosen with the stick and A) goes back to the title screen")
+	await _tap_action(&"pause")
+	await _tap_action(&"pause")
+	_check(not get_tree().paused and not map.visible, "and Start closes the map too")
+	game.exit_to_title_scene = true
+	# A game started with New Game: the debug controls work, but LB / RB don't
+	# switch test rooms.
+	game.test_rooms = false
+	GameState.set_debug_controls(true)
+	var room_before: String = game.current_room_id
+	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(game.current_room_id == room_before, "in a New Game, LB / RB don't switch test rooms")
+	GameState.set_debug_controls(false)
+	game.test_rooms = true
+	_check(not game.TEST_ROOMS.has(HUB), "and the test world isn't one of the test rooms")
 
 
 ## The cat at `at` (its feet) in room `id`, walking `dir` until it's in
