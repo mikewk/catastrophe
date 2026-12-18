@@ -1302,7 +1302,7 @@ func _world_checks() -> void:
 		var info := WorldData.room(id)
 		var room: Room = load(info.scene).instantiate()
 		add_child(room)
-		if room.size_tiles != Vector2i(int(info.size[0]), int(info.size[1])) or room.room_id != id:
+		if room.size_tiles != Vector2i(int(info.tiles[0]), int(info.tiles[1])) or room.room_id != id:
 			bad.append("%s size" % id)
 		for pid: String in info.portals:
 			var p: Dictionary = info.portals[pid]
@@ -1310,9 +1310,9 @@ func _world_checks() -> void:
 				var cell := Vector2i.ZERO
 				match p.side:
 					"N": cell = Vector2i(int(p.start) + i, 0)
-					"S": cell = Vector2i(int(p.start) + i, int(info.size[1]) - 1)
+					"S": cell = Vector2i(int(p.start) + i, int(info.tiles[1]) - 1)
 					"W": cell = Vector2i(0, int(p.start) + i)
-					"E": cell = Vector2i(int(info.size[0]) - 1, int(p.start) + i)
+					"E": cell = Vector2i(int(info.tiles[0]) - 1, int(p.start) + i)
 				if room.terrain.get_cell_source_id(cell) != -1 and room.terrain.get_cell_tile_data(cell) != null \
 						and room.terrain.get_cell_tile_data(cell).get_collision_polygons_count(0) > 0:
 					bad.append("%s:%s" % [id, pid])
@@ -1404,6 +1404,15 @@ func _world_checks() -> void:
 	var r := WorldData.rect("test_world_west")
 	_check(get_tree().paused and map.visible and at != null and Rect2(r).has_point(at) and map.center.is_equal_approx(at),
 			"pausing shows the map, centred on the cat in its room")
+	# The map's grid isn't the rooms' tiles: the cat shows at the same share
+	# of its room's box as of the room.
+	var bounds: Rect2 = game.current_room.get_bounds()
+	var keep := player.global_position
+	player.global_position = bounds.position + bounds.size * Vector2(0.25, 0.75) + Vector2(0.0, Player.BODY_HEIGHT / 2.0)
+	var share: Vector2 = (map.cat_world() - Vector2(r.position)) / Vector2(r.size)
+	player.global_position = keep
+	_check(WorldData.tiles("test_world_west") == Vector2i(40, 23) and r.size == Vector2i(4, 2) and share.is_equal_approx(Vector2(0.25, 0.75)),
+			"the cat shows at the same share of its room's box as of the room (%s)" % str(share))
 	var shown := map.shown_rooms()
 	_check(shown.has("test_world_west") and shown.has("test_world_east_a") and shown.size() == GameState.visited_rooms.size(),
 			"it shows the rooms visited (%d)" % shown.size())

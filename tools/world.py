@@ -8,25 +8,39 @@ corners never count). Each is named by its side and where its run starts:
   (counted from the top), e.g. "E12" is an opening on the right edge whose top
   cell is row 12.
 
+The world is a grid of world cells (a cell is about a quarter of a screen:
+CELL_TILES tiles), and the map is drawn from it. Each room is a box on that
+grid, at a position and of a size in world cells. A room's box needn't be
+true to its size in tiles (a big room can be drawn small), so world
+coordinates say where rooms are and how they link, never where anything is
+inside a room. Each portal sits on its box's edge at the same relative spot
+as in the room (its `world` span along that edge, in whole cells).
+
 The source is tools/world/world.json (edited by hand or with
 tools/world_editor.py):
   {
-    "rooms": {"<room id>": {"zone": "house", "pos": [x, y]}, ...},
+    "rooms": {"<room id>": {"zone": "house", "pos": [x, y], "size": [w, h]}, ...},
     "links": [["<room>:<portal>", "<room>:<portal>"], ...]
   }
-`pos` is where the room's top-left tile sits on the world grid, in tiles.
-A portal links by itself to the portal it faces in the room right beside it
-(rooms touching edge to edge, the openings overlapping); `links` override
-that, pairing two portals both ways, whatever rooms they're in.
+`pos` is the box's top-left cell; `size` its width and height in cells (left
+out, it's worked out from the room's size in tiles: default_size). A portal
+links by itself to the facing portal of the next room that way: the nearest
+room beyond that edge that its span reaches (overlapping across), if that
+room has a facing portal lined up with it on the grid; nothing otherwise.
+`links` override that, pairing two portals both ways, whatever rooms
+they're in.
 
 From it, `build` writes data/world.json, which the game reads: every room's
-scene, zone, position and size, and every portal's span and target. Don't
-edit that file; rebuild it.
+scene, zone, box and size in tiles, and every portal's opening (in the
+room's tiles), its span on the box's edge, and its target. Don't edit that
+file; rebuild it.
 
   python3 tools/world.py build   # write data/world.json
   python3 tools/world.py check   # report problems; fails if data/world.json is stale
+                                 # (and runs the self-test of the rules)
 """
 import json
+import math
 import os
 import sys
 
@@ -41,6 +55,9 @@ CLOSED = set("#S")
 SIDES = "NSWE"
 OPPOSITE = {"N": "S", "S": "N", "W": "E", "E": "W"}
 ZONES = ["alley", "basement", "sewer", "house", "barn", "rooftop", "park", "dark_forest"]
+# How many of a room's tiles make one world cell by default (a quarter of a
+# 640x368 screen): a one-screen room is a 4x2 box.
+CELL_TILES = (10.0, 11.5)
 
 
 def map_ids():
@@ -85,52 +102,112 @@ def load_source(path=SOURCE):
         return json.load(f)
 
 
-def span(room, portal):
-    """A portal's cells on the world grid: (fixed coordinate, first, last).
-    For N / S the fixed coordinate is the row just outside the room; for W / E
-    the column just outside it. The span runs along the edge."""
+def default_size(tiles):
+    """A room's box in world cells, from its size in tiles."""
+    return [max(1, int(round(tiles[0] / CELL_TILES[0]))), max(1, int(round(tiles[1] / CELL_TILES[1])))]
+
+
+def world_span(tiles, size, portal):
+    """A portal's span along its box's edge, in whole cells from the box's
+    corner: (first, end). It covers at least the same share of the edge as
+    the opening does of the room's side."""
+    across = tiles[0] if portal["side"] in "NS" else tiles[1]
+    cells = size[0] if portal["side"] in "NS" else size[1]
+    a = math.floor(portal["start"] / across * cells + 1e-9)
+    b = math.ceil((portal["start"] + portal["length"]) / across * cells - 1e-9)
+    a = min(max(a, 0), cells - 1)
+    b = min(max(b, a + 1), cells)
+    return [a, b]
+
+
+def world_line(room, portal):
+    """Where a portal is in world cells: (side, edge, first, end). For N / S
+    the edge is the row of the box's top / bottom line and the span runs
+    along x; for W / E the edge is a column line and the span runs along y."""
     x, y = room["pos"]
     w, h = room["size"]
-    s, n = portal["start"], portal["length"]
+    a, b = portal["world"]
     side = portal["side"]
     if side == "N":
-        return (y - 1, x + s, x + s + n - 1)
+        return (y, x + a, x + b)
     if side == "S":
-        return (y + h, x + s, x + s + n - 1)
+        return (y + h, x + a, x + b)
     if side == "W":
-        return (x - 1, y + s, y + s + n - 1)
-    return (x + w, y + s, y + s + n - 1)
+        return (x, y + a, y + b)
+    return (x + w, y + a, y + b)
 
 
-def edge_line(room, side):
-    """The row or column of the room's own border on that side (world tiles)."""
-    x, y = room["pos"]
-    w, h = room["size"]
-    return {"N": y, "S": y + h - 1, "W": x, "E": x + w - 1}[side]
+def next_room(rooms, rid, portal):
+    """The next room the portal looks into: the nearest whose box lies past
+    that edge and reaches across the portal's span. None if there's none."""
+    room = rooms[rid]
+    edge, first, end = world_line(room, portal)
+    side = portal["side"]
+    best, best_gap = None, None
+    for oid, other in rooms.items():
+        if oid == rid:
+            continue
+        ox, oy = other["pos"]
+        ow, oh = other["size"]
+        if side in "WE":
+            if not (oy < end and first < oy + oh):
+                continue
+            gap = ox - edge if side == "E" else edge - (ox + ow)
+        else:
+            if not (ox < end and first < ox + ow):
+                continue
+            gap = oy - edge if side == "S" else edge - (oy + oh)
+        if gap < 0:
+            continue
+        if best_gap is None or gap < best_gap:
+            best, best_gap = oid, gap
+    return best
 
 
-def resolve(source):
+def resolve(source, maps=None):
     """Rooms with their portals and where each leads, and a list of problems.
-    Returns (rooms, problems); rooms is what data/world.json holds."""
+    Returns (rooms, problems); rooms is what data/world.json holds. `maps`
+    ({id: rows}) stands in for the map files (the self-test's made-up rooms)."""
     problems = []
     rooms = {}
     for rid, info in sorted(source.get("rooms", {}).items()):
-        path = os.path.join(ROOMS_DIR, rid + ".txt")
-        if not os.path.exists(path):
-            problems.append("%s: no map tools/rooms/%s.txt" % (rid, rid))
-            continue
-        rows = load_map(rid)
+        if maps is not None:
+            rows = maps.get(rid)
+            if rows is None:
+                problems.append("%s: no map" % rid)
+                continue
+        else:
+            path = os.path.join(ROOMS_DIR, rid + ".txt")
+            if not os.path.exists(path):
+                problems.append("%s: no map tools/rooms/%s.txt" % (rid, rid))
+                continue
+            rows = load_map(rid)
         zone = info.get("zone", "")
         if zone not in ZONES:
             problems.append("%s: unknown zone %r" % (rid, zone))
+        tiles = [len(rows[0]), len(rows)]
+        size = [int(v) for v in info.get("size", default_size(tiles))]
+        if size[0] < 1 or size[1] < 1:
+            problems.append("%s: its box must be at least 1x1" % rid)
+            size = [max(1, size[0]), max(1, size[1])]
+        portals = {}
+        for pid, p in find_portals(rows).items():
+            portals[pid] = dict(p, world=world_span(tiles, size, p), to=None, link="none")
         rooms[rid] = {
             "scene": "res://scenes/rooms/%s.tscn" % rid,
             "zone": zone,
-            "pos": list(info.get("pos", [0, 0])),
-            "size": [len(rows[0]), len(rows)],
-            "portals": {pid: dict(p, to=None, link="none") for pid, p in find_portals(rows).items()},
+            "pos": [int(v) for v in info.get("pos", [0, 0])],
+            "size": size,
+            "tiles": tiles,
+            "portals": portals,
         }
-        if not os.path.exists(os.path.join(ROOT, "scenes", "rooms", rid + ".tscn")):
+        # Two openings on one side squeezed into the same cells of the box.
+        for side in SIDES:
+            spans = sorted(p["world"] for p in portals.values() if p["side"] == side)
+            for (a0, b0), (a1, b1) in zip(spans, spans[1:]):
+                if a1 < b0:
+                    problems.append("%s: two %s portals share a spot on its box (make the box bigger)" % (rid, side))
+        if maps is None and not os.path.exists(os.path.join(ROOT, "scenes", "rooms", rid + ".tscn")):
             problems.append("%s: not baked (scenes/rooms/%s.tscn missing)" % (rid, rid))
 
     # Rooms mustn't overlap on the world grid.
@@ -163,23 +240,22 @@ def resolve(source):
         rooms[rb]["portals"][pb].update(to=[ra, pa], link="override")
         overridden.update(ends)
 
-    # Then the rest link to whatever opening they face, edge to edge.
+    # Then the rest link to the facing portal of the next room that way,
+    # lined up on the grid.
     for rid, room in rooms.items():
         for pid, p in room["portals"].items():
             if (rid, pid) in overridden:
                 continue
-            line, first, last = span(room, p)
+            oid = next_room(rooms, rid, p)
             best, best_overlap = None, 0
-            for oid, other in rooms.items():
-                if oid == rid:
-                    continue
-                if edge_line(other, OPPOSITE[p["side"]]) != line:
-                    continue
+            if oid is not None:
+                _, first, end = world_line(room, p)
+                other = rooms[oid]
                 for qid, q in other["portals"].items():
                     if q["side"] != OPPOSITE[p["side"]] or (oid, qid) in overridden:
                         continue
-                    _, qa, qb = span(other, q)
-                    overlap = min(last, qb) - max(first, qa) + 1
+                    _, qa, qb = world_line(other, q)
+                    overlap = min(end, qb) - max(first, qa)
                     if overlap > best_overlap:
                         best, best_overlap = (oid, qid), overlap
             if best:
@@ -226,6 +302,71 @@ def check():
     return problems, stale
 
 
+def _box(w, h, openings):
+    """A made-up room map: walls round the edge, with these openings
+    [(side, first, last), ...]."""
+    g = [["#" if x in (0, w - 1) or y in (0, h - 1) else " " for x in range(w)] for y in range(h)]
+    for side, a, b in openings:
+        for i in range(a, b + 1):
+            if side == "N": g[0][i] = " "
+            if side == "S": g[h - 1][i] = " "
+            if side == "W": g[i][0] = " "
+            if side == "E": g[i][w - 1] = " "
+    return ["".join(r) for r in g]
+
+
+def selftest():
+    """Checks the rules on made-up rooms. Returns a list of failures."""
+    fails = []
+
+    def expect(ok, what):
+        if not ok:
+            fails.append(what)
+
+    maps = {
+        "a": _box(40, 23, [("E", 4, 6), ("E", 18, 21)]),
+        "b": _box(40, 12, [("W", 4, 6)]),
+        "c": _box(40, 11, [("W", 6, 9)]),
+        "far": _box(40, 23, [("W", 4, 6)]),
+        "wall": _box(20, 23, []),
+    }
+    # Boxes default from tiles: a one-screen room is 4x2; portals sit at the
+    # same relative spot, in whole cells.
+    expect(default_size([40, 23]) == [4, 2] and default_size([80, 34]) == [8, 3] and default_size([12, 5]) == [1, 1],
+           "default box sizes")
+    rooms, problems = resolve({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
+                                         "b": {"zone": "house", "pos": [6, 0]},
+                                         "c": {"zone": "house", "pos": [6, 1]}}, "links": []}, maps)
+    expect(rooms["a"]["portals"]["E4"]["world"] == [0, 1] and rooms["a"]["portals"]["E18"]["world"] == [1, 2],
+           "portal spans on the box edge")
+    # Links reach across a gap to the next room that way, lined up.
+    expect(rooms["a"]["portals"]["E4"]["to"] == ["b", "W4"] and rooms["a"]["portals"]["E18"]["to"] == ["c", "W6"]
+           and not problems, "links across a gap to the next room that way: %s" % problems)
+    # A nearer room in the way, with nothing facing, blocks the link.
+    rooms, problems = resolve({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
+                                         "wall": {"zone": "house", "pos": [5, 0]},
+                                         "far": {"zone": "house", "pos": [10, 0]}}, "links": []}, maps)
+    expect(rooms["a"]["portals"]["E4"]["to"] is None and any("a:E4 leads nowhere" in p for p in problems),
+           "a nearer room in the way blocks the link")
+    # Not lined up: nothing.
+    rooms, problems = resolve({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
+                                         "b": {"zone": "house", "pos": [6, 5]}}, "links": []}, maps)
+    expect(rooms["a"]["portals"]["E4"]["to"] is None, "rooms not lined up don't link")
+    # A box too small for two openings on one side is a problem; a link set
+    # by hand goes anywhere.
+    rooms, problems = resolve({"rooms": {"a": {"zone": "house", "pos": [0, 0], "size": [1, 1]},
+                                         "far": {"zone": "house", "pos": [0, 9]}},
+                               "links": [["a:E4", "far:W4"]]}, maps)
+    expect(any("share a spot" in p for p in problems), "two portals squeezed into one spot")
+    expect(rooms["a"]["portals"]["E4"]["to"] == ["far", "W4"] and rooms["far"]["portals"]["W4"]["link"] == "override",
+           "a link set by hand")
+    # Boxes mustn't overlap.
+    rooms, problems = resolve({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
+                                         "b": {"zone": "house", "pos": [2, 1]}}, "links": []}, maps)
+    expect(any("overlap" in p for p in problems), "overlapping boxes")
+    return fails
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "check"
     if cmd == "build":
@@ -235,7 +376,16 @@ def main(argv):
         for p in problems:
             print("  warning:", p)
         return 0
+    if cmd == "selftest":
+        fails = selftest()
+        for f in fails:
+            print("  FAIL:", f)
+        print("Self-test OK" if not fails else "%d self-test failure(s)" % len(fails))
+        return 1 if fails else 0
     if cmd == "check":
+        fails = selftest()
+        for f in fails:
+            print("  self-test FAIL:", f)
         problems, stale = check()
         for p in problems:
             print("  problem:", p)
@@ -243,7 +393,7 @@ def main(argv):
             print("  data/world.json is out of date: run python3 tools/world.py build")
         if not problems and not stale:
             print("World OK")
-        return 1 if (problems or stale) else 0
+        return 1 if (problems or stale or fails) else 0
     print(__doc__)
     return 2
 

@@ -275,42 +275,64 @@ fades quickly to black (0.12 s out, 0.15 s back) and it carries on from the
 matching spot in the portal it leads to, moving as it was; coming up through
 a floor opening, it hops onto the floor beside it.
 
-Where rooms sit, and any links set by hand, are in `tools/world/world.json`:
+The world is a grid of **world cells** (about a quarter of a screen each),
+and the map is drawn from it. Each room is a box of its own on that grid, at
+a position and of a size in cells, set in `tools/world/world.json`:
 
 ```
 {
-  "rooms": {"test_world_hub": {"zone": "house", "pos": [0, 0]}, ...},
+  "rooms": {"test_world_hub": {"zone": "house", "pos": [0, 0], "size": [4, 2]}, ...},
   "links": [["test_world_down:E18", "test_world_west:W18"]]
 }
 ```
 
-`pos` is the room's top-left tile on one world grid (in tiles). A portal
-links by itself to the opening it faces in the room touching that edge (the
-openings overlapping); `links` pair two portals both ways instead, wherever
-they are. `python3 tools/world.py build` works out every portal and link
-from that and the room maps and writes `data/world.json`, which the game
-reads (`WorldData`); `python3 tools/world.py check` lists problems (rooms
-overlapping, portals leading nowhere, bad links) and whether
-`data/world.json` is stale. **After changing a room's map or the world
-file, rebake the room and rebuild the world**; the tests check both.
+`size` can be left out: it's then worked out from the room's size in tiles
+(10 x 11.5 tiles to a cell, so a one-screen room is 4x2). A box needn't be
+true to its room, so a big room can be drawn small: world coordinates only
+place rooms and their portals on the map and link them; inside a room, it's
+tiles (the cat comes out of a portal at the matching spot in the next
+room's opening, whatever the boxes' sizes). Each portal sits on its box's
+edge at the same relative spot as in the room, in whole cells. It links by
+itself to the facing portal of the next room that way: the nearest box
+beyond that edge that its span reaches, if it has a facing portal lined up
+with it; a nearer box in the way with nothing facing blocks it. `links`
+pair two portals both ways instead, wherever they are.
+
+`python3 tools/world.py build` works all that out from the world file and
+the room maps and writes `data/world.json`, which the game reads
+(`WorldData`); `python3 tools/world.py check` runs a self-test of the rules
+and lists problems (boxes overlapping, two portals squeezed into one spot on
+a box, portals leading nowhere, bad links) and whether `data/world.json` is
+stale. **After changing a room's map or the world file, rebake the room and
+rebuild the world**; the tests check both.
 
 `python3 tools/world_editor.py` opens a visual editor in the browser
-(standard library only): rooms drawn from their maps on the world grid; drag
-to move them, drag the background to pan, scroll to zoom, arrow keys to
-nudge. Portals show as bars: green links to the room beside it, blue is a
-link set by hand, red leads nowhere. Click one to see where it goes and
-point it elsewhere. Rooms not yet in the world are listed, to add. Save
-writes the world file and rebuilds `data/world.json`.
+(standard library only): rooms as boxes on the world grid, their maps drawn
+stretched to fit. Drag a room to move it, the white corner of the selected
+one to resize its box (both snap to cells), the background to pan; scroll to
+zoom; arrow keys nudge. Every link is a line between its two portals (green
+where it links by itself, blue dashed where set by hand); a red portal leads
+nowhere. Click a portal to see where it goes and point it elsewhere. Rooms
+not yet in the world are listed, to add. Save writes the world file and
+rebuilds `data/world.json`.
 
-The map (`MapScreen`) shows while paused: each room the cat has been in
-(`GameState.visited_rooms`) at its place in the world, filled in its zone's
-colour and outlined, with gaps where its portals are; the cat's room is
-brighter and the cat blinks where it is. It opens centred on the cat; the
+The map (`MapScreen`) shows while paused, drawn from the world grid: each
+room the cat has been in (`GameState.visited_rooms`) as its own box, filled
+in its zone's colour and outlined with a gap at each portal, and each link as
+a line from portal to portal (a short stub where it leads somewhere not yet
+visited). The cat's room is brighter, and the cat blinks at the same
+relative spot in its box as in the room. It opens centred on the cat; the
 right stick, I / J / K / L or dragging with the mouse pan, LT / RT, - / + or
 the mouse wheel zoom. With the debug controls on, unvisited rooms show
 faintly too. At the bottom is a small menu, worked like the title screen's
 (`MenuList`, shared by both): **Continue** (or Start again) goes back to the
 game, **Exit** to the title screen.
+
+Behind each portal, the baker paints a portal wallpaper three tiles in,
+darkest at the opening: in House rooms, `PortalSide` (a dim hallway) for
+openings in the sides, `PortalFloor` (a stairwell going down) for those in
+the floor and `PortalCeiling` (a loft hatch's rafters) for those in the
+ceiling. Other zones will get theirs (ZONE_ART "portals" in the baker).
 
 The test world (`test_world_*`, New Game on the title screen) has a hub
 with two openings on the left (both to the west room, to two different

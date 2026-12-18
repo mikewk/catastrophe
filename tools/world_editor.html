@@ -46,7 +46,7 @@
       <span id="dirty" class="muted"></span>
     </div>
     <div class="muted" style="margin-top:6px">
-      <span class="key" style="background:var(--auto)"></span>links to the room beside it
+      <span class="key" style="background:var(--auto)"></span>links to the next room that way
       <br><span class="key" style="background:var(--override)"></span>linked by hand
       <br><span class="key" style="background:var(--none)"></span>leads nowhere
     </div>
@@ -62,10 +62,14 @@
 
     <h2>How to</h2>
     <div class="muted">
-      Drag a room to move it; drag empty space to pan; scroll to zoom.
-      Arrow keys nudge the selected room a tile (Shift: 10).
-      A portal links by itself to the opening it faces in a room touching
-      that edge; to send it somewhere else, click it and pick a target.
+      Rooms are boxes on the world grid (a cell is about a quarter of a
+      screen); a box needn't be true to its room's size. Drag a room to move
+      it, its white corner to resize it; drag empty space to pan; scroll to
+      zoom. Arrow keys nudge the selected room a cell (Shift: 5).
+      A portal sits on its box's edge at the same relative spot as in the
+      room, and links by itself to the facing portal of the next room that
+      way, lined up with it; to send it somewhere else, click it and pick a
+      target.
       Save writes <code>tools/world/world.json</code> and rebuilds
       <code>data/world.json</code>.
     </div>
@@ -80,7 +84,8 @@ const CELL = { "#": "#3b3750", "S": "#7a6a4a", "-": "#b08850", "^": "#d04848", "
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
 let maps = {}, source = { rooms: {}, links: [] }, resolved = {}, problems = [], zones = [];
-let view = { x: -60, y: -40, scale: 6 };   // world tile at the top-left, px per tile
+let view = { x: -6, y: -4, scale: 40 };    // world cell at the top-left, px per cell
+const CELL_TILES = [10, 11.5];             // tiles per world cell, for a room's default box (tools/world.py)
 let selected = null;                       // {room} or {room, portal}
 let dirty = false;
 const thumbs = {};                         // room id -> offscreen canvas, 1 px per tile
@@ -131,32 +136,48 @@ function thumb(id) {
 }
 function toScreen(wx, wy) { return [(wx - view.x) * view.scale, (wy - view.y) * view.scale]; }
 function toWorld(sx, sy) { return [sx / view.scale + view.x, sy / view.scale + view.y]; }
-function roomSize(id) { const r = maps[id].rows; return [r[0].length, r.length]; }
+// A room's size in tiles, and its box on the world grid (in cells): set in
+// the world file, or worked out from the tiles.
+function roomTiles(id) { const r = maps[id].rows; return [r[0].length, r.length]; }
+function defaultSize(id) {
+  const [w, h] = roomTiles(id);
+  return [Math.max(1, Math.round(w / CELL_TILES[0])), Math.max(1, Math.round(h / CELL_TILES[1]))];
+}
+function roomSize(id) { return source.rooms[id].size || defaultSize(id); }
+// A portal's span on its box's edge, in whole cells (as tools/world.py has it).
+function worldSpan(id, p) {
+  const tiles = roomTiles(id), size = roomSize(id);
+  const across = "NS".includes(p.side) ? tiles[0] : tiles[1];
+  const cells = "NS".includes(p.side) ? size[0] : size[1];
+  let a = Math.floor(p.start / across * cells + 1e-9);
+  let b = Math.ceil((p.start + p.length) / across * cells - 1e-9);
+  a = Math.min(Math.max(a, 0), cells - 1);
+  b = Math.min(Math.max(b, a + 1), cells);
+  return [a, b];
+}
 
-// A portal's bar on the screen: along its opening, on the room's own edge
-// cells (so the two ends of a link, in rooms side by side, sit side by side).
+// A portal's bar on the screen: its span along its box's edge, just inside
+// the box (so the two ends of a link never sit on top of each other).
 function portalRect(id, p) {
-  const [px, py] = source.rooms[id].pos, [w, h] = roomSize(id);
-  let x, y, bw, bh;
+  const [px, py] = source.rooms[id].pos, [w, h] = roomSize(id), [a, b] = worldSpan(id, p);
+  const t = Math.max(6, view.scale * 0.18), inset = Math.max(2, view.scale * 0.12);
+  let [sx, sy] = toScreen(px, py);
+  const W = w * view.scale, H = h * view.scale;
   if (p.side === "N" || p.side === "S") {
-    x = px + p.start; bw = p.length; bh = 1;
-    y = p.side === "N" ? py : py + h - 1;
-  } else {
-    y = py + p.start; bh = p.length; bw = 1;
-    x = p.side === "W" ? px : px + w - 1;
+    const x = sx + a * view.scale + inset, len = (b - a) * view.scale - inset * 2;
+    return { x, y: p.side === "N" ? sy : sy + H - t, w: len, h: t };
   }
-  const [sx, sy] = toScreen(x, y);
-  const r = { x: sx, y: sy, w: bw * view.scale, h: bh * view.scale };
-  // Never thinner than 6 px, grown into the room, so it's easy to click.
-  const grow = Math.max(0, 6 - Math.min(r.w, r.h));
-  if (bw === 1) { r.w += grow; if (p.side === "E") r.x -= grow; }
-  else { r.h += grow; if (p.side === "S") r.y -= grow; }
-  return r;
+  const y = sy + a * view.scale + inset, len = (b - a) * view.scale - inset * 2;
+  return { x: p.side === "W" ? sx : sx + W - t, y, w: t, h: len };
 }
-function portalMid(id, pid) {
-  const r = portalRect(id, resolved[id].portals[pid]);
-  return [r.x + r.w / 2, r.y + r.h / 2];
+// The point on the box's edge a link line leaves from.
+function portalEdge(id, p) {
+  const [px, py] = source.rooms[id].pos, [w, h] = roomSize(id), [a, b] = worldSpan(id, p);
+  const mid = (a + b) / 2;
+  const at = { N: [px + mid, py], S: [px + mid, py + h], W: [px, py + mid], E: [px + w, py + mid] }[p.side];
+  return toScreen(at[0], at[1]);
 }
+function portalOf(id, pid) { return resolved[id] && resolved[id].portals[pid]; }
 
 function draw() {
   const dpr = window.devicePixelRatio || 1;
@@ -166,8 +187,8 @@ function draw() {
   ctx.fillStyle = "#15131c"; ctx.fillRect(0, 0, W, H);
   // The grid: every 10 tiles, and every tile when zoomed in.
   const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(W, H);
-  for (const step of view.scale >= 8 ? [1, 10] : [10]) {
-    ctx.strokeStyle = step === 1 ? "#1c1a26" : "#24212f"; ctx.lineWidth = 1; ctx.beginPath();
+  for (const step of view.scale >= 12 ? [1, 5] : [5]) {
+    ctx.strokeStyle = step === 1 ? "#1d1b27" : "#272333"; ctx.lineWidth = 1; ctx.beginPath();
     for (let x = Math.floor(x0 / step) * step; x <= x1; x += step) { const s = toScreen(x, 0)[0] + .5; ctx.moveTo(s, 0); ctx.lineTo(s, H); }
     for (let y = Math.floor(y0 / step) * step; y <= y1; y += step) { const s = toScreen(0, y)[1] + .5; ctx.moveTo(0, s); ctx.lineTo(W, s); }
     ctx.stroke();
@@ -180,42 +201,61 @@ function draw() {
     const [w, h] = roomSize(id), [sx, sy] = toScreen(info.pos[0], info.pos[1]);
     const zc = ZONE_COLORS[info.zone] || "#888";
     ctx.fillStyle = zc + "33"; ctx.fillRect(sx, sy, w * view.scale, h * view.scale);
-    ctx.drawImage(thumbs[id], sx, sy, w * view.scale, h * view.scale);
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(thumbs[id], sx, sy, w * view.scale, h * view.scale);  // stretched to the box
+    ctx.globalAlpha = 1;
     ctx.lineWidth = selected && selected.room === id && !selected.portal ? 3 : 2;
     ctx.strokeStyle = selected && selected.room === id && !selected.portal ? "#fff" : zc;
     ctx.strokeRect(sx + 1, sy + 1, w * view.scale - 2, h * view.scale - 2);
-    if (view.scale >= 3) {
+    if (view.scale >= 24) {
       ctx.font = "12px system-ui";
       const label = id + "  (" + info.zone + ")", lw = ctx.measureText(label).width;
       ctx.fillStyle = "#15131ccc"; ctx.fillRect(sx + 4, sy + 4, lw + 8, 17);
       ctx.fillStyle = "#fff"; ctx.fillText(label, sx + 8, sy + 17);
     }
+    if (selected && selected.room === id && !selected.portal) {
+      const hr = handleRect(id);
+      ctx.fillStyle = "#fff"; ctx.fillRect(hr.x, hr.y, hr.w, hr.h);
+    }
   }
-  // Links set by hand: a dashed line between their ends.
-  ctx.setLineDash([6, 5]); ctx.strokeStyle = "#4aa3ffaa"; ctx.lineWidth = 2;
-  for (const pair of source.links) {
-    const [a, b] = pair.map(e => e.split(":"));
-    if (!resolved[a[0]] || !resolved[b[0]] || !resolved[a[0]].portals[a[1]] || !resolved[b[0]].portals[b[1]]) continue;
-    const pa = portalMid(a[0], a[1]), pb = portalMid(b[0], b[1]);
-    ctx.beginPath(); ctx.moveTo(pa[0], pa[1]);
-    ctx.bezierCurveTo(pa[0], pa[1] - 60, pb[0], pb[1] - 60, pb[0], pb[1]); ctx.stroke();
+  // Every link, as a line between its two portals: solid green where it
+  // links by itself, dashed blue where it was set by hand.
+  for (const id in resolved) {
+    if (!source.rooms[id] || !maps[id]) continue;
+    for (const pid in resolved[id].portals) {
+      const p = resolved[id].portals[pid];
+      if (!p.to || !source.rooms[p.to[0]] || !portalOf(p.to[0], p.to[1])) continue;
+      if (id + ":" + pid > p.to[0] + ":" + p.to[1]) continue;  // once per link
+      const a = portalEdge(id, p), b = portalEdge(p.to[0], portalOf(p.to[0], p.to[1]));
+      ctx.setLineDash(p.link === "override" ? [6, 5] : []);
+      ctx.strokeStyle = p.link === "override" ? "#4aa3ffcc" : "#57c26acc"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
   }
   ctx.setLineDash([]);
   // The portals.
   for (const id in resolved) {
+    if (!source.rooms[id] || !maps[id]) continue;
     for (const pid in resolved[id].portals) {
       const p = resolved[id].portals[pid], r = portalRect(id, p);
       const isSel = selected && selected.room === id && selected.portal === pid;
       ctx.fillStyle = isSel ? "#ffd34d" : p.link === "auto" ? "#57c26a" : p.link === "override" ? "#4aa3ff" : "#e65a5a";
       ctx.fillRect(r.x, r.y, r.w, r.h);
-      if (isSel && p.to) {
-        const t = portalRect(p.to[0], resolved[p.to[0]].portals[p.to[1]]);
+      if (isSel && p.to && source.rooms[p.to[0]] && portalOf(p.to[0], p.to[1])) {
+        const t = portalRect(p.to[0], portalOf(p.to[0], p.to[1]));
         ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2; ctx.strokeRect(t.x - 2, t.y - 2, t.w + 4, t.h + 4);
       }
     }
   }
   document.getElementById("status").textContent =
-    "zoom " + view.scale.toFixed(1) + " px/tile" + (hover ? "   tile " + hover[0] + ", " + hover[1] : "");
+    "zoom " + view.scale.toFixed(0) + " px/cell" + (hover ? "   cell " + hover[0] + ", " + hover[1] : "");
+}
+
+// The selected room's resize handle, at its box's bottom-right corner.
+function handleRect(id) {
+  const [px, py] = source.rooms[id].pos, [w, h] = roomSize(id);
+  const [sx, sy] = toScreen(px + w, py + h);
+  return { x: sx - 9, y: sy - 9, w: 10, h: 10 };
 }
 
 // --- Sidebar ---------------------------------------------------------------------------
@@ -247,13 +287,17 @@ function showSelected() {
   el.className = "";
   const id = selected.room, info = source.rooms[id];
   if (!selected.portal) {
-    const [w, h] = roomSize(id);
+    const [w, h] = roomSize(id), [tw, th] = roomTiles(id), [dw, dh] = defaultSize(id);
     el.innerHTML =
       '<div class="row"><span>Room</span><b>' + id + '</b></div>' +
-      '<div class="row"><span>Size</span>' + w + " x " + h + ' tiles</div>' +
-      '<div class="row"><span>Position</span>' + info.pos[0] + ", " + info.pos[1] + '</div>' +
+      '<div class="row"><span>Tiles</span>' + tw + " x " + th + '</div>' +
+      '<div class="row"><span>Box</span>' + w + " x " + h + " cells at " + info.pos[0] + ", " + info.pos[1] +
+      (info.size ? "" : ' <span class="muted">(default)</span>') + '</div>' +
       '<div class="row"><span>Zone</span><select id="zone"></select></div>' +
-      '<div class="row" style="margin-top:8px"><button id="remove">Remove from the world</button></div>';
+      '<div class="row" style="margin-top:8px"><button id="resetsize"' + (info.size ? "" : " disabled") +
+      '>Default box (' + dw + " x " + dh + ')</button><button id="remove">Remove</button></div>' +
+      '<div class="muted">Drag the white corner to resize the box.</div>';
+    document.getElementById("resetsize").onclick = () => { delete info.size; changed(); };
     const zs = document.getElementById("zone");
     for (const z of zones) { const o = document.createElement("option"); o.value = o.textContent = z; o.selected = z === info.zone; zs.appendChild(o); }
     zs.onchange = () => { info.zone = zs.value; changed(); };
@@ -300,6 +344,7 @@ function addRoom(id) {
   const [w, h] = roomSize(id);
   const [cx, cy] = toWorld(canvas.clientWidth / 2, canvas.clientHeight / 2);
   source.rooms[id] = { zone: guessZone(id), pos: [Math.round(cx - w / 2), Math.round(cy - h / 2)] };
+  delete source.rooms[id].size;  // the default box
   selected = { room: id }; changed();
 }
 function guessZone(id) {
@@ -316,8 +361,8 @@ function fit() {
     const [w, h] = roomSize(id), p = source.rooms[id].pos;
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0] + w); y1 = Math.max(y1, p[1] + h);
   }
-  const W = canvas.clientWidth, H = canvas.clientHeight, m = 6;
-  view.scale = Math.max(0.5, Math.min(24, Math.min(W / (x1 - x0 + m * 2), H / (y1 - y0 + m * 2))));
+  const W = canvas.clientWidth, H = canvas.clientHeight, m = 1.5;
+  view.scale = Math.max(4, Math.min(120, Math.min(W / (x1 - x0 + m * 2), H / (y1 - y0 + m * 2))));
   view.x = (x0 + x1) / 2 - W / 2 / view.scale; view.y = (y0 + y1) / 2 - H / 2 / view.scale;
   draw();
 }
@@ -335,7 +380,12 @@ function flash(text) {
 // --- Mouse and keys ----------------------------------------------------------------
 let drag = null, hover = null;
 function hit(sx, sy) {
+  if (selected && !selected.portal && source.rooms[selected.room]) {
+    const hr = handleRect(selected.room);
+    if (sx >= hr.x - 3 && sx <= hr.x + hr.w + 3 && sy >= hr.y - 3 && sy <= hr.y + hr.h + 3) return { room: selected.room, handle: true };
+  }
   for (const id in resolved) for (const pid in resolved[id].portals) {
+    if (!source.rooms[id] || !maps[id]) continue;
     const r = portalRect(id, resolved[id].portals[pid]);
     if (sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h) return { room: id, portal: pid };
   }
@@ -351,7 +401,9 @@ function hit(sx, sy) {
 canvas.addEventListener("mousedown", e => {
   const h = hit(e.offsetX, e.offsetY);
   if (h && h.portal) { selected = h; refresh(); return; }
-  if (h) {
+  if (h && h.handle) {
+    drag = { kind: "size", id: h.room, sx: e.offsetX, sy: e.offsetY, start: roomSize(h.room).slice(), moved: false };
+  } else if (h) {
     selected = h;
     drag = { kind: "room", id: h.room, sx: e.offsetX, sy: e.offsetY, start: source.rooms[h.room].pos.slice(), moved: false };
   } else {
@@ -365,7 +417,11 @@ window.addEventListener("mousemove", e => {
   if (!drag) { draw(); return; }
   const dx = (mx - drag.sx) / view.scale, dy = (my - drag.sy) / view.scale;
   if (drag.kind === "pan") { view.x = drag.vx - dx; view.y = drag.vy - dy; }
-  else {
+  else if (drag.kind === "size") {
+    const size = [Math.max(1, drag.start[0] + Math.round(dx)), Math.max(1, drag.start[1] + Math.round(dy))];
+    const now = roomSize(drag.id);
+    if (size[0] !== now[0] || size[1] !== now[1]) { source.rooms[drag.id].size = size; drag.moved = true; }
+  } else {
     const pos = [drag.start[0] + Math.round(dx), drag.start[1] + Math.round(dy)];
     if (pos[0] !== source.rooms[drag.id].pos[0] || pos[1] !== source.rooms[drag.id].pos[1]) {
       source.rooms[drag.id].pos = pos; drag.moved = true;
@@ -374,13 +430,13 @@ window.addEventListener("mousemove", e => {
   draw();
 });
 window.addEventListener("mouseup", () => {
-  if (drag && drag.kind === "room" && drag.moved) changed();
+  if (drag && (drag.kind === "room" || drag.kind === "size") && drag.moved) changed();
   drag = null; canvas.classList.remove("dragging");
 });
 canvas.addEventListener("wheel", e => {
   e.preventDefault();
   const before = toWorld(e.offsetX, e.offsetY);
-  view.scale = Math.max(0.5, Math.min(32, view.scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+  view.scale = Math.max(4, Math.min(160, view.scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
   const after = toWorld(e.offsetX, e.offsetY);
   view.x += before[0] - after[0]; view.y += before[1] - after[1];
   draw();
@@ -388,7 +444,7 @@ canvas.addEventListener("wheel", e => {
 window.addEventListener("keydown", e => {
   if (e.target.tagName === "SELECT") return;
   if (!selected || selected.portal || !source.rooms[selected.room]) return;
-  const step = e.shiftKey ? 10 : 1;
+  const step = e.shiftKey ? 5 : 1;
   const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
   if (!d) return;
   e.preventDefault();

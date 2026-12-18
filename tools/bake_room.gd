@@ -114,7 +114,8 @@ extends Node
 ##
 ## House rooms: a Victorian terrace on a sunny morning. House wallpapers are
 ## Damask, Floral, Dado (the rail on top of the panelling), Panelling,
-## KitchenTiles and KitchenBorder; leave holes (wallpaper none) for windows,
+## KitchenTiles and KitchenBorder (PortalSide, PortalFloor and PortalCeiling
+## go behind portals by themselves); leave holes (wallpaper none) for windows,
 ## framed by SashWindow, so the back gardens show. Ground is floorboards, or
 ## Carpet or Quarry tiles with "ground" lines; platforms are bookshelves, or
 ## Shelf or Worktop with "platform" lines. Props are in
@@ -261,6 +262,9 @@ const ZONE_ART := {
 		"floor_hazard": ["res://assets/tilesets/house/Hazards/Bricks_%d.png", 2],
 		"wall_hazard": ["res://assets/tilesets/house/Hazards/Cactus_%d.png", 2],
 		"mechanics": "",
+		# Wallpaper behind each portal (an opening in the room's edge), by
+		# the side it's on: see _portal_papers.
+		"portals": {"side": "PortalSide", "floor": "PortalFloor", "ceiling": "PortalCeiling"},
 	},
 	"alley": {
 		"tileset": "res://resources/tilesets/alley_tileset.tres",
@@ -695,6 +699,41 @@ class Grid:
 		return false
 
 
+## How many cells in from a portal (an opening in the room's edge) its
+## wallpaper reaches.
+const PORTAL_DEPTH := 3
+
+
+## The portal wallpaper tiles for a zone that has them (ZONE_ART "portals"):
+## {cell: tile name}. Behind each opening in the room's outer edge (a run of
+## open cells along the border, as tools/world.py finds them: corners never
+## count, solid ground and soft blocks close it) and PORTAL_DEPTH cells in:
+## a side opening gets the side paper, one in the floor the floor paper, one
+## in the ceiling the ceiling paper, tile 0 at the opening (the darkest) to
+## tile 2 furthest in.
+static func _portal_papers(grid: Grid, papers: Dictionary) -> Dictionary:
+	var out := {}
+	if papers.is_empty():
+		return out
+	var soft := "S".unicode_at(0)
+	var closed := func(x: int, y: int) -> bool:
+		var c := grid.bytes[y * grid.w + x]
+		return c == HASH or c == soft
+	for x in range(1, grid.w - 1):
+		for d in PORTAL_DEPTH:
+			if not closed.call(x, 0):
+				out[Vector2i(x, d)] = "%s_Tile%d" % [papers.ceiling, d]
+			if not closed.call(x, grid.h - 1):
+				out[Vector2i(x, grid.h - 1 - d)] = "%s_Tile%d" % [papers.floor, d]
+	for y in range(1, grid.h - 1):
+		for d in PORTAL_DEPTH:
+			if not closed.call(0, y):
+				out[Vector2i(d, y)] = "%s_Tile%d" % [papers.side, d]
+			if not closed.call(grid.w - 1, y):
+				out[Vector2i(grid.w - 1 - d, y)] = "%s_Tile%d" % [papers.side, d]
+	return out
+
+
 ## The wallpaper covering a cell (later decor lines win), or "" for none
 ## (including a "wallpaper none" hole, e.g. for a window to look through).
 static func _wallpaper_at(wallpapers: Array, cell: Vector2i) -> String:
@@ -742,7 +781,8 @@ static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
 
 
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
-## see ZONE_ART), at 2x. Solid ground is picked by which sides
+## see ZONE_ART), at 2x. Behind its portals, zones with portal wallpaper
+## (the house, for now) get it (_portal_papers). Solid ground is picked by which sides
 ## are open (a top surface, dark edges on the sides and underneath) with a
 ## few random variants (Ground_ tiles, or another finish where "ground" decor
 ## lines ask); one-way platforms get the zone's platform tiles (or others
@@ -765,17 +805,21 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 	var platform: String = art["platform"]
 	var rail: String = art["rail"]
 	var grid := Grid.new(lines)
+	var portal_papers := _portal_papers(grid, art.get("portals", {}))
 	for y in grid.h:
 		for x in grid.w:
 			var cell := Vector2i(x, y)
 			var variant := _cell_hash(cell)
-			var paper := _wallpaper_at(wallpapers, cell)
-			if paper.is_empty() and grid.moving_wall(x, y):
-				paper = _nearest_wallpaper(wallpapers, cell)
-			elif paper.is_empty() and grid.pit_cell(x, y):
-				paper = _pit_wallpaper(wallpapers, grid, cell)
-			if not paper.is_empty():
-				_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [paper, variant % 3])
+			if portal_papers.has(cell):
+				_set_tile(wallpaper, ids, cell, portal_papers[cell])
+			else:
+				var paper := _wallpaper_at(wallpapers, cell)
+				if paper.is_empty() and grid.moving_wall(x, y):
+					paper = _nearest_wallpaper(wallpapers, cell)
+				elif paper.is_empty() and grid.pit_cell(x, y):
+					paper = _pit_wallpaper(wallpapers, grid, cell)
+				if not paper.is_empty():
+					_set_tile(wallpaper, ids, cell, "%s_Tile%d" % [paper, variant % 3])
 			var slope := grid.slope(x, y)
 			if slope != 0:
 				_set_tile(structure, ids, cell, "SlopeUp" if slope > 0 else "SlopeDown")

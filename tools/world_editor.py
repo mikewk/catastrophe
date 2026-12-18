@@ -4,11 +4,14 @@
   python3 tools/world_editor.py            # opens http://127.0.0.1:8765
   python3 tools/world_editor.py --port 9000 --no-browser
 
-Rooms are drawn from their text maps at their places on the world grid.
-Drag a room to move it (it snaps to tiles), drag empty space to pan, and
-scroll to zoom. Portals (the openings in rooms' edges) show as bars: green
-links by itself to the room beside it, blue is a link set by hand, red leads
-nowhere. Click a portal to see where it goes and link it somewhere else.
+Rooms are boxes on the world grid (world cells, about a quarter of a screen
+each), drawn with their text maps stretched to fit. Drag a room to move it,
+its corner handle (once selected) to resize its box; both snap to cells.
+Drag empty space to pan, scroll to zoom. Portals (the openings in rooms'
+edges) sit on the box edges; each link is a line between two of them: green
+links by itself to the next room that way, blue dashed is a link set by
+hand, and a red portal leads nowhere. Click a portal to see where it goes
+and link it somewhere else.
 Save writes tools/world/world.json and rebuilds data/world.json (as
 `python3 tools/world.py build` does). Only Python's standard library is used.
 """
@@ -45,6 +48,8 @@ def save(source):
     rooms = sorted(source.get("rooms", {}).items())
     for i, (rid, info) in enumerate(rooms):
         entry = {"zone": info.get("zone", ""), "pos": [int(info["pos"][0]), int(info["pos"][1])]}
+        if info.get("size"):
+            entry["size"] = [int(info["size"][0]), int(info["size"][1])]
         lines.append('    %s: %s%s' % (json.dumps(rid), json.dumps(entry), "," if i < len(rooms) - 1 else ""))
     lines.append('  },')
     lines.append('  "links": [')

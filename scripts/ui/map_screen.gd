@@ -1,10 +1,13 @@
 class_name MapScreen
 extends Control
-## The map, shown while the game's paused: every room the cat has been in
-## (WorldData, GameState.visited_rooms), drawn at its place in the world as a
-## block in its zone's colour, outlined, with gaps where its portals are; the
-## room the cat's in is brighter, with the cat blinking where it is. With the
-## debug controls on, rooms not yet visited show too, faintly.
+## The map, shown while the game's paused, drawn from the world grid
+## (WorldData): every room the cat has been in (GameState.visited_rooms) is
+## a box of its own at its place on the grid, in its zone's colour and
+## outlined, with a gap where each portal is, and each link between two
+## portals is a line from one gap to the other. A portal into a room not yet
+## visited shows as a short stub. The room the cat's in is brighter, with
+## the cat blinking at the same relative spot in its box. With the debug
+## controls on, rooms not yet visited show too, faintly.
 ##
 ## Opens centred on the cat. The right stick, I / J / K / L or dragging with
 ## the mouse pan; LT / RT, - / + or the mouse wheel zoom. At the bottom, a
@@ -15,9 +18,9 @@ signal continue_chosen
 signal exit_chosen
 
 const FONT := preload("res://assets/fonts/PressStart2P.ttf")
-## Pixels per world tile at each zoom step.
-const ZOOMS := [1.0, 2.0, 3.0, 4.0, 6.0]
-const START_ZOOM := 2
+## Pixels per world cell at each zoom step.
+const ZOOMS := [8.0, 12.0, 16.0, 24.0, 32.0]
+const START_ZOOM := 3
 ## Panning speed, in screen pixels a second.
 const PAN_SPEED := 220.0
 const ZONE_COLORS := {
@@ -32,11 +35,12 @@ const ZONE_NAMES := {
 const BACKDROP := Color(0.03, 0.02, 0.06, 0.9)
 const OUTLINE := Color(0.95, 0.92, 0.85)
 const CAT := Color(1.0, 0.62, 0.22)
+const LINK := Color(0.95, 0.92, 0.85, 0.75)
 
 ## The game whose rooms and cat it shows.
 var game: Node
 var zoom := START_ZOOM
-## The world point (in tiles) at the middle of the screen.
+## The world point (in cells) at the middle of the screen.
 var center := Vector2.ZERO
 var menu: MenuList
 var _time := 0.0
@@ -85,21 +89,23 @@ func close() -> void:
 	visible = false
 
 
-## Where the cat is on the world grid (tiles), or null if its room isn't in
-## the world.
+## Where the cat is on the world grid (in cells), or null if its room isn't
+## in the world: the same relative spot in its room's box as in the room.
 func cat_world() -> Variant:
 	if game == null or game.current_room_id == "":
 		return null
 	var r := WorldData.rect(game.current_room_id)
-	var local: Vector2 = game.player.global_position - game.current_room.get_bounds().position
-	return Vector2(r.position) + local / WorldData.TILE
+	var bounds: Rect2 = game.current_room.get_bounds()
+	var local: Vector2 = game.player.global_position + Vector2(0.0, -Player.BODY_HEIGHT / 2.0) - bounds.position
+	var share := (local / bounds.size).clamp(Vector2.ZERO, Vector2.ONE)
+	return Vector2(r.position) + share * Vector2(r.size)
 
 
 func scale_px() -> float:
 	return ZOOMS[zoom]
 
 
-## A world point (tiles) on the screen.
+## A world point (cells) on the screen.
 func to_screen(world: Vector2) -> Vector2:
 	return (size / 2.0 + (world - center) * scale_px()).round()
 
@@ -174,7 +180,27 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKDROP)
 	var here: String = game.current_room_id if game else ""
 	var s := scale_px()
-	for id: String in shown_rooms():
+	var width := maxf(1.0, roundf(s / 8.0))
+	var shown := shown_rooms()
+	# The links first, under the boxes: a line from each portal to its
+	# target (once each), or a stub out of it if that room isn't shown.
+	for id: String in shown:
+		var ps := WorldData.portals(id)
+		for pid: String in ps:
+			var to := WorldData.target(id, pid)
+			var from := to_screen(WorldData.portal_point(id, pid))
+			if to.is_empty():
+				continue
+			var fade := 1.0 if GameState.visited_rooms.has(id) else 0.3
+			if shown.has(to[0]):
+				if id + ":" + pid > String(to[0]) + ":" + String(to[1]):
+					continue  # drawn from the other end
+				var end := to_screen(WorldData.portal_point(to[0], to[1]))
+				draw_line(from, end, Color(LINK, LINK.a * fade), width)
+			else:
+				var out: Vector2 = {"N": Vector2.UP, "S": Vector2.DOWN, "W": Vector2.LEFT, "E": Vector2.RIGHT}[ps[pid].side]
+				draw_line(from, from + out * s * 0.6, Color(LINK, LINK.a * fade), width)
+	for id: String in shown:
 		var r := WorldData.rect(id)
 		var info := WorldData.room(id)
 		var visited := GameState.visited_rooms.has(id)
@@ -188,12 +214,12 @@ func _draw() -> void:
 			fill = Color(col, 0.18)
 			line = Color(OUTLINE, 0.3)
 		draw_rect(box, fill)
-		_draw_outline(id, box, line, maxf(1.0, roundf(s / 2.0)))
+		_draw_outline(id, box, line, width)
 	if here != "":
 		var at: Variant = cat_world()
 		if at != null and fmod(_time, 0.8) < 0.55:
 			var p := to_screen(at)
-			var d := maxf(3.0, s * 1.5)
+			var d := maxf(3.0, roundf(s / 4.0))
 			draw_rect(Rect2(p - Vector2(d, d) / 2.0 - Vector2.ONE, Vector2(d, d) + Vector2(2, 2)), Color.BLACK)
 			draw_rect(Rect2(p - Vector2(d, d) / 2.0, Vector2(d, d)), CAT)
 	# The title (the zone the cat's in) and the controls.
@@ -206,7 +232,8 @@ func _draw() -> void:
 	_text("Right stick / IJKL: pan    LT / RT, - / +: zoom", Vector2(size.x / 2.0, 40.0), 8, Color(OUTLINE, 0.7))
 
 
-## A room's outline, with gaps where its portals are.
+## A room's box outline, with a gap at each portal (its span on the edge,
+## narrowed a little so the corners stay closed).
 func _draw_outline(id: String, box: Rect2, color: Color, width: float) -> void:
 	var r := WorldData.rect(id)
 	var s := scale_px()
@@ -214,7 +241,9 @@ func _draw_outline(id: String, box: Rect2, color: Color, width: float) -> void:
 	var ps := WorldData.portals(id)
 	for pid: String in ps:
 		var p: Dictionary = ps[pid]
-		gaps[p.side].append([float(p.start), float(p.start + p.length)])
+		var mid := (float(p.world[0]) + float(p.world[1])) / 2.0
+		var half := minf(0.3, (float(p.world[1]) - float(p.world[0])) / 2.0 - 0.1)
+		gaps[p.side].append([mid - half, mid + half])
 	var sides := {
 		"N": [box.position, Vector2.RIGHT, r.size.x],
 		"S": [box.position + Vector2(0, box.size.y - width), Vector2.RIGHT, r.size.x],
@@ -225,14 +254,13 @@ func _draw_outline(id: String, box: Rect2, color: Color, width: float) -> void:
 		var origin: Vector2 = sides[side][0]
 		var dir: Vector2 = sides[side][1]
 		var length: float = sides[side][2]
-		# The edge in tiles, minus the openings.
 		var cuts: Array = gaps[side].duplicate()
 		cuts.sort_custom(func(a, b) -> bool: return a[0] < b[0])
 		var from := 0.0
 		for cut: Array in cuts + [[length, length]]:
 			if cut[0] > from:
-				var a: Vector2 = origin + dir * from * s
-				var run: float = (cut[0] - from) * s
+				var a: Vector2 = origin + dir * roundf(from * s)
+				var run: float = roundf(cut[0] * s) - roundf(from * s)
 				var seg := Vector2(run, width) if dir == Vector2.RIGHT else Vector2(width, run)
 				draw_rect(Rect2(a, seg), color)
 			from = maxf(from, cut[1])

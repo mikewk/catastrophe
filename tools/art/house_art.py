@@ -386,10 +386,53 @@ def wallpaper(name, variant):
         px(img, 4, 2, P["green3"])
         hline(img, 0, 7, 7, P["tile2"])
         return img
+    if name.startswith("Portal"):
+        return portal_paper(name, variant, rng)
     raise ValueError(name)
 
 
-WALLPAPERS = ("Damask", "Floral", "Dado", "Panelling", "KitchenTiles", "KitchenBorder")
+# Portal wallpapers: painted by the baker behind each opening in a room's
+# edge (a portal to the next room) and a couple of tiles in, so it reads as
+# a way on. Variant 0 is at the opening and darkest; 1 and 2 lighten going
+# in, toward the room's own wallpaper.
+SHADOW = (30, 20, 28)
+PORTAL_DARK = (0.86, 0.66, 0.42)  # how far into shadow, by variant
+
+
+def portal_paper(name, variant, rng):
+    img = new(8, 8)
+    k = PORTAL_DARK[variant]
+
+    def dim(c):
+        return mix(c, SHADOW, k)
+
+    if name == "PortalSide":  # a doorway into a dim hall: the damask fading into the dark
+        rect(img, 0, 0, 8, 8, dim(P["d2"]))
+        grid_paint(img, 0, 0, DAMASK, {"a": dim(P["d3"]), "b": dim(P["d4"]), "c": dim(P["d3"])})
+        if variant == 0:
+            vline(img, 7, 0, 7, dim(P["d1"]))  # the far hall's panelling seams
+        return img
+    if name == "PortalFloor":  # a stairwell going down: oak treads and risers into the dark
+        rect(img, 0, 0, 8, 8, dim(P["o1"]))
+        for y in (1, 5):
+            hline(img, 0, 7, y, dim(P["o5"]))      # a tread's nosing
+            hline(img, 0, 7, y + 1, dim(P["o3"]))  # the tread
+            hline(img, 0, 7, y + 2, dim(P["o2"]))  # the riser below, in shadow
+        speckle(img, rng, 1, [dim(P["o4"])])
+        return img
+    if name == "PortalCeiling":  # a loft hatch: dark rafters and joists overhead
+        rect(img, 0, 0, 8, 8, dim(P["b1"]))
+        hline(img, 0, 7, 3, dim(P["o3"]))  # a joist
+        hline(img, 0, 7, 4, dim(P["o2"]))
+        vline(img, 5, 0, 2, dim(P["o3"]))  # rafters between
+        vline(img, 1, 5, 7, dim(P["o3"]))
+        px(img, 2, 1, dim(P["mortar"]))  # a chink of roof light
+        return img
+    raise ValueError(name)
+
+
+WALLPAPERS = ("Damask", "Floral", "Dado", "Panelling", "KitchenTiles", "KitchenBorder",
+              "PortalSide", "PortalFloor", "PortalCeiling")
 
 
 def make_tiles():

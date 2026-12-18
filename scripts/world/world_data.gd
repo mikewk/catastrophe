@@ -2,13 +2,20 @@ class_name WorldData
 extends RefCounted
 ## The world as the game sees it: data/world.json, written by tools/world.py
 ## from tools/world/world.json and the room maps (see that script). Every
-## room's scene, zone, place on the world grid (in tiles) and size, and
-## every portal (an opening in a room's edge) with where it leads.
+## room's scene, zone, box on the world grid (position and size in world
+## cells, the map's grid) and size in tiles, and every portal (an opening in
+## a room's edge) with its opening in the room's tiles, its span on the
+## box's edge in cells (`world`) and where it leads.
+##
+## World cells and a room's tiles aren't in step: a room's box needn't be
+## true to its size, so world coordinates only ever place rooms and their
+## portals on the map (and link them); inside a room, it's tiles.
 ##
 ## A portal is named by its side and where its run starts: N<col> (top),
 ## S<col> (bottom), W<row> (left), E<row> (right); e.g. "E12".
 
 const PATH := "res://data/world.json"
+## A tile in px (inside rooms).
 const TILE := 16.0
 
 static var _rooms := {}
@@ -35,7 +42,13 @@ static func room(id: String) -> Dictionary:
 	return rooms().get(id, {})
 
 
-## The room's rectangle on the world grid, in tiles.
+## The room's size in tiles.
+static func tiles(id: String) -> Vector2i:
+	var r := room(id)
+	return Vector2i(int(r.tiles[0]), int(r.tiles[1])) if not r.is_empty() else Vector2i.ZERO
+
+
+## The room's box on the world grid, in world cells.
 static func rect(id: String) -> Rect2i:
 	var r := room(id)
 	if r.is_empty():
@@ -57,6 +70,23 @@ static func portal_at(id: String, side: String, along: float, slack := 0.5) -> S
 		if p.side == side and along >= p.start - slack and along < p.start + p.length + slack:
 			return pid
 	return ""
+
+
+## A portal's middle on the world grid (in cells), on its box's edge.
+static func portal_point(id: String, portal_id: String) -> Vector2:
+	var r := rect(id)
+	var p: Dictionary = portals(id).get(portal_id, {})
+	if p.is_empty():
+		return Vector2(r.position)
+	var mid := (float(p.world[0]) + float(p.world[1])) / 2.0
+	match p.side:
+		"N":
+			return Vector2(r.position.x + mid, r.position.y)
+		"S":
+			return Vector2(r.position.x + mid, r.end.y)
+		"W":
+			return Vector2(r.position.x, r.position.y + mid)
+	return Vector2(r.end.x, r.position.y + mid)
 
 
 ## Where a portal leads: [room id, portal id], or [] if nowhere.
