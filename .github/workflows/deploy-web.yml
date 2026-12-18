@@ -35,7 +35,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check the secrets are set
         env:
@@ -101,7 +101,7 @@ jobs:
             set net:max-retries 2; set net:timeout 30;
             $login;
             mkdir -p -f '$SFTP_REMOTE_DIR';
-            mirror --reverse --verbose --parallel=2 web/ '$SFTP_REMOTE_DIR'
+            mirror --reverse --verbose --parallel=2 --exclude-glob .gdignore web/ '$SFTP_REMOTE_DIR'
           "
 
       - name: Clean up
