@@ -343,6 +343,32 @@ portals), two on the right (to two different rooms), one up through the
 ceiling and one down through a pit, plus a link set by hand from the bottom
 room's right side to the west room's left.
 
+## Web build and deploying it
+
+The game builds for the web with the "Web" preset (`export_presets.cfg`):
+single-threaded, so it runs on any host without special headers, and on the
+Compatibility renderer (the only one browsers run; the project setting
+`rendering/renderer/rendering_method.web` picks it, desktop keeps Mobile).
+`tools/export_web.sh` exports it to `web/` (`GODOT=/path/to/godot` if
+`godot` isn't on the PATH; Godot's export templates for this version must be
+installed: in the editor, Editor > Manage Export Templates). The build is
+committed: about 43 MB, nearly all of it the engine (`index.wasm`), which
+only changes with a new Godot version. `web/.gdignore` keeps Godot from
+importing it.
+
+Pushing a change to `web/` on main deploys it:
+`.github/workflows/deploy-web.yml` uploads the folder to the website over
+SFTP (with lftp; it adds and replaces files, never deletes any). It can also
+be run by hand from the Actions tab. Its login lives only in the
+repository's secrets (Settings > Secrets and variables > Actions), never in
+the repo: `SFTP_HOST`, `SFTP_USER`, `SFTP_KEY` (a private SSH key, best) or
+`SFTP_PASSWORD`, `SFTP_REMOTE_DIR` (the folder on the server), and
+optionally `SFTP_PORT` and `SFTP_KNOWN_HOSTS` (the server's host key line,
+from `ssh-keyscan -p <port> <host>`; without it the key the server offers at
+deploy time is trusted). A dedicated SFTP account limited to the site's
+folder is safest. The host should serve `.wasm` files as `application/wasm`
+(most do).
+
 ## Tests
 
 `tools/run_tests.sh` runs the suites, all of them or in part (set `GODOT` to

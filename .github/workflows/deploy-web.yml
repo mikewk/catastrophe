@@ -1,0 +1,109 @@
+# Uploads the committed web build (web/) to the website over SFTP whenever
+# it changes on main, or by hand (Actions > Deploy web build > Run workflow).
+#
+# Everything it needs is in the repository's secrets (Settings > Secrets and
+# variables > Actions), never in the repo:
+#   SFTP_HOST         the server, e.g. sftp.example.com
+#   SFTP_USER         the account to sign in as
+#   SFTP_KEY          a private SSH key for it (preferred), or
+#   SFTP_PASSWORD     its password, if the host doesn't take keys
+#   SFTP_REMOTE_DIR   the folder on the server to upload into, e.g. public_html/catastrophe
+#   SFTP_PORT         (optional) the port, if not 22
+#   SFTP_KNOWN_HOSTS  (optional, recommended) the server's host key line(s),
+#                     from `ssh-keyscan -p <port> <host>` run where you trust
+#                     the network; without it the key is fetched at deploy
+#                     time and trusted as-is
+#
+# It only adds and replaces files in SFTP_REMOTE_DIR; it never deletes
+# anything there.
+name: Deploy web build
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets are set
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          SFTP_KEY: ${{ secrets.SFTP_KEY }}
+          SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR }}
+        run: |
+          missing=""
+          [ -n "$SFTP_HOST" ] || missing="$missing SFTP_HOST"
+          [ -n "$SFTP_USER" ] || missing="$missing SFTP_USER"
+          [ -n "$SFTP_REMOTE_DIR" ] || missing="$missing SFTP_REMOTE_DIR"
+          [ -n "$SFTP_KEY$SFTP_PASSWORD" ] || missing="$missing SFTP_KEY-or-SFTP_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+          [ -f web/index.html ] || { echo "::error::No web build in web/ (run tools/export_web.sh and commit it)"; exit 1; }
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Set up SSH
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_KEY: ${{ secrets.SFTP_KEY }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -n "$SFTP_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SFTP_KNOWN_HOSTS isn't set: trusting the host key the server offers now."
+            ssh-keyscan -p "${SFTP_PORT:-22}" "$SFTP_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+          if [ -n "$SFTP_KEY" ]; then
+            printf '%s\n' "$SFTP_KEY" > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+          fi
+
+      - name: Upload web/ over SFTP
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          SFTP_KEY: ${{ secrets.SFTP_KEY }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR }}
+        run: |
+          port="${SFTP_PORT:-22}"
+          ssh_cmd="ssh -a -x -p $port -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          if [ -n "$SFTP_KEY" ]; then
+            ssh_cmd="$ssh_cmd -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes"
+            login="open -u $SFTP_USER, sftp://$SFTP_HOST:$port"
+          else
+            login="open --env-password -u $SFTP_USER sftp://$SFTP_HOST:$port"
+          fi
+          lftp -c "
+            set sftp:connect-program '$ssh_cmd';
+            set net:max-retries 2; set net:timeout 30;
+            $login;
+            mkdir -p -f '$SFTP_REMOTE_DIR';
+            mirror --reverse --verbose --parallel=2 web/ '$SFTP_REMOTE_DIR'
+          "
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

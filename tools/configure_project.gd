@@ -27,6 +27,9 @@ func _set_display() -> void:
 	# 640x360 base resolution: 40x22.5 tiles of 16px, scaled up by whole numbers.
 	ProjectSettings.set_setting("display/window/size/viewport_width", 640)
 	ProjectSettings.set_setting("display/window/size/viewport_height", 360)
+	# Browsers only run the Compatibility renderer: the web export uses it
+	# (desktop keeps the project's own).
+	ProjectSettings.set_setting("rendering/renderer/rendering_method.web", "gl_compatibility")
 	ProjectSettings.set_setting("display/window/size/window_width_override", 1280)
 	ProjectSettings.set_setting("display/window/size/window_height_override", 720)
 	ProjectSettings.set_setting("display/window/stretch/mode", "viewport")

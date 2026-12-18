@@ -1,2 +1,7 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# The committed web build: binary, no diffs.
+web/*.wasm binary
+web/*.pck binary
+web/*.png binary
