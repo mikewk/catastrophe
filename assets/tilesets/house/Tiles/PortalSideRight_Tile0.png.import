@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2i1gap04ux65"
-path="res://.godot/imported/PortalSide_Tile2.png-29971a1431b6d5d6c0f54715c138d4a1.ctex"
+uid="uid://dvykq07o51c0i"
+path="res://.godot/imported/PortalSideRight_Tile0.png-a9fd71a9832b2e64e2c2d46cd29bfca6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tilesets/house/Tiles/PortalSide_Tile2.png"
-dest_files=["res://.godot/imported/PortalSide_Tile2.png-29971a1431b6d5d6c0f54715c138d4a1.ctex"]
+source_file="res://assets/tilesets/house/Tiles/PortalSideRight_Tile0.png"
+dest_files=["res://.godot/imported/PortalSideRight_Tile0.png-a9fd71a9832b2e64e2c2d46cd29bfca6.ctex"]
 
 [params]
 

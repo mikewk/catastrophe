@@ -114,8 +114,8 @@ extends Node
 ##
 ## House rooms: a Victorian terrace on a sunny morning. House wallpapers are
 ## Damask, Floral, Dado (the rail on top of the panelling), Panelling,
-## KitchenTiles and KitchenBorder (PortalSide, PortalFloor and PortalCeiling
-## go behind portals by themselves); leave holes (wallpaper none) for windows,
+## KitchenTiles and KitchenBorder (PortalSide / PortalSideRight, PortalFloor
+## and PortalCeiling go behind portals by themselves); leave holes (wallpaper none) for windows,
 ## framed by SashWindow, so the back gardens show. Ground is floorboards, or
 ## Carpet or Quarry tiles with "ground" lines; platforms are bookshelves, or
 ## Shelf or Worktop with "platform" lines. Props are in
@@ -263,8 +263,10 @@ const ZONE_ART := {
 		"wall_hazard": ["res://assets/tilesets/house/Hazards/Cactus_%d.png", 2],
 		"mechanics": "",
 		# Wallpaper behind each portal (an opening in the room's edge), by
-		# the side it's on: see _portal_papers.
-		"portals": {"side": "PortalSide", "floor": "PortalFloor", "ceiling": "PortalCeiling"},
+		# the side it's on, and how many tiles in it reaches: see
+		# _portal_papers.
+		"portals": {"left": ["PortalSide", 2], "right": ["PortalSideRight", 2],
+				"floor": ["PortalFloor", 2], "ceiling": ["PortalCeiling", 3]},
 	},
 	"alley": {
 		"tileset": "res://resources/tilesets/alley_tileset.tres",
@@ -699,18 +701,14 @@ class Grid:
 		return false
 
 
-## How many cells in from a portal (an opening in the room's edge) its
-## wallpaper reaches.
-const PORTAL_DEPTH := 3
-
-
-## The portal wallpaper tiles for a zone that has them (ZONE_ART "portals"):
-## {cell: tile name}. Behind each opening in the room's outer edge (a run of
-## open cells along the border, as tools/world.py finds them: corners never
-## count, solid ground and soft blocks close it) and PORTAL_DEPTH cells in:
-## a side opening gets the side paper, one in the floor the floor paper, one
-## in the ceiling the ceiling paper, tile 0 at the opening (the darkest) to
-## tile 2 furthest in.
+## The portal wallpaper tiles for a zone that has them (ZONE_ART "portals":
+## for each side, the paper and how many tiles in it reaches): {cell: tile
+## name}. Behind each opening in the room's outer edge (a run of open cells
+## along the border, as tools/world.py finds them: corners never count,
+## solid ground and soft blocks close it): an opening in the left or right
+## side gets that side's paper (shaded from the opening, so the left and
+## right ones mirror), one in the floor the floor paper, one in the ceiling
+## the ceiling paper; tile 0 at the opening, the darkest.
 static func _portal_papers(grid: Grid, papers: Dictionary) -> Dictionary:
 	var out := {}
 	if papers.is_empty():
@@ -720,17 +718,19 @@ static func _portal_papers(grid: Grid, papers: Dictionary) -> Dictionary:
 		var c := grid.bytes[y * grid.w + x]
 		return c == HASH or c == soft
 	for x in range(1, grid.w - 1):
-		for d in PORTAL_DEPTH:
-			if not closed.call(x, 0):
-				out[Vector2i(x, d)] = "%s_Tile%d" % [papers.ceiling, d]
-			if not closed.call(x, grid.h - 1):
-				out[Vector2i(x, grid.h - 1 - d)] = "%s_Tile%d" % [papers.floor, d]
+		if not closed.call(x, 0):
+			for d in int(papers.ceiling[1]):
+				out[Vector2i(x, d)] = "%s_Tile%d" % [papers.ceiling[0], d]
+		if not closed.call(x, grid.h - 1):
+			for d in int(papers.floor[1]):
+				out[Vector2i(x, grid.h - 1 - d)] = "%s_Tile%d" % [papers.floor[0], d]
 	for y in range(1, grid.h - 1):
-		for d in PORTAL_DEPTH:
-			if not closed.call(0, y):
-				out[Vector2i(d, y)] = "%s_Tile%d" % [papers.side, d]
-			if not closed.call(grid.w - 1, y):
-				out[Vector2i(grid.w - 1 - d, y)] = "%s_Tile%d" % [papers.side, d]
+		if not closed.call(0, y):
+			for d in int(papers.left[1]):
+				out[Vector2i(d, y)] = "%s_Tile%d" % [papers.left[0], d]
+		if not closed.call(grid.w - 1, y):
+			for d in int(papers.right[1]):
+				out[Vector2i(grid.w - 1 - d, y)] = "%s_Tile%d" % [papers.right[0], d]
 	return out
 
 

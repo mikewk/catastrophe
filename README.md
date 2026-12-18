@@ -328,11 +328,14 @@ faintly too. At the bottom is a small menu, worked like the title screen's
 (`MenuList`, shared by both): **Continue** (or Start again) goes back to the
 game, **Exit** to the title screen.
 
-Behind each portal, the baker paints a portal wallpaper three tiles in,
-darkest at the opening: in House rooms, `PortalSide` (a dim hallway) for
-openings in the sides, `PortalFloor` (a stairwell going down) for those in
-the floor and `PortalCeiling` (a loft hatch's rafters) for those in the
-ceiling. Other zones will get theirs (ZONE_ART "portals" in the baker).
+Behind each portal, the baker paints a portal wallpaper, darkest at the
+opening. In House rooms: for openings in the sides, `PortalSide` (left) and
+`PortalSideRight` (right), the damask shading smoothly into a dim hallway,
+two tiles in; for those in the floor, `PortalFloor` (a stairwell going
+down), two tiles in; and for those in the ceiling, `PortalCeiling` (a loft
+hatch's rafters), three tiles in. Other zones will get theirs (ZONE_ART
+"portals" in the baker: the paper for each side and how far in it reaches;
+the art in `PORTAL_DEPTHS` in the zone's art script).
 
 The test world (`test_world_*`, New Game on the title screen) has a hub
 with two openings on the left (both to the west room, to two different

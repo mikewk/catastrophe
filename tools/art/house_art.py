@@ -392,47 +392,57 @@ def wallpaper(name, variant):
 
 
 # Portal wallpapers: painted by the baker behind each opening in a room's
-# edge (a portal to the next room) and a couple of tiles in, so it reads as
-# a way on. Variant 0 is at the opening and darkest; 1 and 2 lighten going
-# in, toward the room's own wallpaper.
+# edge (a portal to the next room) and a tile or two in, so it reads as a
+# way on. Tile 0 is at the opening and darkest, lightening going in, toward
+# the room's own wallpaper. PORTAL_DEPTHS says how many tiles each reaches.
 SHADOW = (30, 20, 28)
-PORTAL_DARK = (0.86, 0.66, 0.42)  # how far into shadow, by variant
+PORTAL_DEPTHS = {"PortalSide": 2, "PortalSideRight": 2, "PortalFloor": 2, "PortalCeiling": 3}
+PORTAL_DARK = {"PortalFloor": (0.86, 0.6), "PortalCeiling": (0.86, 0.66, 0.42)}  # by tile
+# The side papers' shadow, from the opening's edge (0) to their far end (1):
+# deepest at the opening, gone by the far end, so they fade smoothly into the
+# room's damask.
+SIDE_SHADOW = 0.9
 
 
 def portal_paper(name, variant, rng):
     img = new(8, 8)
-    k = PORTAL_DARK[variant]
 
-    def dim(c):
+    def dim(c, k):
         return mix(c, SHADOW, k)
 
-    if name == "PortalSide":  # a doorway into a dim hall: the damask fading into the dark
-        rect(img, 0, 0, 8, 8, dim(P["d2"]))
-        grid_paint(img, 0, 0, DAMASK, {"a": dim(P["d3"]), "b": dim(P["d4"]), "c": dim(P["d3"])})
-        if variant == 0:
-            vline(img, 7, 0, 7, dim(P["d1"]))  # the far hall's panelling seams
+    if name in ("PortalSide", "PortalSideRight"):
+        # A doorway into a dim hall: the damask, shaded pixel by pixel from
+        # the opening (left for PortalSide, right for PortalSideRight).
+        depth = PORTAL_DEPTHS[name] * 8.0
+        for x in range(8):
+            from_edge = variant * 8 + (x if name == "PortalSide" else 7 - x) + 0.5
+            k = SIDE_SHADOW * (1.0 - from_edge / depth) ** 1.4
+            for y in range(8):
+                ch = DAMASK[y][x]
+                base = {"a": P["d3"], "b": P["d4"], "c": P["d3"]}.get(ch, P["d2"])
+                px(img, x, y, dim(base, k))
         return img
+    k = PORTAL_DARK[name][variant]
     if name == "PortalFloor":  # a stairwell going down: oak treads and risers into the dark
-        rect(img, 0, 0, 8, 8, dim(P["o1"]))
+        rect(img, 0, 0, 8, 8, dim(P["o1"], k))
         for y in (1, 5):
-            hline(img, 0, 7, y, dim(P["o5"]))      # a tread's nosing
-            hline(img, 0, 7, y + 1, dim(P["o3"]))  # the tread
-            hline(img, 0, 7, y + 2, dim(P["o2"]))  # the riser below, in shadow
-        speckle(img, rng, 1, [dim(P["o4"])])
+            hline(img, 0, 7, y, dim(P["o5"], k))      # a tread's nosing
+            hline(img, 0, 7, y + 1, dim(P["o3"], k))  # the tread
+            hline(img, 0, 7, y + 2, dim(P["o2"], k))  # the riser below, in shadow
+        speckle(img, rng, 1, [dim(P["o4"], k)])
         return img
     if name == "PortalCeiling":  # a loft hatch: dark rafters and joists overhead
-        rect(img, 0, 0, 8, 8, dim(P["b1"]))
-        hline(img, 0, 7, 3, dim(P["o3"]))  # a joist
-        hline(img, 0, 7, 4, dim(P["o2"]))
-        vline(img, 5, 0, 2, dim(P["o3"]))  # rafters between
-        vline(img, 1, 5, 7, dim(P["o3"]))
-        px(img, 2, 1, dim(P["mortar"]))  # a chink of roof light
+        rect(img, 0, 0, 8, 8, dim(P["b1"], k))
+        hline(img, 0, 7, 3, dim(P["o3"], k))  # a joist
+        hline(img, 0, 7, 4, dim(P["o2"], k))
+        vline(img, 5, 0, 2, dim(P["o3"], k))  # rafters between
+        vline(img, 1, 5, 7, dim(P["o3"], k))
+        px(img, 2, 1, dim(P["mortar"], k))  # a chink of roof light
         return img
     raise ValueError(name)
 
 
-WALLPAPERS = ("Damask", "Floral", "Dado", "Panelling", "KitchenTiles", "KitchenBorder",
-              "PortalSide", "PortalFloor", "PortalCeiling")
+WALLPAPERS = ("Damask", "Floral", "Dado", "Panelling", "KitchenTiles", "KitchenBorder")
 
 
 def make_tiles():
@@ -446,6 +456,9 @@ def make_tiles():
         save(worktop(kind), TILES, "Worktop_" + kind)
     for name in WALLPAPERS:
         for v in range(3):
+            save(wallpaper(name, v), TILES, "%s_Tile%d" % (name, v))
+    for name, depth in PORTAL_DEPTHS.items():
+        for v in range(depth):
             save(wallpaper(name, v), TILES, "%s_Tile%d" % (name, v))
 
 
