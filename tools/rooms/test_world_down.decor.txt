@@ -23,6 +23,6 @@ Sconce 4 14
 Sconce 34 11
 Pendant 18 3 0 4
 enemy slime_green 21 21
-enemy slime_green 34 21 elite
-enemy spider_venom 28 9 elite
-enemy rat_grey 32 21
+enemy slime_green 26 17
+enemy spider_venom 28 9
+enemy rat_grey 23 21

@@ -30,7 +30,9 @@ const LOGO_TOP := 34.0
 ## Each shot shows this long, then fades into the next.
 const SHOT_TIME := 7.0
 const FADE_TIME := 1.5
-const OPTIONS := ["New Game", "Test Rooms"]
+## The menu; Difficulty shows the setting ("Difficulty: Easy") and picking
+## it (or left / right on it) steps to the next.
+const OPTIONS := ["New Game", "Test Rooms", "Difficulty"]
 const MENU_TOP := 214.0
 const MENU_GAP := 34.0
 
@@ -95,6 +97,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.position = Vector2(roundf((size_or_viewport().x - menu.size.x) / 2.0), MENU_TOP)
 	menu.chosen.connect(func(_i: int) -> void: choose())
+	_show_difficulty()
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -150,6 +153,32 @@ func choose() -> void:
 			_start(NEW_GAME_ROOM, false)
 		"Test Rooms":
 			_start(TEST_ROOM, true)
+		"Difficulty":
+			step_difficulty(1)
+
+
+## Steps the difficulty setting (GameState.difficulty) by `step`, round.
+func step_difficulty(step: int) -> void:
+	GameState.difficulty = wrapi(GameState.difficulty + step, 0, GameState.DIFFICULTY_NAMES.size()) as GameState.Difficulty
+	_show_difficulty()
+
+
+func _show_difficulty() -> void:
+	menu.set_label(OPTIONS.find("Difficulty"), "Difficulty: %s" % GameState.difficulty_name())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Left / right on Difficulty step it.
+	if leaving or OPTIONS[menu.selected] != "Difficulty":
+		return
+	var step := 0
+	if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"move_left"):
+		step = -1
+	elif event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"move_right"):
+		step = 1
+	if step != 0:
+		get_viewport().set_input_as_handled()
+		step_difficulty(step)
 
 
 ## Fades out, then starts the game in `room_path` (with the test rooms a

@@ -12,7 +12,8 @@ and sewer taking turns, and two options, chosen with up / down (stick, D-pad,
 arrows, W / S; the stick steps once per push, again when it's back to
 neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
-selected one glows yellow. **New Game** starts the test world (rooms linked
+selected one glows yellow; the third option sets the difficulty
+(see Spawn points, dying and difficulty). **New Game** starts the test world (rooms linked
 by portals) in its hub, with no abilities: the debug controls work as ever,
 but F4 / LB / RB don't switch test rooms, since the world isn't one of them.
 **Test Rooms** starts in the AI arena with every ability, the test rooms a
@@ -184,7 +185,36 @@ crisp; drawn at 16 px, each of its pixels is 2x2.
 In room maps a hazard (`^`) turns to face away from the ground it touches, so
 it can line floors, ceilings and walls. A row of floor hazards with solid
 ground at both ends, level with it, counts as a pit trap; in the Alley only
-pit traps get rusty nails.
+pit traps get rusty nails. Every hazard, whatever its art, has the same
+telegraph (`Spikes`): a red haze rising from its base, gently pulsing, and
+a white glint that runs along rows of hazards every 2.5 s
+(`shaders/hazard_glint.gdshader`).
+
+### Spawn points, dying and difficulty
+
+Dying brings the cat back by the portal it came into the room through:
+each portal has a spawn point (`Portal<id>`, e.g. `PortalW8`, under the
+room's Spawns) that the baker works out, the safe spot nearest the opening
+by the way in: on ground or a platform at least 3 tiles wide, 2 tiles inside
+the room's edge, nothing hazardous (hazards, water, cobwebs, bouncers,
+crumbling or floating ground, steam, jets) within 3 tiles. A `spawn <portal>
+x y` decor line places one by hand. `Default` (`P` in the map) is where a
+room's entered without a portal (the game's start).
+
+Enemies may be placed near spawn points, but the cat must have time to
+react: `SpawnRules` (`scripts/enemies/spawn_rules.gd`) has each type's
+threat (how fast it closes in, its reach and wind-up, its shots' range and
+speed), and an enemy must need at least 1 s to land a hit on a cat at the
+spawn point, and be at least 6 tiles off (a grey rat, dashing at 150 px/s,
+about 10 tiles; a slime about 6). The baker warns about any that's too near,
+and the smoke tests check the test world. New enemy types need a line in
+`SpawnRules.THREATS`.
+
+The difficulty (`GameState.difficulty`: Easy, Normal or Hard, Easy by
+default) is set on the title screen (Difficulty: pick it, or left / right
+on it, to step it). For now it decides only what dying does to the room: on
+Easy it stays as it was (beaten enemies stay beaten); on Normal and Hard it
+starts afresh, as if just entered.
 
 Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
 file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **F4**
@@ -366,8 +396,8 @@ the pantry (up through its ceiling into the stairwell), the tall back
 stairwell (both passages east of the hub come into it at different heights)
 and the attic (over the stairwell, and back west into the study above the
 hub). Every room is furnished; every room but the hub has enemies (the
-house's types, mostly normal, a few elite and ultra; placed with `enemy`
-lines in the decor files) and some have toy bricks and cacti. The kitchen
+house's types, all normal for now, kept clear of the spawn points by
+SpawnRules; placed with `enemy` lines in the decor files) and some have toy bricks and cacti. The kitchen
 has the Double Jump shrine (AbilityShrine: a feather glowing over a carved
 pedestal, placed with a `shrine` line; taking it shows the AbilityBanner,
 holding the game still until a press), and the attic is past two ledges
@@ -389,6 +419,12 @@ installed: in the editor, Editor > Manage Export Templates). The build is
 committed: about 43 MB, nearly all of it the engine (`index.wasm`), which
 only changes with a new Godot version. `web/.gdignore` keeps Godot from
 importing it.
+
+`tools/web/.htaccess` is copied into the build: on an Apache host it tells
+browsers (mobile ones especially, which otherwise keep an old build for
+days) to check for a new build every time the page loads (`Cache-Control:
+no-cache` on the page and the game's files; unchanged files come back as a
+quick 304), and gives `.wasm` its proper type. Icons cache for a day.
 
 Pushing a change to `web/` on main deploys it:
 `.github/workflows/deploy-web.yml` uploads the folder to the website over
@@ -456,7 +492,7 @@ the first part of their id); F5 respawns them, F6 cycles the rank they
 spawn at and F7 / Shift+F7 changes type, and with the debug controls on Left
 Trigger adds another set, the D-pad changes type (left / right) and rank (up /
 down), L3 / F12 switches the spawn points between the floor ("A" cells in the
-room map) and the platforms ("B" cells, one platform per subtype, lowest
+room map) and the platforms ("Q" cells, one platform per subtype, lowest
 first), and Right Trigger clears them all. Bosses (the 48 px creatures) are left out
 until the boss pass.
 

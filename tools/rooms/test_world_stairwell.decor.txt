@@ -29,7 +29,7 @@ Sconce 9 36
 Sconce 24 25
 Pendant 14 3 0 4
 Pendant 34 3 0 4
-enemy rat_grey 15 44
-enemy ghost_pale 25 33 elite
+enemy rat_grey 17 28
+enemy ghost_pale 25 33
 enemy wisp_arcane 30 20
-enemy imp_ember 26 8
+enemy imp_ember 32 18

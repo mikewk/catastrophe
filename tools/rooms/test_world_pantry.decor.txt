@@ -11,5 +11,5 @@ Kettle 12 7
 Table 6 10
 Chair 9 10
 WallClock 16 5
-enemy rat_grey 12 10 ultra
+enemy slime_green 16 10
 enemy imp_ember 14 4

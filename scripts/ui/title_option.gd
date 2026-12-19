@@ -40,6 +40,15 @@ func _init(label := "", size_px := 16) -> void:
 	mouse_entered.connect(func() -> void: hovered.emit())
 
 
+## Changes the option's text (and its size to fit).
+func set_text(label: String) -> void:
+	text = label
+	var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	custom_minimum_size = Vector2(w + 8 * px, font_size + 6 * px)
+	size = custom_minimum_size
+	queue_redraw()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()  # first: being chosen can take it out of the tree at once

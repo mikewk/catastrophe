@@ -32,5 +32,7 @@ echo "Exporting v$version"
 mkdir -p web
 rm -f web/index.*
 touch web/.gdignore  # Godot leaves the build alone (no importing its images)
+# Caching headers for Apache hosts: browsers check for a new build each load.
+cp tools/web/.htaccess web/.htaccess
 "$GODOT" --headless --export-release "Web" web/index.html
 ls -la web/

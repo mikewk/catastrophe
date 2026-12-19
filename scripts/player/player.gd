@@ -118,6 +118,10 @@ var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
 var _air_jumps_used := 0
 var _input_lock_timer := 0.0
+## Hopping out of a floor opening onto the floor beside it (hop_onto): the x
+## to land at and the floor's top. NAN when not hopping.
+var _hop_x := NAN
+var _hop_floor := 0.0
 ## Only normal and double jumps get shorter when jump is released early;
 ## wall jumps and bounces always get their full height.
 var _jump_cuttable := false
@@ -204,6 +208,20 @@ func enter_at(pos: Vector2, vel: Vector2, hold := 0.0) -> void:
 	_last_safe_position = pos
 	_input_lock_timer = maxf(_input_lock_timer, hold)
 	camera.snap()
+
+
+## Carries the cat, just come up through a floor opening, onto the floor
+## beside it: straight up until its feet clear the floor's top (`floor_y`),
+## then across to `x`, with the controls held off until it lands (or a
+## second passes).
+func hop_onto(x: float, floor_y: float) -> void:
+	_hop_x = x
+	_hop_floor = floor_y
+	_input_lock_timer = maxf(_input_lock_timer, 1.0)
+
+
+func is_hopping() -> bool:
+	return not is_nan(_hop_x)
 
 
 ## The upward speed that rises `height` px (negative: up).
@@ -725,12 +743,27 @@ func _input_y() -> float:
 
 ## Up / down for scratching and climbing: swapped too while under an ultra
 ## shade_void's curse.
+func _hop_step() -> void:
+	var landed := is_on_floor() and global_position.y <= _hop_floor + 1.0
+	if landed or _input_lock_timer <= 0.0 or state == State.DEAD:
+		_hop_x = NAN
+		_input_lock_timer = 0.0
+		return
+	if global_position.y > _hop_floor - 1.0:
+		velocity.x = 0.0  # still below the floor's top: straight up
+	else:
+		velocity.x = clampf((_hop_x - global_position.x) * 10.0, -run_speed, run_speed)
+
+
 func _input_y_cursed() -> float:
 	var y := _input_y()
 	return -y if _curse_time > 0.0 and _curse_vertical else y
 
 
 func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -> void:
+	if is_hopping():
+		_hop_step()
+		return
 	if _input_lock_timer > 0.0:
 		return
 	var speed := sprint_speed if _sprinting else run_speed

@@ -24,7 +24,7 @@ Sconce 13 15
 Sconce 44 15
 Pendant 22 3 0 4
 Pendant 38 3 0 4
-enemy spider_venom 10 21
-enemy slime_green 30 21 ultra
-enemy imp_ember 25 8 elite
-enemy ghost_pale 40 10 elite
+enemy spider_venom 23 16
+enemy slime_green 22 21
+enemy imp_ember 25 8
+enemy ghost_pale 40 10

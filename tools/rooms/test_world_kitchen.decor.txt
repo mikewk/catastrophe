@@ -22,7 +22,7 @@ CopperPans 12 10
 WallClock 24 5
 Pendant 10 3 0 4
 Pendant 30 3 0 4
-enemy rat_grey 14 15
-enemy rat_grey 36 15 elite
-enemy slime_green 28 15
+enemy rat_grey 30 15
+enemy rat_grey 36 15
+enemy slime_green 15 15
 enemy spider_venom 35 11

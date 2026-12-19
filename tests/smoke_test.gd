@@ -1200,13 +1200,13 @@ func _title_checks() -> void:
 			and label.position.x + label.size.x < logo_right and label.position.y < TitleScreen.MENU_TOP,
 			"the version (%s) is under the title, on the right" % label.text)
 	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["New Game", "Test Rooms"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
-			"it offers New Game and Test Rooms, New Game selected")
+	_check(names == ["New Game", "Test Rooms", "Difficulty: Easy"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
+			"it offers New Game, Test Rooms and Difficulty (Easy), New Game selected %s" % str(names))
 	var picks := []
-	for action: StringName in [&"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
+	for action: StringName in [&"ui_down", &"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
 		await _tap_action(action)
 		picks.append(title.menu.selected)
-	_check(picks == [1, 0, 1, 0, 1], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
+	_check(picks == [1, 2, 0, 2, 0, 2], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
 	# The stick: one step per push, however it wobbles past the threshold.
 	title.menu.select(0)
 	await _stick(0.9)
@@ -1216,7 +1216,7 @@ func _title_checks() -> void:
 	_check(once == 1 and title.menu.selected == 1, "the stick moves the selection once per push, not on every wobble")
 	await _stick(0.0, 2)
 	await _stick(0.9)
-	_check(title.menu.selected == 0, "back to neutral, it can move again")
+	_check(title.menu.selected == 2, "back to neutral, it can move again")
 	await _stick(0.0, 2)
 	# Held over, it steps again every stick_repeat (0.25 s).
 	title.menu.select(0)
@@ -1224,7 +1224,7 @@ func _title_checks() -> void:
 	await _frames(int(title.menu.stick_repeat * 60) - 4)
 	var before := title.menu.selected
 	await _frames(8)
-	_check(before == 1 and title.menu.selected == 0, "held over, it steps again after %.2f s" % title.menu.stick_repeat)
+	_check(before == 1 and title.menu.selected == 2, "held over, it steps again after %.2f s" % title.menu.stick_repeat)
 	title.menu.stick_repeat = 0.5
 	title.menu.select(0)
 	await _stick(0.0, 2)
@@ -1232,7 +1232,7 @@ func _title_checks() -> void:
 	await _frames(20)
 	var slow := title.menu.selected
 	await _frames(14)
-	_check(slow == 1 and title.menu.selected == 0, "the timeout is configurable (0.5 s)")
+	_check(slow == 1 and title.menu.selected == 2, "the timeout is configurable (0.5 s)")
 	title.menu.stick_repeat = 0.25
 	await _stick(-0.9)
 	var flicked := title.menu.selected
@@ -1240,6 +1240,18 @@ func _title_checks() -> void:
 	_check(flicked == 1, "up on the stick goes up, even flicked straight from down")
 	title.menu.select(1)
 	_check(title.menu.options[1].selected and not title.menu.options[0].selected, "only the selected option glows")
+	# Difficulty: picking it, or left / right on it, steps the setting
+	# (Easy, Normal, Hard, round); it starts nothing.
+	title.menu.select(2)
+	var steps := []
+	for action: StringName in [&"ui_accept", &"move_right", &"move_right", &"ui_left", &"move_left"]:
+		await _tap_action(action)
+		steps.append(title.menu.options[2].text.get_slice(": ", 1))
+	_check(steps == ["Normal", "Hard", "Easy", "Hard", "Normal"] and GameState.difficulty == GameState.Difficulty.NORMAL
+			and started.is_empty(), "Difficulty steps through Easy, Normal and Hard %s" % str(steps))
+	await _tap_action(&"move_left")
+	_check(GameState.difficulty == GameState.Difficulty.EASY and GameState.resets_room_on_death() == false,
+			"back to Easy (the default), where dying doesn't reset the room")
 	# New Game starts the test world; Test Rooms, the AI arena.
 	title.menu.select(0)
 	await _tap_action(&"ui_accept")
@@ -1522,7 +1534,7 @@ func _test_world_checks() -> void:
 	var hazards := 0
 	for r: String in WORLD_ROOMS:
 		var room: Room = load("res://scenes/rooms/test_world_%s.tscn" % r).instantiate()
-		var enemies := room.find_children("*", "BestiaryEnemy", true, false)
+		var enemies: Array[Node] = room.find_children("*", "BestiaryEnemy", true, false)
 		if (r == "hub") != enemies.is_empty():
 			empty.append(r)
 		for e: BestiaryEnemy in enemies:
@@ -1533,10 +1545,48 @@ func _test_world_checks() -> void:
 			hazards += 1
 		room.free()
 	_check(empty.is_empty() and foreign.is_empty(), "enemies in every test world room but the hub, all of the house's types %s %s" % [str(empty), str(foreign)])
-	_check(ranks.get(Enemy.Rank.NORMAL, 0) > ranks.get(Enemy.Rank.ELITE, 0) + ranks.get(Enemy.Rank.ULTRA, 0)
-			and ranks.get(Enemy.Rank.ELITE, 0) > 0 and ranks.get(Enemy.Rank.ULTRA, 0) > 0,
-			"mostly normal, some elite and ultra %s" % str(ranks))
 	_check(hazards >= 5, "hazards in some of the rooms (%d)" % hazards)
+	_check(ranks.keys() == [Enemy.Rank.NORMAL], "all at normal rank, for now %s" % str(ranks))
+	# A spawn point by every portal, on safe ground: standing on something,
+	# well inside the room, nothing hazardous within 3 tiles; and no enemy
+	# placed nearer one than SpawnRules allows.
+	var missing := []
+	var unsafe := []
+	var near := []
+	for r: String in WORLD_ROOMS:
+		var id := "test_world_" + r
+		var room: Room = load(WorldData.room(id).scene).instantiate()
+		add_child(room)
+		await _frames(1)
+		for pid: String in WorldData.portals(id):
+			var name := StringName("Portal" + pid)
+			if not room.has_spawn(name):
+				missing.append("%s:%s" % [id, pid])
+				continue
+			var at := room.get_spawn(name)
+			var cell := Vector2i(at / TILE) - Vector2i(0, 1)
+			var under := room.terrain.get_cell_source_id(cell + Vector2i.DOWN) != -1
+			var inside := cell.x >= 2 and cell.x < room.size_tiles.x - 2
+			var clear := true
+			for h in room.find_children("*", "Spikes", true, false):
+				if (h as Node2D).global_position.distance_to(at - Vector2(0, TILE / 2.0)) < 3.5 * TILE:
+					clear = false
+			for w in room.find_children("*", "Water", true, false):
+				var pool := Rect2((w as Node2D).global_position, Vector2((w as Water).size_cells) * TILE).grow(3 * TILE)
+				if pool.has_point(at):
+					clear = false
+			if not (under and inside and clear):
+				unsafe.append("%s:%s" % [id, pid])
+		near.append_array(SpawnRules.violations(room))
+		room.queue_free()
+	await _frames(1)
+	_check(missing.is_empty(), "every portal in the world has a spawn point %s" % str(missing))
+	_check(unsafe.is_empty(), "each stands on ground, well inside the room, clear of hazards %s" % str(unsafe))
+	_check(near.is_empty(), "no enemy is placed nearer a spawn point than SpawnRules allows %s" % str(near))
+	_check(SpawnRules.min_distance("rat_grey", Enemy.Rank.NORMAL) > SpawnRules.min_distance("slime_green", Enemy.Rank.NORMAL)
+			and SpawnRules.min_distance("ooze_rot", Enemy.Rank.NORMAL) == SpawnRules.MIN_DISTANCE
+			and SpawnRules.time_to_hit("rat_grey", 0, SpawnRules.min_distance("rat_grey", 0)) >= SpawnRules.REACT,
+			"fast enemies must be placed further off than slow ones, never nearer than 6 tiles")
 	# Portals that only partly line up on the world grid, each still linking
 	# both ways.
 	var partial := []
@@ -1564,6 +1614,31 @@ func _test_world_checks() -> void:
 	if not game.entered_through.is_connected(_on_entered):
 		game.entered_through.connect(_on_entered)
 	GameState.god_mode = true  # the enemies would get in the way
+	# Up through a floor opening right by either edge, drifting that way: the
+	# cat still hops onto the floor beside it (it used to catch on the
+	# floor's edge and drop back).
+	var hops := []
+	for side: Array in [[30 * TILE + 11.0, &"move_left"], [33 * TILE - 11.0, &"move_right"]]:
+		game.load_room(load("res://scenes/rooms/test_world_down.tscn"))
+		game.clear_enemies()
+		player.place_at(Vector2(side[0], 3 * TILE))
+		await _frames(3)
+		Input.action_press(&"jump")
+		await _frames(2)
+		Input.action_press(side[1])
+		var up := await _until_room("test_world_hub", 60)
+		Input.action_release(&"jump")
+		Input.action_release(side[1])
+		var on_floor := false
+		for i in 120:
+			await _frames(1)
+			if player.is_on_floor() and not player.is_hopping():
+				on_floor = true
+				break
+		var px := player.global_position.x
+		hops.append(up and on_floor and game.current_room_id == "test_world_hub"
+				and absf(player.global_position.y - 22 * TILE) < 1.5 and (px < 30 * TILE or px > 33 * TILE))
+	_check(hops == [true, true], "up through a floor opening by either edge, onto the floor beside it %s" % str(hops))
 	# A wide archway into a small opening: the cat comes out of the smaller
 	# one, on the pantry's floor.
 	await _walk_out("test_world_kitchen", Vector2(47 * TILE, 16 * TILE), &"move_right")
@@ -1618,6 +1693,32 @@ func _test_world_checks() -> void:
 	await _frames(3)
 	shrine = game.current_room.find_child("DoubleJumpShrine", true, false) as AbilityShrine
 	_check(shrine != null and shrine.is_empty(), "back in the room, the shrine's empty")
+	# Dying brings the cat back by the portal it came in through. On Easy
+	# the room stays as it was; on Normal (and Hard) it starts afresh.
+	for level: GameState.Difficulty in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL]:
+		GameState.difficulty = level
+		game.load_room(load("res://scenes/rooms/test_world_down.tscn"))
+		game.clear_enemies()
+		await _walk_out("test_world_down", Vector2(36 * TILE, 14 * TILE), &"move_right")
+		var room: Room = game.current_room
+		var enemies: Array[Node] = room.find_children("*", "BestiaryEnemy", true, false)
+		var all: int = enemies.size()
+		(enemies[0] as BestiaryEnemy).queue_free()
+		await _frames(2)
+		player.global_position = Vector2(25 * TILE, 15 * TILE)  # wandered off
+		player._die()
+		await _frames(roundi(player.death_respawn_delay * 60) + 10)
+		var spot: Vector2 = game.current_room.get_spawn(&"PortalW6")
+		var count: int = game.current_room.find_children("*", "BestiaryEnemy", true, false).size()
+		var by_portal: bool = game.current_room_id == "test_world_kitchen" and player.global_position.distance_to(spot) < 2.0 \
+				and player.state != Player.State.DEAD
+		if level == GameState.Difficulty.EASY:
+			_check(by_portal and game.current_room == room and count == all - 1,
+					"on Easy, dying brings the cat back by the portal it came in by, the room as it was (%d of %d)" % [count, all])
+		else:
+			_check(by_portal and game.current_room != room and count == all,
+					"on Normal, the same spot, and the room starts afresh (%d of %d)" % [count, all])
+	GameState.difficulty = GameState.Difficulty.EASY
 	GameState.god_mode = false
 	GameState.clear_abilities()
 

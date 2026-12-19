@@ -1,0 +1,32 @@
+# Cat-astrophe's web build (copied into web/ by tools/export_web.sh).
+#
+# Browsers (mobile ones especially) keep an old build for days when the
+# server says nothing about caching. These headers make them check for a new
+# build every time the page loads: unchanged files come back as a quick
+# "304 Not Modified" (no download), a new build is fetched straight away.
+# Needs Apache with mod_headers (most shared hosts have it).
+
+<IfModule mod_headers.c>
+	# The page and the game itself: always check.
+	<FilesMatch "\.(html|js|wasm|pck|json)$">
+		Header set Cache-Control "no-cache, must-revalidate"
+		Header unset Expires
+	</FilesMatch>
+	# Icons: a day is fine.
+	<FilesMatch "\.(png|ico)$">
+		Header set Cache-Control "public, max-age=86400"
+	</FilesMatch>
+</IfModule>
+
+# Some hosts set far-off expiry dates for everything; not for the game.
+<IfModule mod_expires.c>
+	<FilesMatch "\.(html|js|wasm|pck|json)$">
+		ExpiresActive Off
+	</FilesMatch>
+</IfModule>
+
+# Validators for the 304s: by when a file changed and its size.
+FileETag MTime Size
+
+# Lets browsers compile the engine while it downloads.
+AddType application/wasm .wasm

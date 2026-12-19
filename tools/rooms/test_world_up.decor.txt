@@ -22,6 +22,6 @@ Sconce 6 15
 Sconce 30 11
 Pendant 10 3 0 4
 Pendant 27 3 0 4
-enemy spider_venom 6 21
+enemy spider_venom 24 13
 enemy rat_grey 34 21
 enemy wisp_arcane 20 10

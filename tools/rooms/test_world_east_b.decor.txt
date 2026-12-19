@@ -9,5 +9,5 @@ Sink 10 9
 Dresser 18 9
 WallClock 24 4
 CopperPans 30 5
-enemy rat_grey 14 9
+enemy slime_green 11 9
 enemy ghost_pale 26 5

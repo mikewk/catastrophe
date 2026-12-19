@@ -88,6 +88,24 @@ func _process(delta: float) -> void:
 		energy_changed.emit(energy, max_energy)
 
 
+## How hard the game is, set on the title screen before starting (it lasts
+## past new_game). For now it decides only what dying does to the room:
+## on Easy the room stays as it was (enemies beaten stay beaten, the rest
+## where they are); on Normal and Hard it starts afresh, as if re-entered.
+enum Difficulty { EASY, NORMAL, HARD }
+const DIFFICULTY_NAMES := ["Easy", "Normal", "Hard"]
+var difficulty := Difficulty.EASY
+
+
+func difficulty_name() -> String:
+	return DIFFICULTY_NAMES[difficulty]
+
+
+## Whether dying resets the room the cat's in (all but Easy).
+func resets_room_on_death() -> bool:
+	return difficulty != Difficulty.EASY
+
+
 ## The on-screen touch controls (TouchControls) show in the game: on by
 ## default on a phone or tablet.
 var touch_controls := TouchControls.is_mobile()

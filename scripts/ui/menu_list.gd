@@ -58,6 +58,14 @@ func add_option(label: String) -> void:
 	select(selected)
 
 
+## Changes option `i`'s text, keeping the options centred.
+func set_label(i: int, label: String) -> void:
+	options[i].set_text(label)
+	var middle := position.x + size.x / 2.0
+	_lay_out()
+	position.x = roundf(middle - size.x / 2.0)
+
+
 func _lay_out() -> void:
 	var widest := 0.0
 	for option in options:

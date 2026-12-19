@@ -8,6 +8,8 @@
 - Time anything in the game with game time (`GameState.game_time()`, frames,
   timers, tweens), never the real clock (`Time.get_ticks_msec()`): the
   unthrottled tests run far faster than wall-clock time.
+- New enemy types get a line in `SpawnRules.THREATS`
+  (`scripts/enemies/spawn_rules.gd`: how near spawn points they may be placed).
 - New enemy types get an `ai_test.gd` section (added to `SECTIONS` and the
   `checks` table) that stands alone: it may not rely on an earlier section.
 - Rooms link through portals (openings in a map's outer edge) by

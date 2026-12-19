@@ -4,7 +4,7 @@ extends Node2D
 ## of the enemy type being worked on at its spawn points (its Marker2D
 ## children), labelled with id and rank (labels show only with the debug
 ## controls on). There are two layouts of spawn points: on the floor ("A"
-## cells in the room map, Spawn*), and on the platforms ("B" cells,
+## cells in the room map, Spawn*), and on the platforms ("Q" cells,
 ## PlatformSpawn*: one platform per subtype, lowest platforms first).
 ##
 ## Test controls (with the test tools on, like F1-F4). The controller's are

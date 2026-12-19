@@ -14,5 +14,5 @@ GrandfatherClock 31 10
 PlantStand 35 10
 Pendant 8 2 0 4
 Pendant 28 2 0 4
-enemy slime_green 16 10
-enemy rat_grey 24 10 elite
+enemy slime_green 28 10
+enemy ghost_pale 12 10

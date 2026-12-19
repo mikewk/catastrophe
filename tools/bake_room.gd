@@ -13,7 +13,18 @@ extends Node
 ##                               so it can line floors, ceilings and walls
 ##                               (floor hazards in a pit trap, with solid
 ##                               ground level at both ends, hurt enemies too)
-##   P  default spawn point   R  rat (BESTIARY grey and plague rats, alternating)
+##   P  default spawn point (where the room's entered without a portal)
+##   R  rat (BESTIARY grey and plague rats, alternating)
+##
+## Each portal (an opening in the map's border, as tools/world.py finds them)
+## also gets a spawn point of its own, "Portal<id>" (PortalW8...): where the
+## cat comes back after dying, having come in that way. It's the safe spot
+## nearest the opening (by open cells, not through walls): standing on
+## ground or a platform at least 3 cells wide, room to stand, 2 cells inside
+## the room's edge, and nothing hazardous (hazards, water, cobwebs, bouncers,
+## crumbling or floating ground, steam, jets) within 3 cells. A decor
+## "spawn" line puts one by hand. The baker warns about any enemy placed
+## nearer a spawn point than SpawnRules allows.
 ##   1-5  ability pickup: 1 Dash, 2 Double Jump, 3 Wall Jump, 4 Wall Climb, 5 Dig
 ##   /  slope rising to the right, \  slope falling to the right: steep
 ##      45-degree roofs the cat slides down (it can jump while sliding)
@@ -65,7 +76,7 @@ extends Node
 ##      (scripts/world/mob_arena.gd), which puts one of each subtype of the
 ##      enemy type being tested at these points (F5-F7 to respawn, change
 ##      rank and change type)
-##   B  AI arena platform spawn point: like A, but the arena's other layout
+##   Q  AI arena platform spawn point: like A, but the arena's other layout
 ##      (L3/F12 switches): put each on its own platform, so each subtype gets
 ##      one. They're filled lowest first, then left to right
 ## An optional tools/rooms/<name>.hint.txt becomes the room's HUD hint text.
@@ -113,6 +124,10 @@ extends Node
 ##                                       fungus grows on the nearest surface.
 ##                                       Enemies come back each time the room
 ##                                       is entered
+##   spawn <portal id> x y               the spawn point for that portal
+##                                       (e.g. W8), standing on the bottom of
+##                                       cell (x, y), instead of the one the
+##                                       baker works out
 ##   shrine <ability> x y                an ability shrine (AbilityShrine:
 ##                                       a feather over a pedestal for
 ##                                       double_jump) standing on the bottom
@@ -510,7 +525,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					pickup.set("ability", ABILITIES[int(c) - 1])
 				"E":
 					creature_slots.append(cell)
-				"A", "B":
+				"A", "Q":
 					var arena := root.get_node_or_null(^"MobArena")
 					if arena == null:
 						arena = Node2D.new()
@@ -564,6 +579,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 				_:
 					push_warning("Unknown map character '%s' at %s" % [c, cell])
 
+	_place_portal_spawns(room_name, spawns, lines)
 	_place_creatures(root, entities, creature_slots)
 	_place_crates(root, entities, lines, crate_cells)
 	var pools := _place_water(root, entities, water_cells, raft_cells, lily_cells)
@@ -575,6 +591,8 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	_place_bales(root, entities, bale_cells, Vector2i(2, 2))
 	_place_bales(root, entities, stack_cells, Vector2i(2, 4))
 	_apply_decor(room_name, root, terrain, lines)
+	for v: Array in SpawnRules.violations(root):
+		push_warning("%s: %s is %d px from spawn point %s; at least %d (SpawnRules)" % [room_name, v[0], v[2], v[1], v[3]])
 
 	# Test rooms are exempt from the 3x4 screen limit on game rooms.
 	var size := Vector2(terrain.get_used_rect().size * TILE)
@@ -630,6 +648,12 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				_place_path(root, parts)
 			"enemy":
 				_place_enemy(root, parts)
+			"spawn":
+				var marker := root.get_node_or_null(NodePath("Spawns/Portal" + parts[1])) as Marker2D
+				if marker == null:
+					push_error("spawn: no portal %s in %s" % [parts[1], room_name])
+				else:
+					marker.position = Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE)
 			"shrine":
 				var shrine := _spawn(root, root.get_node("Entities"), _scenes["shrine"],
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
@@ -1454,6 +1478,101 @@ func _place_creatures(root: Node, parent: Node, slots: Array[Vector2i]) -> void:
 	for i in mini(slots.size(), ids.size()):
 		var feet := Vector2(slots[i].x * TILE + TILE / 2.0, (slots[i].y + 1) * TILE)
 		_spawn_creature(root, parent, ids[i], feet)
+
+
+# --- Portal spawn points ---------------------------------------------------------
+
+## Cells the cat can't pass (for finding the way in from a portal).
+const SPAWN_BLOCKS := "#S/\\CGZBTH"
+## Ground that's safe to stand on, and things not to stand near.
+const SPAWN_GROUND := "#-"
+const SPAWN_HAZARDS := "^~FLWMJYUX"
+
+
+## The map's portals as tools/world.py names them: {id: [side, start, length]}.
+static func find_portals(lines: PackedStringArray) -> Dictionary:
+	var h := lines.size()
+	var w := 0
+	for line in lines:
+		w = maxi(w, line.length())
+	var cell := func(x: int, y: int) -> String:
+		return lines[y][x] if x < lines[y].length() else " "
+	var out := {}
+	for side in ["N", "S", "W", "E"]:
+		var count := w if side in ["N", "S"] else h
+		var run_start := -1
+		for i in range(1, count):
+			var open := false
+			if i < count - 1:
+				var c: String = cell.call(i, 0) if side == "N" else cell.call(i, h - 1) if side == "S" \
+						else cell.call(0, i) if side == "W" else cell.call(w - 1, i)
+				open = not c in "#S"
+			if open and run_start < 0:
+				run_start = i
+			elif not open and run_start >= 0:
+				out["%s%d" % [side, run_start]] = [side, run_start, i - run_start]
+				run_start = -1
+	return out
+
+
+## A spawn point for each portal: the nearest safe place to stand, by the
+## way in from the opening.
+func _place_portal_spawns(room_name: String, spawns: Node2D, lines: PackedStringArray) -> void:
+	var h := lines.size()
+	var w := 0
+	for line in lines:
+		w = maxi(w, line.length())
+	var at := func(x: int, y: int) -> String:
+		if x < 0 or y < 0 or y >= h:
+			return "#"
+		return lines[y][x] if x < lines[y].length() else ("#" if x >= w else " ")
+	var safe := func(x: int, y: int) -> bool:
+		if x < 2 or x > w - 3 or y < 1 or y > h - 2:
+			return false
+		for dx in [-1, 0, 1]:
+			if not String(at.call(x + dx, y + 1)) in SPAWN_GROUND:
+				return false
+			for dy in [0, -1]:
+				if String(at.call(x + dx, y + dy)) in SPAWN_BLOCKS or String(at.call(x + dx, y + dy)) in SPAWN_GROUND:
+					return false
+		for dy in range(-3, 4):
+			for dx in range(-3, 4):
+				if String(at.call(x + dx, y + dy)) in SPAWN_HAZARDS:
+					return false
+		return true
+	for pid: String in find_portals(lines):
+		var p: Array = find_portals(lines)[pid]
+		var mid: int = p[1] + p[2] / 2
+		var bottom: int = p[1] + p[2] - 1
+		var start: Vector2i
+		match p[0]:
+			"N": start = Vector2i(mid, 1)
+			"S": start = Vector2i(mid, h - 2)
+			"W": start = Vector2i(1, bottom)
+			_: start = Vector2i(w - 2, bottom)
+		# Breadth first through open cells from the opening: the first safe
+		# spot found is the nearest by the way in.
+		var seen := {start: true}
+		var queue: Array[Vector2i] = [start]
+		var found := Vector2i(-1, -1)
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_front()
+			if safe.call(c.x, c.y):
+				found = c
+				break
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var n := c + d
+				if n.x < 0 or n.y < 0 or n.x >= w or n.y >= h or seen.has(n) or String(at.call(n.x, n.y)) in SPAWN_BLOCKS:
+					continue
+				seen[n] = true
+				queue.append(n)
+		if found.x < 0:
+			push_warning("%s: no safe spawn point near portal %s" % [room_name, pid])
+			continue
+		var marker := Marker2D.new()
+		marker.name = "Portal" + pid
+		marker.position = Vector2(found.x * TILE + TILE / 2.0, (found.y + 1) * TILE)
+		_add(spawns.owner, spawns, marker)
 
 
 ## An "enemy <id> x y [rank]" decor line: a creature placed in the room.

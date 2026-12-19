@@ -31,12 +31,16 @@ const FADE_OUT := 0.12
 const FADE_IN := 0.15
 ## How far inside a room's edge the cat appears, coming through a portal.
 const ENTRY_INSET := 10.0
-## Coming up through a floor: how high it hops, and for how long its push
-## toward the ledge holds whatever's pressed.
+## Coming up through a floor: how high it hops (then Player.hop_onto carries
+## it across onto the floor beside the opening).
 const HOP_HEIGHT := 44.0
-const HOP_HOLD := 0.45
+## Half the cat's body width (its collision box is 20 px wide).
+const HALF_WIDTH := 10.0
 
 var _rt_down := false
+## The spawn point the cat comes back to after dying ("Portal<id>" for the
+## portal it came in through, or Default); empty for none.
+var spawn_point := &""
 var current_room: Room
 ## The current room's id in the world ("" for a room that isn't in it).
 var current_room_id := ""
@@ -70,6 +74,7 @@ func _ready() -> void:
 	touch = TouchControls.new()
 	touch.visible = GameState.touch_controls
 	touch_layer.add_child(touch)
+	player.respawned.connect(_on_respawned)
 	hud.map_screen.game = self
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
@@ -82,6 +87,7 @@ func _ready() -> void:
 func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> void:
 	_swap_room(room_scene)
 	player.place_at(current_room.get_spawn(spawn_name))
+	_use_spawn(spawn_name, player.global_position)
 
 
 ## Puts a room in place of the current one (the cat stays where it is).
@@ -183,6 +189,7 @@ func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
 	var along: float = exit.along
 	var pos := Vector2.ZERO
 	var hold := 0.0
+	var hop_x := NAN
 	match q.side:
 		"W", "E":
 			var x := ENTRY_INSET if q.side == "W" else bounds.size.x - ENTRY_INSET
@@ -194,18 +201,46 @@ func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
 			var x := clampf(lo + along if exit.side in ["N", "S"] else (lo + hi) / 2.0, lo + 6.0, hi - 6.0)
 			pos = Vector2(x, Player.BODY_HEIGHT + ENTRY_INSET)
 		"S":
-			var x := clampf(lo + along if exit.side in ["N", "S"] else (lo + hi) / 2.0, lo + 6.0, hi - 6.0)
+			# Wholly inside the opening (so it can't catch on the floor's edge).
+			var inset := minf(HALF_WIDTH + 1.0, (hi - lo) / 2.0)
+			var x := clampf(lo + along if exit.side in ["N", "S"] else (lo + hi) / 2.0, lo + inset, hi - inset)
 			pos = Vector2(x, bounds.size.y - 2.0)
 			# Hop up and over onto the floor beside the opening: the side it's
-			# heading for, or else the nearer one.
+			# heading for, or else the nearer one; straight up until its feet
+			# clear the floor, then across (Player.hop_onto).
 			vel.y = minf(vel.y, player.jump_velocity_for(HOP_HEIGHT))
 			var dir := signf(vel.x) if absf(vel.x) > 40.0 else (-1.0 if x - lo < hi - x else 1.0)
-			var ledge := (lo - 8.0) if dir < 0.0 else (hi + 8.0)
-			vel.x = clampf((ledge - x) / (HOP_HOLD * 0.8), -player.run_speed, player.run_speed)
-			hold = HOP_HOLD
+			hop_x = (lo - HALF_WIDTH - 4.0) if dir < 0.0 else (hi + HALF_WIDTH + 4.0)
+			vel.x = 0.0
 	player.enter_at(bounds.position + pos, vel, hold)
-	# Dying here brings the cat back at the room's start (until checkpoints).
-	player.spawn_position = current_room.get_spawn() if current_room.has_spawn() else bounds.position + pos
+	if not is_nan(hop_x):
+		player.hop_onto(bounds.position.x + hop_x, bounds.end.y - tile)
+	# Dying here brings the cat back by the portal it came in through (its
+	# spawn point, worked out by the baker), until checkpoints.
+	var spawn := StringName("Portal" + portal_id)
+	if not current_room.has_spawn(spawn):
+		spawn = &"Default"
+	_use_spawn(spawn, bounds.position + pos)
+
+
+## Where the cat comes back after dying: the room's spawn point `spawn_name`
+## (or `fallback`, without one).
+func _use_spawn(spawn_name: StringName, fallback: Vector2) -> void:
+	spawn_point = spawn_name if current_room.has_spawn(spawn_name) else &""
+	player.spawn_position = current_room.get_spawn(spawn_name) if spawn_point != &"" else fallback
+
+
+## The cat's back after dying: on Normal and Hard the room starts afresh
+## (GameState.resets_room_on_death), as if it had just come in.
+func _on_respawned() -> void:
+	if current_room == null or not GameState.resets_room_on_death():
+		return
+	var at := player.spawn_position
+	_swap_room(load(current_room.scene_file_path))
+	if spawn_point != &"":
+		at = current_room.get_spawn(spawn_point)
+	player.spawn_position = at
+	player.place_at(at)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if crossing or hud.banner.showing:
