@@ -10,6 +10,8 @@ extends CanvasLayer
 var _toast_timer := 0.0
 ## The map, shown while paused.
 var map_screen: MapScreen
+## Says what a newly found ability does (an AbilityShrine shows it).
+var banner: AbilityBanner
 
 
 var _hint_text := ""
@@ -22,6 +24,9 @@ func _ready() -> void:
 	map_screen = MapScreen.new()
 	map_screen.name = "Map"
 	add_child(map_screen)
+	banner = AbilityBanner.new()
+	banner.name = "AbilityBanner"
+	add_child(banner)
 	_toggles = Label.new()
 	_toggles.name = "DebugToggles"
 	# Under the hearts and energy, clear of the room's help text.
@@ -72,6 +77,8 @@ func set_paused(is_paused: bool) -> void:
 
 
 func _on_ability_unlocked(ability: StringName) -> void:
+	if banner.showing:
+		return  # the banner says so already
 	toast.text = "Unlocked: %s" % GameState.ability_display_name(ability)
 	_toast_timer = 2.5
 	toast.visible = true

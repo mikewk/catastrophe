@@ -359,7 +359,20 @@ The test world (`test_world_*`, New Game on the title screen) has a hub
 with two openings on the left (both to the west room, to two different
 portals), two on the right (to two different rooms), one up through the
 ceiling and one down through a pit, plus a link set by hand from the bottom
-room's right side to the west room's left.
+room's right side to the west room's left. Four more rooms make a loop
+whose doors only partly line up, on the world grid and in the rooms' tiles:
+the kitchen (off the hall below; a wide archway on into the small pantry),
+the pantry (up through its ceiling into the stairwell), the tall back
+stairwell (both passages east of the hub come into it at different heights)
+and the attic (over the stairwell, and back west into the study above the
+hub). Every room is furnished; every room but the hub has enemies (the
+house's types, mostly normal, a few elite and ultra; placed with `enemy`
+lines in the decor files) and some have toy bricks and cacti. The kitchen
+has the Double Jump shrine (AbilityShrine: a feather glowing over a carved
+pedestal, placed with a `shrine` line; taking it shows the AbilityBanner,
+holding the game still until a press), and the attic is past two ledges
+only a double jump reaches: the stairwell's top shelf and the study's
+right-hand ledge.
 
 ## Web build and deploying it
 
@@ -419,7 +432,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen) and `world` (portals between the test world's rooms, and the map). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine) and `touch` (the touch controls). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

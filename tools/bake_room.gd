@@ -105,6 +105,19 @@ extends Node
 ##                                       round and round (loop) or there and
 ##                                       back (pingpong). The beetle_iron
 ##                                       nearest the first point follows it
+##   enemy <creature id> x y [normal|elite|ultra]
+##                                       an enemy (any BESTIARY creature) of
+##                                       that rank (normal if left out)
+##                                       standing on the bottom of cell
+##                                       (x, y); a flyer hovers above it, a
+##                                       fungus grows on the nearest surface.
+##                                       Enemies come back each time the room
+##                                       is entered
+##   shrine <ability> x y                an ability shrine (AbilityShrine:
+##                                       a feather over a pedestal for
+##                                       double_jump) standing on the bottom
+##                                       of cell (x, y); gone once the
+##                                       ability is found
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -191,6 +204,7 @@ var _scenes := {
 	"S": preload("res://scenes/world/soft_block.tscn"),
 	"^": preload("res://scenes/world/spikes.tscn"),
 	"pickup": preload("res://scenes/world/ability_pickup.tscn"),
+	"shrine": preload("res://scenes/world/ability_shrine.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -614,6 +628,13 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				_place_hive(root, parts)
 			"path":
 				_place_path(root, parts)
+			"enemy":
+				_place_enemy(root, parts)
+			"shrine":
+				var shrine := _spawn(root, root.get_node("Entities"), _scenes["shrine"],
+						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
+				shrine.name = "%sShrine" % parts[1].to_pascal_case()
+				shrine.set("ability", parts[1])
 			_:
 				var offset := Vector2.ZERO
 				if parts.size() >= 5:
@@ -1433,6 +1454,32 @@ func _place_creatures(root: Node, parent: Node, slots: Array[Vector2i]) -> void:
 	for i in mini(slots.size(), ids.size()):
 		var feet := Vector2(slots[i].x * TILE + TILE / 2.0, (slots[i].y + 1) * TILE)
 		_spawn_creature(root, parent, ids[i], feet)
+
+
+## An "enemy <id> x y [rank]" decor line: a creature placed in the room.
+func _place_enemy(root: Node, parts: PackedStringArray) -> void:
+	var id := parts[1]
+	if Bestiary.load_frames(id) == null:
+		push_error("enemy: unknown creature " + id)
+		return
+	var ranks := {"normal": Enemy.Rank.NORMAL, "elite": Enemy.Rank.ELITE, "ultra": Enemy.Rank.ULTRA}
+	var rank_name := parts[4] if parts.size() > 4 else "normal"
+	if not ranks.has(rank_name):
+		push_error("enemy: unknown rank " + rank_name)
+		return
+	var feet := Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE)
+	var movement := BestiaryEnemy.movement_for(id)
+	var pos := feet
+	if movement == BestiaryEnemy.Movement.FLY:
+		pos.y -= FLYER_HEIGHT
+	var entities := root.get_node("Entities")
+	var n := entities.get_children().filter(func(e: Node) -> bool:
+		return e is BestiaryEnemy and e.creature_id == id).size()
+	var enemy := _spawn(root, entities, _scenes["E"], pos)
+	enemy.name = "%s%d" % [id.to_pascal_case(), n + 1]
+	enemy.set("creature_id", id)
+	enemy.set("movement", movement)
+	enemy.set("rank", ranks[rank_name])
 
 
 func _spawn_creature(root: Node, parent: Node, id: String, feet: Vector2) -> void:

@@ -1,0 +1,15 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset house
+background house
+# The pantry: up through the ceiling into the stairwell.
+wallpaper KitchenTiles 1 1 18 10
+wallpaper KitchenBorder 1 6 18 6
+ground Quarry 1 11 18 11
+platform Shelf 10 8 15 8
+platform Shelf 3 4 9 4
+Kettle 12 7
+Table 6 10
+Chair 9 10
+WallClock 16 5
+enemy rat_grey 12 10 ultra
+enemy imp_ember 14 4

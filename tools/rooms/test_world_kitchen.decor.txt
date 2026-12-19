@@ -1,0 +1,28 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset house
+background house
+# The kitchen: a pit of toy bricks in the floor, and the Double Jump shrine
+# under the window by the archway to the pantry. Floor surface: the top of
+# row 16.
+wallpaper KitchenTiles 1 1 48 15
+wallpaper KitchenBorder 1 7 48 7
+ground Quarry 1 16 48 16
+platform Shelf 8 13 14 13
+platform Worktop 30 12 36 12
+wallpaper none 44 4 45 6
+SashWindow 44 6 8 8
+shrine double_jump 45 15
+CatBasket 5 15
+Range 17 15
+Table 27 15
+Sink 33 15
+Kettle 32 11
+Dresser 40 15
+CopperPans 12 10
+WallClock 24 5
+Pendant 10 3 0 4
+Pendant 30 3 0 4
+enemy rat_grey 14 15
+enemy rat_grey 36 15 elite
+enemy slime_green 28 15
+enemy spider_venom 35 11

@@ -1,0 +1,30 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset house
+background house
+# The attic bedroom, past the Double Jump ledges: tougher enemies, toy
+# bricks on the floor.
+wallpaper Floral 1 1 48 17
+wallpaper Dado 1 18 48 18
+wallpaper Panelling 1 19 48 21
+ground Carpet 1 22 48 22
+wallpaper none 9 4 10 6
+SashWindow 9 6 8 8
+wallpaper none 41 8 42 10
+SashWindow 41 10 8 8
+Dresser 4 21
+Armchair 16 21
+Globe 19 21
+Table 31 21
+Chair 34 21
+GrandfatherClock 48 21
+Bookcase 33 12
+Landscape 25 12
+Mirror 4 9
+Sconce 13 15
+Sconce 44 15
+Pendant 22 3 0 4
+Pendant 38 3 0 4
+enemy spider_venom 10 21
+enemy slime_green 30 21 ultra
+enemy imp_ember 25 8 elite
+enemy ghost_pale 40 10 elite

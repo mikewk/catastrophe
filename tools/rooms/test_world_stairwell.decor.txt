@@ -1,0 +1,35 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset house
+background house
+# The back stairwell: climb from the floor (or come in from the passages on
+# the left) to the ledge at row 10. The shelf under the attic's opening
+# (row 4) is 6 tiles higher: Double Jump. Cacti on the left wall by the
+# climb, toy bricks by the far wall.
+wallpaper Damask 1 1 38 40
+wallpaper Dado 1 41 38 41
+wallpaper Panelling 1 42 38 44
+wallpaper none 31 12 32 14
+SashWindow 31 14 8 8
+wallpaper none 31 26 32 28
+SashWindow 31 28 8 8
+wallpaper none 31 38 32 40
+SashWindow 31 40 8 8
+SunbeamShort 31 44 8 0
+CoatStand 5 9
+UmbrellaStand 7 9
+GrandfatherClock 4 19
+Bookcase 4 44
+Piano 20 44
+Chair 23 44
+Landscape 4 14
+StillLife 10 27
+WallClock 24 20
+Barometer 22 31
+Sconce 9 36
+Sconce 24 25
+Pendant 14 3 0 4
+Pendant 34 3 0 4
+enemy rat_grey 15 44
+enemy ghost_pale 25 33 elite
+enemy wisp_arcane 30 20
+enemy imp_ember 26 8

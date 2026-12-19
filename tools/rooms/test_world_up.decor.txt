@@ -1,4 +1,27 @@
 # Part of the test world (tools/world/world.json): rooms linked by portals.
 tileset house
 background house
-wallpaper Damask 1 1 38 21
+# The study upstairs. The ledge on the right (row 8) is a Double Jump from
+# the shelves at row 14; past it, the attic.
+wallpaper Damask 1 1 38 17
+wallpaper Dado 1 18 38 18
+wallpaper Panelling 1 19 38 21
+wallpaper none 21 15 22 17
+SashWindow 21 17 8 8
+SunbeamShort 21 21 8 0
+Bookcase 3 21
+Desk 11 21
+DeskLamp 11 19 -10 6
+LampGlow 11 20 -10 12
+Chair 14 21
+Globe 16 21
+GrandfatherClock 33 21
+CoatStand 36 21
+Landscape 34 6
+Sconce 6 15
+Sconce 30 11
+Pendant 10 3 0 4
+Pendant 27 3 0 4
+enemy spider_venom 6 21
+enemy rat_grey 34 21
+enemy wisp_arcane 20 10

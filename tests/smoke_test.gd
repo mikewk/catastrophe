@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "touch"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch"]
 
 
 func _ready() -> void:
@@ -35,6 +35,7 @@ func _ready() -> void:
 		"rooftop": _rooftop_checks, "park": _park_checks, "dark_forest": _dark_forest_checks,
 		"rooms": _test_room_switching, "camera": _camera_look_checks, "title": _title_checks,
 		"world": _world_checks,
+		"test_world": _test_world_checks,
 		"touch": _touch_checks,
 	}
 	for section: String in pick.run:
@@ -1502,6 +1503,161 @@ func _until_room(id: String, frames: int, from := "") -> bool:
 		if there and not game.crossing:
 			return true
 	return false
+
+
+const WORLD_ROOMS := ["hub", "up", "down", "west", "east_a", "east_b", "stairwell", "attic", "kitchen", "pantry"]
+
+
+## What's in the test world's rooms: enemies (all but the hub), hazards,
+## portals that only partly line up, the Double Jump shrine and the ledges
+## that need it.
+func _test_world_checks() -> void:
+	GameState.clear_abilities()
+	WorldData.reload()
+	# Enemies: none in the hub; in every other room, of the house's types,
+	# mostly normal, some elite and ultra. Hazards in some rooms.
+	var empty := []
+	var foreign := []
+	var ranks := {}
+	var hazards := 0
+	for r: String in WORLD_ROOMS:
+		var room: Room = load("res://scenes/rooms/test_world_%s.tscn" % r).instantiate()
+		var enemies := room.find_children("*", "BestiaryEnemy", true, false)
+		if (r == "hub") != enemies.is_empty():
+			empty.append(r)
+		for e: BestiaryEnemy in enemies:
+			if not ZonePools.POOLS.house.has(e.creature_id):
+				foreign.append(e.creature_id)
+			ranks[e.rank] = ranks.get(e.rank, 0) + 1
+		if room.find_children("*", "Spikes", true, false).size() > 0:
+			hazards += 1
+		room.free()
+	_check(empty.is_empty() and foreign.is_empty(), "enemies in every test world room but the hub, all of the house's types %s %s" % [str(empty), str(foreign)])
+	_check(ranks.get(Enemy.Rank.NORMAL, 0) > ranks.get(Enemy.Rank.ELITE, 0) + ranks.get(Enemy.Rank.ULTRA, 0)
+			and ranks.get(Enemy.Rank.ELITE, 0) > 0 and ranks.get(Enemy.Rank.ULTRA, 0) > 0,
+			"mostly normal, some elite and ultra %s" % str(ranks))
+	_check(hazards >= 5, "hazards in some of the rooms (%d)" % hazards)
+	# Portals that only partly line up on the world grid, each still linking
+	# both ways.
+	var partial := []
+	for k: String in ["test_world_up:E4", "test_world_stairwell:S26", "test_world_down:E9", "test_world_kitchen:E6"]:
+		var id := k.get_slice(":", 0)
+		var pid := k.get_slice(":", 1)
+		var to := WorldData.target(id, pid)
+		var a: Array = WorldData.room(id).portals[pid].world
+		var b: Array = WorldData.room(to[0]).portals[to[1]].world
+		var back := WorldData.target(to[0], to[1])
+		var pa := WorldData.rect(id).position
+		var pb := WorldData.rect(to[0]).position
+		var along := 1 if pid[0] in ["W", "E"] else 0
+		var a0 := pa[along] + int(a[0])
+		var b0 := pb[along] + int(b[0])
+		var a1 := pa[along] + int(a[1])
+		var b1 := pb[along] + int(b[1])
+		if back == [id, pid] and maxi(a0, b0) < mini(a1, b1) and (a0 != b0 or a1 != b1):
+			partial.append(k)
+	_check(partial.size() == 4, "portals that only partly line up still link, both ways (%s)" % str(partial))
+	_check(WorldData.target("test_world_east_a", "E7") == ["test_world_stairwell", "W6"]
+			and WorldData.target("test_world_east_b", "E6") == ["test_world_stairwell", "W15"]
+			and WorldData.target("test_world_attic", "S36") == ["test_world_stairwell", "N22"],
+			"two passages into one tall room at different heights, and the attic over it")
+	if not game.entered_through.is_connected(_on_entered):
+		game.entered_through.connect(_on_entered)
+	GameState.god_mode = true  # the enemies would get in the way
+	# A wide archway into a small opening: the cat comes out of the smaller
+	# one, on the pantry's floor.
+	await _walk_out("test_world_kitchen", Vector2(47 * TILE, 16 * TILE), &"move_right")
+	_check(game.current_room_id == "test_world_pantry" and absf(_entry.pos.y - 11 * TILE) < 3.0,
+			"out of a wide archway into a smaller opening, on its floor (%s)" % str(_entry.get("pos")))
+	# A doorway at the bottom of one wall into one near the top of another.
+	await _walk_out("test_world_east_a", Vector2(37 * TILE, 11 * TILE), &"move_right")
+	_check(game.current_room_id == "test_world_stairwell" and _entry.pos.y > 6 * TILE and _entry.pos.y <= 10 * TILE + 1.0,
+			"into an opening at another height, inside it (%s)" % str(_entry.get("pos")))
+	# The ledges that need Double Jump: too high for a jump, not for two.
+	var gates := [["test_world_stairwell", Vector2(17 * TILE + 8, 10 * TILE), 4 * TILE],
+			["test_world_up", Vector2(29 * TILE + 8, 14 * TILE), 8 * TILE]]
+	var single := []
+	var double := []
+	for g: Array in gates:
+		single.append(await _jump_for(g[0], g[1], g[2], false))
+		double.append(await _jump_for(g[0], g[1], g[2], true))
+	_check(single == [false, false], "a jump can't reach the Double Jump ledges %s" % str(single))
+	_check(double == [true, true], "a double jump can %s" % str(double))
+	# The shrine: walking into it finds Double Jump, the banner says so and
+	# the game holds still until a press (after a moment).
+	GameState.clear_abilities()
+	game.load_room(load("res://scenes/rooms/test_world_kitchen.tscn"))
+	await _frames(3)
+	var shrine := game.current_room.find_child("DoubleJumpShrine", true, false) as AbilityShrine
+	var banner: AbilityBanner = game.hud.banner
+	_check(shrine != null and not shrine.is_empty(), "the kitchen has the Double Jump shrine, its feather in place")
+	player.place_at(shrine.global_position + Vector2(-40, 0))
+	game.hud._toast_timer = 0.0  # the jump checks' "Unlocked" message
+	game.hud.toast.visible = false
+	await _frames(3)
+	Input.action_press(&"move_right")
+	for i in 90:
+		await _frames(1)
+		if banner.showing:
+			break
+	Input.action_release(&"move_right")
+	_check(GameState.has_ability(&"double_jump") and banner.showing and get_tree().paused and shrine.is_empty()
+			and not game.hud.toast.visible, "walking into it finds Double Jump; the banner shows and the game holds still")
+	await _tap_action(&"jump")
+	var early := banner.showing
+	await _frames(roundi(AbilityBanner.MIN_TIME * 60))
+	await _tap_action(&"jump")
+	await _frames(roundi(AbilityBanner.FADE * 60) + 4)
+	_check(early and not banner.showing and not get_tree().paused and player.velocity.y >= 0.0,
+			"a press puts it away only after a moment, and the press doesn't make the cat jump")
+	await _tap_action(&"pause")
+	var map_opens: bool = get_tree().paused and game.hud.map_screen.visible
+	await _tap_action(&"pause")
+	_check(map_opens and not get_tree().paused, "the game carries on as usual afterwards")
+	game.load_room(load("res://scenes/rooms/test_world_kitchen.tscn"))
+	await _frames(3)
+	shrine = game.current_room.find_child("DoubleJumpShrine", true, false) as AbilityShrine
+	_check(shrine != null and shrine.is_empty(), "back in the room, the shrine's empty")
+	GameState.god_mode = false
+	GameState.clear_abilities()
+
+
+func _on_entered(_id: String, _p: String) -> void:
+	_entry = {"pos": player.global_position, "vel": player.velocity}
+
+
+## Whether the cat, starting at `from` in room `id` (on a ledge), can land at
+## or above `top` (a surface's y) up and to the right: jumping, and with
+## `double`, jumping again at the top of the jump.
+func _jump_for(id: String, from: Vector2, top: float, double: bool) -> bool:
+	if double:
+		GameState.unlock_ability(&"double_jump")
+	else:
+		GameState.clear_abilities()
+	game.load_room(load(WorldData.room(id).scene))
+	game.clear_enemies()
+	player.place_at(from)
+	await _frames(10)
+	Input.action_press(&"move_right")
+	Input.action_press(&"jump")
+	var reached := false
+	var second := false
+	for i in 150:
+		await _frames(1)
+		if not second and player.velocity.y >= 0.0 and not player.is_on_floor():
+			Input.action_release(&"jump")
+			await _frames(1)
+			Input.action_press(&"jump")
+			second = true
+		if player.is_on_floor() and player.global_position.y <= top + 1.0:
+			reached = true
+			break
+		if i > 20 and player.is_on_floor():
+			break
+	Input.action_release(&"jump")
+	Input.action_release(&"move_right")
+	await _frames(5)
+	return reached
 
 
 ## The touch controls: a dynamic joystick on the left, four buttons at the

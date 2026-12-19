@@ -1,4 +1,26 @@
 # Part of the test world (tools/world/world.json): rooms linked by portals.
 tileset house
 background house
-wallpaper Damask 1 1 38 21
+# The music room: toy bricks on the floor.
+wallpaper Floral 1 1 38 17
+wallpaper Dado 1 18 38 18
+wallpaper Panelling 1 19 38 21
+ground Carpet 1 22 38 22
+wallpaper none 18 14 19 16
+SashWindow 18 16 8 8
+SunbeamShort 18 21 8 0
+Dresser 4 21
+Piano 15 21
+Mirror 15 17 0 6
+Table 33 21
+Bookcase 35 10
+Landscape 8 14
+StillLife 26 9
+Sconce 11 15
+Sconce 24 15
+Pendant 10 3 0 4
+Pendant 28 3 0 4
+enemy rat_grey 26 21
+enemy slime_green 30 21
+enemy ghost_pale 10 8
+enemy imp_ember 32 9

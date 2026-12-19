@@ -208,7 +208,7 @@ func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
 	player.spawn_position = current_room.get_spawn() if current_room.has_spawn() else bounds.position + pos
 
 func _unhandled_input(event: InputEvent) -> void:
-	if crossing:
+	if crossing or hud.banner.showing:
 		return
 	if GameState.test_tools_enabled() and not get_tree().paused:
 		var step := _test_room_step(event) if test_rooms else 0

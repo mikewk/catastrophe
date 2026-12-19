@@ -1,13 +1,120 @@
 {
   "rooms": {
-    "test_world_down": {"zone": "house", "pos": [0, 3], "size": [4, 2]},
-    "test_world_east_a": {"zone": "house", "pos": [5, 0], "size": [4, 1]},
-    "test_world_east_b": {"zone": "house", "pos": [5, 1], "size": [4, 1]},
-    "test_world_hub": {"zone": "house", "pos": [0, 0], "size": [4, 2]},
-    "test_world_up": {"zone": "house", "pos": [0, -3], "size": [4, 2]},
-    "test_world_west": {"zone": "house", "pos": [-5, 0], "size": [4, 2]}
+    "test_world_attic": {
+      "zone": "house",
+      "pos": [
+        8,
+        -3
+      ],
+      "size": [
+        5,
+        2
+      ]
+    },
+    "test_world_down": {
+      "zone": "house",
+      "pos": [
+        0,
+        3
+      ],
+      "size": [
+        4,
+        3
+      ]
+    },
+    "test_world_east_a": {
+      "zone": "house",
+      "pos": [
+        5,
+        0
+      ],
+      "size": [
+        4,
+        1
+      ]
+    },
+    "test_world_east_b": {
+      "zone": "house",
+      "pos": [
+        5,
+        1
+      ],
+      "size": [
+        4,
+        1
+      ]
+    },
+    "test_world_hub": {
+      "zone": "house",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        4,
+        2
+      ]
+    },
+    "test_world_kitchen": {
+      "zone": "house",
+      "pos": [
+        5,
+        4
+      ],
+      "size": [
+        5,
+        2
+      ]
+    },
+    "test_world_pantry": {
+      "zone": "house",
+      "pos": [
+        12,
+        5
+      ],
+      "size": [
+        2,
+        1
+      ]
+    },
+    "test_world_stairwell": {
+      "zone": "house",
+      "pos": [
+        10,
+        0
+      ],
+      "size": [
+        4,
+        4
+      ]
+    },
+    "test_world_up": {
+      "zone": "house",
+      "pos": [
+        0,
+        -3
+      ],
+      "size": [
+        4,
+        2
+      ]
+    },
+    "test_world_west": {
+      "zone": "house",
+      "pos": [
+        -5,
+        0
+      ],
+      "size": [
+        4,
+        2
+      ]
+    }
   },
   "links": [
-    ["test_world_down:E18", "test_world_west:W18"]
+    [
+      "test_world_down:E18",
+      "test_world_west:W18"
+    ]
   ]
 }

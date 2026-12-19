@@ -1,4 +1,18 @@
 # Part of the test world (tools/world/world.json): rooms linked by portals.
 tileset house
 background house
-wallpaper Damask 1 1 38 10
+# The front passage. Floor surface: the top of row 11.
+wallpaper Damask 1 1 38 7
+wallpaper Dado 1 8 38 8
+wallpaper Panelling 1 9 38 10
+ground Carpet 1 11 38 11
+CoatStand 12 10
+UmbrellaStand 13 10
+Barometer 20 7
+Landscape 26 6
+GrandfatherClock 31 10
+PlantStand 35 10
+Pendant 8 2 0 4
+Pendant 28 2 0 4
+enemy slime_green 16 10
+enemy rat_grey 24 10 elite
