@@ -3436,6 +3436,7 @@ func _bonepile_checks() -> void:
 		arena.rank = rank
 		g = await _solo("bonepile_grave", 30, 70)
 		var cursed := 0
+		seed(4242 + rank)  # the same draws every run: a fair sample, never a fluke
 		for i in 200:
 			g.ai._raise()
 			cursed += 1 if _all("skeleton_cursed").size() > 0 else 0

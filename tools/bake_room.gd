@@ -754,6 +754,10 @@ class Grid:
 ## side gets that side's paper (shaded from the opening, so the left and
 ## right ones mirror), one in the floor the floor paper, one in the ceiling
 ## the ceiling paper; tile 0 at the opening, the darkest.
+## Side ones ("left", "right") are shadow only, laid over the room's own
+## wallpaper there (in the PortalShade layer); floor and ceiling ones are
+## pictures of their own, in place of the wallpaper. Returns {cell: [tile,
+## whether it's a shade]}.
 static func _portal_papers(grid: Grid, papers: Dictionary) -> Dictionary:
 	var out := {}
 	if papers.is_empty():
@@ -765,17 +769,17 @@ static func _portal_papers(grid: Grid, papers: Dictionary) -> Dictionary:
 	for x in range(1, grid.w - 1):
 		if not closed.call(x, 0):
 			for d in int(papers.ceiling[1]):
-				out[Vector2i(x, d)] = "%s_Tile%d" % [papers.ceiling[0], d]
+				out[Vector2i(x, d)] = ["%s_Tile%d" % [papers.ceiling[0], d], false]
 		if not closed.call(x, grid.h - 1):
 			for d in int(papers.floor[1]):
-				out[Vector2i(x, grid.h - 1 - d)] = "%s_Tile%d" % [papers.floor[0], d]
+				out[Vector2i(x, grid.h - 1 - d)] = ["%s_Tile%d" % [papers.floor[0], d], false]
 	for y in range(1, grid.h - 1):
 		if not closed.call(0, y):
 			for d in int(papers.left[1]):
-				out[Vector2i(d, y)] = "%s_Tile%d" % [papers.left[0], d]
+				out[Vector2i(d, y)] = ["%s_Tile%d" % [papers.left[0], d], true]
 		if not closed.call(grid.w - 1, y):
 			for d in int(papers.right[1]):
-				out[Vector2i(grid.w - 1 - d, y)] = "%s_Tile%d" % [papers.right[0], d]
+				out[Vector2i(grid.w - 1 - d, y)] = ["%s_Tile%d" % [papers.right[0], d], true]
 	return out
 
 
@@ -827,7 +831,8 @@ static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
 
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
 ## see ZONE_ART), at 2x. Behind its portals, zones with portal wallpaper
-## (the house, for now) get it (_portal_papers). Solid ground is picked by which sides
+## (the house, for now) get it (_portal_papers: side ones a shadow over the
+## room's own wallpaper, so they suit any). Solid ground is picked by which sides
 ## are open (a top surface, dark edges on the sides and underneath) with a
 ## few random variants (Ground_ tiles, or another finish where "ground" decor
 ## lines ask); one-way platforms get the zone's platform tiles (or others
@@ -845,6 +850,10 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 	var ids := tile_ids(ts)
 	terrain.visible = false  # Collision only from here on.
 	var wallpaper := _art_layer(root, terrain, "Wallpaper", ts, -3, Color.WHITE, 0)
+	# Side portals' shadow, over the wallpaper.
+	var shade: TileMapLayer = null
+	if art.has("portals"):
+		shade = _art_layer(root, terrain, "PortalShade", ts, -3, Color.WHITE, 1)
 	var rails := _art_layer(root, terrain, "Rails", ts, -1, Color.WHITE, 1)
 	var structure := _art_layer(root, terrain, "Structure", ts, 0, Color.WHITE, 2)
 	var platform: String = art["platform"]
@@ -855,10 +864,15 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 		for x in grid.w:
 			var cell := Vector2i(x, y)
 			var variant := _cell_hash(cell)
-			if portal_papers.has(cell):
-				_set_tile(wallpaper, ids, cell, portal_papers[cell])
+			var portal: Array = portal_papers.get(cell, [])
+			if not portal.is_empty() and not portal[1]:
+				_set_tile(wallpaper, ids, cell, portal[0])
 			else:
+				if not portal.is_empty():
+					_set_tile(shade, ids, cell, portal[0])
 				var paper := _wallpaper_at(wallpapers, cell)
+				if paper.is_empty() and not portal.is_empty():
+					paper = _nearest_wallpaper(wallpapers, cell)  # the room's edge, under the shade
 				if paper.is_empty() and grid.moving_wall(x, y):
 					paper = _nearest_wallpaper(wallpapers, cell)
 				elif paper.is_empty() and grid.pit_cell(x, y):

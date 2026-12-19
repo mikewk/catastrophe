@@ -399,8 +399,9 @@ SHADOW = (30, 20, 28)
 PORTAL_DEPTHS = {"PortalSide": 2, "PortalSideRight": 2, "PortalFloor": 2, "PortalCeiling": 3}
 PORTAL_DARK = {"PortalFloor": (0.86, 0.6), "PortalCeiling": (0.86, 0.66, 0.42)}  # by tile
 # The side papers' shadow, from the opening's edge (0) to their far end (1):
-# deepest at the opening, gone by the far end, so they fade smoothly into the
-# room's damask.
+# deepest at the opening, gone by the far end. They're only shadow (see-
+# through), laid over whatever wallpaper the room has there, so they fade
+# smoothly into any of them.
 SIDE_SHADOW = 0.9
 
 
@@ -411,16 +412,15 @@ def portal_paper(name, variant, rng):
         return mix(c, SHADOW, k)
 
     if name in ("PortalSide", "PortalSideRight"):
-        # A doorway into a dim hall: the damask, shaded pixel by pixel from
-        # the opening (left for PortalSide, right for PortalSideRight).
+        # A doorway into a dim hall: shadow, thinning pixel by pixel from the
+        # opening (left for PortalSide, right for PortalSideRight), laid by the
+        # baker over the room's own wallpaper.
         depth = PORTAL_DEPTHS[name] * 8.0
         for x in range(8):
             from_edge = variant * 8 + (x if name == "PortalSide" else 7 - x) + 0.5
             k = SIDE_SHADOW * (1.0 - from_edge / depth) ** 1.4
             for y in range(8):
-                ch = DAMASK[y][x]
-                base = {"a": P["d3"], "b": P["d4"], "c": P["d3"]}.get(ch, P["d2"])
-                px(img, x, y, dim(base, k))
+                px(img, x, y, SHADOW + (round(k * 255),))
         return img
     k = PORTAL_DARK[name][variant]
     if name == "PortalFloor":  # a stairwell going down: oak treads and risers into the dark

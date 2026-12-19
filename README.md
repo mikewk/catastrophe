@@ -396,8 +396,10 @@ game, **Exit** to the title screen.
 
 Behind each portal, the baker paints a portal wallpaper, darkest at the
 opening. In House rooms: for openings in the sides, `PortalSide` (left) and
-`PortalSideRight` (right), the damask shading smoothly into a dim hallway,
-two tiles in; for those in the floor, `PortalFloor` (a stairwell going
+`PortalSideRight` (right), two tiles in: a see-through shadow, deepest at
+the opening and thinning pixel by pixel, laid (in the `PortalShade` layer)
+over whatever wallpaper the room has there (the edge column gets the
+nearest), so the room's own walls fade into a dim hallway; for those in the floor, `PortalFloor` (a stairwell going
 down), two tiles in; and for those in the ceiling, `PortalCeiling` (a loft
 hatch's rafters), three tiles in. Other zones will get theirs (ZONE_ART
 "portals" in the baker: the paper for each side and how far in it reaches;
