@@ -23,6 +23,8 @@ enum State { HANG, DROP, BITE, CLIMB, CRAWL, CROUCH, LEAP, SPIT }
 
 const SIGHT_MASK := 1 | 2
 const SOLID_ONLY := 1
+## One-way platforms: spider_venom walks on their tops (only).
+const ONE_WAY := 64
 const ROOST_MASK := 1 | 64
 const AHEAD := 6.0
 ## How far from home a spider_venom paces while it has no cat to chase.
@@ -355,6 +357,7 @@ func _crawl(c: Node2D, delta: float) -> void:
 	while left > 0.0 and state == State.CRAWL:
 		var step := minf(left, 2.0)
 		left -= step
+		var on_platform := _on_platform_top(_feet)
 		# Inner corner: a wall (or ceiling) ahead. Climb it, if it can.
 		if _solid(_feet + _d * AHEAD + _n * 3.0):
 			var new_n := -_d
@@ -370,6 +373,13 @@ func _crawl(c: Node2D, delta: float) -> void:
 		if _hazard_near(_feet + _d * 10.0 - _n * 4.0) or _hazard_near(_feet + _d * 10.0 + _n * 8.0):
 			_d = -_d
 		_feet += _d * step
+		# On a one-way platform's top: carry on along it; off its end there's
+		# nothing to go round, so it drops.
+		if _on_platform_top(_feet):
+			continue
+		if on_platform and not _solid(_feet - _n * 2.0):
+			_drop_off_end()
+			return
 		# Outer corner: nothing under it any more. Go round the edge, if it
 		# can cling to what's round it; if not, it lets go and drops.
 		if not _solid(_feet - _n * 2.0):
@@ -398,7 +408,7 @@ func _pace(delta: float) -> void:
 		left -= step
 		var ahead := _feet + _d * AHEAD
 		var far := (_feet.x - enemy._home.x) * _d.x > IDLE_RANGE
-		if far or _solid(ahead + _n * 3.0) or not _solid(ahead - _n * 2.0) \
+		if far or _solid(ahead + _n * 3.0) or not (_solid(ahead - _n * 2.0) or _on_platform_top(ahead)) \
 				or _hazard_near(_feet + _d * 10.0 - _n * 4.0) or _hazard_near(_feet + _d * 10.0 + _n * 8.0):
 			_d = -_d
 			continue
@@ -418,6 +428,17 @@ func _let_go() -> void:
 	enemy.collision_mask = _mask
 	enemy.global_position = _body()
 	enemy.velocity = Vector2.ZERO
+
+
+## Off the end of a one-way platform: clear of its edge (its body would
+## otherwise still rest on it), then falls.
+func _drop_off_end() -> void:
+	state = State.LEAP
+	enemy.flying = false
+	enemy.collision_mask = _mask
+	enemy.rotation = 0.0
+	enemy.global_position = _feet + _d * (enemy.art_size.x / 2.0 + 2.0)
+	enemy.velocity = Vector2(_d.x * 40.0, 0.0)
 
 
 func _leap(c: Node2D) -> void:
@@ -499,6 +520,17 @@ func _solid(point: Vector2) -> bool:
 	var query := PhysicsPointQueryParameters2D.new()
 	query.position = point
 	query.collision_mask = SOLID_ONLY
+	return not get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
+
+
+## Whether feet at `feet` stand on the top of a one-way platform (on a
+## floor-facing surface, with no solid ground under them).
+func _on_platform_top(feet: Vector2) -> bool:
+	if _n.y > -0.5 or _solid(feet + Vector2(0.0, 2.0)):
+		return false
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = feet + Vector2(0.0, 2.0)
+	query.collision_mask = ONE_WAY
 	return not get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
 
 

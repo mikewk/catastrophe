@@ -1122,9 +1122,51 @@ func _place_decoration(root: Node, parent: Node, asset: String, cell: Vector2i, 
 			glow.set_script(load(FLICKER_SCRIPT))
 			sprite.add_child(glow, true)
 			glow.owner = root
+	if PROP_TOPS.has(asset):
+		_place_prop_top(root, sprite, PROP_TOPS[asset])
 	if asset in CLIMBABLE:
 		var ladder := _spawn(root, root.get_node("Entities"), _scenes["ladder"], sprite.position)
 		ladder.set("height", tex.get_height() * HOUSE_SCALE)
+
+
+## Props the cat can stand on (PropTop): each one's surface in its image's
+## pixels, [y, first x, last x]. One-way, and only the cat collides with
+## them (the prop_tops physics layer): enemies, bales, shots and the rest
+## pass through, and the baker's spawn points and the maps ignore them.
+const PROP_TOPS := {
+	"Bookcase": [0, 0, 21],
+	"Piano": [0, 0, 27],
+	"Dresser": [0, 0, 27],
+	"Fireplace": [0, 0, 29],
+	"Desk": [3, 0, 27],
+	"Table": [5, 0, 29],
+	"GrandfatherClock": [2, 1, 9],
+	"Range": [0, 0, 31],
+	"Sink": [5, 1, 20],
+	"Sofa": [0, 2, 33],
+	"Armchair": [0, 1, 13],
+	"SashWindow": [28, 7, 22],  # the sill, between the curtains
+}
+
+
+func _place_prop_top(root: Node, sprite: Sprite2D, surface: Array) -> void:
+	var tex := sprite.texture
+	var top := StaticBody2D.new()
+	top.name = "Top"
+	top.set_script(load("res://scripts/world/prop_top.gd"))
+	var shape := CollisionShape2D.new()
+	shape.name = "Shape"
+	var rect := RectangleShape2D.new()
+	var width: float = surface[2] - surface[1] + 1
+	rect.size = Vector2(width, 2.0)  # 4 px, at the sprite's 2x
+	shape.shape = rect
+	shape.one_way_collision = true
+	# The sprite's origin is its image's bottom centre.
+	shape.position = Vector2(surface[1] + width / 2.0 - tex.get_width() / 2.0, surface[0] + 1.0 - tex.get_height())
+	sprite.add_child(top, true)
+	top.owner = root
+	top.add_child(shape, true)
+	shape.owner = root
 
 
 ## The first image called `asset` in `dirs`, or null.

@@ -257,6 +257,15 @@ Sewer mechanics:
   pool goes back to the bank: a pool's floor is never remembered as safe
   ground. Valves are remembered (`GameState.set_world_flag`), so gates stay
   open and pools stay drained (or full) when the room is entered again.
+- **Prop tops**: the cat can stand on some furniture and window sills
+  (`PropTop`, placed by the baker from `PROP_TOPS` in `tools/bake_room.gd`:
+  bookcases, pianos, dressers, fireplace mantels, desks, tables, grandfather
+  clocks, ranges, sinks, sofas, armchairs and sash window sills). They're
+  one-way, like platforms (down and jump drops through), and only the cat
+  collides with them (the `prop_tops` physics layer): enemies, bales and
+  shots pass through, and spawn points and the map ignore them. They count
+  as ground, so keep such props away from walls and ledges that gate an
+  ability.
 - **Ladders**: every `Ladder` decoration (in any zone) can be climbed: press
   up to grab it, jump or step sideways to let go. Ladders use no stamina
   (`ladder_speed` on the player); stack them for a taller one.

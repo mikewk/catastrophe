@@ -48,7 +48,7 @@ func _set_display() -> void:
 
 func _set_physics_layers() -> void:
 	var names := ["world", "soft_blocks", "player", "enemies", "player_hurtbox",
-			"enemy_hurtbox", "one_way"]
+			"enemy_hurtbox", "one_way", "prop_tops"]
 	for i in names.size():
 		ProjectSettings.set_setting("layer_names/2d_physics/layer_%d" % (i + 1), names[i])
 

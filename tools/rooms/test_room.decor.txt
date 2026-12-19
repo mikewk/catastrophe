@@ -95,14 +95,15 @@ Landscape 63 24
 Sconce 60 36
 Sconce 65 36
 
-# Kitchen beside the climbing wall
-wallpaper none 70 34 71 36
-SashWindow 70 36 8 8
-Range 70 41
-Kettle 71 39
-CopperPans 75 34
-Dresser 75 41
-WallClock 75 31
+# Kitchen beside the climbing wall (its furniture kept well away from the
+# wall: the cat stands on prop tops, and a step at its foot would let wall
+# jumps scale it)
+wallpaper none 74 34 75 36
+SashWindow 74 36 8 8
+Range 75 41
+Kettle 76 39
+CopperPans 71 34
+WallClock 71 31
 Pendant 72 3 0 4
 
 # Gallery: a library ladder by the door (climbable), then windows over

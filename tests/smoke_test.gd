@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops"]
 
 
 func _ready() -> void:
@@ -38,6 +38,7 @@ func _ready() -> void:
 		"test_world": _test_world_checks,
 		"touch": _touch_checks,
 		"stick": _stick_checks,
+		"prop_tops": _prop_top_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1859,6 +1860,41 @@ func _touch_checks() -> void:
 	_check(let_go and not get_tree().paused and Input.is_action_pressed(&"move_right"),
 			"on the map it lets go, and afterwards the thumb still on it carries on")
 	await _touch(0, thumb, false)
+	# A thumb held on the joystick through pausing doesn't pan the map.
+	await _touch(0, thumb, true)
+	await _drag(0, thumb + Vector2(40, 0))
+	await _touch(1, t.pause_center(), true)
+	await _touch(1, t.pause_center(), false)
+	await _frames(2)
+	var map: MapScreen = game.hud.map_screen
+	var before: Vector2 = map.center
+	for k in 10:
+		await _drag(0, thumb + Vector2(40 - k * 6, k * 3))
+	await _frames(30)
+	_check(map.visible and map.center.is_equal_approx(before), "a thumb held on the joystick doesn't pan the map (%s)" % str(map.center - before))
+	# Touches begun on the map: one finger drags it, two pinch to zoom.
+	await _touch(2, Vector2(300, 150), true)
+	await _drag(2, Vector2(340, 150))
+	var dragged: Vector2 = map.center - before
+	await _touch(2, Vector2(340, 150), false)
+	var z0 := map.zoom
+	await _touch(2, Vector2(300, 180), true)
+	await _touch(3, Vector2(340, 180), true)
+	for k in 10:
+		await _drag(2, Vector2(300 - k * 4, 180))
+		await _drag(3, Vector2(340 + k * 4, 180))
+	var spread := map.zoom
+	for k in 10:
+		await _drag(2, Vector2(260 + k * 4, 180))
+		await _drag(3, Vector2(380 - k * 4, 180))
+	var pinched := map.zoom
+	await _touch(2, Vector2(300, 180), false)
+	await _touch(3, Vector2(340, 180), false)
+	_check(dragged.x < -0.5 and absf(dragged.y) < 0.01, "a finger begun on the map drags it (%s)" % str(dragged))
+	_check(spread > z0 and pinched < spread, "two fingers spreading zoom in, pinching zoom out (%d, %d, %d)" % [z0, spread, pinched])
+	await _touch(1, t.pause_center(), true)
+	await _touch(1, t.pause_center(), false)
+	await _touch(0, thumb, false)
 	GameState.god_mode = false
 	t.release_all()
 	t.visible = false
@@ -1921,6 +1957,54 @@ func _stick_checks() -> void:
 			"the touch joystick too: a third of the way, half speed; past half way, full (%d, %d)" % [slow, full])
 
 
+## Furniture tops and window sills (PropTop): the cat stands on them, drops
+## through them and jumps up through them; nothing else does.
+func _prop_top_checks() -> void:
+	GameState.clear_abilities()
+	game.load_room(load("res://scenes/rooms/test_world_hub.tscn"))
+	await _frames(3)
+	var tops: Array[Node] = game.current_room.find_children("Top", "PropTop", true, false)
+	var named := []
+	for t: PropTop in tops:
+		named.append(String(t.get_parent().name))
+	named.sort()
+	_check(named == ["Armchair", "Bookcase", "Fireplace", "SashWindow", "Sofa"] and (tops[0] as PropTop).collision_layer == PropTop.LAYER,
+			"the hub's bookcase, sofa, armchair, fireplace and window sill have tops %s" % str(named))
+	# The fireplace (21, 21): its mantel 52 px up from the floor.
+	var mantel := Vector2(21 * TILE + 8, 22 * TILE - 52)
+	player.place_at(mantel + Vector2(0, -40))
+	await _frames(40)
+	_check(player.is_on_floor() and absf(player.global_position.y - mantel.y) < 1.5,
+			"dropped from above, the cat lands on the mantel (y=%d)" % player.global_position.y)
+	await _hold(&"move_down", 2)
+	Input.action_press(&"move_down")
+	await _tap_action(&"jump")
+	await _frames(30)
+	Input.action_release(&"move_down")
+	_check(player.is_on_floor() and absf(player.global_position.y - 22 * TILE) < 1.5,
+			"down and jump drops through it to the floor (y=%d)" % player.global_position.y)
+	await _frames(10)
+	Input.action_press(&"jump")
+	await _frames(50)
+	Input.action_release(&"jump")
+	await _frames(20)
+	_check(player.is_on_floor() and absf(player.global_position.y - mantel.y) < 1.5,
+			"and a jump from below comes up through it onto it (y=%d)" % player.global_position.y)
+	# The window sill (25, 16; shifted 8 px right and down).
+	var sill := Vector2(25 * TILE + 16, 17 * TILE + 8 - 8)
+	player.place_at(sill + Vector2(0, -30))
+	await _frames(40)
+	_check(player.is_on_floor() and absf(player.global_position.y - sill.y) < 1.5,
+			"the cat can sit on the window sill (y=%d)" % player.global_position.y)
+	# An enemy dropped on the mantel falls through it to the floor.
+	player.place_at(Vector2(4 * TILE, 22 * TILE))
+	var slime := BestiaryEnemy.spawn(game.current_room.get_node("Entities"), "slime_green", Enemy.Rank.NORMAL, mantel + Vector2(0, -30))
+	await _frames(60)
+	var fell: float = slime.global_position.y
+	slime.queue_free()
+	_check(absf(fell - 22 * TILE) < 2.0, "an enemy drops straight through it to the floor (y=%d)" % fell)
+
+
 func _axis(axis: JoyAxis, value: float) -> void:
 	var e := InputEventJoypadMotion.new()
 	e.axis = axis
@@ -1929,6 +2013,7 @@ func _axis(axis: JoyAxis, value: float) -> void:
 
 
 func _touch(index: int, at: Vector2, pressed: bool) -> void:
+	_touch_at[index] = at
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.position = at
@@ -1937,9 +2022,14 @@ func _touch(index: int, at: Vector2, pressed: bool) -> void:
 	await _frames(2)
 
 
+var _touch_at := {}
+
+
 func _drag(index: int, at: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = at
+	e.relative = at - _touch_at.get(index, at)
+	_touch_at[index] = at
 	Input.parse_input_event(e)
 	await _frames(2)

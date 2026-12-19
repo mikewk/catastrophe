@@ -10,7 +10,9 @@ extends Control
 ## controls on, rooms not yet visited show too, faintly.
 ##
 ## Opens centred on the cat. The right stick, I / J / K / L or dragging with
-## the mouse pan; LT / RT, - / + or the mouse wheel zoom. At the bottom, a
+## the mouse pan; LT / RT, - / + or the mouse wheel zoom. On a touchscreen,
+## one finger drags it and two pinch to zoom (only touches begun on the map:
+## a thumb still on the joystick from before doesn't move it). At the bottom, a
 ## small menu (a MenuList, the title screen's controls): Continue, or Exit
 ## to the title screen.
 
@@ -46,6 +48,10 @@ var menu: MenuList
 var _time := 0.0
 var _trigger_down := {}
 var _dragging := false
+## Touches begun while the map's open (index -> where): one pans, two pinch.
+var _touches := {}
+## The fingers' distance when the zoom last changed (pinching).
+var _pinch_ref := 0.0
 
 
 func _init() -> void:
@@ -75,6 +81,8 @@ func _place_menu() -> void:
 ## Shows the map centred on the cat.
 func open() -> void:
 	zoom = START_ZOOM
+	_dragging = false
+	_touches.clear()
 	menu.select(0)
 	_place_menu()
 	var at: Variant = cat_world()
@@ -87,6 +95,8 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
+	_dragging = false
+	_touches.clear()
 
 
 ## Where the cat is on the world grid (in cells), or null if its room isn't
@@ -131,6 +141,17 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		_pinch_ref = _pinch_distance()
+		return  # a tap on Continue / Exit still reaches the menu, as a click
+	if event is InputEventScreenDrag:
+		if _touches.has(event.index):
+			_touch_moved(event.index, event.position)
+		return
 	var step := 0
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
@@ -150,8 +171,57 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## The mouse over the map: the wheel zooms, dragging pans.
+## One finger on the map drags it; two pinch to zoom (about the point
+## between them, which stays put) and drag it along with their middle.
+func _touch_moved(index: int, at: Vector2) -> void:
+	var fingers := _touches.keys()
+	if fingers.size() == 1:
+		center -= (at - _touches[index]) / scale_px()
+		_touches[index] = at
+	else:
+		var a: int = fingers[0]
+		var b: int = fingers[1]
+		var old_mid: Vector2 = (_touches[a] + _touches[b]) / 2.0
+		_touches[index] = at
+		var mid: Vector2 = (_touches[a] + _touches[b]) / 2.0
+		center -= (mid - old_mid) / scale_px()
+		var dist := _pinch_distance()
+		if _pinch_ref > 0.0:
+			# A step in or out each time the fingers spread (or close) by the
+			# ratio between zoom steps, so the map keeps up with them.
+			while zoom < ZOOMS.size() - 1 and dist / _pinch_ref >= ZOOMS[zoom + 1] / ZOOMS[zoom]:
+				_pinch_ref *= ZOOMS[zoom + 1] / ZOOMS[zoom]
+				_zoom_about(1, mid)
+			while zoom > 0 and dist / _pinch_ref <= ZOOMS[zoom - 1] / ZOOMS[zoom]:
+				_pinch_ref *= ZOOMS[zoom - 1] / ZOOMS[zoom]
+				_zoom_about(-1, mid)
+			# At either end of the zoom, the fingers going further that way
+			# don't build up: turning back zooms straight away.
+			if (zoom == ZOOMS.size() - 1 and dist > _pinch_ref) or (zoom == 0 and dist < _pinch_ref):
+				_pinch_ref = dist
+	queue_redraw()
+
+
+func _pinch_distance() -> float:
+	var fingers := _touches.keys()
+	if fingers.size() < 2:
+		return 0.0
+	return (_touches[fingers[0]] as Vector2).distance_to(_touches[fingers[1]])
+
+
+## Zooms a step, keeping the world point under `at` (screen) where it is.
+func _zoom_about(step: int, at: Vector2) -> void:
+	var world := center + (at - size / 2.0) / scale_px()
+	zoom_by(step)
+	center = world - (at - size / 2.0) / scale_px()
+
+
+## The mouse over the map: the wheel zooms, dragging pans. Mice made up from
+## touches don't count (the touches are followed themselves, above).
 func _gui_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion):
+		accept_event()
+		return
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_by(1)
@@ -229,7 +299,8 @@ func _draw() -> void:
 	_text(title, Vector2(size.x / 2.0, 22.0), 16, OUTLINE)
 	if here == "":
 		_text("No map of this room", size / 2.0, 8, OUTLINE)
-	_text("Right stick / IJKL: pan    LT / RT, - / +: zoom", Vector2(size.x / 2.0, 40.0), 8, Color(OUTLINE, 0.7))
+	var help := "Drag: pan    Pinch: zoom" if GameState.touch_controls else "Right stick / IJKL: pan    LT / RT, - / +: zoom"
+	_text(help, Vector2(size.x / 2.0, 40.0), 8, Color(OUTLINE, 0.7))
 
 
 ## A room's box outline, with a gap at each portal (its span on the edge,

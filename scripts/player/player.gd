@@ -19,6 +19,9 @@ enum ScratchDir { SIDE, UP, DOWN }
 const BODY_HEIGHT := 18.0
 const SOLID_MASK := 1 | 2  # world + soft_blocks
 const ONE_WAY_LAYER := 7
+## The tops of furniture and window sills (PropTop): one-way surfaces only the
+## cat stands on, dropped through like one-way platforms.
+const PROP_TOP_LAYER := 8
 
 @export_group("Run")
 ## Below this much stick deflection, left / right counts as let go.
@@ -506,7 +509,7 @@ func _tick_timers(delta: float) -> void:
 	if _drop_through_timer > 0.0:
 		_drop_through_timer -= delta
 		if _drop_through_timer <= 0.0:
-			set_collision_mask_value(ONE_WAY_LAYER, true)
+			_set_one_way(true)
 	if _scratch_timer > 0.0:
 		_scratch_timer -= delta
 		_position_scratch_hitbox()
@@ -533,7 +536,7 @@ func _state_normal(delta: float) -> void:
 	# Drop through one-way platforms with down + jump.
 	if grounded and _jump_buffer_timer > 0.0 and _input_y() > 0.0 and _standing_on_one_way_only():
 		_jump_buffer_timer = 0.0
-		set_collision_mask_value(ONE_WAY_LAYER, false)
+		_set_one_way(false)
 		_drop_through_timer = 0.25
 		position.y += 1.0
 
@@ -890,10 +893,16 @@ func _wall_at_head(dir: int) -> bool:
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
+## Whether the cat stands on (collides with) one-way platforms and prop tops.
+func _set_one_way(on: bool) -> void:
+	set_collision_mask_value(ONE_WAY_LAYER, on)
+	set_collision_mask_value(PROP_TOP_LAYER, on)
+
+
 func _standing_on_one_way_only() -> bool:
-	set_collision_mask_value(ONE_WAY_LAYER, false)
+	_set_one_way(false)
 	var on_solid := test_move(global_transform, Vector2(0.0, 1.0))
-	set_collision_mask_value(ONE_WAY_LAYER, true)
+	_set_one_way(true)
 	return not on_solid
 
 

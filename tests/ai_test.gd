@@ -1377,6 +1377,35 @@ func _spider_checks() -> void:
 	arena.rank = Enemy.Rank.NORMAL
 	player.cure_poison()
 	GameState.refill()
+	# Put on a one-way platform (it used to get stuck there, turning on the
+	# spot): it paces along the top, and with the cat about, walks off the
+	# end and drops.
+	var top := Vector2(9 * TILE + 8, 24 * TILE)
+	var p := await _solo("spider_venom", 9, 76)
+	p.global_position = top
+	p._home = top
+	p.ai._attach(top, Vector2.UP, Vector2.RIGHT)
+	var lo := top.x
+	var hi := top.x
+	var stayed := true
+	for i in 240:
+		await _frames(1)
+		lo = minf(lo, p.ai._feet.x)
+		hi = maxf(hi, p.ai._feet.x)
+		stayed = stayed and absf(p.ai._feet.y - top.y) < 1.0 and p.ai._feet.x > 6 * TILE and p.ai._feet.x < 14 * TILE
+	_check(hi - lo > 20.0 and stayed, "on a one-way platform it paces along the top (%d px) and stays on it" % (hi - lo))
+	GameState.god_mode = true
+	_put_cat(18)
+	var off_platform := false
+	for i in 360:
+		await _frames(1)
+		if p.ai.state != SpiderAI.State.LEAP and absf(p.ai._feet.y - FLOOR_Y) < 2.0:
+			off_platform = true
+			break
+	GameState.god_mode = false
+	_check(off_platform, "with the cat below, it walks off the platform's end and drops to the floor")
+	player.cure_poison()
+	GameState.refill()
 
 
 ## A lone beetle with its middle at (x, y) in tiles (it starts over there).
