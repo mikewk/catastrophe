@@ -461,13 +461,14 @@ also sends the cross-origin isolation headers Godot's web builds want
 require-corp`). The deploy replaces any `.htaccess` already in the site's
 folder, so anything else the host needs there goes in this file.
 
-Pushing a change to `web/` on main deploys it:
+Pushing a change to `web/` (or to the workflow) on the `claude` branch deploys it:
 `.github/workflows/deploy-web.yml` uploads the folder to the website over
 SFTP (with lftp; it adds and replaces files, never deletes any). It can also
 be run by hand from the Actions tab. Its login lives only in the
 repository's secrets (Settings > Secrets and variables > Actions), never in
 the repo: `SFTP_HOST`, `SFTP_USER`, `SFTP_KEY` (a private SSH key, best) or
-`SFTP_PASSWORD`, `SFTP_REMOTE_DIR` (the folder on the server), and
+`SFTP_PASSWORD`, `SFTP_REMOTE_DIR_CLAUDE` (the folder on the server; main's
+copy of the workflow uses `SFTP_REMOTE_DIR`), and
 optionally `SFTP_PORT` and `SFTP_KNOWN_HOSTS` (the server's host key line,
 from `ssh-keyscan -p <port> <host>`; without it the key the server offers at
 deploy time is trusted). A dedicated SFTP account limited to the site's

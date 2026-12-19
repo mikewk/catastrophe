@@ -1,6 +1,7 @@
 # Working on Cat-astrophe
 
-- Godot 4.7, GDScript. Push straight to main.
+- Godot 4.7, GDScript. Push straight to the `claude` branch (not main);
+  pushes there deploy the web build to `SFTP_REMOTE_DIR_CLAUDE`.
 - Tests: `tools/run_tests.sh` (see README, Tests). They run unthrottled, so
   the full suites take about 20 s: run them before every push. While working
   on one enemy type or mechanic, its section alone is handy

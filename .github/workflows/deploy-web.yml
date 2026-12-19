@@ -1,5 +1,5 @@
 # Uploads the committed web build (web/) to the website over SFTP whenever
-# it changes on main, or by hand (Actions > Deploy web build > Run workflow).
+# it changes on the claude branch, or by hand (Actions > Deploy web build > Run workflow).
 #
 # Everything it needs is in the repository's secrets (Settings > Secrets and
 # variables > Actions), never in the repo:
@@ -7,28 +7,32 @@
 #   SFTP_USER         the account to sign in as
 #   SFTP_KEY          a private SSH key for it (preferred), or
 #   SFTP_PASSWORD     its password, if the host doesn't take keys
-#   SFTP_REMOTE_DIR   the folder on the server to upload into, e.g. public_html/catastrophe
+#   SFTP_REMOTE_DIR_CLAUDE  the folder on the server to upload into, e.g.
+#                     public_html/catastrophe-claude
 #   SFTP_PORT         (optional) the port, if not 22
 #   SFTP_KNOWN_HOSTS  (optional, recommended) the server's host key line(s),
 #                     from `ssh-keyscan -p <port> <host>` run where you trust
 #                     the network; without it the key is fetched at deploy
 #                     time and trusted as-is
 #
-# It only adds and replaces files in SFTP_REMOTE_DIR; it never deletes
+# It only adds and replaces files in SFTP_REMOTE_DIR_CLAUDE; it never deletes
 # anything there.
+#
+# This copy (on the claude branch) deploys to SFTP_REMOTE_DIR_CLAUDE; main's
+# copy deploys to SFTP_REMOTE_DIR.
 name: Deploy web build
 
 on:
   push:
-    branches: [main]
-    paths: ["web/**"]
+    branches: [claude]
+    paths: ["web/**", ".github/workflows/deploy-web.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-web
+  group: deploy-web-claude
   cancel-in-progress: false
 
 jobs:
@@ -43,12 +47,12 @@ jobs:
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_KEY: ${{ secrets.SFTP_KEY }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR }}
+          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR_CLAUDE }}
         run: |
           missing=""
           [ -n "$SFTP_HOST" ] || missing="$missing SFTP_HOST"
           [ -n "$SFTP_USER" ] || missing="$missing SFTP_USER"
-          [ -n "$SFTP_REMOTE_DIR" ] || missing="$missing SFTP_REMOTE_DIR"
+          [ -n "$SFTP_REMOTE_DIR" ] || missing="$missing SFTP_REMOTE_DIR_CLAUDE"
           [ -n "$SFTP_KEY$SFTP_PASSWORD" ] || missing="$missing SFTP_KEY-or-SFTP_PASSWORD"
           if [ -n "$missing" ]; then
             echo "::error::Missing repository secrets:$missing (Settings > Secrets and variables > Actions)"
@@ -98,7 +102,7 @@ jobs:
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_KEY: ${{ secrets.SFTP_KEY }}
           LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR }}
+          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR_CLAUDE }}
         run: |
           port="${SFTP_PORT:-22}"
           ssh_cmd="ssh -a -x -p $port -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
