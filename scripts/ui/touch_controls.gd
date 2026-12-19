@@ -14,8 +14,14 @@ extends Control
 ## - A pause button at the top right (the map; tap it again, or Continue,
 ##   to go back).
 ##
-## While the game's paused only the pause button shows; everything held is
-## let go. The menus (the title screen's, the map's) take taps as clicks.
+## While the game's paused (the map, a banner) only the pause button shows
+## and the buttons let go; a thumb kept on the joystick picks up again
+## afterwards. Crossing to another room doesn't count: everything held
+## stays held, so the cat carries on. The menus (the title screen's, the
+## map's) take taps as clicks.
+##
+## Left and right go by how far the stick's pushed (the cat's speed follows
+## it: Player.move_scale); up and down only once it leans well that way.
 ## No debug controls yet.
 
 const JOYSTICK_RADIUS := 30.0
@@ -59,7 +65,11 @@ var stick := Vector2.ZERO
 ## Touch index -> the action of the button it's holding.
 var _held := {}
 var _axes_down := {}
-var _was_paused := false
+## The game that made these (its crossings don't count as pauses).
+var game: Node
+## Paused for something other than a crossing: the stick's actions are let
+## go (a thumb on it is still followed) and the buttons don't work.
+var _suspended := false
 
 
 ## Whether this looks like a phone or tablet: the web build on Android or
@@ -98,11 +108,21 @@ func pause_center() -> Vector2:
 
 
 func _process(_delta: float) -> void:
-	var paused := get_tree().paused
-	if paused and not _was_paused:
-		release_all()
-	_was_paused = paused
+	var crossing: bool = game != null and game.get(&"crossing") == true
+	var suspended := get_tree().paused and not crossing
+	if suspended and not _suspended:
+		_suspended = true
+		_release_buttons()
+		_set_axes()
+	elif not suspended and _suspended:
+		_suspended = false
+		_set_axes()  # a thumb still on the stick carries on
 	queue_redraw()
+
+
+## Whether the game's paused for something other than a crossing.
+func is_suspended() -> bool:
+	return _suspended
 
 
 func _input(event: InputEvent) -> void:
@@ -121,7 +141,7 @@ func _touch_down(index: int, at: Vector2) -> void:
 	if at.distance_to(pause_center()) <= PAUSE_RADIUS + SLOP:
 		_tap(&"pause")
 		return
-	if get_tree().paused:
+	if _suspended:
 		return  # the map's menu takes it, as a click
 	for i in BUTTONS.size():
 		if at.distance_to(button_center(i)) <= BUTTON_RADIUS + SLOP:
@@ -153,12 +173,14 @@ func _move_stick(at: Vector2) -> void:
 
 
 ## The stick's push as the four move actions, each at its strength (past
-## the dead zone, each only once leant past AXIS_THRESHOLD its way).
+## the dead zone; up and down only once leant past AXIS_THRESHOLD their
+## way, left and right past the cat's own dead zone).
 func _set_axes() -> void:
-	var push := stick if stick.length() > DEAD_ZONE else Vector2.ZERO
+	var push := stick if stick.length() > DEAD_ZONE and not _suspended else Vector2.ZERO
 	for action: StringName in AXES:
 		var strength := maxf(push.dot(AXES[action]), 0.0)
-		if strength >= AXIS_THRESHOLD:
+		var horizontal: bool = AXES[action].y == 0.0
+		if strength >= (Player.STICK_DEAD_ZONE if horizontal else AXIS_THRESHOLD):
 			Input.action_press(action, clampf(strength, 0.0, 1.0))
 			_axes_down[action] = true
 		elif _axes_down.get(action, false):
@@ -171,6 +193,10 @@ func release_all() -> void:
 	stick_touch = -1
 	stick = Vector2.ZERO
 	_set_axes()
+	_release_buttons()
+
+
+func _release_buttons() -> void:
 	for index in _held:
 		_send(_held[index], false)
 	_held.clear()
@@ -199,7 +225,7 @@ func _send(action: StringName, pressed: bool) -> void:
 
 func _draw() -> void:
 	_draw_pause()
-	if get_tree().paused:
+	if _suspended:
 		return
 	# The joystick: bright under the thumb, faint where it last was.
 	var live := stick_touch >= 0
@@ -224,7 +250,7 @@ func _draw_pause() -> void:
 	var c := pause_center()
 	draw_circle(c, PAUSE_RADIUS, FILL)
 	_ring(c, PAUSE_RADIUS, RING)
-	if get_tree().paused:
+	if _suspended:
 		# A play triangle: tap to go back.
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -5), c + Vector2(5, 0), c + Vector2(-3, 5)]), ICON)
 	else:

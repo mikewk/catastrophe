@@ -72,6 +72,7 @@ func _ready() -> void:
 	touch_layer.layer = 20  # over the HUD and its map (the pause button shows on it)
 	add_child(touch_layer)
 	touch = TouchControls.new()
+	touch.game = self
 	touch.visible = GameState.touch_controls
 	touch_layer.add_child(touch)
 	player.respawned.connect(_on_respawned)

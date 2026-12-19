@@ -21,6 +21,12 @@ const SOLID_MASK := 1 | 2  # world + soft_blocks
 const ONE_WAY_LAYER := 7
 
 @export_group("Run")
+## Below this much stick deflection, left / right counts as let go.
+const STICK_DEAD_ZONE := 0.2
+## From this much stick deflection on, the cat goes at full speed; less,
+## proportionally slower (see move_scale).
+const FULL_SPEED_AT := 0.5
+
 @export var run_speed := 150.0
 ## Speed while holding Dash (needs the Dash ability).
 @export var sprint_speed := 260.0
@@ -729,10 +735,25 @@ func _enter_wall_state(wall_state: State) -> void:
 
 ## Left / right, swapped while cursed (shade_void): every left / right input
 ## (walking, facing, dashing, wall jumps) comes through here.
+## Left / right as pushed: -1, 0 or 1 (a stick counts once it's past
+## STICK_DEAD_ZONE).
 func _input_x() -> float:
-	var x := Input.get_axis(&"move_left", &"move_right")
-	x = 0.0 if absf(x) < 0.3 else signf(x)
+	var x := stick_x()
+	x = 0.0 if absf(x) < STICK_DEAD_ZONE else signf(x)
 	return -x if _curse_time > 0.0 else x
+
+
+## How far left / right is pushed, -1 to 1: a stick's (or the touch
+## joystick's) deflection; keys and the D-pad are all the way.
+func stick_x() -> float:
+	return Input.get_action_raw_strength(&"move_right") - Input.get_action_raw_strength(&"move_left")
+
+
+## The share of its speed the cat goes at for how far the stick's pushed:
+## nothing at the dead zone, rising evenly to full at FULL_SPEED_AT (half
+## way) and beyond. Keys and the D-pad: full.
+func move_scale() -> float:
+	return clampf((absf(stick_x()) - STICK_DEAD_ZONE) / (FULL_SPEED_AT - STICK_DEAD_ZONE), 0.0, 1.0)
 
 
 ## Up / down as pressed (dropping through platforms, pouncing).
@@ -741,8 +762,6 @@ func _input_y() -> float:
 	return 0.0 if absf(y) < 0.3 else signf(y)
 
 
-## Up / down for scratching and climbing: swapped too while under an ultra
-## shade_void's curse.
 func _hop_step() -> void:
 	var landed := is_on_floor() and global_position.y <= _hop_floor + 1.0
 	if landed or _input_lock_timer <= 0.0 or state == State.DEAD:
@@ -755,6 +774,8 @@ func _hop_step() -> void:
 		velocity.x = clampf((_hop_x - global_position.x) * 10.0, -run_speed, run_speed)
 
 
+## Up / down for scratching and climbing: swapped too while under an ultra
+## shade_void's curse.
 func _input_y_cursed() -> float:
 	var y := _input_y()
 	return -y if _curse_time > 0.0 and _curse_vertical else y
@@ -767,6 +788,8 @@ func _apply_horizontal(delta: float, x: float, grounded: bool, control: float) -
 	if _input_lock_timer > 0.0:
 		return
 	var speed := sprint_speed if _sprinting else run_speed
+	if x != 0.0:
+		speed *= move_scale()
 	if is_in_web():
 		speed *= web_slow
 	if is_drowsy():

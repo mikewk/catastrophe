@@ -5,6 +5,9 @@ extends SceneTree
 ## Safe to re-run: it overwrites the same keys.
 
 const STICK_DEADZONE := 0.3
+## Left / right on the stick, lower: the cat's speed follows how far the
+## stick's pushed (Player.STICK_DEAD_ZONE), so small pushes count.
+const MOVE_DEADZONE := 0.2
 
 
 func _init() -> void:
@@ -76,8 +79,9 @@ func _set_input_map() -> void:
 func _action(action_name: String, events: Array) -> void:
 	for ev: InputEvent in events:
 		ev.device = -1  # All devices, so any controller works.
+	var deadzone := MOVE_DEADZONE if action_name in ["move_left", "move_right"] else STICK_DEADZONE
 	ProjectSettings.set_setting("input/" + action_name,
-			{"deadzone": STICK_DEADZONE, "events": events})
+			{"deadzone": deadzone, "events": events})
 
 
 func _key(keycode: Key) -> InputEventKey:

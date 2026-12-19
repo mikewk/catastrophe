@@ -42,6 +42,16 @@ const SHOCKWAVE_DURATION := 0.3
 const SHOCKWAVE_GROUND := 6.0
 ## How long a special's effect takes to fade once the move ends.
 const SPECIAL_FADE := 0.08
+## Walking and running: the walk cycle's paws keep up with the ground at
+## about WALK_NATURAL px/s (its 1x rate), the run cycle's at the cat's run
+## speed, so each plays faster or slower with the cat's speed. The run takes
+## over above RUN_FROM (60% of the run speed: a stick about 38% pushed) and
+## gives way to the walk again below WALK_BELOW, so speeds between the two
+## don't flicker from one to the other.
+const WALK_NATURAL := 60.0
+const RUN_FROM := 90.0
+const WALK_BELOW := 80.0
+
 ## Pushing into a wall on the ground: the walk cycle, slowed, on the spot.
 ## (Set PUSH_ANIM to &"idle" to stand still instead.)
 const PUSH_ANIM := &"walk"
@@ -222,12 +232,28 @@ func _update_normal() -> void:
 		_hold(&"running_jump" if vx > 160.0 else &"jump", 0 if vy < -120.0 else (1 if vy < 120.0 else 2))
 	elif player.is_pushing_wall():
 		_play(PUSH_ANIM, PUSH_ANIM_SPEED)
-	elif vx > 100.0:
-		_play(&"run", clampf(vx / player.run_speed, 0.8, 1.6))
+	elif _running(vx):
+		_play(&"run", clampf(vx / player.run_speed, 0.6, 1.6))
 	elif vx > 10.0:
-		_play(&"walk")
+		_play(&"walk", clampf(vx / WALK_NATURAL, 0.5, 1.5))
 	else:
 		_play(&"idle")
+
+
+var _is_running := false
+
+
+## Whether the cat at `vx` px/s looks to be running (or else walking).
+func _running(vx: float) -> bool:
+	if vx > RUN_FROM:
+		_is_running = true
+	elif vx < WALK_BELOW:
+		_is_running = false
+	return _is_running
+
+
+func is_running() -> bool:
+	return _is_running
 
 
 func _on_scratch_started(dir: Player.ScratchDir) -> void:

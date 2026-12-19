@@ -32,6 +32,13 @@ far end).
 | Look around | Right stick | — |
 | Pause (shows the map) | Start | Esc |
 
+On a stick (a controller's or the touch joystick), the cat's speed follows
+how far it's pushed: nothing within the dead zone (20%), rising evenly to
+full speed at half way and beyond (`Player.move_scale`); keys and the D-pad
+are always full speed. The walk cycle gives way to the run above 60% of the
+run speed (90 px/s, the stick about 38% pushed) and comes back below 80
+px/s, each played faster or slower to suit the speed (`CatVisual`).
+
 ### Touch controls
 
 On a phone or tablet the game shows touch controls (`scripts/ui/touch_controls.gd`,
@@ -40,7 +47,9 @@ joystick appears under the thumb (analog; letting go hides it, leaving a faint
 one as a hint); four buttons at the bottom right sit like a controller's: jump
 (bottom), scratch (left), special (top) and dash (right, held to sprint); the
 pause button at the top right opens the map, and tapping it again goes back.
-While paused only the pause button shows and everything held is let go; the
+While paused (the map, a banner) only the pause button shows and the buttons
+let go; a thumb kept on the joystick carries on afterwards, and crossing into
+another room doesn't let go of anything, so the cat keeps going; the
 menus (title, map) take taps as clicks. There are no debug controls on touch
 yet.
 

@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick"]
 
 
 func _ready() -> void:
@@ -37,6 +37,7 @@ func _ready() -> void:
 		"world": _world_checks,
 		"test_world": _test_world_checks,
 		"touch": _touch_checks,
+		"stick": _stick_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1826,8 +1827,105 @@ func _touch_checks() -> void:
 	await _touch(4, t.pause_center(), false)
 	await _frames(2)
 	_check(not get_tree().paused and not game.hud.map_screen.visible, "and tapping it again goes back to the game")
+	# Through a portal with a thumb on the stick: the stick stays held (the
+	# crossing's pause doesn't let go), so the cat carries on into the next
+	# room.
+	if not game.entered_through.is_connected(_on_entered):
+		game.entered_through.connect(_on_entered)
+	GameState.god_mode = true
+	game.load_room(load("res://scenes/rooms/test_world_hub.tscn"))
+	player.place_at(Vector2(36 * TILE, 22 * TILE))
+	await _frames(5)
+	var thumb := Vector2(100, 250)
+	await _touch(0, thumb, true)
+	await _drag(0, thumb + Vector2(40, 0))
+	var crossed := await _until_room("test_world_east_b", 120)
+	await _frames(20)
+	var x1 := player.global_position.x
+	await _frames(20)
+	_check(crossed and t.stick_touch == 0 and Input.is_action_pressed(&"move_right") and player.global_position.x > x1 + 30.0,
+			"crossing into another room with a thumb on the stick, the cat carries on")
+	# The map: the stick lets go meanwhile (no menu moves) and picks up
+	# again afterwards, the thumb still down.
+	await _touch(1, t.pause_center(), true)
+	await _touch(1, t.pause_center(), false)
+	await _frames(2)
+	await _drag(0, thumb + Vector2(0, 30))
+	var let_go := get_tree().paused and not Input.is_action_pressed(&"move_right") and not Input.is_action_pressed(&"move_down")
+	await _drag(0, thumb + Vector2(40, 0))
+	await _touch(1, t.pause_center(), true)
+	await _touch(1, t.pause_center(), false)
+	await _frames(3)
+	_check(let_go and not get_tree().paused and Input.is_action_pressed(&"move_right"),
+			"on the map it lets go, and afterwards the thumb still on it carries on")
+	await _touch(0, thumb, false)
+	GameState.god_mode = false
 	t.release_all()
 	t.visible = false
+
+
+## Left / right on a stick: the cat's speed follows how far it's pushed,
+## full from half way; keys and the D-pad are full speed; the walk cycle
+## gives way to the run at 60% of the run speed.
+func _stick_checks() -> void:
+	GameState.clear_abilities()
+	game.load_room(load("res://scenes/rooms/test_room.tscn"))
+	var speeds := {}
+	var anims := {}
+	for v: float in [0.1, 0.25, 0.35, 0.5, 1.0]:
+		player.place_at(Vector2(6 * TILE, 41 * TILE))
+		await _frames(10)
+		_axis(JOY_AXIS_LEFT_X, v)
+		await _frames(40)
+		speeds[v] = roundf(player.velocity.x)
+		anims[v] = String(player.get_node("Visual/Sprite").animation) if player.has_node("Visual/Sprite") else ""
+		_axis(JOY_AXIS_LEFT_X, 0.0)
+		await _frames(20)
+	var run := player.run_speed
+	var expect := {0.1: 0.0, 0.25: run * (0.05 / 0.3), 0.35: run * 0.5, 0.5: run, 1.0: run}
+	var right := true
+	for v: float in expect:
+		right = right and absf(speeds[v] - expect[v]) <= 2.0
+	_check(right, "the cat's speed follows the stick: none in the dead zone, full from half way %s" % str(speeds))
+	_check(anims[0.25] == "walk" and anims[0.35] == "walk" and anims[0.5] == "run",
+			"slow, it walks; past 60%% of its speed, it runs %s" % str(anims))
+	# The D-pad (and keys): full speed, as ever.
+	player.place_at(Vector2(6 * TILE, 41 * TILE))
+	await _frames(10)
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_DPAD_RIGHT
+	pad.pressed = true
+	Input.parse_input_event(pad)
+	await _frames(40)
+	var dpad := player.velocity.x
+	pad = pad.duplicate()
+	pad.pressed = false
+	Input.parse_input_event(pad)
+	await _frames(20)
+	_check(is_equal_approx(dpad, run), "the D-pad is full speed (%d)" % dpad)
+	# The touch joystick the same way: half way, full speed.
+	var t: TouchControls = game.touch
+	t.visible = true
+	player.place_at(Vector2(6 * TILE, 41 * TILE))
+	await _frames(10)
+	await _touch(0, Vector2(100, 250), true)
+	await _drag(0, Vector2(100 + TouchControls.JOYSTICK_RADIUS * 0.35, 250))
+	await _frames(40)
+	var slow := player.velocity.x
+	await _drag(0, Vector2(100 + TouchControls.JOYSTICK_RADIUS * 0.6, 250))
+	await _frames(40)
+	var full := player.velocity.x
+	await _touch(0, Vector2(100, 250), false)
+	t.visible = false
+	_check(absf(slow - run * 0.5) <= 2.0 and is_equal_approx(full, run),
+			"the touch joystick too: a third of the way, half speed; past half way, full (%d, %d)" % [slow, full])
+
+
+func _axis(axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	Input.parse_input_event(e)
 
 
 func _touch(index: int, at: Vector2, pressed: bool) -> void:
