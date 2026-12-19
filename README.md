@@ -424,7 +424,11 @@ importing it.
 browsers (mobile ones especially, which otherwise keep an old build for
 days) to check for a new build every time the page loads (`Cache-Control:
 no-cache` on the page and the game's files; unchanged files come back as a
-quick 304), and gives `.wasm` its proper type. Icons cache for a day.
+quick 304), and gives `.wasm` its proper type. Icons cache for a day. It
+also sends the cross-origin isolation headers Godot's web builds want
+(`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy:
+require-corp`). The deploy replaces any `.htaccess` already in the site's
+folder, so anything else the host needs there goes in this file.
 
 Pushing a change to `web/` on main deploys it:
 `.github/workflows/deploy-web.yml` uploads the folder to the website over

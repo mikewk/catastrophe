@@ -7,6 +7,13 @@
 # Needs Apache with mod_headers (most shared hosts have it).
 
 <IfModule mod_headers.c>
+	# Cross-origin isolation, as Godot's web builds want: the page may only
+	# pull in resources from its own site (or ones that allow it), and in
+	# return browsers let it use SharedArrayBuffer (needed by threaded
+	# builds and some browsers' WebAssembly handling).
+	Header always set Cross-Origin-Opener-Policy "same-origin"
+	Header always set Cross-Origin-Embedder-Policy "require-corp"
+
 	# The page and the game itself: always check.
 	<FilesMatch "\.(html|js|wasm|pck|json)$">
 		Header set Cache-Control "no-cache, must-revalidate"
