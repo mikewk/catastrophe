@@ -9,6 +9,10 @@ extends Control
 const MIN_TIME := 0.8
 const MAX_TIME := 6.0
 const FADE := 0.25
+## Room above and below what's on the band, and between the token and the
+## text, px.
+const PADDING := 8.0
+const TOKEN_GAP := 6.0
 const GOLD := Color(1.0, 0.85, 0.4)
 ## How to use each ability: with a controller or keyboard, and on a
 ## touchscreen.
@@ -26,6 +30,7 @@ var _closing := 0.0
 var _token: TextureRect
 var _lines: Array[PixelText] = []
 var _band: ColorRect
+var _token_y := 0.0
 
 
 func _init() -> void:
@@ -40,44 +45,80 @@ func _ready() -> void:
 
 
 ## Shows `ability` (with its token, if given) and holds the game still.
+## The band is as tall as what's on it, centred on the screen.
 func show_ability(ability: StringName, token: Texture2D = null) -> void:
 	for child in get_children():
 		child.queue_free()
 	_lines.clear()
+	_token = null
 	var help: Array = HELP.get(String(ability), ["", "", ""])
+	# Top to bottom: the token (at 2x), then the four lines, each [text, px,
+	# colour], with the gap above each.
+	var lines := [["NEW ABILITY", 8, GOLD], [GameState.ability_display_name(ability).to_upper(), 16, Color.WHITE],
+			[help[0], 8, Color(1, 1, 1, 0.9)], [help[2] if GameState.touch_controls else help[1], 8, Color(0.7, 0.85, 1.0, 0.9)]]
+	var gaps := [0.0, 5.0, 8.0, 5.0]
+	var token_h := token.get_height() * 2.0 if token != null else 0.0
+	var content := token_h + (TOKEN_GAP if token != null else 0.0)
+	for i in lines.size():
+		content += gaps[i] + _line_height(lines[i][1])
 	var mid := size.y / 2.0
+	var top := roundf(mid - content / 2.0 - PADDING)
+	var bottom := roundf(mid + content / 2.0 + PADDING)
 	_band = ColorRect.new()
 	_band.color = Color(0.03, 0.02, 0.06, 0.78)
-	_band.position = Vector2(0, mid - 52)
-	_band.size = Vector2(size.x, 104)
+	_band.position = Vector2(0, top)
+	_band.size = Vector2(size.x, bottom - top)
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_band)
-	for y in [mid - 52, mid + 51]:
+	for y in [top, bottom - 1]:
 		var edge := ColorRect.new()
 		edge.color = Color(GOLD, 0.8)
 		edge.position = Vector2(0, y)
 		edge.size = Vector2(size.x, 1)
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(edge)
+	var y := top + PADDING
 	if token != null:
 		_token = TextureRect.new()
 		_token.texture = token
 		_token.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_token.size = token.get_size() * 2.0
 		_token.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_token.position = Vector2(size.x / 2.0 - token.get_width(), mid - 48)
+		_token.size = token.get_size() * 2.0
+		_token.position = Vector2(roundf(size.x / 2.0 - token.get_width()), y)
+		_token_y = y
 		add_child(_token)
-	var top := mid - (2.0 if token != null else 30.0)
-	_line("NEW ABILITY", 8, GOLD, top)
-	_line(GameState.ability_display_name(ability).to_upper(), 16, Color.WHITE, top + 13)
-	_line(help[0], 8, Color(1, 1, 1, 0.9), top + 35)
-	_line(help[2] if GameState.touch_controls else help[1], 8, Color(0.7, 0.85, 1.0, 0.9), top + 47)
+		y += token_h + TOKEN_GAP
+	for i in lines.size():
+		y += gaps[i]
+		_line(lines[i][0], lines[i][1], lines[i][2], y)
+		y += _line_height(lines[i][1])
 	_time = 0.0
 	_closing = 0.0
 	showing = true
 	visible = true
 	modulate.a = 0.0
 	get_tree().paused = true
+
+
+## The band: its top and bottom, in the screen (for checking it holds
+## everything on it).
+func band_rect() -> Rect2:
+	return Rect2(_band.position, _band.size) if _band else Rect2()
+
+
+## What's on the band: the token and each line, in the screen.
+func content_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _token:
+		out.append(Rect2(_token.position, _token.size))
+	for label in _lines:
+		out.append(Rect2(label.position, label.size))
+	return out
+
+
+## A line's height with its outline (PixelText's size).
+static func _line_height(px: int) -> float:
+	return PixelText.new("X", px, Color.WHITE).size.y
 
 
 func _line(text: String, px: int, color: Color, y: float) -> void:
@@ -101,7 +142,7 @@ func _process(delta: float) -> void:
 		return
 	modulate.a = clampf(_time / FADE, 0.0, 1.0)
 	if _token != null:
-		_token.position.y = size.y / 2.0 - 48 + sin(_time * 2.0) * 1.5
+		_token.position.y = _token_y + roundf(sin(_time * 2.0) * 1.5)
 	if _time >= MAX_TIME:
 		close()
 

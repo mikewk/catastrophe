@@ -194,8 +194,11 @@ crisp; drawn at 16 px, each of its pixels is 2x2.
 In room maps a hazard (`^`) turns to face away from the ground it touches, so
 it can line floors, ceilings and walls. A row of floor hazards with solid
 ground at both ends, level with it, counts as a pit trap; in the Alley only
-pit traps get rusty nails. Every hazard, whatever its art, has the same
-telegraph (`Spikes`): a red haze rising from its base, gently pulsing, and
+pit traps get rusty nails. A hazard costs a heart and sends the cat back to safe ground; touching
+one again while it still can't be hurt sends it back all the same (no
+heart), and a spot touching a hazard is never taken as safe ground, so
+hazards can't be crossed by taking a hit and walking on. Every hazard,
+whatever its art, has the same telegraph (`Spikes`): a red haze rising from its base, gently pulsing, and
 a white glint that runs along rows of hazards every 2.5 s
 (`shaders/hazard_glint.gdshader`).
 

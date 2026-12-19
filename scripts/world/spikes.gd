@@ -35,6 +35,11 @@ static var _glint_material: ShaderMaterial
 
 func _ready() -> void:
 	add_to_group(&"hazards")  # crawling enemies steer clear (OozeAI)
+	# The cat never takes a spot touching it as safe ground (Player
+	# _touches_hazard), or a hit would send it back into the hazard, and
+	# walking on through it while it can't be hurt would carry the safe spot
+	# along with it.
+	add_to_group(&"hazard_zones")
 	if hurts_enemies:
 		collision_mask |= ENEMY_HURTBOX_LAYER
 	if _glint_material == null:
@@ -46,6 +51,15 @@ func _ready() -> void:
 	glow.use_parent_material = false
 	glow.show_behind_parent = true
 	add_child(glow)
+
+
+## Where it hurts, in the world (turned with it).
+func hazard_rect() -> Rect2:
+	var shape := get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if shape == null or not (shape.shape is RectangleShape2D):
+		return Rect2()
+	var size := (shape.shape as RectangleShape2D).size
+	return shape.global_transform * Rect2(-size / 2.0, size)
 
 
 ## The red glow at a hazard's base (behind its art; turned with it).

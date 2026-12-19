@@ -486,8 +486,25 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_find_slope()
+	_hazard_while_unhurtable()
 	_track_safe_ground(delta)
 	_regen_stamina(delta)
+
+
+## Still can't be hurt after a hit, and touching a hazard: back to safe
+## ground all the same (no heart lost), so hazards can't be crossed by taking
+## a hit and walking on through them.
+func _hazard_while_unhurtable() -> void:
+	if not hurtbox.invulnerable or state == State.HURT or state == State.DEAD:
+		return
+	if not _touches_hazard(global_position, 0.0):
+		return
+	_cancel_scratch()
+	_sprinting = false
+	_change_state(State.HURT)
+	_hazard_pending = true
+	_state_timer = hazard_respawn_delay
+	velocity = Vector2.ZERO
 
 
 func _tick_timers(delta: float) -> void:
@@ -924,12 +941,14 @@ func _track_safe_ground(delta: float) -> void:
 
 
 ## Whether the cat standing at `feet` would touch (or almost touch) a
-## hazard that isn't part of the ground: an enemy whose touch works like
-## spikes (a fungus_blood). Each one is in the "hazard_zones" group and
-## gives its area with hazard_rect(). The cat is never sent back to such a
-## spot, or it would land straight back in the hazard.
-func _touches_hazard(feet: Vector2) -> bool:
-	var me := Rect2(feet + Vector2(-12.0, -BODY_HEIGHT - 4.0), Vector2(24.0, BODY_HEIGHT + 8.0))
+## hazard: spikes and the like (Spikes), or an enemy whose touch works like
+## them (a fungus_blood). Each one is in the "hazard_zones" group and gives
+## its area with hazard_rect(). Such a spot is never taken as safe ground:
+## the cat would land straight back in the hazard, or, walking on through
+## spikes while it can't be hurt, carry its safe spot along with it.
+## `margin` px of room all round (none: actually touching).
+func _touches_hazard(feet: Vector2, margin := 2.0) -> bool:
+	var me := Rect2(feet + Vector2(-10.0, -BODY_HEIGHT), Vector2(20.0, BODY_HEIGHT)).grow(margin)
 	for zone in get_tree().get_nodes_in_group(&"hazard_zones"):
 		var r: Rect2 = zone.hazard_rect()
 		if r.has_area() and me.intersects(r):

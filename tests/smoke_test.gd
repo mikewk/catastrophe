@@ -1641,6 +1641,26 @@ func _test_world_checks() -> void:
 		hops.append(up and on_floor and game.current_room_id == "test_world_hub"
 				and absf(player.global_position.y - 22 * TILE) < 1.5 and (px < 30 * TILE or px > 33 * TILE))
 	_check(hops == [true, true], "up through a floor opening by either edge, onto the floor beside it %s" % str(hops))
+	# Walking on into a row of hazards while it can't be hurt (just after a
+	# hit) still sends it back, and doesn't carry the safe spot along: the
+	# cat can't get through by taking damage.
+	GameState.god_mode = false
+	game.load_room(load("res://scenes/rooms/test_world_west.tscn"))
+	game.clear_enemies()
+	player.place_at(Vector2(4 * TILE, 22 * TILE))
+	await _frames(20)
+	var furthest := 0.0
+	var safe_furthest := 0.0
+	Input.action_press(&"move_right")
+	for i in 600:
+		await _frames(1)
+		GameState.refill()
+		furthest = maxf(furthest, player.global_position.x)
+		safe_furthest = maxf(safe_furthest, player._last_safe_position.x)
+	Input.action_release(&"move_right")
+	_check(furthest < 12 * TILE and safe_furthest < 8 * TILE - 8.0,
+			"walking on into toy bricks, the cat never gets past them, nor its safe spot into them (%d, %d px)" % [furthest, safe_furthest])
+	GameState.god_mode = true
 	# A wide archway into a small opening: the cat comes out of the smaller
 	# one, on the pantry's floor.
 	await _walk_out("test_world_kitchen", Vector2(47 * TILE, 16 * TILE), &"move_right")
@@ -1680,6 +1700,14 @@ func _test_world_checks() -> void:
 	Input.action_release(&"move_right")
 	_check(GameState.has_ability(&"double_jump") and banner.showing and get_tree().paused and shrine.is_empty()
 			and not game.hud.toast.visible, "walking into it finds Double Jump; the banner shows and the game holds still")
+	# Everything on the banner fits inside it, centred on the screen.
+	var band := banner.band_rect()
+	var fits := true
+	var centred := absf(band.get_center().y - banner.size.y / 2.0) <= 1.0
+	for r: Rect2 in banner.content_rects():
+		fits = fits and band.encloses(r.grow(-0.01)) and r.position.y >= band.position.y + 2.0 and r.end.y <= band.end.y - 2.0
+		centred = centred and absf(r.get_center().x - banner.size.x / 2.0) <= 1.0
+	_check(fits and centred, "the banner holds its token and text, centred (band %s)" % str(band))
 	await _tap_action(&"jump")
 	var early := banner.showing
 	await _frames(roundi(AbilityBanner.MIN_TIME * 60))
