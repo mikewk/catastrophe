@@ -1,0 +1,37 @@
+		<!-- Added by tools/export_web.sh (from tools/web/head.html). -->
+		<!-- iOS: run full screen from the Home Screen, under a see-through
+		     status bar (the page fills the screen; Safari tabs ignore these). -->
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<meta name="apple-mobile-web-app-title" content="Cat-astrophe">
+		<meta name="theme-color" content="#000000">
+		<style>
+/* The page is the game and nothing else: pinned to the screen so it can't
+   scroll (iOS can leave it scrolled down after turning to landscape,
+   showing a gap at the top), filling it to the edges (with viewport-fit=
+   cover in the viewport tag), never bouncing. */
+html, body {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	height: 100dvh;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background-color: black;
+}
+		</style>
+		<script>
+// Back to the top after the screen turns or the window changes size:
+// Safari sometimes keeps the old scroll position.
+(function () {
+	function pin() { window.scrollTo(0, 0); }
+	window.addEventListener('orientationchange', function () { setTimeout(pin, 50); setTimeout(pin, 400); });
+	window.addEventListener('resize', pin);
+	if (window.visualViewport) {
+		window.visualViewport.addEventListener('resize', pin);
+		window.visualViewport.addEventListener('scroll', pin);
+	}
+}());
+		</script>

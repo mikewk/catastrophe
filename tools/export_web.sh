@@ -35,4 +35,20 @@ touch web/.gdignore  # Godot leaves the build alone (no importing its images)
 # Caching headers for Apache hosts: browsers check for a new build each load.
 cp tools/web/.htaccess web/.htaccess
 "$GODOT" --headless --export-release "Web" web/index.html
+# The page: a viewport that fills the whole screen (viewport-fit=cover, for
+# iOS in landscape), and tools/web/head.html (iOS web app tags, keeping the
+# page pinned to the screen) at the end of its <head>.
+python3 - <<'PY'
+import re, sys
+page = open("web/index.html").read()
+viewport = '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">'
+page, n = re.subn(r'<meta name="viewport" content="[^"]*">', viewport, page)
+if n != 1:
+    sys.exit("export_web.sh: no viewport tag in web/index.html")
+if "tools/web/head.html" not in page:
+    page = page.replace("\t</head>", open("tools/web/head.html").read() + "\t</head>", 1)
+open("web/index.html", "w").write(page)
+PY
+grep -q "viewport-fit=cover" web/index.html && grep -q "apple-mobile-web-app-capable" web/index.html \
+	|| { echo "export_web.sh: the page's head wasn't updated"; exit 1; }
 ls -la web/

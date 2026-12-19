@@ -429,6 +429,14 @@ committed: about 43 MB, nearly all of it the engine (`index.wasm`), which
 only changes with a new Godot version. `web/.gdignore` keeps Godot from
 importing it.
 
+After exporting, the script also fixes up the page for phones: its viewport
+tag fills the whole screen (`viewport-fit=cover`, so iOS in landscape
+leaves no gap round the notch), and `tools/web/head.html` goes at the end of
+its `<head>`: iOS web app tags (full screen from the Home Screen, a
+see-through status bar), CSS pinning the page to the screen so it can't be
+left scrolled down after turning the phone (the gap at the top), and a
+script scrolling it back to the top on a turn or resize.
+
 `tools/web/.htaccess` is copied into the build: on an Apache host it tells
 browsers (mobile ones especially, which otherwise keep an old build for
 days) to check for a new build every time the page loads (`Cache-Control:
