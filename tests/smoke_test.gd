@@ -1492,10 +1492,38 @@ func _world_checks() -> void:
 	Input.parse_input_event(key)
 	await _frames(2)
 	var zoomed := map.scale_px() > before
+	key = key.duplicate()
+	key.pressed = false
+	Input.parse_input_event(key)
 	Input.action_press(&"look_right")
 	await _frames(20)
 	Input.action_release(&"look_right")
 	_check(zoomed and map.center.x > at.x + 1.0, "it zooms, and the right stick pans")
+	# The zoom is smooth: a press of + eases in a little, to no set step;
+	# held, it keeps on zooming, and stops at its limits.
+	await _frames(30)
+	var nudged := map.scale_px()
+	# (the nudge, and a little more for the frames + was held)
+	var eased := nudged >= MapScreen.START_SCALE * MapScreen.ZOOM_NUDGE - 0.01 and nudged < MapScreen.START_SCALE * MapScreen.ZOOM_NUDGE * 1.1 \
+			and map.zoom == map.zoom_target
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.5)
+	await _frames(5)
+	var pulled := map.scale_px()
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _frames(90)
+	var top := map.scale_px()
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _frames(20)
+	var out := map.scale_px()
+	await _frames(120)
+	var bottom := map.scale_px()
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await _frames(10)
+	_check(eased and pulled > nudged and top == MapScreen.MAX_SCALE and out > MapScreen.MIN_SCALE and out < top
+			and bottom == MapScreen.MIN_SCALE and map.scale_px() == bottom,
+			"the zoom is smooth: a press eases in, a trigger zooms as far as it's pulled, to its limits and no further (%.2f %.2f %.2f %.2f %.2f)" % [nudged, pulled, top, out, bottom])
+	map.zoom_to(MapScreen.START_SCALE, map.size / 2.0)
 	# Its menu: Continue and Exit, worked like the title screen's.
 	var names := map.menu.options.map(func(o: TitleOption) -> String: return o.text)
 	_check(names == ["Continue", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),

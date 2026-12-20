@@ -15,7 +15,10 @@ extends Control
 ## controls on, rooms not yet visited show too, faintly.
 ##
 ## Opens centred on the cat. The right stick, I / J / K / L or dragging with
-## the mouse pan; LT / RT, - / + or the mouse wheel zoom. On a touchscreen,
+## the mouse pan; LT / RT, - / + or the mouse wheel zoom, smoothly, anywhere
+## between MIN_SCALE and MAX_SCALE (held, LT / RT and - / + zoom steadily,
+## the triggers faster the further they're pulled; a wheel notch or a press
+## of - / + nudges it, easing in). On a touchscreen,
 ## one finger drags it and two pinch to zoom (only touches begun on the map:
 ## a thumb still on the joystick from before doesn't move it). At the bottom, a
 ## small menu (a MenuList, the title screen's controls): Continue, or Exit
@@ -25,9 +28,19 @@ signal continue_chosen
 signal exit_chosen
 
 const FONT := preload("res://assets/fonts/PressStart2P.ttf")
-## Pixels per world cell at each zoom step.
-const ZOOMS := [8.0, 12.0, 16.0, 24.0, 32.0]
-const START_ZOOM := 3
+## Pixels per world cell: the zoom's limits, and where it opens.
+const MIN_SCALE := 8.0
+const MAX_SCALE := 32.0
+const START_SCALE := 24.0
+## Held zoom (- / +, a trigger fully pulled): how many times bigger (or
+## smaller) the map gets each second.
+const ZOOM_RATE := 2.5
+## A wheel notch, or a press of - / +: how many times bigger (or smaller).
+const ZOOM_NUDGE := 1.12
+## How quickly the zoom eases to where it's headed (higher is snappier).
+const ZOOM_EASE := 14.0
+## Triggers pulled less than this don't zoom.
+const TRIGGER_DEAD := 0.1
 ## Panning speed, in screen pixels a second.
 const PAN_SPEED := 220.0
 const ZONE_COLORS := {
@@ -46,16 +59,19 @@ const LINK := Color(0.95, 0.92, 0.85, 0.75)
 
 ## The game whose rooms and cat it shows.
 var game: Node
-var zoom := START_ZOOM
+## The zoom: pixels per world cell, as shown, and where it's easing to.
+var zoom := START_SCALE
+var zoom_target := START_SCALE
 ## The world point (in cells) at the middle of the screen.
 var center := Vector2.ZERO
 var menu: MenuList
 var _time := 0.0
-var _trigger_down := {}
+## How far each trigger is pulled (axis -> 0..1).
+var _triggers := {}
 var _dragging := false
 ## Touches begun while the map's open (index -> where): one pans, two pinch.
 var _touches := {}
-## The fingers' distance when the zoom last changed (pinching).
+## The fingers' distance when they last moved (pinching).
 var _pinch_ref := 0.0
 
 
@@ -85,7 +101,9 @@ func _place_menu() -> void:
 
 ## Shows the map centred on the cat.
 func open() -> void:
-	zoom = START_ZOOM
+	zoom = START_SCALE
+	zoom_target = START_SCALE
+	_triggers.clear()
 	_dragging = false
 	_touches.clear()
 	menu.select(0)
@@ -117,7 +135,7 @@ func cat_world() -> Variant:
 
 
 func scale_px() -> float:
-	return ZOOMS[zoom]
+	return zoom
 
 
 ## A world point (cells) on the screen.
@@ -125,8 +143,20 @@ func to_screen(world: Vector2) -> Vector2:
 	return (size / 2.0 + (world - center) * scale_px()).round()
 
 
-func zoom_by(step: int) -> void:
-	zoom = clampi(zoom + step, 0, ZOOMS.size() - 1)
+## Heads the zoom `factor` times bigger (or smaller, below 1), within the
+## limits; it eases there.
+func zoom_by(factor: float) -> void:
+	zoom_target = clampf(zoom_target * factor, MIN_SCALE, MAX_SCALE)
+	queue_redraw()
+
+
+## Sets the zoom at once (no easing), within the limits, keeping the world
+## point under `at` (screen) where it is.
+func zoom_to(px: float, at: Vector2) -> void:
+	var world := center + (at - size / 2.0) / scale_px()
+	zoom = clampf(px, MIN_SCALE, MAX_SCALE)
+	zoom_target = zoom
+	center = world - (at - size / 2.0) / scale_px()
 	queue_redraw()
 
 
@@ -140,6 +170,20 @@ func _process(delta: float) -> void:
 			float(Input.is_physical_key_pressed(KEY_K)) - float(Input.is_physical_key_pressed(KEY_I)))
 	if pan != Vector2.ZERO:
 		center += pan * PAN_SPEED * delta / scale_px()
+	# Held zoom: - / + and the triggers (RT in, LT out).
+	var hold := float(Input.is_physical_key_pressed(KEY_EQUAL) or Input.is_physical_key_pressed(KEY_KP_ADD)) \
+			- float(Input.is_physical_key_pressed(KEY_MINUS) or Input.is_physical_key_pressed(KEY_KP_SUBTRACT))
+	for axis: int in _triggers:
+		var pull: float = _triggers[axis]
+		if pull > TRIGGER_DEAD:
+			var amount := (pull - TRIGGER_DEAD) / (1.0 - TRIGGER_DEAD)
+			hold += amount if axis == JOY_AXIS_TRIGGER_RIGHT else -amount
+	if hold != 0.0:
+		zoom_by(pow(ZOOM_RATE, clampf(hold, -1.0, 1.0) * delta))
+	# Ease toward where the zoom's headed (by ratio, so in and out feel alike).
+	if zoom != zoom_target:
+		var eased := exp(lerpf(log(zoom), log(zoom_target), 1.0 - exp(-ZOOM_EASE * delta)))
+		zoom = zoom_target if absf(eased - zoom_target) < 0.01 else eased
 	queue_redraw()
 
 
@@ -157,22 +201,18 @@ func _input(event: InputEvent) -> void:
 		if _touches.has(event.index):
 			_touch_moved(event.index, event.position)
 		return
-	var step := 0
+	# A press of - / + nudges the zoom (and holding it goes on zooming, in
+	# _process); the triggers zoom as far as they're pulled, in _process.
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_EQUAL, KEY_KP_ADD:
-				step = 1
+				zoom_by(ZOOM_NUDGE)
+				get_viewport().set_input_as_handled()
 			KEY_MINUS, KEY_KP_SUBTRACT:
-				step = -1
+				zoom_by(1.0 / ZOOM_NUDGE)
+				get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
-		var down: bool = _trigger_down.get(event.axis, false)
-		if event.axis_value > 0.6 and not down:
-			_trigger_down[event.axis] = true
-			step = 1 if event.axis == JOY_AXIS_TRIGGER_RIGHT else -1
-		elif event.axis_value < 0.3:
-			_trigger_down[event.axis] = false
-	if step != 0:
-		zoom_by(step)
+		_triggers[event.axis] = clampf(event.axis_value, 0.0, 1.0)
 		get_viewport().set_input_as_handled()
 
 
@@ -191,19 +231,12 @@ func _touch_moved(index: int, at: Vector2) -> void:
 		var mid: Vector2 = (_touches[a] + _touches[b]) / 2.0
 		center -= (mid - old_mid) / scale_px()
 		var dist := _pinch_distance()
-		if _pinch_ref > 0.0:
-			# A step in or out each time the fingers spread (or close) by the
-			# ratio between zoom steps, so the map keeps up with them.
-			while zoom < ZOOMS.size() - 1 and dist / _pinch_ref >= ZOOMS[zoom + 1] / ZOOMS[zoom]:
-				_pinch_ref *= ZOOMS[zoom + 1] / ZOOMS[zoom]
-				_zoom_about(1, mid)
-			while zoom > 0 and dist / _pinch_ref <= ZOOMS[zoom - 1] / ZOOMS[zoom]:
-				_pinch_ref *= ZOOMS[zoom - 1] / ZOOMS[zoom]
-				_zoom_about(-1, mid)
-			# At either end of the zoom, the fingers going further that way
-			# don't build up: turning back zooms straight away.
-			if (zoom == ZOOMS.size() - 1 and dist > _pinch_ref) or (zoom == 0 and dist < _pinch_ref):
-				_pinch_ref = dist
+		if _pinch_ref > 0.0 and dist > 0.0:
+			# The map grows and shrinks with the fingers' spread, at once. At
+			# either end of the zoom, the fingers going further that way don't
+			# build up: turning back zooms straight away.
+			zoom_to(scale_px() * dist / _pinch_ref, mid)
+		_pinch_ref = dist
 	queue_redraw()
 
 
@@ -214,13 +247,6 @@ func _pinch_distance() -> float:
 	return (_touches[fingers[0]] as Vector2).distance_to(_touches[fingers[1]])
 
 
-## Zooms a step, keeping the world point under `at` (screen) where it is.
-func _zoom_about(step: int, at: Vector2) -> void:
-	var world := center + (at - size / 2.0) / scale_px()
-	zoom_by(step)
-	center = world - (at - size / 2.0) / scale_px()
-
-
 ## The mouse over the map: the wheel zooms, dragging pans. Mice made up from
 ## touches don't count (the touches are followed themselves, above).
 func _gui_input(event: InputEvent) -> void:
@@ -229,9 +255,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_by(1)
+			zoom_by(ZOOM_NUDGE)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_by(-1)
+			zoom_by(1.0 / ZOOM_NUDGE)
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
 		accept_event()

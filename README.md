@@ -396,10 +396,14 @@ stretches where there's room) against every room, visited or not, so they
 don't move as the map fills in, and stores the route in `data/world.json`.
 Where two lines cross, one goes under the other with a gap either side: the
 fainter one, or else the up-and-down one. A link with no way round (boxes
-packed too tight) is a straight line, dashed where it's over a room. The cat's room is brighter, and the cat blinks at the same
-relative spot in its box as in the room. It opens centred on the cat; the
-right stick, I / J / K / L or dragging with the mouse pan, LT / RT, - / + or
-the mouse wheel zoom. With the debug controls on, unvisited rooms show
+packed too tight) is a straight line, dashed where it's over a room. The
+cat's room is brighter, and the cat blinks at the same relative spot in its
+box as in the room. It opens centred on the cat; the right stick, I / J / K /
+L or dragging with the mouse pan, LT / RT, - / + or the mouse wheel zoom.
+The zoom is smooth, anywhere from 8 to 32 px per world cell (it opens at 24):
+held, the triggers zoom faster the further they're pulled and - / + zoom
+steadily; a wheel notch or a press of - / + nudges it, easing in; a pinch
+follows the fingers. With the debug controls on, unvisited rooms show
 faintly too. At the bottom is a small menu, worked like the title screen's
 (`MenuList`, shared by both): **Continue** (or Start again) goes back to the
 game, **Exit** to the title screen.
