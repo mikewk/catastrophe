@@ -1452,6 +1452,39 @@ func _world_checks() -> void:
 	var shown := map.shown_rooms()
 	_check(shown.has("test_world_west") and shown.has("test_world_east_a") and shown.size() == GameState.visited_rooms.size(),
 			"it shows the rooms visited (%d)" % shown.size())
+	# The links run round the rooms: straight runs and square bends from
+	# portal to portal, never across a box.
+	var routes_ok := true
+	var routed := 0
+	for id: String in WorldData.rooms():
+		for pid: String in WorldData.portals(id):
+			var to := WorldData.target(id, pid)
+			if to.is_empty():
+				continue
+			var pts := WorldData.route(id, pid)
+			routed += 1
+			if pts.size() < 2 or WorldData.route_direct(id, pid) \
+					or not pts[0].is_equal_approx(WorldData.portal_point(id, pid)) \
+					or not pts[pts.size() - 1].is_equal_approx(WorldData.portal_point(to[0], to[1])):
+				routes_ok = false
+				continue
+			for k in pts.size() - 1:
+				if not (is_equal_approx(pts[k].x, pts[k + 1].x) or is_equal_approx(pts[k].y, pts[k + 1].y)):
+					routes_ok = false
+				for other: String in WorldData.rooms():
+					if MapScreen.clip_to_box(pts[k], pts[k + 1], Rect2(WorldData.rect(other))) != null:
+						routes_ok = false
+	_check(routed > 0 and routes_ok, "the map's links run round the rooms, in straight runs and square bends (%d)" % routed)
+	# Where two cross, one goes under: the up-and-down one, or the fainter.
+	var across := {"points": PackedVector2Array([Vector2(0, 1), Vector2(4, 1)]), "color": Color.WHITE}
+	var down := {"points": PackedVector2Array([Vector2(2, 0), Vector2(2, 3)]), "color": Color.WHITE}
+	var faint_across := {"points": across.points, "color": Color(1, 1, 1, 0.3)}
+	var bend := {"points": PackedVector2Array([Vector2(0, 0), Vector2(0, 1), Vector2(-2, 1)]), "color": Color.WHITE}
+	var cut := MapScreen.crossings([across, down])
+	var faint := MapScreen.crossings([faint_across, down])
+	_check(cut.keys() == [1] and cut[1].get(0, []) == [Vector2(2, 1)] and faint.keys() == [0]
+			and MapScreen.crossings([across, bend]).is_empty(),
+			"where two links cross, one goes under the other, with a gap in it (%s, %s)" % [cut, faint])
 	var before := map.scale_px()
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_EQUAL

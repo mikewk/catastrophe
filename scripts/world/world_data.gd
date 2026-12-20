@@ -5,7 +5,8 @@ extends RefCounted
 ## room's scene, zone, box on the world grid (position and size in world
 ## cells, the map's grid) and size in tiles, and every portal (an opening in
 ## a room's edge) with its opening in the room's tiles, its span on the
-## box's edge in cells (`world`) and where it leads.
+## box's edge in cells (`world`), where it leads and the way its link runs
+## on the map (`route`).
 ##
 ## World cells and a room's tiles aren't in step: a room's box needn't be
 ## true to its size, so world coordinates only ever place rooms and their
@@ -87,6 +88,25 @@ static func portal_point(id: String, portal_id: String) -> Vector2:
 		"W":
 			return Vector2(r.position.x, r.position.y + mid)
 	return Vector2(r.end.x, r.position.y + mid)
+
+
+## The way the map draws a portal's link, round the rooms: points on the
+## world grid (in cells) from this portal's middle to its target's, in
+## straight runs with right-angled bends. Empty if it leads nowhere.
+static func route(id: String, portal_id: String) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var p: Dictionary = portals(id).get(portal_id, {})
+	var pts: Variant = p.get("route")
+	if pts is Array:
+		for pt: Array in pts:
+			out.append(Vector2(float(pt[0]), float(pt[1])))
+	return out
+
+
+## Whether a portal's route found no way round the rooms, and so is the
+## straight line between the two portals (which the map dashes over rooms).
+static func route_direct(id: String, portal_id: String) -> bool:
+	return bool(portals(id).get(portal_id, {}).get("route_direct", false))
 
 
 ## Where a portal leads: [room id, portal id], or [] if nowhere.

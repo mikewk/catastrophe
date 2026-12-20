@@ -32,13 +32,15 @@ they're in.
 
 From it, `build` writes data/world.json, which the game reads: every room's
 scene, zone, box and size in tiles, and every portal's opening (in the
-room's tiles), its span on the box's edge, and its target. Don't edit that
-file; rebuild it.
+room's tiles), its span on the box's edge, its target, and the route the
+map draws its link along (`route`, see route_links). Don't edit that file;
+rebuild it.
 
   python3 tools/world.py build   # write data/world.json
   python3 tools/world.py check   # report problems; fails if data/world.json is stale
                                  # (and runs the self-test of the rules)
 """
+import heapq
 import json
 import math
 import os
@@ -274,6 +276,204 @@ def resolve(source, maps=None):
     return rooms, problems
 
 
+# Routing the map's link lines (route_links). The routes run on a grid of
+# quarter cells, in steps of ROUTE_STEP.
+ROUTE_STEP = 4
+OUT = {"N": (0, -1), "S": (0, 1), "W": (-1, 0), "E": (1, 0)}
+# Costs, in quarter cells of length: each bend; each step a quarter cell from
+# a box (squeezed against it); each step along a stretch another route
+# already runs on; each crossing of another route.
+BEND_COST = 6
+NEAR_COST = 1
+SHARED_COST = 8
+CROSS_COST = 4
+# How far past the two ends' boxes a route first looks for its way (in
+# quarter cells), and how much further each time it finds none.
+ROUTE_MARGIN = 24
+
+
+def _portal_point(room, portal):
+    """A portal's middle on its box's edge, in quarter cells."""
+    edge, first, end = world_line(room, portal)
+    mid = (first + end) * ROUTE_STEP // 2
+    edge *= ROUTE_STEP
+    return (mid, edge) if portal["side"] in "NS" else (edge, mid)
+
+
+def _plan_route(start, start_dir, goal, goal_dir, blocked, near, used_edges, used_points, window):
+    """The cheapest path of steps on the grid from `start` (leaving in
+    `start_dir`) to `goal` (arriving in `goal_dir`), inside `window`
+    (x0, y0, x1, y1), or None."""
+    x0, y0, x1, y1 = window
+    gx, gy = goal
+
+    def h(p):
+        return abs(p[0] - gx) + abs(p[1] - gy)
+
+    first = (start, start_dir)
+    best = {first: 0}
+    came = {}
+    heap = [(h(start), 0, 0, start, start_dir)]
+    counter = 0
+    while heap:
+        _, cost, _, p, d = heapq.heappop(heap)
+        if best.get((p, d), None) != cost:
+            continue
+        if p == goal:
+            path = [p]
+            state = (p, d)
+            while state in came:
+                state = came[state]
+                path.append(state[0])
+            return path[::-1], cost
+        for nd in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if nd == (-d[0], -d[1]):
+                continue
+            q = (p[0] + nd[0], p[1] + nd[1])
+            if not (x0 <= q[0] <= x1 and y0 <= q[1] <= y1) or (q in blocked and q != goal):
+                continue
+            step = 1
+            if nd != d:
+                step += BEND_COST
+            if q == goal and nd != goal_dir:
+                step += BEND_COST  # it turns again, into the portal
+            if q in near:
+                step += NEAR_COST
+            if (min(p, q), max(p, q)) in used_edges:
+                step += SHARED_COST
+            axes = used_points.get(q)
+            if axes and ("v" if nd[0] else "h") in axes:
+                step += CROSS_COST
+            nc = cost + step
+            if nc < best.get((q, nd), 1 << 60):
+                best[(q, nd)] = nc
+                came[(q, nd)] = (p, d)
+                counter += 1
+                heapq.heappush(heap, (nc + h(q), nc, counter, q, nd))
+    return None
+
+
+def _simplify(points):
+    """Drops the points in the middle of straight runs."""
+    out = [points[0]]
+    for i in range(1, len(points) - 1):
+        a, b, c = out[-1], points[i], points[i + 1]
+        if (a[0] == b[0] == c[0]) or (a[1] == b[1] == c[1]):
+            continue
+        out.append(b)
+    out.append(points[-1])
+    return out
+
+
+def route_links(rooms):
+    """The way each link's line runs on the map, round the rooms: a path of
+    straight runs and right-angled bends from portal to portal, through the
+    gaps between the boxes, never across one. Each portal that leads
+    somewhere gets `route` (the points, in world cells, from its own middle
+    to its target's) and `route_direct` (true when no way round was found:
+    the route is then the straight line between the two, which the map
+    dashes where it crosses a room).
+
+    A route leaves its portal straight out, half a cell, and comes into the
+    other the same way; between, it keeps to the grid of quarter cells,
+    preferring few bends, keeping off the boxes' edges where there's room,
+    and keeping off the stretches other routes run on (so lines don't merge)
+    and, a little, from crossing them. Every room's box counts, visited or
+    not, so the routes don't change as the map fills in. Links are routed
+    shortest first, so the short ones get the plain ways."""
+    blocked, near = set(), set()
+    xs, ys = [], []
+    for room in rooms.values():
+        bx, by = room["pos"][0] * ROUTE_STEP, room["pos"][1] * ROUTE_STEP
+        bw, bh = room["size"][0] * ROUTE_STEP, room["size"][1] * ROUTE_STEP
+        xs += [bx, bx + bw]
+        ys += [by, by + bh]
+        for x in range(bx - 1, bx + bw + 2):
+            for y in range(by - 1, by + bh + 2):
+                if bx <= x <= bx + bw and by <= y <= by + bh:
+                    blocked.add((x, y))
+                else:
+                    near.add((x, y))
+    near -= blocked
+    links = []
+    for rid in sorted(rooms):
+        for pid in sorted(rooms[rid]["portals"]):
+            p = rooms[rid]["portals"][pid]
+            p.pop("route", None)
+            p.pop("route_direct", None)
+    for rid in sorted(rooms):
+        for pid in sorted(rooms[rid]["portals"]):
+            p = rooms[rid]["portals"][pid]
+            if not p["to"]:
+                continue
+            oid, qid = p["to"]
+            if (rid, pid) > (oid, qid) and rooms[oid]["portals"][qid]["to"] == [rid, pid]:
+                continue  # routed from the other end
+            q = rooms[oid]["portals"][qid]
+            a, b = _portal_point(rooms[rid], p), _portal_point(rooms[oid], q)
+            links.append((abs(a[0] - b[0]) + abs(a[1] - b[1]), rid, pid, oid, qid, a, b))
+    links.sort()
+    # Every portal's way straight out is kept for its own link.
+    legs = {}
+    for _, rid, pid, oid, qid, a, b in links:
+        for room_id, port_id, at in ((rid, pid, a), (oid, qid, b)):
+            d = OUT[rooms[room_id]["portals"][port_id]["side"]]
+            legs[(room_id, port_id)] = [(at[0] + d[0] * i, at[1] + d[1] * i) for i in range(ROUTE_STEP // 2 + 1)]
+    used_edges, used_points = set(), {}
+
+    def take(path):
+        for u, v in zip(path, path[1:]):
+            used_edges.add((min(u, v), max(u, v)))
+            axis = "h" if u[1] == v[1] else "v"
+            used_points.setdefault(u, set()).add(axis)
+            used_points.setdefault(v, set()).add(axis)
+
+    for _, rid, pid, oid, qid, a, b in links:
+        others = set()
+        for key, leg in legs.items():
+            if key not in ((rid, pid), (oid, qid)):
+                for u, v in zip(leg, leg[1:]):
+                    others.add((min(u, v), max(u, v)))
+        leg_a, leg_b = legs[(rid, pid)], legs[(oid, qid)]
+        d_a = OUT[rooms[rid]["portals"][pid]["side"]]
+        d_b = OUT[rooms[oid]["portals"][qid]["side"]]
+        path = None
+        if a != b and leg_a[-1] not in blocked and leg_b[-1] not in blocked:
+            s, g = leg_a[-1], leg_b[-1]
+            margin = ROUTE_MARGIN
+            lo_x, hi_x = min(xs) - ROUTE_MARGIN, max(xs) + ROUTE_MARGIN
+            lo_y, hi_y = min(ys) - ROUTE_MARGIN, max(ys) + ROUTE_MARGIN
+            ends = [rooms[rid], rooms[oid]]
+            while path is None:
+                wx0 = max(lo_x, min(r["pos"][0] for r in ends) * ROUTE_STEP - margin)
+                wy0 = max(lo_y, min(r["pos"][1] for r in ends) * ROUTE_STEP - margin)
+                wx1 = min(hi_x, max(r["pos"][0] + r["size"][0] for r in ends) * ROUTE_STEP + margin)
+                wy1 = min(hi_y, max(r["pos"][1] + r["size"][1] for r in ends) * ROUTE_STEP + margin)
+                found = _plan_route(s, d_a, g, (-d_b[0], -d_b[1]), blocked, near,
+                                    used_edges | others, used_points, (wx0, wy0, wx1, wy1))
+                if found:
+                    path = leg_a[:-1] + found[0] + leg_b[::-1][1:]
+                elif (wx0, wy0, wx1, wy1) == (lo_x, lo_y, hi_x, hi_y):
+                    break
+                margin *= 2
+        direct = path is None
+        if direct:
+            path = [a, b]
+        else:
+            take(path)
+        points = [[x / ROUTE_STEP, y / ROUTE_STEP] for x, y in _simplify(path)]
+        rooms[rid]["portals"][pid].update(route=points, route_direct=direct)
+        if rooms[oid]["portals"][qid]["to"] == [rid, pid]:
+            rooms[oid]["portals"][qid].update(route=points[::-1], route_direct=direct)
+    return rooms
+
+
+def routed(source, maps=None):
+    """resolve, and then route_links: what data/world.json holds."""
+    rooms, problems = resolve(source, maps)
+    return route_links(rooms), problems
+
+
 def generated(rooms):
     return {
         "_note": "Generated by tools/world.py from tools/world/world.json and the room maps. Don't edit; rebuild.",
@@ -282,7 +482,7 @@ def generated(rooms):
 
 
 def build():
-    rooms, problems = resolve(load_source())
+    rooms, problems = routed(load_source())
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     with open(OUTPUT, "w") as f:
         json.dump(generated(rooms), f, indent=1, sort_keys=True)
@@ -292,7 +492,7 @@ def build():
 
 def check():
     """Problems in the world, and whether data/world.json is up to date."""
-    rooms, problems = resolve(load_source())
+    rooms, problems = routed(load_source())
     try:
         with open(OUTPUT) as f:
             current = json.load(f)
@@ -364,7 +564,56 @@ def selftest():
     rooms, problems = resolve({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
                                          "b": {"zone": "house", "pos": [2, 1]}}, "links": []}, maps)
     expect(any("overlap" in p for p in problems), "overlapping boxes")
+    # The map's link lines go round the rooms: a link set by hand past a room
+    # in the way bends round it, never across a box, leaving and coming in
+    # straight.
+    rooms, problems = routed({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
+                                        "wall": {"zone": "house", "pos": [5, -1], "size": [2, 4]},
+                                        "far": {"zone": "house", "pos": [8, 0]},
+                                        "b": {"zone": "house", "pos": [0, 4]}},
+                              "links": [["a:E4", "far:W4"]]}, maps)
+    route = rooms["a"]["portals"]["E4"].get("route")
+    expect(route and not rooms["a"]["portals"]["E4"]["route_direct"] and _route_clear(rooms, route)
+           and route[0] == [4.0, 0.5] and route[1] == [4.5, 0.5] and route[-1] == [8.0, 0.5] and route[-2] == [7.5, 0.5]
+           and rooms["far"]["portals"]["W4"]["route"] == route[::-1], "a route round a room in the way: %s" % route)
+    # Boxes touching leave no way round: the route is the straight line.
+    rooms, problems = routed({"rooms": {"a": {"zone": "house", "pos": [0, 0]},
+                                        "far": {"zone": "house", "pos": [4, 0]}}, "links": []}, maps)
+    p = rooms["a"]["portals"]["E4"]
+    expect(p["to"] == ["far", "W4"] and p["route"] == [[4.0, 0.5], [4.0, 0.5]], "touching boxes: %s" % p.get("route"))
+    # Walled in, with a room right in front of the far portal: no way round,
+    # so the straight line, marked.
+    walls = {"n": [-1, -2, 13, 2], "s": [-1, 2, 13, 2], "w": [-3, -2, 2, 6], "e": [12, -2, 2, 6]}
+    world_src = {"rooms": {"a": {"zone": "house", "pos": [1, 0]}, "far": {"zone": "house", "pos": [7, 0]},
+                           "mid": {"zone": "house", "pos": [6, 0], "size": [1, 1]}},
+                 "links": [["a:E4", "far:W4"]]}
+    for k, (x, y, w, h) in walls.items():
+        world_src["rooms"]["wall_" + k] = {"zone": "house", "pos": [x, y], "size": [w, h]}
+        maps["wall_" + k] = maps["wall"]
+    maps["mid"] = maps["wall"]
+    rooms, problems = routed(world_src, maps)
+    p = rooms["a"]["portals"]["E4"]
+    expect(p["route_direct"] and p["route"] == [[5.0, 0.5], [7.0, 0.5]], "no way round: a straight line (%s)" % p.get("route"))
     return fails
+
+
+def _route_clear(rooms, route):
+    """Whether a route runs in straight runs and right angles, and never
+    across or along a box (but for its two ends)."""
+    pts = [(int(x * ROUTE_STEP), int(y * ROUTE_STEP)) for x, y in route]
+    steps = []
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        if ax != bx and ay != by:
+            return False
+        n = max(abs(bx - ax), abs(by - ay))
+        steps += [(ax + (bx - ax) * i // n, ay + (by - ay) * i // n) for i in range(n)]
+    steps.append(pts[-1])
+    for x, y in steps[1:-1]:
+        for room in rooms.values():
+            bx, by = room["pos"][0] * ROUTE_STEP, room["pos"][1] * ROUTE_STEP
+            if bx <= x <= bx + room["size"][0] * ROUTE_STEP and by <= y <= by + room["size"][1] * ROUTE_STEP:
+                return False
+    return True
 
 
 def main(argv):

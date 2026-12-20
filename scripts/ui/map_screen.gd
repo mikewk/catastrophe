@@ -4,8 +4,13 @@ extends Control
 ## (WorldData): every room the cat has been in (GameState.visited_rooms) is
 ## a box of its own at its place on the grid, in its zone's colour and
 ## outlined, with a gap where each portal is, and each link between two
-## portals is a line from one gap to the other. A portal into a room not yet
-## visited shows as a short stub. The room the cat's in is brighter, with
+## portals is a line from one gap to the other, along its route round the
+## rooms (WorldData.route: straight runs and right-angled bends through the
+## gaps between boxes). Where two lines cross, one passes under the other: a
+## faint line under a bright one, otherwise the up-and-down one under the
+## side-to-side one, with a gap in it either side of the other. A link with
+## no way round (route_direct) is a straight line, dashed where it's over a
+## room. A portal into a room not yet visited shows as a short stub. The room the cat's in is brighter, with
 ## the cat blinking at the same relative spot in its box. With the debug
 ## controls on, rooms not yet visited show too, faintly.
 ##
@@ -252,24 +257,35 @@ func _draw() -> void:
 	var s := scale_px()
 	var width := maxf(1.0, roundf(s / 8.0))
 	var shown := shown_rooms()
-	# The links first, under the boxes: a line from each portal to its
-	# target (once each), or a stub out of it if that room isn't shown.
+	# The links first, under the boxes: a line along each link's route (once
+	# each), or a stub out of the portal if the room it leads to isn't shown.
+	var lines := []
 	for id: String in shown:
 		var ps := WorldData.portals(id)
 		for pid: String in ps:
 			var to := WorldData.target(id, pid)
-			var from := to_screen(WorldData.portal_point(id, pid))
 			if to.is_empty():
 				continue
 			var fade := 1.0 if GameState.visited_rooms.has(id) else 0.3
 			if shown.has(to[0]):
 				if id + ":" + pid > String(to[0]) + ":" + String(to[1]):
 					continue  # drawn from the other end
-				var end := to_screen(WorldData.portal_point(to[0], to[1]))
-				draw_line(from, end, Color(LINK, LINK.a * fade), width)
+				var pts := WorldData.route(id, pid)
+				if pts.size() < 2:
+					pts = PackedVector2Array([WorldData.portal_point(id, pid), WorldData.portal_point(to[0], to[1])])
+				if not GameState.visited_rooms.has(to[0]):
+					fade = 0.3
+				lines.append({"points": pts, "color": Color(LINK, LINK.a * fade), "direct": WorldData.route_direct(id, pid)})
 			else:
+				var from := to_screen(WorldData.portal_point(id, pid))
 				var out: Vector2 = {"N": Vector2.UP, "S": Vector2.DOWN, "W": Vector2.LEFT, "E": Vector2.RIGHT}[ps[pid].side]
 				draw_line(from, from + out * s * 0.6, Color(LINK, LINK.a * fade), width)
+	var cuts := crossings(lines)
+	# The gap either side of a line passing over: its half width, and as much
+	# again of clear space.
+	var gap := width / 2.0 + maxf(2.0, width)
+	for i in lines.size():
+		_draw_route(lines[i], cuts.get(i, {}), width, gap)
 	for id: String in shown:
 		var r := WorldData.rect(id)
 		var info := WorldData.room(id)
@@ -285,6 +301,10 @@ func _draw() -> void:
 			line = Color(OUTLINE, 0.3)
 		draw_rect(box, fill)
 		_draw_outline(id, box, line, width)
+	# A link with no way round shows over the rooms it crosses, dashed.
+	for l: Dictionary in lines:
+		if l.direct:
+			_draw_dashed_over(l, shown, width)
 	if here != "":
 		var at: Variant = cat_world()
 		if at != null and fmod(_time, 0.8) < 0.55:
@@ -301,6 +321,158 @@ func _draw() -> void:
 		_text("No map of this room", size / 2.0, 8, OUTLINE)
 	var help := "Drag: pan    Pinch: zoom" if GameState.touch_controls else "Right stick / IJKL: pan    LT / RT, - / +: zoom"
 	_text(help, Vector2(size.x / 2.0, 40.0), 8, Color(OUTLINE, 0.7))
+
+
+## Where the lines cross: {line index: {segment index: [world points]}}, the
+## points where another line passes over that segment of that line (and so
+## where it has a gap). Only straight runs that cross square on, each
+## somewhere along its middle (not at an end or bend), count. Of the two, the
+## fainter goes under; if they're alike, the up-and-down one does.
+static func crossings(lines: Array) -> Dictionary:
+	var out := {}
+	for i in lines.size():
+		for j in range(i + 1, lines.size()):
+			var a: Dictionary = lines[i]
+			var b: Dictionary = lines[j]
+			if a.get("direct", false) or b.get("direct", false):
+				continue
+			var pa: PackedVector2Array = a.points
+			var pb: PackedVector2Array = b.points
+			for si in pa.size() - 1:
+				for sj in pb.size() - 1:
+					var hit: Variant = _square_crossing(pa[si], pa[si + 1], pb[sj], pb[sj + 1])
+					if hit == null:
+						continue
+					var a_vertical := is_equal_approx(pa[si].x, pa[si + 1].x)
+					var under_a: bool
+					var alpha_a: float = (a.color as Color).a if a.has("color") else 1.0
+					var alpha_b: float = (b.color as Color).a if b.has("color") else 1.0
+					if not is_equal_approx(alpha_a, alpha_b):
+						under_a = alpha_a < alpha_b
+					else:
+						under_a = a_vertical
+					var line_i := i if under_a else j
+					var seg := si if under_a else sj
+					if not out.has(line_i):
+						out[line_i] = {}
+					if not out[line_i].has(seg):
+						out[line_i][seg] = []
+					out[line_i][seg].append(hit)
+	return out
+
+
+## Where two straight runs, one side to side and one up and down, cross each
+## other somewhere along their middles (not at either's ends), or null.
+static func _square_crossing(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> Variant:
+	var a_h := is_equal_approx(a0.y, a1.y)
+	var a_v := is_equal_approx(a0.x, a1.x)
+	var b_h := is_equal_approx(b0.y, b1.y)
+	var b_v := is_equal_approx(b0.x, b1.x)
+	var h0: Vector2
+	var h1: Vector2
+	var v0: Vector2
+	var v1: Vector2
+	if a_h and b_v and not a_v and not b_h:
+		h0 = a0; h1 = a1; v0 = b0; v1 = b1
+	elif a_v and b_h and not a_h and not b_v:
+		h0 = b0; h1 = b1; v0 = a0; v1 = a1
+	else:
+		return null
+	var x := v0.x
+	var y := h0.y
+	const E := 0.001
+	if x > minf(h0.x, h1.x) + E and x < maxf(h0.x, h1.x) - E and y > minf(v0.y, v1.y) + E and y < maxf(v0.y, v1.y) - E:
+		return Vector2(x, y)
+	return null
+
+
+## A link's line along its route, with a gap of `gap` px either side of each
+## point in `cuts` ({segment index: [world points]}) where another passes
+## over it. Straight runs are drawn as rects running half the width past
+## each end, so the bends close up square.
+func _draw_route(l: Dictionary, cuts: Dictionary, width: float, gap: float) -> void:
+	var pts: PackedVector2Array = l.points
+	var color: Color = l.color
+	for k in pts.size() - 1:
+		var a := to_screen(pts[k])
+		var b := to_screen(pts[k + 1])
+		if not (is_equal_approx(a.x, b.x) or is_equal_approx(a.y, b.y)):
+			draw_line(a, b, color, width)  # no way round: straight across
+			continue
+		var length := a.distance_to(b)
+		if length < 0.5:
+			continue
+		var dir := (b - a) / length
+		# The stretches to draw, as distances along the run.
+		var runs := [[-width / 2.0, length + width / 2.0]]
+		for c: Vector2 in cuts.get(k, []):
+			var at := (to_screen(c) - a).dot(dir)
+			var kept := []
+			for r: Array in runs:
+				if at + gap <= r[0] or at - gap >= r[1]:
+					kept.append(r)
+					continue
+				if at - gap > r[0]:
+					kept.append([r[0], at - gap])
+				if at + gap < r[1]:
+					kept.append([at + gap, r[1]])
+			runs = kept
+		for r: Array in runs:
+			var p0: Vector2 = a + dir * r[0]
+			var p1: Vector2 = a + dir * r[1]
+			var lo := Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y))
+			var hi := Vector2(maxf(p0.x, p1.x), maxf(p0.y, p1.y))
+			if is_equal_approx(dir.y, 0.0):
+				lo.y -= width / 2.0
+				hi.y += width / 2.0
+			else:
+				lo.x -= width / 2.0
+				hi.x += width / 2.0
+			lo = lo.round()
+			hi = hi.round()
+			draw_rect(Rect2(lo, hi - lo), color)
+
+
+## A straight link (no way round) drawn again over the rooms it crosses,
+## dashed, so it can be followed across them.
+func _draw_dashed_over(l: Dictionary, shown: Array, width: float) -> void:
+	var pts: PackedVector2Array = l.points
+	var dash := maxf(3.0, roundf(scale_px() * 0.2))
+	for k in pts.size() - 1:
+		for id: String in shown:
+			var clip: Variant = clip_to_box(pts[k], pts[k + 1], Rect2(WorldData.rect(id)))
+			if clip == null:
+				continue
+			var a := to_screen(clip[0])
+			var b := to_screen(clip[1])
+			var length := a.distance_to(b)
+			var dir := (b - a) / maxf(length, 0.001)
+			var t := 0.0
+			while t < length:
+				draw_line(a + dir * t, a + dir * minf(t + dash, length), l.color, width)
+				t += dash * 2.0
+
+
+## The part of a straight line from `a` to `b` inside a box (not along its
+## edge), as [start, end], or null if none of it is.
+static func clip_to_box(a: Vector2, b: Vector2, box: Rect2) -> Variant:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in 2:
+		var lo := box.position[axis]
+		var hi := box.end[axis]
+		if is_zero_approx(d[axis]):
+			if a[axis] <= lo or a[axis] >= hi:
+				return null
+			continue
+		var u0 := (lo - a[axis]) / d[axis]
+		var u1 := (hi - a[axis]) / d[axis]
+		t0 = maxf(t0, minf(u0, u1))
+		t1 = minf(t1, maxf(u0, u1))
+	if t1 - t0 <= 0.0001:
+		return null
+	return [a + d * t0, a + d * t1]
 
 
 ## A room's box outline, with a gap at each portal (its span on the edge,

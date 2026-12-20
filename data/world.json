@@ -6,6 +6,25 @@
     "S36": {
      "length": 6,
      "link": "auto",
+     "route": [
+      [
+       12.0,
+       -1.0
+      ],
+      [
+       12.0,
+       -0.5
+      ],
+      [
+       12.5,
+       -0.5
+      ],
+      [
+       12.5,
+       0.0
+      ]
+     ],
+     "route_direct": false,
      "side": "S",
      "start": 36,
      "to": [
@@ -20,6 +39,25 @@
     "W9": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       8.0,
+       -2.0
+      ],
+      [
+       4.5,
+       -2.0
+      ],
+      [
+       4.5,
+       -2.5
+      ],
+      [
+       4.0,
+       -2.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 9,
      "to": [
@@ -52,6 +90,33 @@
     "E18": {
      "length": 4,
      "link": "override",
+     "route": [
+      [
+       4.0,
+       5.5
+      ],
+      [
+       4.5,
+       5.5
+      ],
+      [
+       4.5,
+       6.5
+      ],
+      [
+       -5.5,
+       6.5
+      ],
+      [
+       -5.5,
+       1.5
+      ],
+      [
+       -5.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 18,
      "to": [
@@ -66,6 +131,25 @@
     "E9": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       4.0,
+       4.5
+      ],
+      [
+       4.5,
+       4.5
+      ],
+      [
+       4.5,
+       5.0
+      ],
+      [
+       5.0,
+       5.0
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 9,
      "to": [
@@ -80,6 +164,17 @@
     "N30": {
      "length": 3,
      "link": "auto",
+     "route": [
+      [
+       3.5,
+       3.0
+      ],
+      [
+       3.5,
+       2.0
+      ]
+     ],
+     "route_direct": false,
      "side": "N",
      "start": 30,
      "to": [
@@ -112,6 +207,17 @@
     "E7": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       9.0,
+       0.5
+      ],
+      [
+       10.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 7,
      "to": [
@@ -126,6 +232,17 @@
     "W4": {
      "length": 3,
      "link": "auto",
+     "route": [
+      [
+       5.0,
+       0.5
+      ],
+      [
+       4.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 4,
      "to": [
@@ -158,6 +275,17 @@
     "E6": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       9.0,
+       1.5
+      ],
+      [
+       10.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 6,
      "to": [
@@ -172,6 +300,17 @@
     "W6": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       5.0,
+       1.5
+      ],
+      [
+       4.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 6,
      "to": [
@@ -204,6 +343,17 @@
     "E18": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       4.0,
+       1.5
+      ],
+      [
+       5.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 18,
      "to": [
@@ -218,6 +368,17 @@
     "E4": {
      "length": 3,
      "link": "auto",
+     "route": [
+      [
+       4.0,
+       0.5
+      ],
+      [
+       5.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 4,
      "to": [
@@ -232,6 +393,17 @@
     "N18": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       2.0,
+       0.0
+      ],
+      [
+       2.0,
+       -1.0
+      ]
+     ],
+     "route_direct": false,
      "side": "N",
      "start": 18,
      "to": [
@@ -246,6 +418,17 @@
     "S30": {
      "length": 3,
      "link": "auto",
+     "route": [
+      [
+       3.5,
+       2.0
+      ],
+      [
+       3.5,
+       3.0
+      ]
+     ],
+     "route_direct": false,
      "side": "S",
      "start": 30,
      "to": [
@@ -260,6 +443,17 @@
     "W18": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       0.0,
+       1.5
+      ],
+      [
+       -1.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 18,
      "to": [
@@ -274,6 +468,17 @@
     "W8": {
      "length": 3,
      "link": "auto",
+     "route": [
+      [
+       0.0,
+       0.5
+      ],
+      [
+       -1.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 8,
      "to": [
@@ -306,6 +511,25 @@
     "E6": {
      "length": 10,
      "link": "auto",
+     "route": [
+      [
+       10.0,
+       5.0
+      ],
+      [
+       11.5,
+       5.0
+      ],
+      [
+       11.5,
+       5.5
+      ],
+      [
+       12.0,
+       5.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 6,
      "to": [
@@ -320,6 +544,25 @@
     "W6": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       5.0,
+       5.0
+      ],
+      [
+       4.5,
+       5.0
+      ],
+      [
+       4.5,
+       4.5
+      ],
+      [
+       4.0,
+       4.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 6,
      "to": [
@@ -352,6 +595,25 @@
     "N4": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       12.5,
+       5.0
+      ],
+      [
+       12.5,
+       4.5
+      ],
+      [
+       13.0,
+       4.5
+      ],
+      [
+       13.0,
+       4.0
+      ]
+     ],
+     "route_direct": false,
      "side": "N",
      "start": 4,
      "to": [
@@ -366,6 +628,25 @@
     "W7": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       12.0,
+       5.5
+      ],
+      [
+       11.5,
+       5.5
+      ],
+      [
+       11.5,
+       5.0
+      ],
+      [
+       10.0,
+       5.0
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 7,
      "to": [
@@ -398,6 +679,25 @@
     "N22": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       12.5,
+       0.0
+      ],
+      [
+       12.5,
+       -0.5
+      ],
+      [
+       12.0,
+       -0.5
+      ],
+      [
+       12.0,
+       -1.0
+      ]
+     ],
+     "route_direct": false,
      "side": "N",
      "start": 22,
      "to": [
@@ -412,6 +712,25 @@
     "S26": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       13.0,
+       4.0
+      ],
+      [
+       13.0,
+       4.5
+      ],
+      [
+       12.5,
+       4.5
+      ],
+      [
+       12.5,
+       5.0
+      ]
+     ],
+     "route_direct": false,
      "side": "S",
      "start": 26,
      "to": [
@@ -426,6 +745,17 @@
     "W15": {
      "length": 5,
      "link": "auto",
+     "route": [
+      [
+       10.0,
+       1.5
+      ],
+      [
+       9.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 15,
      "to": [
@@ -440,6 +770,17 @@
     "W6": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       10.0,
+       0.5
+      ],
+      [
+       9.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 6,
      "to": [
@@ -472,6 +813,25 @@
     "E4": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       4.0,
+       -2.5
+      ],
+      [
+       4.5,
+       -2.5
+      ],
+      [
+       4.5,
+       -2.0
+      ],
+      [
+       8.0,
+       -2.0
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 4,
      "to": [
@@ -486,6 +846,17 @@
     "S18": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       2.0,
+       -1.0
+      ],
+      [
+       2.0,
+       0.0
+      ]
+     ],
+     "route_direct": false,
      "side": "S",
      "start": 18,
      "to": [
@@ -518,6 +889,17 @@
     "E18": {
      "length": 4,
      "link": "auto",
+     "route": [
+      [
+       -1.0,
+       1.5
+      ],
+      [
+       0.0,
+       1.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 18,
      "to": [
@@ -532,6 +914,17 @@
     "E8": {
      "length": 3,
      "link": "auto",
+     "route": [
+      [
+       -1.0,
+       0.5
+      ],
+      [
+       0.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
      "side": "E",
      "start": 8,
      "to": [
@@ -546,6 +939,33 @@
     "W18": {
      "length": 4,
      "link": "override",
+     "route": [
+      [
+       -5.0,
+       1.5
+      ],
+      [
+       -5.5,
+       1.5
+      ],
+      [
+       -5.5,
+       6.5
+      ],
+      [
+       4.5,
+       6.5
+      ],
+      [
+       4.5,
+       5.5
+      ],
+      [
+       4.0,
+       5.5
+      ]
+     ],
+     "route_direct": false,
      "side": "W",
      "start": 18,
      "to": [

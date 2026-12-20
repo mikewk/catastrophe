@@ -389,7 +389,14 @@ The map (`MapScreen`) shows while paused, drawn from the world grid: each
 room the cat has been in (`GameState.visited_rooms`) as its own box, filled
 in its zone's colour and outlined with a gap at each portal, and each link as
 a line from portal to portal (a short stub where it leads somewhere not yet
-visited). The cat's room is brighter, and the cat blinks at the same
+visited). The lines run round the rooms, never across them: `world.py build`
+routes each link through the gaps between the boxes (straight runs and square
+bends, leaving and entering each portal straight, few bends, off other links'
+stretches where there's room) against every room, visited or not, so they
+don't move as the map fills in, and stores the route in `data/world.json`.
+Where two lines cross, one goes under the other with a gap either side: the
+fainter one, or else the up-and-down one. A link with no way round (boxes
+packed too tight) is a straight line, dashed where it's over a room. The cat's room is brighter, and the cat blinks at the same
 relative spot in its box as in the room. It opens centred on the cat; the
 right stick, I / J / K / L or dragging with the mouse pan, LT / RT, - / + or
 the mouse wheel zoom. With the debug controls on, unvisited rooms show
