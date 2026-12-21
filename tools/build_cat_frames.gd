@@ -16,6 +16,8 @@ const ANIMATIONS := {
 	"walk": ["WALK.png", 14.0, true],
 	"run": ["RUN.png", 14.0, true],
 	"attack": ["ATTACK 1.png", 20.0, false],
+	"attack_up": ["ATTACK_UP.png", 25.0, false],
+	"attack_down": ["ATTACK_DOWN.png", 25.0, false],
 	"hurt": ["HURT.png", 12.0, false],
 	"jump": ["JUMP.png", 0.0, false],
 	"running_jump": ["RUNNING JUMP.png", 0.0, false],

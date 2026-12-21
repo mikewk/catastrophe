@@ -263,12 +263,17 @@ func is_running() -> bool:
 
 func _on_scratch_started(dir: Player.ScratchDir) -> void:
 	_spawn_slash(dir)
-	if dir == Player.ScratchDir.SIDE:
-		# Start at the reach pose so the sheet's slash lines up with the hitbox.
-		_attacking = true
-		sprite.speed_scale = 1.0
-		sprite.play(&"attack")
-		sprite.frame = 3
+	_attacking = true
+	sprite.speed_scale = 1.0
+	match dir:
+		Player.ScratchDir.UP:
+			sprite.play(&"attack_up")
+		Player.ScratchDir.DOWN:
+			sprite.play(&"attack_down")
+		Player.ScratchDir.SIDE:
+			# Start at the reach pose so the sheet's slash lines up with the hitbox.
+			sprite.play(&"attack")
+			sprite.frame = 3
 
 
 func _play(anim: StringName, speed: float = 1.0) -> void:

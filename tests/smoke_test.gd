@@ -145,7 +145,17 @@ func _run() -> void:
 		player.scratch_dir = direction
 		player._size_scratch()
 		player._position_scratch_hitbox()
-		visual._spawn_slash(direction)
+		player.scratch_started.emit(direction)
+		var pose: StringName = &"attack_up" if direction == Player.ScratchDir.UP else &"attack_down"
+		var cat: AnimatedSprite2D = visual.sprite
+		_check(cat.animation == pose and cat.is_playing() and cat.sprite_frames.get_frame_count(pose) == 6
+				and not cat.sprite_frames.get_animation_loop(pose), "%s starts a six-frame one-shot" % pose)
+		var sheet := "res://assets/sprites/player/%s.png" % String(pose).to_upper()
+		var correct_sheet := true
+		for frame in 6:
+			var cell := cat.sprite_frames.get_frame_texture(pose, frame) as AtlasTexture
+			correct_sheet = correct_sheet and cell.atlas.resource_path == sheet and cell.region.position.x == frame * 80
+		_check(correct_sheet, "%s uses its own sheet in order" % pose)
 		var slash: ShaderBurst = visual._slash
 		_check(slash.material.shader == visual.VERTICAL_CLAWS, "vertical scratch uses three clean arcs")
 	_check(world.get_child_count() == before_fx, "a missed pogo creates no splash")
@@ -159,6 +169,7 @@ func _run() -> void:
 	contact.queue_free()
 	await _frames(16)
 	_check(not is_instance_valid(splash), "pogo sparks expire")
+	_check(not visual._attacking and visual.sprite.animation != &"attack_down", "kick releases the movement pose")
 
 	# Scratching a rat to death.
 	var rat := _nearest_rat(Vector2(22 * TILE, 42 * TILE))

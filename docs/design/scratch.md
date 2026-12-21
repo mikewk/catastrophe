@@ -33,14 +33,15 @@ normal impact with five sparks (pogo_splash.gdshader) lasting 0.18 s.
 They stay in world space at the target centre clamped to the hitbox.
 A missed attack produces no splash.
 
-## Possible future overhead animation
+## Vertical poses
 
-Upward concept C (backhand sweep) is selected for future sprite work.
-The downward pose is still under review, with three compact hind-leg kick
-variants. The overhead attack currently uses the regular movement pose. A dedicated
-pose could use a non-looping left-facing sheet in assets/sprites/player/
-with 80×64 cells and the feet at y=48. Register it in tools/build_cat_frames.gd,
-regenerate resources/sprites/cat_frames.tres and start it in CatVisual
-when the upward scratch begins. Keep the arc in the shader so it still
-matches modified reach. Test both facings on the ground and in the air,
-including interruption by damage and landing during recovery.
+Upward C is the backhand sweep (ATTACK_UP.png). Downward B from the
+compact kick variations rotates upright and kicks with both hind legs
+(ATTACK_DOWN.png). The 80×64 cells face left. The kick stays anchored
+to the airborne player so physics controls the fall and rebound.
+
+Both sheets play once at 25 fps for six frames (0.24 s). The extended
+poses coincide with the triple arcs. Recovery finishes before the 0.28 s
+cooldown. The 0.16 s damage window remains independent of the animation.
+After importing updated sheets, rebuild resources/sprites/cat_frames.tres
+with `godot --headless --script res://tools/build_cat_frames.gd`.
