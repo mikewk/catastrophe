@@ -472,18 +472,22 @@ also sends the cross-origin isolation headers Godot's web builds want
 require-corp`). The deploy replaces any `.htaccess` already in the site's
 folder, so anything else the host needs there goes in this file.
 
-Pushing a change to `web/` (or to the workflow) on `main` or the `claude`
-branch deploys it, each into its own folder on the server: `main` into
-`SFTP_REMOTE_DIR`, `claude` into `SFTP_REMOTE_DIR_CLAUDE`. Both branches
-share the one workflow file, which picks the folder by branch, so merging
-`claude` into `main` never changes where `main` deploys.
+Changes to `web/` or the deployment workflow publish the committed build
+to the folder selected by the branch. Manual runs use the selected branch
+too. A missing directory secret stops the upload.
+
+| Branch | Directory secret |
+| --- | --- |
+| `main` | `SFTP_REMOTE_DIR` |
+| `claude` | `SFTP_REMOTE_DIR_CLAUDE` |
+| [`Astra`](https://www.onemonkeyway.com/catastrophe/astra/) | `SFTP_REMOTE_DIR_ASTRA` |
+
 `.github/workflows/deploy-web.yml` uploads the folder to the website over
 SFTP (with lftp; it adds and replaces files, never deletes any). It can also
 be run by hand from the Actions tab. Its login lives only in the
 repository's secrets (Settings > Secrets and variables > Actions), never in
 the repo: `SFTP_HOST`, `SFTP_USER`, `SFTP_KEY` (a private SSH key, best) or
-`SFTP_PASSWORD`, `SFTP_REMOTE_DIR` and `SFTP_REMOTE_DIR_CLAUDE` (the two
-folders on the server), and
+`SFTP_PASSWORD`, the directory secrets above, and
 optionally `SFTP_PORT` and `SFTP_KNOWN_HOSTS` (the server's host key line,
 from `ssh-keyscan -p <port> <host>`; without it the key the server offers at
 deploy time is trusted). A dedicated SFTP account limited to the site's
