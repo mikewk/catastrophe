@@ -142,7 +142,11 @@ func on_hit(hitbox: Hitbox) -> void:
 	if is_venom or hitbox.is_hazard:
 		return
 	# Knocked sideways on its thread: it swings.
-	var from := signf(enemy.global_position.x - hitbox.global_position.x)
+	var origin := hitbox.global_position.x
+	var cat := hitbox.get_parent() as Player
+	if cat and hitbox == cat.scratch_hitbox:
+		origin = cat.global_position.x
+	var from := signf(enemy.global_position.x - origin)
 	_swing += (from if from != 0.0 else 1.0) * BLACK.swing_kick
 	# Hit on the way down: it gives up the attack and scurries back up,
 	# harmless until it's home.

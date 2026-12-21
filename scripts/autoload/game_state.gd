@@ -54,6 +54,7 @@ var stamina := STARTING_STAMINA
 var bonus_stamina := 0.0
 var stamina_regen_multiplier := 1.0
 var stamina_cost_multiplier := 1.0
+var _scratch_modifiers: Dictionary[StringName, float] = {}
 var max_stamina: float:
 	get:
 		return STARTING_STAMINA + bonus_stamina
@@ -128,6 +129,7 @@ func new_game() -> void:
 	bonus_stamina = 0.0
 	stamina_regen_multiplier = 1.0
 	stamina_cost_multiplier = 1.0
+	_scratch_modifiers.clear()
 	_abilities.clear()
 	_world_flags.clear()
 	abilities_reset.emit()
@@ -493,3 +495,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			clear_abilities()
 		KEY_F3:
 			refill()
+
+
+## One fractional bonus per source. Setting zero removes it.
+func set_scratch_range_modifier(source: StringName, bonus: float) -> void:
+	if bonus == 0.0:
+		_scratch_modifiers.erase(source)
+	else:
+		_scratch_modifiers[source] = bonus
+
+
+func scratch_range_multiplier() -> float:
+	var factor := 1.0
+	for bonus in _scratch_modifiers.values():
+		factor += bonus
+	return maxf(0.0, factor)

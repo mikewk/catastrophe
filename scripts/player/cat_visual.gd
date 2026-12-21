@@ -58,6 +58,7 @@ const PUSH_ANIM := &"walk"
 const PUSH_ANIM_SPEED := 0.6
 
 var _last_state := -1
+var _slash: ShaderBurst
 var _attacking := false
 var _spin_angle := 0.0
 ## The effect for the special move in progress, if any.
@@ -126,6 +127,8 @@ func _draw_drowsy() -> void:
 
 
 func _process(delta: float) -> void:
+	if player.is_scratching() and is_instance_valid(_slash):
+		_align_slash(player.scratch_dir)
 	var entered := player.state != _last_state
 	if entered:
 		_on_state_changed(_last_state, player.state)
@@ -284,20 +287,23 @@ func _hold(anim: StringName, frame: int) -> void:
 ## The slash is a child of the effects layer, so it travels with the cat.
 func _spawn_slash(dir: Player.ScratchDir) -> void:
 	var fx := ShaderBurst.create(SLASH_SHADER, SLASH_SIZE, player.scratch_duration + SLASH_LINGER)
-	var f := float(player.facing)
-	fx.position = player.scratch_hitbox.position
-	# The shader draws the claws facing +x, raking top to bottom.
-	match dir:
-		Player.ScratchDir.SIDE:
-			fx.scale = Vector2(f, 1.0)
-			fx.position.y -= 3.0  # Keep the lower claw tips out of the floor.
-		Player.ScratchDir.UP:
-			fx.rotation = -PI / 2.0
-			fx.scale = Vector2(1.0, -f)
-		Player.ScratchDir.DOWN:
-			fx.rotation = PI / 2.0
-			fx.scale = Vector2(1.0, f)
+	var size := player.scratch_shape.size
+	if dir != Player.ScratchDir.SIDE:
+		size = Vector2(size.y, size.x)
+	fx.with(&"extent", size)
+	fx.scale = size / Vector2(SLASH_SIZE)
+	_slash = fx
+	_align_slash(dir)
 	effects.add_child(fx)
+
+
+func _align_slash(dir: Player.ScratchDir) -> void:
+	_slash.position = player.scratch_hitbox.position
+	_slash.flip_h = dir == Player.ScratchDir.SIDE and _slash.position.x < 0
+	if dir != Player.ScratchDir.SIDE:
+		var up := dir == Player.ScratchDir.UP
+		_slash.rotation = -PI / 2 if up else PI / 2
+		_slash.flip_v = (player.facing > 0) == up
 
 
 func _on_scratch_landed(target: Node) -> void:

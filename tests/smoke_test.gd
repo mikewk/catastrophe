@@ -113,16 +113,40 @@ func _run() -> void:
 	GameState.stamina_cost_multiplier = 1.0
 	GameState.stamina_regen_multiplier = 1.0
 
+	# Range changes apply on the next swing and leave the near edge fixed.
+	GameState.set_scratch_range_modifier(&"talent", 0.5)
+	GameState.set_scratch_range_modifier(&"talent", 0.25)
+	GameState.set_scratch_range_modifier(&"trinket", -0.5)
+	player.scratch_dir = Player.ScratchDir.UP
+	player._size_scratch()
+	player._position_scratch_hitbox()
+	_check(player.scratch_shape.size == Vector2(24, 37) and player.scratch_hitbox.position.y == -35.5,
+			"replacing and stacking modifiers reduces upward reach to 45")
+	GameState.set_scratch_range_modifier(&"trinket", 0)
+	player.scratch_dir = Player.ScratchDir.DOWN
+	player._size_scratch()
+	player._position_scratch_hitbox()
+	_check(player.scratch_shape.size == Vector2(24, 67) and player.scratch_hitbox.position.y == 32.5,
+			"removing the penalty extends downward reach to 75")
+	GameState.set_scratch_range_modifier(&"talent", 0)
+
 	# Scratching a rat to death.
 	var rat := _nearest_rat(Vector2(22 * TILE, 42 * TILE))
 	if rat:
 		rat.set_physics_process(false)
-		player.global_position = rat.global_position + Vector2(-20, 0)
+		player.global_position = rat.global_position + Vector2(-54, 0)
 		player.facing = 1
 		_teleport_hold()
 		_check(not (rat as Enemy).health_bar.visible, "an unhurt enemy shows no health bar")
 		for i in 3:
 			await _tap(&"attack")
+			if i == 0:
+				var slash: ShaderBurst = player.get_node("Visual")._slash
+				_check(player.scratch_shape.size == Vector2(58, 22) and player.scratch_hitbox.position == Vector2(39, -9),
+						"side scratch covers 10 to 68 pixels")
+				_check(slash.position == player.scratch_hitbox.position and
+						(slash.scale * slash.texture.get_size()).is_equal_approx(player.scratch_shape.size),
+						"slash matches the active scratch bounds")
 			await _frames(20)
 			if i == 0:
 				var bar := (rat as Enemy).health_bar

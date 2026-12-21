@@ -172,6 +172,7 @@ var _winds: Array[Node] = []
 var _slope_normal := Vector2.ZERO
 
 @onready var hurtbox: Hurtbox = $Hurtbox
+@onready var scratch_shape: RectangleShape2D = $ScratchHitbox/CollisionShape2D.shape
 @onready var scratch_hitbox: Hitbox = $ScratchHitbox
 @onready var spin_hitbox: Hitbox = $SpinHitbox
 @onready var pounce_hitbox: Hitbox = $PounceHitbox
@@ -1032,6 +1033,7 @@ func _start_scratch() -> void:
 		scratch_dir = ScratchDir.DOWN
 	else:
 		scratch_dir = ScratchDir.SIDE
+	_size_scratch()
 	_scratch_timer = scratch_duration
 	_scratch_cooldown_timer = scratch_cooldown
 	_position_scratch_hitbox()
@@ -1041,14 +1043,27 @@ func _start_scratch() -> void:
 		_shake_rider()
 
 
+## Measure from the body centre (nine pixels above the feet). Keep the
+## inner edge and transverse width fixed, even with multiple bonuses.
+const SCRATCH_ORIGIN := Vector2(0, -9)
+const SIDE_REACH := 68.0
+const VERTICAL_REACH := 60.0
+
+
+func _size_scratch() -> void:
+	var factor := GameState.scratch_range_multiplier()
+	if scratch_dir == ScratchDir.SIDE:
+		scratch_shape.size = Vector2(maxf(1, roundf(SIDE_REACH * factor) - 10), 22)
+	else:
+		scratch_shape.size = Vector2(24, maxf(1, roundf(VERTICAL_REACH * factor) - 8))
+
+
 func _position_scratch_hitbox() -> void:
-	match scratch_dir:
-		ScratchDir.SIDE:
-			scratch_hitbox.position = Vector2(facing * 22.0, -9.0)
-		ScratchDir.UP:
-			scratch_hitbox.position = Vector2(0.0, -28.0)
-		ScratchDir.DOWN:
-			scratch_hitbox.position = Vector2(0.0, 10.0)
+	if scratch_dir == ScratchDir.SIDE:
+		scratch_hitbox.position = SCRATCH_ORIGIN + Vector2(facing * (10 + scratch_shape.size.x / 2), 0)
+	else:
+		var axis := Vector2.UP if scratch_dir == ScratchDir.UP else Vector2.DOWN
+		scratch_hitbox.position = SCRATCH_ORIGIN + axis * (8 + scratch_shape.size.y / 2)
 
 
 func _cancel_scratch() -> void:

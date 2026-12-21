@@ -3,8 +3,8 @@ render_mode unshaded;
 // Three claw marks raked through the air, drawn on a blank quad by ShaderBurst.
 //
 // In the quad's own space the claws face +x and sweep from the top to the
-// bottom; the node is flipped or rotated for the other directions. Each texel
-// of the quad is one screen pixel, and colours are stepped to three bands
+// bottom; the node is flipped or rotated for the other directions. Samples snap
+// to screen pixels, and colours are stepped to three bands
 // (core, claw, glow) so the effect sits with the pixel art.
 
 // 0 -> 1 over the life of the slash (set by ShaderBurst).
@@ -12,8 +12,8 @@ uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 core_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 claw_color : source_color = vec4(1.0, 0.957, 0.839, 1.0);
 uniform vec4 glow_color : source_color = vec4(1.0, 0.663, 0.392, 0.75);
-// Centre of the claw arcs, in pixels from the quad's top-left corner.
-uniform vec2 arc_center = vec2(-1.0, 16.0);
+// Hitbox dimensions in the local direction of the slash.
+uniform vec2 extent = vec2(28.0, 32.0);
 // Radius of each of the three claw marks, in pixels.
 uniform vec3 radii = vec3(14.0, 18.5, 23.0);
 // Half the angle the claws rake through, in degrees.
@@ -32,9 +32,10 @@ float hash(vec2 p) {
 }
 
 void fragment() {
-	vec2 size = 1.0 / TEXTURE_PIXEL_SIZE;
-	vec2 px = floor(UV * size) + 0.5;
-	vec2 d = px - arc_center;
+	vec2 px = floor(UV * extent) + 0.5;
+	// Fit the original arc to the hitbox. The outer claw peaks at radius
+	// 23, with one pixel of bright edge. Keep the dither at pixel scale.
+	vec2 d = vec2(mix(8.0, 24.0, px.x / extent.x), (px.y / extent.y - 0.5) * 32.0);
 	float r = length(d);
 	float span = radians(half_span);
 	// Position along the sweep: 0 at the top end, 1 at the bottom end.

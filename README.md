@@ -39,6 +39,8 @@ are always full speed. The walk cycle gives way to the run above 60% of the
 run speed (90 px/s, the stick about 38% pushed) and comes back below 80
 px/s, each played faster or slower to suit the speed (`CatVisual`).
 
+The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 60 pixels up or down from the cat’s centre.
+
 ### Touch controls
 
 On a phone or tablet the game shows touch controls (`scripts/ui/touch_controls.gd`,
