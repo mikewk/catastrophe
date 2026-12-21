@@ -291,6 +291,7 @@ func _spawn_slash(dir: Player.ScratchDir) -> void:
 	if dir != Player.ScratchDir.SIDE:
 		size = Vector2(size.y, size.x)
 	fx.with(&"extent", size)
+	fx.with(&"overhead", dir == Player.ScratchDir.UP)
 	fx.scale = size / Vector2(SLASH_SIZE)
 	_slash = fx
 	_align_slash(dir)

@@ -13,6 +13,7 @@ uniform vec4 core_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 claw_color : source_color = vec4(1.0, 0.957, 0.839, 1.0);
 uniform vec4 glow_color : source_color = vec4(1.0, 0.663, 0.392, 0.75);
 // Hitbox dimensions in the local direction of the slash.
+uniform bool overhead = false;
 uniform vec2 extent = vec2(28.0, 32.0);
 // Radius of each of the three claw marks, in pixels.
 uniform vec3 radii = vec3(14.0, 18.5, 23.0);
@@ -50,7 +51,23 @@ void fragment() {
 	float noise = hash(px + floor(progress * 14.0) * 7.31);
 
 	int level = 0; // 0 none, 1 glow, 2 claw, 3 core
+	if (overhead) {
+		// One crescent across the cat. Local x points up after rotation.
+		float across = px.y / extent.y;
+		float along = 2.0 * across - 1.0;
+		float taper = 1.0 - along * along;
+		float edge = extent.x * (1.0 - 0.90 * along * along);
+		float depth = edge - px.x;
+		float width = min(9.0, extent.x * 0.25) * taper;
+		float sweep = progress * 1.65 - across;
+		if (sweep >= 0.0 && sweep <= 0.65 && depth >= -0.5 && depth <= width + 1.0) {
+			if (noise < (0.65 - sweep) * 3.5) {
+				level = depth < 0.0 || depth > width ? 1 : (depth < width * 0.4 ? 3 : 2);
+			}
+		}
+	}
 	for (int i = 0; i < 3; i++) {
+		if (overhead) { break; }
 		float ti = t + float(i - 1) * claw_stagger;
 		if (ti < 0.0 || ti > 1.0 || ti > head || ti < tail) {
 			continue;
@@ -76,7 +93,7 @@ void fragment() {
 
 	// Motion smear: a checkerboard of glow between the claws, just behind
 	// the leading edge.
-	if (level == 0 && smear > 0.0 && r > radii.x && r < radii.z) {
+	if (!overhead && level == 0 && smear > 0.0 && r > radii.x && r < radii.z) {
 		float k = (t - tail) / trail;
 		bool checker = mod(px.x + px.y, 2.0) < 1.0;
 		if (t >= 0.0 && t <= head && k > 1.0 - 0.3 * smear && checker) {

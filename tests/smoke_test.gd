@@ -120,15 +120,23 @@ func _run() -> void:
 	player.scratch_dir = Player.ScratchDir.UP
 	player._size_scratch()
 	player._position_scratch_hitbox()
-	_check(player.scratch_shape.size == Vector2(24, 37) and player.scratch_hitbox.position.y == -35.5,
-			"replacing and stacking modifiers reduces upward reach to 45")
+	_check(player.scratch_shape.size == Vector2(42, 26) and player.scratch_hitbox.position == Vector2(0, -30),
+			"replacing and stacking modifiers reduces centered upward reach to 34")
 	GameState.set_scratch_range_modifier(&"trinket", 0)
 	player.scratch_dir = Player.ScratchDir.DOWN
 	player._size_scratch()
 	player._position_scratch_hitbox()
-	_check(player.scratch_shape.size == Vector2(24, 67) and player.scratch_hitbox.position.y == 32.5,
-			"removing the penalty extends downward reach to 75")
+	_check(player.scratch_shape.size == Vector2(24, 37) and player.scratch_hitbox.position == Vector2(0, 17.5),
+			"downward reach stays at 45 with a positive modifier")
+	GameState.set_scratch_range_modifier(&"talent", -0.5)
+	player._size_scratch()
+	_check(player.scratch_shape.size.y == 37, "penalties cannot shorten a pogo")
 	GameState.set_scratch_range_modifier(&"talent", 0)
+	player.scratch_dir = Player.ScratchDir.UP
+	player._size_scratch()
+	player._position_scratch_hitbox()
+	_check(player.scratch_shape.size == Vector2(42, 37) and player.scratch_hitbox.position == Vector2(0, -35.5),
+			"overhead scratch spans 42 pixels and reaches 45")
 
 	# Scratching a rat to death.
 	var rat := _nearest_rat(Vector2(22 * TILE, 42 * TILE))

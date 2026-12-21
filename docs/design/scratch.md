@@ -1,10 +1,18 @@
 # Scratch reach
 
-The basic scratch reaches twice as far from the centre of the cat, nine
-pixels above its feet. Side attacks reach 68 px (previously 34), and up
-and airborne down attacks reach 60 px (previously 30). The near edges
-stay at 10 and 8 px respectively. Width across the swing, damage, timing
-and special attacks are unchanged. Dig and pogo use the same scratch.
+Measure scratch reach from the collision centre, nine pixels above the feet.
+
+| Direction | Base reach | Near edge | Width across swing | Range bonuses and penalties |
+| --- | --- | --- | --- | --- |
+| Side | 68 px | 10 px | 22 px | Yes |
+| Up | 45 px | 8 px | 42 px | Yes |
+| Airborne down | 45 px | 8 px | 24 px | No |
+
+Both vertical attacks reach 150% of the original 30 px. Downward reach
+stays fixed so equipment cannot change pogo spacing. The overhead attack
+draws one crescent centred on the cat, extending 21 px to either side.
+Its width is 150% of the typical 28 px idle silhouette, independent of
+animation frame and reach modifiers.
 
 GameState.set_scratch_range_modifier(source, bonus) sets a fractional
 bonus for one StringName source. For example, 0.25 and -0.10 from
@@ -16,3 +24,13 @@ Player samples bonuses at the start of each swing, rounds the outer
 edge to a pixel and keeps at least one pixel of hitbox depth. CatVisual
 uses that rectangle for the shader and follows turns during the attack.
 The fading trail lasts 0.06 seconds after the active window.
+
+## Possible future overhead animation
+
+The overhead crescent currently uses the regular movement pose. A dedicated
+pose could use a non-looping left-facing sheet in assets/sprites/player/
+with 80×64 cells and the feet at y=48. Register it in tools/build_cat_frames.gd,
+regenerate resources/sprites/cat_frames.tres and start it in CatVisual
+when the upward scratch begins. Keep the arc in the shader so it still
+matches modified reach. Test both facings on the ground and in the air,
+including interruption by damage and landing during recovery.

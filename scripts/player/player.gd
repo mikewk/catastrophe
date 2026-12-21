@@ -1047,15 +1047,20 @@ func _start_scratch() -> void:
 ## inner edge and transverse width fixed, even with multiple bonuses.
 const SCRATCH_ORIGIN := Vector2(0, -9)
 const SIDE_REACH := 68.0
-const VERTICAL_REACH := 60.0
+const VERTICAL_REACH := 45.0
+const OVERHEAD_WIDTH := 42.0  # 1.5 times the 28 px idle silhouette.
 
 
 func _size_scratch() -> void:
+	if scratch_dir == ScratchDir.DOWN:
+		# Pogo spacing must stay predictable across equipment changes.
+		scratch_shape.size = Vector2(24, VERTICAL_REACH - 8)
+		return
 	var factor := GameState.scratch_range_multiplier()
 	if scratch_dir == ScratchDir.SIDE:
 		scratch_shape.size = Vector2(maxf(1, roundf(SIDE_REACH * factor) - 10), 22)
 	else:
-		scratch_shape.size = Vector2(24, maxf(1, roundf(VERTICAL_REACH * factor) - 8))
+		scratch_shape.size = Vector2(OVERHEAD_WIDTH, maxf(1, roundf(VERTICAL_REACH * factor) - 8))
 
 
 func _position_scratch_hitbox() -> void:

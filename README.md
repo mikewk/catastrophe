@@ -39,7 +39,7 @@ are always full speed. The walk cycle gives way to the run above 60% of the
 run speed (90 px/s, the stick about 38% pushed) and comes back below 80
 px/s, each played faster or slower to suit the speed (`CatVisual`).
 
-The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 60 pixels up or down from the cat’s centre.
+The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels up or down from the cat’s centre.
 
 ### Touch controls
 
