@@ -22,6 +22,8 @@ const ENERGY := Color("7fd8ff")
 const ENERGY_GLOW := Color("3d9be9bf")
 const SPIN_SPEED := 22.0
 const POUNCE_TILT := deg_to_rad(60.0)
+const VERTICAL_CLAWS := preload("res://shaders/vertical_claws.gdshader")
+const POGO_SPLASH := preload("res://shaders/pogo_splash.gdshader")
 const SLASH_SHADER := preload("res://shaders/claw_slash.gdshader")
 const IMPACT_SHADER := preload("res://shaders/claw_impact.gdshader")
 const SLASH_SIZE := Vector2i(28, 32)
@@ -286,12 +288,12 @@ func _hold(anim: StringName, frame: int) -> void:
 
 ## The slash is a child of the effects layer, so it travels with the cat.
 func _spawn_slash(dir: Player.ScratchDir) -> void:
-	var fx := ShaderBurst.create(SLASH_SHADER, SLASH_SIZE, player.scratch_duration + SLASH_LINGER)
+	var shader := SLASH_SHADER if dir == Player.ScratchDir.SIDE else VERTICAL_CLAWS
+	var fx := ShaderBurst.create(shader, SLASH_SIZE, player.scratch_duration + SLASH_LINGER)
 	var size := player.scratch_shape.size
 	if dir != Player.ScratchDir.SIDE:
 		size = Vector2(size.y, size.x)
 	fx.with(&"extent", size)
-	fx.with(&"overhead", dir == Player.ScratchDir.UP)
 	fx.scale = size / Vector2(SLASH_SIZE)
 	_slash = fx
 	_align_slash(dir)
@@ -308,9 +310,17 @@ func _align_slash(dir: Player.ScratchDir) -> void:
 
 
 func _on_scratch_landed(target: Node) -> void:
+	if player.scratch_dir == Player.ScratchDir.DOWN and target is Node2D:
+		var box := player.scratch_hitbox
+		var half := player.scratch_shape.size * 0.5
+		var point := _target_center(target).clamp(box.global_position - half, box.global_position + half)
+		var splash := ShaderBurst.create(POGO_SPLASH, Vector2i(48, 36), 0.18)
+		player.get_parent().add_child(splash)
+		splash.global_position = point.round()
+		return
 	var angle := 0.9 * player.facing
 	match player.scratch_dir:
-		Player.ScratchDir.UP, Player.ScratchDir.DOWN:
+		Player.ScratchDir.UP:
 			angle = PI / 2.0 - 0.5 * player.facing
 	_spawn_impact(target, player.scratch_hitbox, angle)
 

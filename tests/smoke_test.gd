@@ -138,6 +138,28 @@ func _run() -> void:
 	_check(player.scratch_shape.size == Vector2(42, 37) and player.scratch_hitbox.position == Vector2(0, -35.5),
 			"overhead scratch spans 42 pixels and reaches 45")
 
+	var visual := player.get_node("Visual")
+	var world := player.get_parent()
+	var before_fx := world.get_child_count()
+	for direction in [Player.ScratchDir.UP, Player.ScratchDir.DOWN]:
+		player.scratch_dir = direction
+		player._size_scratch()
+		player._position_scratch_hitbox()
+		visual._spawn_slash(direction)
+		var slash: ShaderBurst = visual._slash
+		_check(slash.material.shader == visual.VERTICAL_CLAWS, "vertical scratch uses three clean arcs")
+	_check(world.get_child_count() == before_fx, "a missed pogo creates no splash")
+	var contact := Node2D.new()
+	world.add_child(contact)
+	contact.global_position = player.scratch_hitbox.global_position
+	visual._on_scratch_landed(contact)
+	var splash := world.get_child(-1) as ShaderBurst
+	_check(splash != null and splash.material.shader == visual.POGO_SPLASH and
+			splash.global_position == contact.global_position.round(), "pogo sparks stay in the world at contact")
+	contact.queue_free()
+	await _frames(16)
+	_check(not is_instance_valid(splash), "pogo sparks expire")
+
 	# Scratching a rat to death.
 	var rat := _nearest_rat(Vector2(22 * TILE, 42 * TILE))
 	if rat:

@@ -10,7 +10,7 @@ Measure scratch reach from the collision centre, nine pixels above the feet.
 
 Both vertical attacks reach 150% of the original 30 px. Downward reach
 stays fixed so equipment cannot change pogo spacing. The overhead attack
-draws one crescent centred on the cat, extending 21 px to either side.
+draws three parallel arcs centred on the cat, extending 21 px to either side.
 Its width is 150% of the typical 28 px idle silhouette, independent of
 animation frame and reach modifiers.
 
@@ -25,9 +25,19 @@ edge to a pixel and keeps at least one pixel of hitbox depth. CatVisual
 uses that rectangle for the shader and follows turns during the attack.
 The fading trail lasts 0.06 seconds after the active window.
 
+## Vertical effects
+
+Both vertical attacks use vertical_claws.gdshader. The three arcs are
+visual only and share one hitbox. A landed downward hit replaces the
+normal impact with five sparks (pogo_splash.gdshader) lasting 0.18 s.
+They stay in world space at the target centre clamped to the hitbox.
+A missed attack produces no splash.
+
 ## Possible future overhead animation
 
-The overhead crescent currently uses the regular movement pose. A dedicated
+Upward concept C (backhand sweep) is selected for future sprite work.
+The downward pose is still under review, with three compact hind-leg kick
+variants. The overhead attack currently uses the regular movement pose. A dedicated
 pose could use a non-looping left-facing sheet in assets/sprites/player/
 with 80×64 cells and the feet at y=48. Register it in tools/build_cat_frames.gd,
 regenerate resources/sprites/cat_frames.tres and start it in CatVisual
