@@ -1,5 +1,9 @@
 # Uploads the committed web build (web/) to the website over SFTP whenever
-# it changes on the claude branch, or by hand (Actions > Deploy web build > Run workflow).
+# it changes on main or the claude branch, or by hand (Actions > Deploy web
+# build > Run workflow, on either branch). Each branch has its own folder:
+# main uploads into SFTP_REMOTE_DIR, claude into SFTP_REMOTE_DIR_CLAUDE. The
+# same file serves both, so merging claude into main never changes where
+# main deploys.
 #
 # Everything it needs is in the repository's secrets (Settings > Secrets and
 # variables > Actions), never in the repo:
@@ -7,7 +11,8 @@
 #   SFTP_USER         the account to sign in as
 #   SFTP_KEY          a private SSH key for it (preferred), or
 #   SFTP_PASSWORD     its password, if the host doesn't take keys
-#   SFTP_REMOTE_DIR_CLAUDE  the folder on the server to upload into, e.g.
+#   SFTP_REMOTE_DIR   main's folder on the server, e.g. public_html/catastrophe
+#   SFTP_REMOTE_DIR_CLAUDE  the claude branch's folder, e.g.
 #                     public_html/catastrophe-claude
 #   SFTP_PORT         (optional) the port, if not 22
 #   SFTP_KNOWN_HOSTS  (optional, recommended) the server's host key line(s),
@@ -15,16 +20,13 @@
 #                     the network; without it the key is fetched at deploy
 #                     time and trusted as-is
 #
-# It only adds and replaces files in SFTP_REMOTE_DIR_CLAUDE; it never deletes
+# It only adds and replaces files in the branch's folder; it never deletes
 # anything there.
-#
-# This copy (on the claude branch) deploys to SFTP_REMOTE_DIR_CLAUDE; main's
-# copy deploys to SFTP_REMOTE_DIR.
 name: Deploy web build
 
 on:
   push:
-    branches: [claude]
+    branches: [main, claude]
     paths: ["web/**", ".github/workflows/deploy-web.yml"]
   workflow_dispatch:
 
@@ -32,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-web-claude
+  group: deploy-web-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -47,12 +49,18 @@ jobs:
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_KEY: ${{ secrets.SFTP_KEY }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR_CLAUDE }}
+          SFTP_REMOTE_DIR: ${{ github.ref_name == 'main' && secrets.SFTP_REMOTE_DIR || secrets.SFTP_REMOTE_DIR_CLAUDE }}
+          DIR_SECRET: ${{ github.ref_name == 'main' && 'SFTP_REMOTE_DIR' || 'SFTP_REMOTE_DIR_CLAUDE' }}
         run: |
+          case "${{ github.ref_name }}" in
+            main|claude) ;;
+            *) echo "::error::Only main and claude deploy (this is ${{ github.ref_name }})"; exit 1 ;;
+          esac
+          echo "Deploying ${{ github.ref_name }} into the folder in $DIR_SECRET"
           missing=""
           [ -n "$SFTP_HOST" ] || missing="$missing SFTP_HOST"
           [ -n "$SFTP_USER" ] || missing="$missing SFTP_USER"
-          [ -n "$SFTP_REMOTE_DIR" ] || missing="$missing SFTP_REMOTE_DIR_CLAUDE"
+          [ -n "$SFTP_REMOTE_DIR" ] || missing="$missing $DIR_SECRET"
           [ -n "$SFTP_KEY$SFTP_PASSWORD" ] || missing="$missing SFTP_KEY-or-SFTP_PASSWORD"
           if [ -n "$missing" ]; then
             echo "::error::Missing repository secrets:$missing (Settings > Secrets and variables > Actions)"
@@ -102,7 +110,7 @@ jobs:
           SFTP_USER: ${{ secrets.SFTP_USER }}
           SFTP_KEY: ${{ secrets.SFTP_KEY }}
           LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR_CLAUDE }}
+          SFTP_REMOTE_DIR: ${{ github.ref_name == 'main' && secrets.SFTP_REMOTE_DIR || secrets.SFTP_REMOTE_DIR_CLAUDE }}
         run: |
           port="${SFTP_PORT:-22}"
           ssh_cmd="ssh -a -x -p $port -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
