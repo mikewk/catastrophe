@@ -1818,6 +1818,7 @@ func _test_world_checks() -> void:
 	game.hud._toast_timer = 0.0  # the jump checks' "Unlocked" message
 	game.hud.toast.visible = false
 	await _frames(3)
+	var orphans_before := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	Input.action_press(&"move_right")
 	for i in 90:
 		await _frames(1)
@@ -1826,6 +1827,9 @@ func _test_world_checks() -> void:
 	Input.action_release(&"move_right")
 	_check(GameState.has_ability(&"double_jump") and banner.showing and get_tree().paused and shrine.is_empty()
 			and not game.hud.toast.visible, "walking into it finds Double Jump; the banner shows and the game holds still")
+	var orphans_after := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	_check(orphans_after == orphans_before,
+			"ability banner leaves no orphan nodes (%d -> %d)" % [orphans_before, orphans_after])
 	# Everything on the banner fits inside it, centred on the screen.
 	var band := banner.band_rect()
 	var fits := true

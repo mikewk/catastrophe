@@ -118,7 +118,10 @@ func content_rects() -> Array[Rect2]:
 
 ## A line's height with its outline (PixelText's size).
 static func _line_height(px: int) -> float:
-	return PixelText.new("X", px, Color.WHITE).size.y
+	var sample := PixelText.new("X", px, Color.WHITE)
+	var height := sample.size.y
+	sample.free()
+	return height
 
 
 func _line(text: String, px: int, color: Color, y: float) -> void:
