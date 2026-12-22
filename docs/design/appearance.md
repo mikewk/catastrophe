@@ -4,10 +4,10 @@ Title and pause share OptionsMenu. Appearance opens first. The second
 section is the [binding editor](control-hints.md). By default LB and RB, Q and E, or tapping a tab
 switch sections. Back restores the previous menu and keeps the map paused.
 
-The Ginger and Tuxedo cards share one clock. They cycle through all nine
+The Sam and Rosie cards share one clock. They cycle through all nine
 poses without animation labels. Left and right select a coat directly,
 accept toggles, and tapping a card applies it. GameState stores the
-selection locally in user://appearance.cfg across runs. Ginger is the default.
+selection locally in user://appearance.cfg across runs. Sam is the default. Sam uses the original ginger art and Rosie uses the tuxedo art. The saved coat indices and eye palettes are unchanged.
 Changing coats preserves the current pose, frame, and playback progress.
 Neither skin changes collision, attacks, abilities, or other gameplay.
 

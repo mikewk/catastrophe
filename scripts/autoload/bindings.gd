@@ -34,7 +34,7 @@ const DEFAULTS := {
 		"nav_ok":[JOY_BUTTON_A,EMPTY],"nav_back":[JOY_BUTTON_B,JOY_BUTTON_START],
 		"nav_prev":[JOY_BUTTON_LEFT_SHOULDER,EMPTY],"nav_next":[JOY_BUTTON_RIGHT_SHOULDER,EMPTY],
 		"nav_in":[RT,EMPTY],"nav_out":[LT,EMPTY],"sticks":[false,false]},
-	TOUCH:[0,1,2,3]
+	TOUCH:[0,1,2,3], "button_size":0
 }
 var current := DEFAULTS.duplicate(true)
 
@@ -50,6 +50,7 @@ func _ready() -> void:
 		var data = config.get_value("controls", "layout")
 		if data is Dictionary and validate(data) == "":
 			current = data
+			current.get_or_add("button_size", 0)
 	apply()
 
 
@@ -115,6 +116,9 @@ func validate(data: Dictionary) -> String:
 	var sticks = data[PAD].get("sticks")
 	if not sticks is Array or sticks.size() != 2 or not sticks[0] is bool or not sticks[1] is bool:
 		return "Invalid stick assignments"
+	var size_index = data.get("button_size", 0)
+	if not size_index is int or size_index < 0 or size_index > 2:
+		return "Invalid touch button size"
 	var buttons = data.get(TOUCH)
 	if not buttons is Array or buttons.size() != 4:
 		return "Invalid touch layout"

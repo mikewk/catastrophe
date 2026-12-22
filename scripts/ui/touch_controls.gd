@@ -58,6 +58,10 @@ const SHADOW := Color(0, 0, 0, 0.35)
 
 ## The joystick's touch (its index, -1 for none), its middle and how far it's
 ## pushed (-1..1 each way).
+var look_touch := -1
+var look_origin := Vector2.ZERO
+var look_center := Vector2.ZERO
+var look_push := Vector2.ZERO
 var stick_touch := -1
 var stick_center := Vector2.ZERO
 var stick := Vector2.ZERO
@@ -106,9 +110,13 @@ func _resting_stick() -> Vector2:
 	return Vector2(64.0, size.y - 64.0)
 
 
+func button_scale() -> float:
+	return 1.0 + 0.25 * Bindings.current.button_size
+
+
 func button_center(i: int) -> Vector2:
 	var b: Dictionary = BUTTONS[i]
-	return Vector2(size.x, size.y) - BUTTON_CENTER + b.at * BUTTON_SPREAD
+	return Vector2(size.x, size.y) + (b.at * BUTTON_SPREAD - BUTTON_CENTER) * button_scale()
 
 
 func pause_center() -> Vector2:
@@ -120,6 +128,7 @@ func _process(_delta: float) -> void:
 	var suspended := get_tree().paused and not crossing
 	if suspended and not _suspended:
 		_suspended = true
+		_end_look()
 		_release_buttons()
 		_set_axes()
 	elif not suspended and _suspended:
@@ -144,6 +153,10 @@ func _input(event: InputEvent) -> void:
 			_touch_down(event.index, event.position)
 		else:
 			_touch_up(event.index)
+	elif event is InputEventScreenDrag and event.index == look_touch:
+		look_push = ((event.position - look_origin) / JOYSTICK_RADIUS).limit_length()
+		var dead := InputMap.action_get_deadzone("look_right")
+		game.player.camera.touch_look = look_push.normalized() * maxf(0, (look_push.length() - dead) / (1.0 - dead))
 	elif event is InputEventScreenDrag and event.index == stick_touch:
 		_move_stick(event.position)
 
@@ -155,20 +168,34 @@ func _touch_down(index: int, at: Vector2) -> void:
 	if _suspended:
 		return  # the map's menu takes it, as a click
 	for i in BUTTONS.size():
-		if at.distance_to(button_center(i)) <= BUTTON_RADIUS + SLOP:
+		if at.distance_to(button_center(i)) <= BUTTON_RADIUS * button_scale() + SLOP:
 			var action: StringName = BUTTONS[Bindings.current[Bindings.TOUCH][i]].action
 			_held[index] = action
 			_send(action, true)
 			return
-	if at.x < size.x / 2.0 and stick_touch < 0:
+	if at.x >= size.x / 2.0 and at.y < size.y / 2.0 and look_touch < 0:
+		look_touch = index
+		look_origin = at
+		var edge := Vector2.ONE * (JOYSTICK_RADIUS + 4)
+		look_center = at.clamp(Vector2(size.x / 2.0, 0) + edge, Vector2(size.x, size.y / 2.0) - edge)
+	elif at.x < size.x / 2.0 and stick_touch < 0:
 		stick_touch = index
 		# Kept far enough in that the whole stick shows.
 		stick_center = at.clamp(Vector2.ONE * (JOYSTICK_RADIUS + 4.0), size - Vector2.ONE * (JOYSTICK_RADIUS + 4.0))
 		_move_stick(at)
 
 
+func _end_look() -> void:
+	if look_touch >= 0:
+		look_touch = -1
+		look_push = Vector2.ZERO
+		game.player.camera.touch_look = Vector2.ZERO
+
+
 func _touch_up(index: int) -> void:
-	if index == stick_touch:
+	if index == look_touch:
+		_end_look()
+	elif index == stick_touch:
 		stick_touch = -1
 		stick = Vector2.ZERO
 		_set_axes()
@@ -201,6 +228,7 @@ func _set_axes() -> void:
 
 ## Lets go of everything held: the stick and the buttons.
 func release_all() -> void:
+	_end_look()
 	stick_touch = -1
 	stick = Vector2.ZERO
 	_set_axes()
@@ -247,9 +275,14 @@ func _draw() -> void:
 	var knob := stick_center + stick * JOYSTICK_RADIUS
 	draw_circle(knob + Vector2(0, 1), KNOB_RADIUS, SHADOW)
 	draw_circle(knob, KNOB_RADIUS, Color(1, 1, 1, 0.5 if live else 0.25))
+	if look_touch >= 0:
+		draw_circle(look_center, JOYSTICK_RADIUS, FILL)
+		_ring(look_center, JOYSTICK_RADIUS, RING)
+		draw_circle(look_center + look_push * JOYSTICK_RADIUS, KNOB_RADIUS, RING)
 	# The buttons.
 	for i in BUTTONS.size():
-		var c := button_center(i)
+		draw_set_transform(button_center(i), 0, Vector2.ONE * button_scale())
+		var c := Vector2.ZERO
 		var down := is_held(BUTTONS[Bindings.current[Bindings.TOUCH][i]].action)
 		draw_circle(c + Vector2(0, 1), BUTTON_RADIUS, SHADOW)
 		draw_circle(c, BUTTON_RADIUS, FILL_DOWN if down else FILL)

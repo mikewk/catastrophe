@@ -2,6 +2,7 @@ extends RefCounted
 ## Drawn in Options' 640x360 coordinate space. Rows -2 and -1 are the
 ## device and category bars. The row after the actions is the footer.
 const VISIBLE_ROWS := 5
+const SIZES := ["Small", "Medium", "Large"]
 const DEVICES := [1, 0, 2]
 const FOOTER := ["Save Bindings", "Cancel", "Defaults"]
 const RED := Color("ff6969")
@@ -47,7 +48,7 @@ func _reset_focus() -> void:
 
 func actions() -> Array:
 	if device == Bindings.TOUCH:
-		return [0,1,2,3]
+		return [0,1,2,3,"size"]
 	var list := []
 	if device == Bindings.PAD:
 		list.append("sticks")
@@ -97,7 +98,8 @@ func move(dx: int, dy: int) -> void:
 	var list := actions()
 	if dy:
 		if device == Bindings.TOUCH:
-			row = [-2,0,1,2,3,4][wrapi([-2,0,1,2,3,4].find(row) + dy, 0, 6)]
+			var order := [-2,2,1,3,0,4,5]
+			row = order[wrapi(order.find(row) + dy, 0, order.size())]
 		else:
 			row = wrapi(row + dy, -2, list.size() + 1)
 		col = 0 if row < 0 or row == list.size() else mini(col, 1)
@@ -114,7 +116,10 @@ func move(dx: int, dy: int) -> void:
 	elif row == list.size():
 		col = wrapi(col + dx, 0, 3)
 	elif device == Bindings.TOUCH:
-		row = wrapi(row + dx, 0, 4)
+		if row == 4:
+			draft.button_size = wrapi(draft.button_size + dx, 0, 3)
+		else:
+			row = wrapi(row + dx, 0, 4)
 	elif list[row] != "sticks":
 		col = 1 - col
 
@@ -137,11 +142,15 @@ func choose() -> bool:
 			return true
 		else:
 			draft[device] = Bindings.DEFAULTS[device].duplicate(true)
+			if device == Bindings.TOUCH:
+				draft.button_size = 0
 			selected = -1
 			message = "Defaults staged for " + Bindings.DEVICES[device]
 			error = false
 	elif device == Bindings.TOUCH:
-		if selected < 0:
+		if row == 4:
+			draft.button_size = wrapi(draft.button_size + 1, 0, 3)
+		elif selected < 0:
 			selected = row
 		else:
 			var old: int = draft[device][row]
@@ -188,6 +197,10 @@ func click(at: Vector2) -> bool:
 		col = int((at.x - 32) / 192)
 		return choose()
 	elif device == Bindings.TOUCH:
+		if Rect2(500,148,108,120).has_point(at):
+			row = 4
+			draft.button_size = int((at.y - 148) / 40)
+			return false
 		for i in 4:
 			if Rect2(_touch_center(i) - Vector2(56,25), Vector2(112,50)).has_point(at):
 				row = i
@@ -221,6 +234,10 @@ func draw(view) -> void:
 				device == d, Color("66718a") if disabled else PALE)
 	var list := actions()
 	if device == Bindings.TOUCH:
+		view._text("Button size", 554, 139, MUTED)
+		for index in 3:
+			var active: bool = index == draft.button_size
+			_box(view, Rect2(500,148+40*index,108,40), SIZES[index], active and row == 4, active, GOLD if active else PALE)
 		for i in 4:
 			var c := _touch_center(i)
 			var b: Dictionary = TouchControls.BUTTONS[draft[device][i]]

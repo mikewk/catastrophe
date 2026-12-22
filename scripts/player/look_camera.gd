@@ -26,6 +26,7 @@ extends Camera2D
 
 ## The current look offset, in pixels.
 var look := Vector2.ZERO
+var touch_look := Vector2.ZERO
 
 
 ## Back to the cat at once: no smoothing, no look (room entry, respawn).
@@ -37,6 +38,8 @@ func snap() -> void:
 
 func _process(delta: float) -> void:
 	var stick := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+	if touch_look != Vector2.ZERO:
+		stick = touch_look
 	var view := get_viewport_rect().size / zoom
 	var target := stick * view * look_fraction
 	var rate := look_rate if stick != Vector2.ZERO else return_rate

@@ -41,7 +41,7 @@ px/s, each played faster or slower to suit the speed (`CatVisual`).
 
 The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels up or down from the cat’s centre.
 
-**Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Up/down selects coat or eye color. Left/right changes it. Tap a cat or swatch to select directly. Each coat remembers its own eye color. LB/RB or Q/E switch sections. B or Esc goes back.
+**Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Up/down selects coat or eye color. Left/right changes it. Tap Sam, Rosie or a swatch to select directly. Each coat remembers its own eye color. LB/RB or Q/E switch sections. B or Esc goes back.
 
 [Control hints](docs/design/control-hints.md) follow the last keyboard, gamepad or touchscreen input, including while paused. Options → Controls opens on the last device used and stays on the selected page while you edit.
 
@@ -66,6 +66,15 @@ tabs asks before discarding unsaved work. Your previous bindings stay
 active until you save. Settings persist locally in user://bindings.cfg.
 
 ### Touch controls
+
+Under Options → Controls → Touchscreen choose Small (original size),
+Medium (25% larger) or Large (50% larger), then Save Bindings. This
+scales the four action buttons and their spacing. Defaults restores Small.
+
+Touch and drag in the upper-right quarter during gameplay to look around.
+The camera stick appears only under active input. Lift to recenter. You
+can move with your left thumb at the same time. Pause still takes priority
+and the map keeps its drag and pinch gestures.
 
 On phones and tablets, keyboard or gamepad input hides the overlay and
 releases held virtual controls. The next touch restores it and works immediately,

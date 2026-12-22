@@ -2030,14 +2030,27 @@ func _touch_checks() -> void:
 			"touch selects touchscreen hints")
 	_check(t.visible and t.stick_touch == 0, "first touch after keyboard input owns the joystick")
 	await _drag(0, at + Vector2(40, 0))
+	var pan := Vector2(460, 92)
+	await _touch(6, pan, true)
+	await _drag(6, pan + Vector2(36, 0))
+	_check(t.look_touch == 6 and player.camera.touch_look == Vector2.RIGHT and player.camera.look.x > 0
+			and t.stick_touch == 0, "upper-right stick pans while the movement stick stays active")
+	await _touch(6, pan, false)
+	_check(t.look_touch == -1 and player.camera.touch_look == Vector2.ZERO, "releasing look hides and centers the stick")
+	await _touch(6, Vector2(440, 220), true)
+	_check(t.look_touch == -1, "lower-right touches cannot start camera look")
+	await _touch(6, Vector2(440, 220), false)
+	await _touch(6, pan, true)
+	await _drag(6, pan + Vector2(0, 30))
 	await _touch(1, t.button_center(3), true)
 	game.hud._on_ability_unlocked(&"double_jump")
 	_check("Tap Jump" in game.hud.toast.text, "unlock toast uses touch instructions")
 	await _hint_key()
 	_check("Press Space" in game.hud.toast.text and "Tap" not in game.hud.toast.text,
 			"open toast follows keyboard without waiting for another unlock")
-	_check(not t.visible and t.stick_touch == -1 and not Input.is_action_pressed(&"move_right")
+	_check(not t.visible and t.look_touch == -1 and player.camera.touch_look == Vector2.ZERO and t.stick_touch == -1 and not Input.is_action_pressed(&"move_right")
 			and not Input.is_action_pressed(&"dash"), "keyboard hides overlay and releases held touch inputs")
+	await _touch(6, pan, false)
 	await _touch(0, at, false)
 	await _touch(1, t.button_center(3), false)
 	_check(not t.visible, "lifting old fingers does not wake the overlay")
@@ -2046,6 +2059,9 @@ func _touch_checks() -> void:
 	await _touch(1, t.button_center(3), false)
 	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
 	_check(not t.visible, "gamepad hides the mobile overlay")
+	# Reset after simultaneous movement and panning so the run has clear ground.
+	player.place_at(Vector2(200, 400))
+	await _frames(10)
 	await _touch(0, at, true)
 	var appeared := t.stick_touch == 0 and t.stick_center.is_equal_approx(at)
 	await _drag(0, at + Vector2(40, 0))
@@ -2358,6 +2374,7 @@ func _binding_checks() -> void:
 	Bindings.assign(draft, 1, "nav_next", 0, JOY_BUTTON_B)
 	draft[1].sticks = [true,true]
 	draft[2] = [1,0,2,3]
+	draft.button_size = 2
 	GameState.set_debug_controls(true)
 	_check(Bindings.save(draft, path) == "" and GameState.debug_controls, "save while debugging keeps debug enabled")
 	var config := ConfigFile.new()
@@ -2380,7 +2397,9 @@ func _binding_checks() -> void:
 			"live menu and gameplay actions are independent")
 	GameState.touch_controls = true
 	await _hint_key()
-	await _touch(0, game.touch.button_center(0), true)
+	_check(game.touch.button_scale() == 1.5 and game.touch.button_center(0).distance_to(game.touch.button_center(2)) == 96,
+			"large widens the button diamond by 50 percent")
+	await _touch(0, game.touch.button_center(0) + Vector2(25,0), true)
 	_check(Input.is_action_pressed("attack") and not Input.is_action_pressed("jump"), "swapped virtual button executes its new action")
 	await _touch(0, game.touch.button_center(0), false)
 	GameState.touch_controls = false
@@ -2414,6 +2433,10 @@ func _binding_checks() -> void:
 	_check(editor.draft[0] == saved[0] and editor.draft[1].sticks[0], "defaults only reset the shown device")
 	editor.touch_available = true
 	editor.click(Vector2(520,100))
+	editor.click(Vector2(554,208))
+	_check(editor.draft.button_size == 1 and Bindings.current.button_size == 0, "medium size stays staged until save")
+	editor.click(Vector2(520,330))
+	_check(editor.draft.button_size == 0, "touch defaults restore small")
 	editor.click(Vector2(320,257))
 	editor.click(Vector2(192,200))
 	_check(editor.draft[2] == [1,0,2,3] and Bindings.current == saved, "touch swaps preview only")

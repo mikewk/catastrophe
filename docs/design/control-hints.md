@@ -46,6 +46,16 @@ restores the full map before reapplying debug overrides. Menu controls
 remain available during debug. Invalid saved layouts fall back to defaults.
 Run tools/run_tests.sh smoke bindings title world touch for focused checks.
 
+## Touch layout
+
+The touchscreen draft stores button_size alongside the four-button
+permutation. Values 0, 1 and 2 scale the diamond and hit radii by 1,
+1.25 and 1.5. Older layouts open at Small without losing any assignments.
+A touch starting in the upper-right quarter owns camera look until release,
+pause or an input switch. The camera uses the physical look dead zone and
+easing. The stick stays inside its quadrant and measures drag from the
+original contact point. It has no resting indicator.
+
 ## Hardware checks
 
 - On a phone or tablet, switch between touch and a paired controller in
