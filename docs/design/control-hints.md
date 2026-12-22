@@ -5,7 +5,11 @@ Before the first input, prefer touch on mobile, then a connected gamepad,
 then keyboard. A key press, pad button, axis beyond 20%, touch press or
 drag changes the scheme. Ignore releases, key repeats, mouse events and
 synthetic actions. This keeps emulated clicks and virtual buttons from
-overriding touch. The mobile overlay remains available independently.
+overriding touch. On mobile, TouchControls follows the same scheme. Switching away
+from touch hides the overlay and releases virtual inputs. The overlay observes
+touch presses before its visibility check so the first press works immediately.
+While paused, only the pause button returns. Desktop touch input still updates
+hints without enabling the mobile overlay.
 
 Use ControlHints.binding(action) for the active device's live InputMap
 labels. Pass true for the primary binding in short prompts. The Options
@@ -31,7 +35,9 @@ custom labels, keyboard layouts and conflicts with menu shortcuts.
 
 - On a phone or tablet, switch between touch and a paired controller in
   Options and on the paused map. Verify taps, drag and pinch show touch
-  instructions and the virtual buttons remain available.
+  instructions. Verify keyboard and gamepad input hide the overlay, then
+  try the first touch on the joystick, an action button and pause. Switch
+  away with two virtual controls held and check for stuck actions.
 - Leave a controller idle while using the keyboard. Check for flicker,
   then use either stick or a trigger and verify prompts switch back.
 - Change devices during a pickup toast and a shrine banner. Check text

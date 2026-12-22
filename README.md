@@ -47,7 +47,12 @@ The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels u
 
 ### Touch controls
 
-On a phone or tablet the game shows touch controls (`scripts/ui/touch_controls.gd`,
+On phones and tablets, keyboard or gamepad input hides the overlay and
+releases held virtual controls. The next touch restores it and works immediately,
+including the pause button on the map. Connecting a controller alone leaves
+the overlay in place.
+
+The game shows touch controls (`scripts/ui/touch_controls.gd`,
 on a layer over the HUD): touch anywhere on the left half of the screen and a
 joystick appears under the thumb (analog; letting go hides it, leaving a faint
 one as a hint); four buttons at the bottom right sit like a controller's: jump

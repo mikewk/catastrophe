@@ -47,7 +47,7 @@ var current_room_id := ""
 ## Mid-crossing through a portal (the fade).
 var crossing := false
 var _fade: ColorRect
-## The on-screen touch controls (shown when GameState.touch_controls is on).
+## The on-screen touch controls (follow the active input on mobile).
 var touch: TouchControls
 
 @onready var rooms: Node2D = $World/Rooms
@@ -73,7 +73,6 @@ func _ready() -> void:
 	add_child(touch_layer)
 	touch = TouchControls.new()
 	touch.game = self
-	touch.visible = GameState.touch_controls
 	touch_layer.add_child(touch)
 	player.respawned.connect(_on_respawned)
 	hud.map_screen.game = self

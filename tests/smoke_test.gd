@@ -2014,7 +2014,11 @@ func _touch_checks() -> void:
 	var t: TouchControls = game.touch
 	_check(not TouchControls.is_mobile() and not GameState.touch_controls and not t.visible,
 			"off a phone or tablet, the touch controls start hidden")
-	t.visible = true
+	await _touch(8, Vector2(120, 250), true)
+	_check(not t.visible and t.stick_touch == -1, "desktop touch does not enable mobile controls")
+	await _touch(8, Vector2(120, 250), false)
+	GameState.touch_controls = true
+	await _hint_key()
 	game.load_room(load("res://scenes/rooms/test_room.tscn"))
 	player.place_at(Vector2(200, 400))
 	await _frames(10)
@@ -2022,12 +2026,26 @@ func _touch_checks() -> void:
 	var at := Vector2(120, 250)
 	await _touch(0, at, true)
 	_check(ControlHints.binding(&"jump") == "Jump" and ControlHints.ability(&"dash") == "Hold Dash",
-			"touch selects touchscreen hints even with the platform default off")
+			"touch selects touchscreen hints")
+	_check(t.visible and t.stick_touch == 0, "first touch after keyboard input owns the joystick")
+	await _drag(0, at + Vector2(40, 0))
+	await _touch(1, t.button_center(3), true)
 	game.hud._on_ability_unlocked(&"double_jump")
 	_check("Tap Jump" in game.hud.toast.text, "unlock toast uses touch instructions")
 	await _hint_key()
 	_check("Press Space" in game.hud.toast.text and "Tap" not in game.hud.toast.text,
 			"open toast follows keyboard without waiting for another unlock")
+	_check(not t.visible and t.stick_touch == -1 and not Input.is_action_pressed(&"move_right")
+			and not Input.is_action_pressed(&"dash"), "keyboard hides overlay and releases held touch inputs")
+	await _touch(0, at, false)
+	await _touch(1, t.button_center(3), false)
+	_check(not t.visible, "lifting old fingers does not wake the overlay")
+	await _touch(1, t.button_center(3), true)
+	_check(t.visible and Input.is_action_pressed(&"dash"), "first touch on a hidden button works immediately")
+	await _touch(1, t.button_center(3), false)
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(not t.visible, "gamepad hides the mobile overlay")
+	await _touch(0, at, true)
 	var appeared := t.stick_touch == 0 and t.stick_center.is_equal_approx(at)
 	await _drag(0, at + Vector2(40, 0))
 	var right := Input.get_action_strength(&"move_right")
@@ -2072,7 +2090,10 @@ func _touch_checks() -> void:
 	await _frames(2)
 	var paused: bool = get_tree().paused and game.hud.map_screen.visible and not Input.is_action_pressed(&"dash")
 	await _touch(2, t.button_center(3), false)
+	await _hint_key()
+	_check(not t.visible and get_tree().paused, "keyboard hides the overlay on the paused map")
 	await _touch(5, t.button_center(0), true)
+	_check(t.visible and t.is_suspended(), "touch restores only the pause control while paused")
 	var ignored := not Input.is_action_pressed(&"jump")
 	await _touch(5, t.button_center(0), false)
 	_check(paused and ignored, "the pause button opens the map, lets go of what's held, and the other buttons wait")
@@ -2149,7 +2170,8 @@ func _touch_checks() -> void:
 	await _touch(0, thumb, false)
 	GameState.god_mode = false
 	t.release_all()
-	t.visible = false
+	GameState.touch_controls = false
+	t._sync_visibility()
 
 
 ## Left / right on a stick: the cat's speed follows how far it's pushed,
@@ -2193,7 +2215,7 @@ func _stick_checks() -> void:
 	_check(is_equal_approx(dpad, run), "the D-pad is full speed (%d)" % dpad)
 	# The touch joystick the same way: half way, full speed.
 	var t: TouchControls = game.touch
-	t.visible = true
+	GameState.touch_controls = true
 	player.place_at(Vector2(6 * TILE, 41 * TILE))
 	await _frames(10)
 	await _touch(0, Vector2(100, 250), true)
@@ -2204,7 +2226,8 @@ func _stick_checks() -> void:
 	await _frames(40)
 	var full := player.velocity.x
 	await _touch(0, Vector2(100, 250), false)
-	t.visible = false
+	GameState.touch_controls = false
+	t._sync_visibility()
 	_check(absf(slow - run * 0.5) <= 2.0 and is_equal_approx(full, run),
 			"the touch joystick too: a third of the way, half speed; past half way, full (%d, %d)" % [slow, full])
 

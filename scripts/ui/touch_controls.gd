@@ -1,8 +1,7 @@
 class_name TouchControls
 extends Control
 ## On-screen controls for touchscreens, shown in the game when
-## GameState.touch_controls is on (by default on a phone or tablet:
-## is_mobile()).
+## touch is the active input on a phone or tablet.
 ##
 ## - A dynamic joystick: touch anywhere on the left half of the screen and
 ##   it appears under the thumb; sliding moves the cat (analog: move_left /
@@ -92,6 +91,15 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stick_center = _resting_stick()
+	ControlHints.changed.connect(_sync_visibility)
+	_sync_visibility()
+
+
+func _sync_visibility() -> void:
+	var active := GameState.touch_controls and ControlHints.scheme == ControlHints.Scheme.TOUCH
+	if visible and not active:
+		release_all()
+	visible = active
 
 
 func _resting_stick() -> Vector2:
@@ -126,6 +134,9 @@ func is_suspended() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# This layer receives events before the autoload. Use the waking touch too.
+	if event is InputEventScreenTouch and event.pressed:
+		ControlHints.observe(event)
 	if not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch:
