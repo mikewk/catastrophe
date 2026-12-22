@@ -61,6 +61,9 @@ const PUSH_ANIM_SPEED := 0.6
 
 var _last_state := -1
 var _slash: ShaderBurst
+enum PogoImpact { GOLDEN_SHOCKWAVE, SPARK_SHOWER }
+@export var pogo_impact := PogoImpact.GOLDEN_SHOCKWAVE
+
 var _attacking := false
 var _spin_angle := 0.0
 ## The effect for the special move in progress, if any.
@@ -319,7 +322,8 @@ func _on_scratch_landed(target: Node) -> void:
 		var box := player.scratch_hitbox
 		var half := player.scratch_shape.size * 0.5
 		var point := _target_center(target).clamp(box.global_position - half, box.global_position + half)
-		var splash := ShaderBurst.create(POGO_SPLASH, Vector2i(48, 36), 0.18)
+		var splash := ShaderBurst.create(POGO_SPLASH, Vector2i(112, 80), 0.24)
+		splash.with(&"spark_shower", pogo_impact == PogoImpact.SPARK_SHOWER)
 		player.get_parent().add_child(splash)
 		splash.global_position = point.round()
 		return

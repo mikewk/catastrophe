@@ -165,10 +165,17 @@ func _run() -> void:
 	visual._on_scratch_landed(contact)
 	var splash := world.get_child(-1) as ShaderBurst
 	_check(splash != null and splash.material.shader == visual.POGO_SPLASH and
-			splash.global_position == contact.global_position.round(), "pogo sparks stay in the world at contact")
+			splash.global_position == contact.global_position.round(), "pogo impact stays in the world at contact")
+	_check(not splash.material.get_shader_parameter(&"spark_shower"), "golden shockwave is the default")
+	visual.pogo_impact = visual.PogoImpact.SPARK_SHOWER
+	visual._on_scratch_landed(contact)
+	var sparks := world.get_child(-1) as ShaderBurst
+	_check(sparks.material.get_shader_parameter(&"spark_shower") and
+			not splash.material.get_shader_parameter(&"spark_shower"), "spark shower applies only to new hits")
+	visual.pogo_impact = visual.PogoImpact.GOLDEN_SHOCKWAVE
 	contact.queue_free()
 	await _frames(16)
-	_check(not is_instance_valid(splash), "pogo sparks expire")
+	_check(not is_instance_valid(splash) and not is_instance_valid(sparks), "both pogo impacts expire")
 	_check(not visual._attacking and visual.sprite.animation != &"attack_down", "kick releases the movement pose")
 
 	# Scratching a rat to death.

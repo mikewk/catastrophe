@@ -29,8 +29,10 @@ The fading trail lasts 0.06 seconds after the active window.
 
 Both vertical attacks use vertical_claws.gdshader. The three arcs are
 visual only and share one hitbox. A landed downward hit replaces the
-normal impact with five sparks (pogo_splash.gdshader) lasting 0.18 s.
-They stay in world space at the target centre clamped to the hitbox.
+normal impact with a 0.24 s effect (pogo_splash.gdshader). The default
+is a double golden shockwave. Set the player's Visual node's pogo_impact
+to PogoImpact.SPARK_SHOWER for eleven gold stars on subsequent hits.
+This is a cosmetic hook with no unlock or menu yet. Both effects stay in world space at the target centre clamped to the hitbox.
 A missed attack produces no splash.
 
 ## Vertical poses
