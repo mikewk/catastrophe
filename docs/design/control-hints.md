@@ -54,7 +54,10 @@ permutation. Values 0, 1 and 2 scale the diamond and hit radii by 1,
 A touch starting in the upper-right quarter owns camera look until release,
 pause or an input switch. The camera uses the physical look dead zone and
 easing. The stick stays inside its quadrant and measures drag from the
-original contact point. It has no resting indicator.
+original contact point. It has no resting indicator. Releasing the look
+finger clears camera offset immediately and leaves movement active. Both
+sticks use null for no owner because web touch IDs can be negative, even -1.
+Focus loss clears both sticks and held buttons.
 
 ## Hardware checks
 

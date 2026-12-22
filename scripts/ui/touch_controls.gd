@@ -56,13 +56,13 @@ const RING := Color(1, 1, 1, 0.55)
 const ICON := Color(1, 1, 1, 0.85)
 const SHADOW := Color(0, 0, 0, 0.35)
 
-## The joystick's touch (its index, -1 for none), its middle and how far it's
-## pushed (-1..1 each way).
-var look_touch := -1
+## Web touch identifiers can use the full signed range, including -1.
+## Only null means that a stick has no owner.
+var look_touch: Variant = null
 var look_origin := Vector2.ZERO
 var look_center := Vector2.ZERO
 var look_push := Vector2.ZERO
-var stick_touch := -1
+var stick_touch: Variant = null
 var stick_center := Vector2.ZERO
 var stick := Vector2.ZERO
 ## Touch index -> the action of the button it's holding.
@@ -142,6 +142,11 @@ func is_suspended() -> bool:
 	return _suspended
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree():
+		release_all()
+
+
 func _input(event: InputEvent) -> void:
 	# This layer receives events before the autoload. Use the waking touch too.
 	if event is InputEventScreenTouch and event.pressed:
@@ -149,7 +154,7 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed:
+		if event.pressed and not event.canceled:
 			_touch_down(event.index, event.position)
 		else:
 			_touch_up(event.index)
@@ -173,12 +178,12 @@ func _touch_down(index: int, at: Vector2) -> void:
 			_held[index] = action
 			_send(action, true)
 			return
-	if at.x >= size.x / 2.0 and at.y < size.y / 2.0 and look_touch < 0:
+	if at.x >= size.x / 2.0 and at.y < size.y / 2.0 and look_touch == null:
 		look_touch = index
 		look_origin = at
 		var edge := Vector2.ONE * (JOYSTICK_RADIUS + 4)
 		look_center = at.clamp(Vector2(size.x / 2.0, 0) + edge, Vector2(size.x, size.y / 2.0) - edge)
-	elif at.x < size.x / 2.0 and stick_touch < 0:
+	elif at.x < size.x / 2.0 and stick_touch == null:
 		stick_touch = index
 		# Kept far enough in that the whole stick shows.
 		stick_center = at.clamp(Vector2.ONE * (JOYSTICK_RADIUS + 4.0), size - Vector2.ONE * (JOYSTICK_RADIUS + 4.0))
@@ -186,17 +191,18 @@ func _touch_down(index: int, at: Vector2) -> void:
 
 
 func _end_look() -> void:
-	if look_touch >= 0:
-		look_touch = -1
+	if look_touch != null:
+		look_touch = null
 		look_push = Vector2.ZERO
-		game.player.camera.touch_look = Vector2.ZERO
+		game.player.camera.release_touch_look()
+		queue_redraw()
 
 
 func _touch_up(index: int) -> void:
 	if index == look_touch:
 		_end_look()
 	elif index == stick_touch:
-		stick_touch = -1
+		stick_touch = null
 		stick = Vector2.ZERO
 		_set_axes()
 	elif _held.has(index):
@@ -229,7 +235,7 @@ func _set_axes() -> void:
 ## Lets go of everything held: the stick and the buttons.
 func release_all() -> void:
 	_end_look()
-	stick_touch = -1
+	stick_touch = null
 	stick = Vector2.ZERO
 	_set_axes()
 	_release_buttons()
@@ -267,7 +273,7 @@ func _draw() -> void:
 	if _suspended:
 		return
 	# The joystick: bright under the thumb, faint where it last was.
-	var live := stick_touch >= 0
+	var live: bool = stick_touch != null
 	var base_col := Color(FILL, FILL.a * (1.0 if live else 0.5))
 	var ring_col := Color(RING, RING.a * (1.0 if live else 0.4))
 	draw_circle(stick_center, JOYSTICK_RADIUS, base_col)
@@ -275,7 +281,7 @@ func _draw() -> void:
 	var knob := stick_center + stick * JOYSTICK_RADIUS
 	draw_circle(knob + Vector2(0, 1), KNOB_RADIUS, SHADOW)
 	draw_circle(knob, KNOB_RADIUS, Color(1, 1, 1, 0.5 if live else 0.25))
-	if look_touch >= 0:
+	if look_touch != null:
 		draw_circle(look_center, JOYSTICK_RADIUS, FILL)
 		_ring(look_center, JOYSTICK_RADIUS, RING)
 		draw_circle(look_center + look_push * JOYSTICK_RADIUS, KNOB_RADIUS, RING)

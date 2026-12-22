@@ -72,7 +72,7 @@ Medium (25% larger) or Large (50% larger), then Save Bindings. This
 scales the four action buttons and their spacing. Defaults restores Small.
 
 Touch and drag in the upper-right quarter during gameplay to look around.
-The camera stick appears only under active input. Lift to recenter. You
+The camera stick appears only under active input. Lift to snap back to the cat immediately. You
 can move with your left thumb at the same time. Pause still takes priority
 and the map keeps its drag and pinch gestures.
 

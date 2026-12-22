@@ -2016,7 +2016,7 @@ func _touch_checks() -> void:
 	_check(not TouchControls.is_mobile() and not GameState.touch_controls and not t.visible,
 			"off a phone or tablet, the touch controls start hidden")
 	await _touch(8, Vector2(120, 250), true)
-	_check(not t.visible and t.stick_touch == -1, "desktop touch does not enable mobile controls")
+	_check(not t.visible and t.stick_touch == null, "desktop touch does not enable mobile controls")
 	await _touch(8, Vector2(120, 250), false)
 	GameState.touch_controls = true
 	await _hint_key()
@@ -2036,9 +2036,17 @@ func _touch_checks() -> void:
 	_check(t.look_touch == 6 and player.camera.touch_look == Vector2.RIGHT and player.camera.look.x > 0
 			and t.stick_touch == 0, "upper-right stick pans while the movement stick stays active")
 	await _touch(6, pan, false)
-	_check(t.look_touch == -1 and player.camera.touch_look == Vector2.ZERO, "releasing look hides and centers the stick")
+	_check(t.look_touch == null and player.camera.touch_look == Vector2.ZERO, "releasing look hides and centers the stick")
+	# Browser identifiers arrive as signed 32-bit integers, including -1.
+	await _touch(-1, pan, true)
+	await _drag(-1, pan + Vector2(40, 0))
+	_check(t.look_touch != null and player.camera.offset.x > 0, "a signed touch ID can pan the view")
+	await _touch(-1, pan, false)
+	_check(player.camera.offset == Vector2.ZERO and player.camera.look == Vector2.ZERO
+			and t.stick_touch == 0 and Input.is_action_pressed("move_right"),
+			"lifting the camera finger snaps the view back without releasing movement")
 	await _touch(6, Vector2(440, 220), true)
-	_check(t.look_touch == -1, "lower-right touches cannot start camera look")
+	_check(t.look_touch == null, "lower-right touches cannot start camera look")
 	await _touch(6, Vector2(440, 220), false)
 	await _touch(6, pan, true)
 	await _drag(6, pan + Vector2(0, 30))
@@ -2048,7 +2056,7 @@ func _touch_checks() -> void:
 	await _hint_key()
 	_check("Press Space" in game.hud.toast.text and "Tap" not in game.hud.toast.text,
 			"open toast follows keyboard without waiting for another unlock")
-	_check(not t.visible and t.look_touch == -1 and player.camera.touch_look == Vector2.ZERO and t.stick_touch == -1 and not Input.is_action_pressed(&"move_right")
+	_check(not t.visible and t.look_touch == null and player.camera.touch_look == Vector2.ZERO and t.stick_touch == null and not Input.is_action_pressed(&"move_right")
 			and not Input.is_action_pressed(&"dash"), "keyboard hides overlay and releases held touch inputs")
 	await _touch(6, pan, false)
 	await _touch(0, at, false)
@@ -2063,7 +2071,7 @@ func _touch_checks() -> void:
 	player.place_at(Vector2(200, 400))
 	await _frames(10)
 	await _touch(0, at, true)
-	var appeared := t.stick_touch == 0 and t.stick_center.is_equal_approx(at)
+	var appeared: bool = t.stick_touch == 0 and t.stick_center.is_equal_approx(at)
 	await _drag(0, at + Vector2(40, 0))
 	var right := Input.get_action_strength(&"move_right")
 	var x0 := player.global_position.x
@@ -2085,7 +2093,7 @@ func _touch_checks() -> void:
 	var none := true
 	for action: StringName in TouchControls.AXES:
 		none = none and not Input.is_action_pressed(action)
-	_check(none and t.stick_touch == -1, "letting go of the stick lets go of every direction")
+	_check(none and t.stick_touch == null, "letting go of the stick lets go of every direction")
 	# Each button presses its action while held.
 	var held := []
 	for i in TouchControls.BUTTONS.size():
@@ -2098,7 +2106,7 @@ func _touch_checks() -> void:
 	_check(held == ["jump", "attack", "special", "dash"], "the four buttons: jump, scratch, special, dash (%s)" % str(held))
 	# A touch on the right half that misses the buttons does nothing.
 	await _touch(3, Vector2(t.size.x * 0.7, 100), true)
-	_check(t.stick_touch == -1 and t._held.is_empty(), "a touch on the right, away from the buttons, does nothing")
+	_check(t.stick_touch == null and t._held.is_empty(), "a touch on the right, away from the buttons, does nothing")
 	await _touch(3, Vector2(t.size.x * 0.7, 100), false)
 	# Pause: the map; everything held is let go; only the pause button works.
 	await _touch(2, t.button_center(3), true)  # holding dash

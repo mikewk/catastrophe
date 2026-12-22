@@ -36,6 +36,13 @@ func snap() -> void:
 	reset_smoothing()
 
 
+## Clear the touch offset immediately without resetting follow smoothing.
+func release_touch_look() -> void:
+	touch_look = Vector2.ZERO
+	look = Vector2.ZERO
+	offset = Vector2.ZERO
+
+
 func _process(delta: float) -> void:
 	var stick := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	if touch_look != Vector2.ZERO:
