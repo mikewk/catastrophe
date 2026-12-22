@@ -7,6 +7,7 @@ extends CanvasLayer
 @onready var hint: Label = $Hint
 @onready var paused_label: Label = $Paused
 
+var _toast_ability: StringName
 var _toast_timer := 0.0
 ## The map, shown while paused.
 var map_screen: MapScreen
@@ -39,7 +40,7 @@ func _ready() -> void:
 	_show_toggles()
 	GameState.debug_toggles_changed.connect(_show_toggles)
 	GameState.ability_unlocked.connect(_on_ability_unlocked)
-	GameState.debug_controls_changed.connect(func(_on: bool) -> void: _show_hint())
+	ControlHints.changed.connect(_refresh_hints)
 	toast.visible = false
 	paused_label.visible = false
 
@@ -63,7 +64,7 @@ func _show_toggles() -> void:
 
 
 func _show_hint() -> void:
-	hint.text = _hint_text
+	hint.text = ControlHints.room(_hint_text) if GameState.debug_controls else ""
 	hint.visible = GameState.debug_controls and not _hint_text.is_empty()
 
 
@@ -79,6 +80,20 @@ func set_paused(is_paused: bool) -> void:
 func _on_ability_unlocked(ability: StringName) -> void:
 	if banner.showing:
 		return  # the banner says so already
-	toast.text = "Unlocked: %s" % GameState.ability_display_name(ability)
+	_toast_ability = ability
+	_update_toast()
 	_toast_timer = 2.5
 	toast.visible = true
+
+
+func _refresh_hints() -> void:
+	_show_hint()
+	if toast.visible:
+		_update_toast()
+
+
+func _update_toast() -> void:
+	toast.text = "Unlocked: %s" % GameState.ability_display_name(_toast_ability)
+	var help := ControlHints.ability(_toast_ability)
+	if help != "":
+		toast.text += "\n" + help

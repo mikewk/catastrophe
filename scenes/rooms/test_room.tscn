@@ -196,13 +196,10 @@ size = Vector2(30, 2)
 
 [node name="TestRoom" type="Node2D" unique_id=1856226750]
 script = ExtResource("1_bsdpb")
-hud_hint = "TEST ROOM - Move: stick/WASD   Jump: A/Space   Scratch: X/J (+up / +down in air)
-Special (25 energy): Y/K = Spin,  +down in air = Pounce,  while sprinting = Dash attack
-Sprint: hold B/Shift, or RT with debug controls off (needs Dash)   Drop through platform: down + jump
+hud_hint = "TEST ROOM - {basic}
 Pickups: > Dash  2 Double Jump  W Wall Jump  C Wall Climb  D Dig
 Bestiary gallery through the door on the right; stairs at the far end go up
-View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   R3 all abilities on/off   F1 unlock all abilities   F2 remove abilities   F3 refill   Esc/Start pause
-B/F9 freeze enemies   X/F10 god mode   Y/F11 show hitboxes   (they stay on with debug controls off)"
+{debug}"
 room_id = "test_room"
 size_tiles = Vector2i(294, 45)
 

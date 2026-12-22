@@ -79,6 +79,7 @@ func _ready() -> void:
 	_info.add_theme_constant_override("outline_size", 4)
 	layer.add_child(_info)
 	_info.visible = GameState.debug_controls
+	ControlHints.changed.connect(_refresh_info)
 	GameState.debug_controls_changed.connect(_on_debug_controls)
 	respawn.call_deferred()
 
@@ -123,9 +124,15 @@ func spawn_set() -> void:
 		for i in mini(ids.size(), spots.size()):
 			for at: Vector2 in spots[i]:
 				_spawn_one(ids[i], at, false)
-	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s  on the %s   LT add a set  RT clear  D-pad type / rank  L3 floor / platforms" % [
+	_refresh_info()
+
+
+func _refresh_info() -> void:
+	_info.text = "AI ARENA  type: %s (%d of %d)  rank: %s  on the %s" % [
 		current_type(), type_index + 1, types.size(), Enemy.Rank.keys()[rank].to_lower(),
 		"platforms" if on_platforms else "floor"]
+	_info.text += ControlHints.pick("   F5 respawn  F6 rank  F7/Shift+F7 type  F12 floor/platforms",
+			"   LT add set  RT clear  D-pad type/rank  L3 floor/platforms", "")
 
 
 ## One creature `id` at `at` (flyers `lifted` above it), labelled.

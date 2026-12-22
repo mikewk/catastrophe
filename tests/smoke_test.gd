@@ -1112,6 +1112,11 @@ func _test_room_switching() -> void:
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
 	_check(rooms.find(game.current_room.scene_file_path) == start, "with the debug controls off, RB doesn't switch rooms")
 	await _press_button(JOY_BUTTON_BACK)
+	_check("View debug" in game.hud.hint.text and "F8" not in game.hud.hint.text,
+			"debug hints follow the gamepad that enabled them")
+	await _hint_key()
+	_check("F8 debug" in game.hud.hint.text and "View" not in game.hud.hint.text,
+			"keyboard replaces gamepad hints in the open debug HUD")
 	_check(GameState.debug_controls, "View turns the debug controls on")
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
 	var after_rb: int = rooms.find(game.current_room.scene_file_path)
@@ -1122,6 +1127,17 @@ func _test_room_switching() -> void:
 	_check(after_lb == posmod(start - 1, rooms.size()), "LB goes to the previous test room (%d -> %d)" % [start, after_lb])
 	await _press_button(JOY_BUTTON_BACK)
 	_check(not GameState.debug_controls, "and View turns them off again")
+	_check(ControlHints.movement() == "Left stick / D-pad", "restored D-pad bindings stay compact")
+
+
+func _hint_key() -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_H
+	key.physical_keycode = KEY_H
+	for down in [true, false]:
+		key.pressed = down
+		Input.parse_input_event(key)
+		await _frames(2)
 
 
 func _press_button(button: JoyButton) -> void:
@@ -1286,6 +1302,29 @@ func _title_checks() -> void:
 	_check(title.options.visible and title.options.section == 0, "Options opens on Appearance")
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
 	_check(title.options.section == 1, "RB reaches Controls")
+	_check(ControlHints.binding(&"jump") == "A" and ControlHints.binding(&"dash") == "B / RT",
+			"consumed shoulder input selects only gamepad bindings")
+	await _hint_key()
+	_check(ControlHints.binding(&"jump") == "Space / Z" and ControlHints.movement() == "WASD / Arrows",
+			"Controls updates to keyboard bindings without reopening")
+	var motion := InputEventJoypadMotion.new()
+	motion.axis = JOY_AXIS_LEFT_X
+	motion.axis_value = 0.1
+	Input.parse_input_event(motion)
+	await _frames(2)
+	_check(ControlHints.scheme == ControlHints.Scheme.KEYBOARD, "stick drift leaves keyboard hints alone")
+	motion.axis_value = 0.8
+	Input.parse_input_event(motion)
+	await _frames(2)
+	_check(ControlHints.scheme == ControlHints.Scheme.GAMEPAD, "stick movement selects gamepad hints")
+	motion.axis_value = 0.0
+	Input.parse_input_event(motion)
+	await _frames(2)
+	var extra := InputEventJoypadButton.new()
+	extra.button_index = JOY_BUTTON_LEFT_SHOULDER
+	InputMap.action_add_event(&"jump", extra)
+	_check(ControlHints.binding(&"jump") == "A / LB", "binding labels read changes to the live action map")
+	InputMap.action_erase_event(&"jump", extra)
 	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
 	_check(title.options.section == 0, "LB returns to Appearance")
 	var original := GameState.coat
@@ -1874,6 +1913,10 @@ func _test_world_checks() -> void:
 	var orphans_after := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	_check(orphans_after == orphans_before,
 			"ability banner leaves no orphan nodes (%d -> %d)" % [orphans_before, orphans_after])
+	await _hint_key()
+	_check("Space" in banner._lines[-1].text, "paused banner shows the keyboard jump key")
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(banner._lines[-1].text == "Press A again in mid-air", "paused banner switches to gamepad in place")
 	# Everything on the banner fits inside it, centred on the screen.
 	var band := banner.band_rect()
 	var fits := true
@@ -1978,6 +2021,13 @@ func _touch_checks() -> void:
 	# The joystick appears where the thumb lands, and pushing it moves the cat.
 	var at := Vector2(120, 250)
 	await _touch(0, at, true)
+	_check(ControlHints.binding(&"jump") == "Jump" and ControlHints.ability(&"dash") == "Hold Dash",
+			"touch selects touchscreen hints even with the platform default off")
+	game.hud._on_ability_unlocked(&"double_jump")
+	_check("Tap Jump" in game.hud.toast.text, "unlock toast uses touch instructions")
+	await _hint_key()
+	_check("Press Space" in game.hud.toast.text and "Tap" not in game.hud.toast.text,
+			"open toast follows keyboard without waiting for another unlock")
 	var appeared := t.stick_touch == 0 and t.stick_center.is_equal_approx(at)
 	await _drag(0, at + Vector2(40, 0))
 	var right := Input.get_action_strength(&"move_right")

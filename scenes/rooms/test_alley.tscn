@@ -51,8 +51,7 @@
 script = ExtResource("1_bqp3w")
 hud_hint = "ALLEY TEST - generated art (tools/art/alley_art.py)
 Fire escapes, cardboard soft blocks (need Dig), props and parallax sky
-View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   R3 all abilities on/off   F1 unlock all abilities   F3 refill   Esc/Start pause
-B/F9 freeze enemies   X/F10 god mode   Y/F11 show hitboxes   (they stay on with debug controls off)"
+{debug}"
 room_id = "test_alley"
 size_tiles = Vector2i(80, 34)
 

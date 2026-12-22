@@ -70,8 +70,7 @@
 script = ExtResource("1_n1flr")
 hud_hint = "SEWER TEST - generated art (tools/art/sewer_art.py)
 Water costs a heart. Rafts float, steam lifts you, red valves open gates, blue valves drain water (scratch them)
-View/F8 debug controls   LB/RB or F4 switch test room   RT defeat all + refill   R3 all abilities on/off   F1 unlock all abilities   F3 refill   Esc/Start pause
-B/F9 freeze enemies   X/F10 god mode   Y/F11 show hitboxes   (they stay on with debug controls off)"
+{debug}"
 room_id = "test_sewer"
 size_tiles = Vector2i(80, 34)
 

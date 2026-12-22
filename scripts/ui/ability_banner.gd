@@ -14,14 +14,13 @@ const FADE := 0.25
 const PADDING := 8.0
 const TOKEN_GAP := 6.0
 const GOLD := Color(1.0, 0.85, 0.4)
-## How to use each ability: with a controller or keyboard, and on a
-## touchscreen.
+var _ability: StringName
 const HELP := {
-	"double_jump": ["Jump again in mid-air", "A / Space, then again in the air", "Tap jump, then again in the air"],
-	"dash": ["Hold to sprint", "Hold B / Shift", "Hold the dash button"],
-	"wall_jump": ["Jump off walls", "Jump while sliding down a wall", "Tap jump while sliding down a wall"],
-	"wall_climb": ["Climb walls", "Hold toward a wall and press up", "Push the stick toward a wall and up"],
-	"dig": ["Scratch through soft blocks", "Scratch a cardboard box", "Tap scratch at a cardboard box"],
+	"double_jump": "Jump again in mid-air",
+	"dash": "Hold to sprint",
+	"wall_jump": "Jump off walls",
+	"wall_climb": "Climb walls",
+	"dig": "Scratch through soft blocks",
 }
 
 var showing := false
@@ -40,7 +39,16 @@ func _init() -> void:
 	add_to_group(&"ability_banner")
 
 
+func _refresh_hint() -> void:
+	if not showing:
+		return
+	var old := _lines.pop_back() as PixelText
+	_line(ControlHints.ability(_ability), old.font_size, old.color, old.position.y)
+	old.queue_free()
+
+
 func _ready() -> void:
+	ControlHints.changed.connect(_refresh_hint)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
@@ -51,11 +59,11 @@ func show_ability(ability: StringName, token: Texture2D = null) -> void:
 		child.queue_free()
 	_lines.clear()
 	_token = null
-	var help: Array = HELP.get(String(ability), ["", "", ""])
+	_ability = ability
 	# Top to bottom: the token (at 2x), then the four lines, each [text, px,
 	# colour], with the gap above each.
 	var lines := [["NEW ABILITY", 8, GOLD], [GameState.ability_display_name(ability).to_upper(), 16, Color.WHITE],
-			[help[0], 8, Color(1, 1, 1, 0.9)], [help[2] if GameState.touch_controls else help[1], 8, Color(0.7, 0.85, 1.0, 0.9)]]
+			[HELP.get(ability, ""), 8, Color(1, 1, 1, 0.9)], [ControlHints.ability(ability), 8, Color(0.7, 0.85, 1.0, 0.9)]]
 	var gaps := [0.0, 5.0, 8.0, 5.0]
 	var token_h := token.get_height() * 2.0 if token != null else 0.0
 	var content := token_h + (TOKEN_GAP if token != null else 0.0)
@@ -159,6 +167,7 @@ func close() -> void:
 func _input(event: InputEvent) -> void:
 	if not showing:
 		return
+	ControlHints.observe(event)
 	# While it shows, it takes every press, so nothing reaches the game.
 	var press: bool = (event is InputEventScreenTouch and event.pressed) \
 			or (event is InputEventMouseButton and event.pressed)

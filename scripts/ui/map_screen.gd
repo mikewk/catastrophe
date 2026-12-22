@@ -83,6 +83,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	ControlHints.changed.connect(queue_redraw)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu = MenuList.new(["Continue", "Options", "Exit"], 8, 16.0)
 	add_child(menu)
@@ -196,6 +197,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or options.visible:
 		return
+	ControlHints.observe(event)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_touches[event.index] = event.position
@@ -351,7 +353,7 @@ func _draw() -> void:
 	_text(title, Vector2(size.x / 2.0, 22.0), 16, OUTLINE)
 	if here == "":
 		_text("No map of this room", size / 2.0, 8, OUTLINE)
-	var help := "Drag: pan    Pinch: zoom" if GameState.touch_controls else "Right stick / IJKL: pan    LT / RT, - / +: zoom"
+	var help := ControlHints.pick("IJKL: pan    - / +: zoom", "Right stick: pan    LT / RT: zoom", "Drag: pan    Pinch: zoom")
 	_text(help, Vector2(size.x / 2.0, 40.0), 8, Color(OUTLINE, 0.7))
 
 

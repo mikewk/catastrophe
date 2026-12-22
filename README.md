@@ -43,6 +43,8 @@ The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels u
 
 **Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Up/down selects coat or eye color. Left/right changes it. Tap a cat or swatch to select directly. Each coat remembers its own eye color. LB/RB or Q/E switch sections. B or Esc goes back.
 
+[Control hints](docs/design/control-hints.md) follow the last keyboard, gamepad or touchscreen input, including while paused. Options → Controls shows the active scheme.
+
 ### Touch controls
 
 On a phone or tablet the game shows touch controls (`scripts/ui/touch_controls.gd`,

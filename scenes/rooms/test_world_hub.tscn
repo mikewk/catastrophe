@@ -45,7 +45,7 @@ size = Vector2(22, 2)
 
 [node name="TestWorldHub" type="Node2D" unique_id=1209613021]
 script = ExtResource("1_vkc26")
-hud_hint = "TEST WORLD: rooms linked by portals (openings at the edges). Left: two ways to one room; right: two rooms; up through the ceiling, down through the pit. Start: map"
+hud_hint = "TEST WORLD: rooms linked by portals (openings at the edges). Left: two ways to one room; right: two rooms; up through the ceiling, down through the pit. {pause}: map"
 room_id = "test_world_hub"
 size_tiles = Vector2i(40, 23)
 

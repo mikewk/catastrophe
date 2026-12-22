@@ -1,1 +1,1 @@
-TEST WORLD: rooms linked by portals (openings at the edges). Left: two ways to one room; right: two rooms; up through the ceiling, down through the pit. Start: map
+TEST WORLD: rooms linked by portals (openings at the edges). Left: two ways to one room; right: two rooms; up through the ceiling, down through the pit. {pause}: map

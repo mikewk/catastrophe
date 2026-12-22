@@ -25,6 +25,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	ControlHints.changed.connect(queue_redraw)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for i in GameState.COATS.size():
 		var cat := Sprite2D.new()
@@ -92,6 +93,7 @@ func _move(by: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	ControlHints.observe(event)
 	if event is InputEventJoypadMotion:
 		if event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			if absf(event.axis_value) < 0.3:
@@ -166,8 +168,8 @@ func _draw() -> void:
 		_text(SECTIONS[i], 206 + 228 * i, 71, GOLD if section == i else MUTED)
 		if section == i:
 			draw_rect(Rect2(tab.position.x, 81, 228, 2), GOLD)
-	_text("LB / Q", 55, 71, MUTED)
-	_text("RB / E", 585, 71, MUTED)
+	_text(ControlHints.pick("Q", "LB", ""), 55, 71, MUTED)
+	_text(ControlHints.pick("E", "RB", ""), 585, 71, MUTED)
 	for i in _cats.size():
 		_cats[i].visible = section == 0
 		_faces[i].visible = section == 0
@@ -185,14 +187,17 @@ func _draw() -> void:
 				draw_rect(box.grow(3), GOLD if _eyes_row else PALE, false, 2)
 				draw_rect(box.grow(1), Color("111629"), false, 1)
 			j += 1
-		_text("Up / Down: row    Left / Right: change", 320, 296, MUTED)
+		_text(ControlHints.pick("Up / Down: row    Left / Right: change", "Left stick: choose row and change", "Tap a cat or eye color"), 320, 296, MUTED)
 	else:
-		var rows := [["Move", "Left stick / D-pad", "WASD / Arrows"], ["Jump", "A", "Space / Z"], ["Scratch", "X", "J / X"], ["Special", "Y", "K / C"], ["Sprint", "B / RT", "Shift / L"], ["Pause", "Start", "Esc"]]
+		var rows := [["Move", ControlHints.movement()], ["Jump", ControlHints.binding(&"jump")],
+			["Scratch", ControlHints.binding(&"attack")], ["Special", ControlHints.binding(&"special")],
+			["Sprint", ControlHints.binding(&"dash")], ["Pause", ControlHints.binding(&"pause")]]
+		_text(ControlHints.pick("Keyboard", "Gamepad", "Touchscreen"), 320, 108, MUTED)
 		for i in rows.size():
-			for j in 3:
-				_text(rows[i][j], 152 + 168 * j, 121 + i * 29, GOLD if j == 0 else PALE)
+			_text(rows[i][0], 210, 134 + i * 27, GOLD)
+			_text(rows[i][1], 410, 134 + i * 27)
 	draw_rect(BACK, Color("303d5b"))
-	_text("Back", 320, 328, GOLD)
+	_text(ControlHints.pick("Esc  Back", "B  Back", "Back"), 320, 328, GOLD)
 
 
 func _swatch(i: int) -> Rect2:
