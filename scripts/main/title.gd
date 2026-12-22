@@ -176,9 +176,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if leaving or OPTIONS[menu.selected] != "Difficulty":
 		return
 	var step := 0
-	if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"move_left"):
+	if Bindings.pressed(event, "nav_left"):
 		step = -1
-	elif event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"move_right"):
+	elif Bindings.pressed(event, "nav_right"):
 		step = 1
 	if step != 0:
 		get_viewport().set_input_as_handled()

@@ -1,7 +1,7 @@
 # Appearance
 
 Title and pause share OptionsMenu. Appearance opens first. The second
-section is a controls reference. LB and RB, Q and E, or tapping a tab
+section is the [binding editor](control-hints.md). By default LB and RB, Q and E, or tapping a tab
 switch sections. Back restores the previous menu and keeps the map paused.
 
 The Ginger and Tuxedo cards share one clock. They cycle through all nine

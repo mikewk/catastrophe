@@ -89,24 +89,27 @@ func choose() -> void:
 func _process(delta: float) -> void:
 	if is_visible_in_tree():
 		_stick_step(delta)
+	else:
+		_stick.clear()
+		_stick_latched = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled or not is_visible_in_tree():
 		return
 	# The stick is debounced by itself (_stick_step), not taken as presses.
-	if event is InputEventJoypadMotion:
+	if event is InputEventJoypadMotion and event.axis < JOY_AXIS_TRIGGER_LEFT:
 		var motion := event as InputEventJoypadMotion
-		if motion.axis == JOY_AXIS_LEFT_Y:
+		if motion.axis == Bindings.nav_y():
 			_stick[motion.device] = motion.axis_value
 			get_viewport().set_input_as_handled()
 		return
 	var step := 0
-	if event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"move_up"):
+	if Bindings.pressed(event, "nav_up"):
 		step = -1
-	elif event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"move_down"):
+	elif Bindings.pressed(event, "nav_down"):
 		step = 1
-	elif not (event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump")):
+	elif not Bindings.pressed(event, "nav_ok"):
 		return
 	# Handled first: picking an option can take the menu out of the tree at
 	# once (Exit leaves the scene), and then it has no viewport to tell.

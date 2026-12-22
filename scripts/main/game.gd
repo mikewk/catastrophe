@@ -262,7 +262,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.axis_value < 0.3:
 				_rt_down = false
 			return
-	if event.is_action_pressed(&"pause"):
+	var toggle := Bindings.pressed(event, "nav_back") if get_tree().paused else Bindings.pressed(event, "pause")
+	if toggle or (event is InputEventAction and event.is_action_pressed(&"pause")):
 		set_paused(not get_tree().paused)
 		get_viewport().set_input_as_handled()
 

@@ -171,7 +171,7 @@ func _input(event: InputEvent) -> void:
 	# While it shows, it takes every press, so nothing reaches the game.
 	var press: bool = (event is InputEventScreenTouch and event.pressed) \
 			or (event is InputEventMouseButton and event.pressed)
-	for action: StringName in [&"jump", &"attack", &"ui_accept", &"pause", &"special"]:
+	for action: StringName in [&"jump", &"attack", &"nav_ok", &"nav_back", &"pause", &"special"]:
 		if event.is_action_pressed(action):
 			press = true
 	if press and _time >= MIN_TIME:

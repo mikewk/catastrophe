@@ -9,6 +9,8 @@ const SECTIONS := ["Appearance", "Controls"]
 const NAMES := ["Ginger", "Tuxedo"]
 const POSES := [&"idle", &"walk", &"run", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt"]
 const BACK := Rect2(250, 303, 140, 38)
+var editor := preload("res://scripts/ui/binding_editor.gd").new()
+var _leave_section := false
 var section := 0
 var _menu: MenuList
 var _time := 0.0
@@ -65,13 +67,36 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
+	if is_visible_in_tree() and section == 1 and editor.remaining > 0:
+		editor.tick(delta)
+		queue_redraw()
 	if is_visible_in_tree() and section == 0:
 		_time += delta
 		queue_redraw()
 
 
 func _step(by: int) -> void:
+	if section == 1:
+		_leave(true)
+		return
 	section = wrapi(section + by, 0, SECTIONS.size())
+	editor.begin()
+	queue_redraw()
+
+
+func _leave(tab: bool) -> void:
+	_leave_section = tab
+	if section == 0 or editor.request_leave():
+		_finish()
+	queue_redraw()
+
+
+func _finish() -> void:
+	if _leave_section:
+		section = 0
+	else:
+		close()
+	_leave_section = false
 	queue_redraw()
 
 
@@ -94,36 +119,57 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	ControlHints.observe(event)
-	if event is InputEventJoypadMotion:
-		if event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventAction):
+		return
+	get_viewport().set_input_as_handled()
+	queue_redraw()
+	if section == 1 and editor.remaining > 0:
+		editor.capture(event)
+		return
+	var dx := 0
+	var dy := 0
+	if event is InputEventJoypadMotion and event.axis < JOY_AXIS_TRIGGER_LEFT:
+		var y := Bindings.nav_y()
+		if event.axis in [y - 1,y]:
 			if absf(event.axis_value) < 0.3:
 				_stick = false
 			elif not _stick and absf(event.axis_value) > 0.5:
 				_stick = true
-				if section == 0:
-					if event.axis == JOY_AXIS_LEFT_Y:
-						_eyes_row = event.axis_value > 0
-					else:
-						_move(1 if event.axis_value > 0 else -1)
-	elif event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B):
-		close()
-	elif event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
-		_step(1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1)
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_Q, KEY_E]:
-		_step(1 if event.keycode == KEY_E else -1)
-	elif section == 0:
-		if event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
-			_eyes_row = true
-		elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
-			_eyes_row = false
-		elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
-			_move(-1)
-		elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
-			_move(1)
-		elif event.is_action_pressed(&"jump") or event.is_action_pressed(&"ui_accept"):
+				if event.axis == y:
+					dy = int(signf(event.axis_value))
+				else:
+					dx = int(signf(event.axis_value))
+	elif Bindings.pressed(event,"nav_back") or (event is InputEventAction and event.is_action_pressed("pause")):
+		if section == 1 and editor.confirm:
+			editor.confirm = false
+			_leave_section = false
+		else:
+			_leave(false)
+		return
+	elif Bindings.pressed(event,"nav_prev") or Bindings.pressed(event,"nav_next"):
+		if section == 0 or not editor.confirm:
+			_step(1 if Bindings.pressed(event,"nav_next") else -1)
+		return
+	elif Bindings.pressed(event,"nav_ok"):
+		if section == 0:
 			_move(1 if _eyes_row or GameState.coat == 0 else -1)
-	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventAction:
-		get_viewport().set_input_as_handled()
+		else:
+			var confirming := editor.confirm
+			if editor.choose():
+				_finish()
+			elif confirming and not editor.confirm:
+				_leave_section = false
+		return
+	else:
+		dx = int(Bindings.pressed(event,"nav_right")) - int(Bindings.pressed(event,"nav_left"))
+		dy = int(Bindings.pressed(event,"nav_down")) - int(Bindings.pressed(event,"nav_up"))
+	if dx or dy:
+		if section == 1:
+			editor.move(dx, dy)
+		elif dy:
+			_eyes_row = dy > 0
+		else:
+			_move(dx)
 
 
 func _card(i: int) -> Rect2:
@@ -131,13 +177,24 @@ func _card(i: int) -> Rect2:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if section == 1 and event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		editor.scroll(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+		queue_redraw()
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var at: Vector2 = event.position - _offset()
-		if BACK.has_point(at):
+		if section == 1 and (editor.confirm or at.y >= 88):
+			var confirming := editor.confirm
+			if editor.click(at):
+				_finish()
+			elif confirming and not editor.confirm:
+				_leave_section = false
+		elif section == 0 and BACK.has_point(at):
 			close()
-		elif at.y >= 45 and at.y < 90:
-			if at.x >= 92 and at.x <= 548:
-				section = int(at.x >= 320)
+		elif at.y >= 45 and at.y < 88:
+			if at.x >= 92 and at.x <= 548 and section != int(at.x >= 320) and editor.remaining <= 0:
+				_step(1)
 		elif section == 0:
 			for j in GameState.EYES.size():
 				if _swatch(j).has_point(at):
@@ -155,6 +212,8 @@ func _offset() -> Vector2:
 
 
 func _text(label: String, x: int, y: int, color := PALE, px := 8) -> void:
+	if x in [55,585] and label.length() > 12:
+		label = label.left(11) + "."
 	draw_string(FONT, Vector2(x - label.length() * px / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
@@ -168,8 +227,8 @@ func _draw() -> void:
 		_text(SECTIONS[i], 206 + 228 * i, 71, GOLD if section == i else MUTED)
 		if section == i:
 			draw_rect(Rect2(tab.position.x, 81, 228, 2), GOLD)
-	_text(ControlHints.pick("Q", "LB", ""), 55, 71, MUTED)
-	_text(ControlHints.pick("E", "RB", ""), 585, 71, MUTED)
+	_text(ControlHints.binding("nav_prev", true), 55, 71, MUTED)
+	_text(ControlHints.binding("nav_next", true), 585, 71, MUTED)
 	for i in _cats.size():
 		_cats[i].visible = section == 0
 		_faces[i].visible = section == 0
@@ -187,17 +246,11 @@ func _draw() -> void:
 				draw_rect(box.grow(3), GOLD if _eyes_row else PALE, false, 2)
 				draw_rect(box.grow(1), Color("111629"), false, 1)
 			j += 1
-		_text(ControlHints.pick("Up / Down: row    Left / Right: change", "Left stick: choose row and change", "Tap a cat or eye color"), 320, 296, MUTED)
+		_text(ControlHints.pick("%s / %s: row    %s / %s: change" % [ControlHints.binding("nav_up",true),ControlHints.binding("nav_down",true),ControlHints.binding("nav_left",true),ControlHints.binding("nav_right",true)], ControlHints.stick(true) + ": choose row and change", "Tap a cat or eye color"), 320, 296, MUTED)
+		draw_rect(BACK, Color("303d5b"))
+		_text((ControlHints.binding("nav_back", true) + "  Back").strip_edges(), 320, 328, GOLD)
 	else:
-		var rows := [["Move", ControlHints.movement()], ["Jump", ControlHints.binding(&"jump")],
-			["Scratch", ControlHints.binding(&"attack")], ["Special", ControlHints.binding(&"special")],
-			["Sprint", ControlHints.binding(&"dash")], ["Pause", ControlHints.binding(&"pause")]]
-		_text(ControlHints.pick("Keyboard", "Gamepad", "Touchscreen"), 320, 108, MUTED)
-		for i in rows.size():
-			_text(rows[i][0], 210, 134 + i * 27, GOLD)
-			_text(rows[i][1], 410, 134 + i * 27)
-	draw_rect(BACK, Color("303d5b"))
-	_text(ControlHints.pick("Esc  Back", "B  Back", "Back"), 320, 328, GOLD)
+		editor.draw(self)
 
 
 func _swatch(i: int) -> Rect2:

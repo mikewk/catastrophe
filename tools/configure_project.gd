@@ -25,6 +25,7 @@ func _set_general() -> void:
 	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/main/title.tscn")
 	ProjectSettings.set_setting("autoload/GameState", "*res://scripts/autoload/game_state.gd")
 	ProjectSettings.set_setting("autoload/ControlHints", "*res://scripts/autoload/control_hints.gd")
+	ProjectSettings.set_setting("autoload/Bindings", "*res://scripts/autoload/bindings.gd")
 
 
 func _set_display() -> void:

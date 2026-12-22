@@ -39,8 +39,7 @@ const ZOOM_RATE := 2.5
 const ZOOM_NUDGE := 1.12
 ## How quickly the zoom eases to where it's headed (higher is snappier).
 const ZOOM_EASE := 14.0
-## Triggers pulled less than this don't zoom.
-const TRIGGER_DEAD := 0.1
+
 ## Panning speed, in screen pixels a second.
 const PAN_SPEED := 220.0
 const ZONE_COLORS := {
@@ -67,8 +66,7 @@ var center := Vector2.ZERO
 var menu: MenuList
 var options := OptionsMenu.new()
 var _time := 0.0
-## How far each trigger is pulled (axis -> 0..1).
-var _triggers := {}
+
 var _dragging := false
 ## Touches begun while the map's open (index -> where): one pans, two pinch.
 var _touches := {}
@@ -108,7 +106,7 @@ func _place_menu() -> void:
 func open() -> void:
 	zoom = START_SCALE
 	zoom_target = START_SCALE
-	_triggers.clear()
+
 	_dragging = false
 	_touches.clear()
 	menu.select(0)
@@ -171,20 +169,10 @@ func _process(delta: float) -> void:
 	if not visible or options.visible:
 		return
 	_time += delta
-	# The right stick, or I / J / K / L (up / down are the menu's).
-	var pan := Vector2(Input.get_axis(&"look_left", &"look_right"), Input.get_axis(&"look_up", &"look_down"))
-	pan += Vector2(float(Input.is_physical_key_pressed(KEY_L)) - float(Input.is_physical_key_pressed(KEY_J)),
-			float(Input.is_physical_key_pressed(KEY_K)) - float(Input.is_physical_key_pressed(KEY_I)))
+	var pan := Vector2(Input.get_axis("nav_pan_left", "nav_pan_right"), Input.get_axis("nav_pan_up", "nav_pan_down"))
 	if pan != Vector2.ZERO:
 		center += pan * PAN_SPEED * delta / scale_px()
-	# Held zoom: - / + and the triggers (RT in, LT out).
-	var hold := float(Input.is_physical_key_pressed(KEY_EQUAL) or Input.is_physical_key_pressed(KEY_KP_ADD)) \
-			- float(Input.is_physical_key_pressed(KEY_MINUS) or Input.is_physical_key_pressed(KEY_KP_SUBTRACT))
-	for axis: int in _triggers:
-		var pull: float = _triggers[axis]
-		if pull > TRIGGER_DEAD:
-			var amount := (pull - TRIGGER_DEAD) / (1.0 - TRIGGER_DEAD)
-			hold += amount if axis == JOY_AXIS_TRIGGER_RIGHT else -amount
+	var hold := Input.get_axis("nav_out", "nav_in")
 	if hold != 0.0:
 		zoom_by(pow(ZOOM_RATE, clampf(hold, -1.0, 1.0) * delta))
 	# Ease toward where the zoom's headed (by ratio, so in and out feel alike).
@@ -209,19 +197,13 @@ func _input(event: InputEvent) -> void:
 		if _touches.has(event.index):
 			_touch_moved(event.index, event.position)
 		return
-	# A press of - / + nudges the zoom (and holding it goes on zooming, in
-	# _process); the triggers zoom as far as they're pulled, in _process.
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
-			KEY_EQUAL, KEY_KP_ADD:
-				zoom_by(ZOOM_NUDGE)
-				get_viewport().set_input_as_handled()
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				zoom_by(1.0 / ZOOM_NUDGE)
-				get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
-		_triggers[event.axis] = clampf(event.axis_value, 0.0, 1.0)
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey or event is InputEventJoypadButton:
+		if Bindings.pressed(event, "nav_in"):
+			zoom_by(ZOOM_NUDGE)
+			get_viewport().set_input_as_handled()
+		elif Bindings.pressed(event, "nav_out"):
+			zoom_by(1.0 / ZOOM_NUDGE)
+			get_viewport().set_input_as_handled()
 
 
 ## One finger on the map drags it; two pinch to zoom (about the point
@@ -353,7 +335,7 @@ func _draw() -> void:
 	_text(title, Vector2(size.x / 2.0, 22.0), 16, OUTLINE)
 	if here == "":
 		_text("No map of this room", size / 2.0, 8, OUTLINE)
-	var help := ControlHints.pick("IJKL: pan    - / +: zoom", "Right stick: pan    LT / RT: zoom", "Drag: pan    Pinch: zoom")
+	var help := ControlHints.map_help()
 	_text(help, Vector2(size.x / 2.0, 40.0), 8, Color(OUTLINE, 0.7))
 
 

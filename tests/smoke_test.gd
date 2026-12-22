@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings"]
 
 
 func _ready() -> void:
@@ -39,6 +39,7 @@ func _ready() -> void:
 		"touch": _touch_checks,
 		"stick": _stick_checks,
 		"prop_tops": _prop_top_checks,
+		"bindings": _binding_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1293,12 +1294,12 @@ func _title_checks() -> void:
 	_check(names == ["New Game", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
 			"it offers New Game, Test Rooms and Difficulty (Easy), New Game selected %s" % str(names))
 	var picks := []
-	for action: StringName in [&"ui_down", &"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
+	for action: StringName in [&"nav_down", &"nav_down", &"nav_down", &"nav_up", &"nav_down", &"nav_up"]:
 		await _tap_action(action)
 		picks.append(title.menu.selected)
 	_check(picks == [1, 2, 3, 2, 3, 2], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
 	title.menu.select(3)
-	await _tap_action(&"ui_accept")
+	await _tap_action(&"nav_ok")
 	_check(title.options.visible and title.options.section == 0, "Options opens on Appearance")
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
 	_check(title.options.section == 1, "RB reaches Controls")
@@ -1328,11 +1329,11 @@ func _title_checks() -> void:
 	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
 	_check(title.options.section == 0, "LB returns to Appearance")
 	var original := GameState.coat
-	await _tap_action(&"ui_accept")
+	await _tap_action(&"nav_ok")
 	_check(GameState.coat != original and player.get_node("Visual/Sprite").sprite_frames == GameState.COATS[GameState.coat], "switching coats updates the player")
 	var previous := GameState.eyes.duplicate()
-	await _tap_action(&"ui_down")
-	await _tap_action(&"ui_right")
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_right")
 	var selected := GameState.coat
 	var changed := GameState.eyes[selected]
 	var cat := player.get_node("Visual/Sprite") as AnimatedSprite2D
@@ -1347,10 +1348,10 @@ func _title_checks() -> void:
 	_check(GameState.eyes[selected] == "Blue", "unknown saved eye colors fall back to blue")
 	GameState.select_eyes(changed)
 	GameState.select_eyes(previous[selected])
-	await _tap_action(&"ui_up")
+	await _tap_action(&"nav_up")
 	_check_eye_keys()
-	await _tap_action(&"ui_accept")
-	await _tap_action(&"ui_cancel")
+	await _tap_action(&"nav_ok")
+	await _tap_action(&"nav_back")
 	_check(title.menu.visible and not title.options.visible and GameState.coat == original, "Back returns to title")
 	# The stick: one step per push, however it wobbles past the threshold.
 	title.menu.select(0)
@@ -1389,17 +1390,17 @@ func _title_checks() -> void:
 	# (Easy, Normal, Hard, round); it starts nothing.
 	title.menu.select(2)
 	var steps := []
-	for action: StringName in [&"ui_accept", &"move_right", &"move_right", &"ui_left", &"move_left"]:
+	for action: StringName in [&"nav_ok", &"nav_right", &"nav_right", &"nav_left", &"nav_left"]:
 		await _tap_action(action)
 		steps.append(title.menu.options[2].text.get_slice(": ", 1))
 	_check(steps == ["Normal", "Hard", "Easy", "Hard", "Normal"] and GameState.difficulty == GameState.Difficulty.NORMAL
 			and started.is_empty(), "Difficulty steps through Easy, Normal and Hard %s" % str(steps))
-	await _tap_action(&"move_left")
+	await _tap_action(&"nav_left")
 	_check(GameState.difficulty == GameState.Difficulty.EASY and GameState.resets_room_on_death() == false,
 			"back to Easy (the default), where dying doesn't reset the room")
 	# New Game starts the test world; Test Rooms, the AI arena.
 	title.menu.select(0)
-	await _tap_action(&"ui_accept")
+	await _tap_action(&"nav_ok")
 	await _frames(30)
 	_check(started == [TitleScreen.NEW_GAME_ROOM] and TitleScreen.NEW_GAME_ROOM.ends_with("test_world_hub.tscn"),
 			"New Game starts the test world, in its hub")
@@ -1408,7 +1409,7 @@ func _title_checks() -> void:
 	title._fade.color.a = 0.0
 	title.menu.options[1].hovered.emit()
 	_check(title.menu.selected == 1, "the mouse selects an option it's over")
-	await _tap_action(&"jump")
+	await _tap_action(&"nav_ok")
 	await _frames(30)
 	_check(started == [TitleScreen.NEW_GAME_ROOM, TitleScreen.TEST_ROOM] and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
 			"Test Rooms starts in the AI arena, as it did")
@@ -1422,7 +1423,7 @@ func _title_checks() -> void:
 	gone.chosen.connect(func(_i: int) -> void:
 			picked.append(true)
 			holder.remove_child(gone))
-	await _tap_action(&"ui_accept")
+	await _tap_action(&"nav_ok")
 	_check(picked.size() == 1 and not gone.is_inside_tree(), "an option that takes its menu away is picked cleanly")
 	gone.free()
 	holder.queue_free()
@@ -1638,9 +1639,9 @@ func _world_checks() -> void:
 	key = key.duplicate()
 	key.pressed = false
 	Input.parse_input_event(key)
-	Input.action_press(&"look_right")
+	Input.action_press(&"nav_pan_right")
 	await _frames(20)
-	Input.action_release(&"look_right")
+	Input.action_release(&"nav_pan_right")
 	_check(zoomed and map.center.x > at.x + 1.0, "it zooms, and the right stick pans")
 	# The zoom is smooth: a press of + eases in a little, to no set step;
 	# held, it keeps on zooming, and stops at its limits.
@@ -1671,21 +1672,21 @@ func _world_checks() -> void:
 	var names := map.menu.options.map(func(o: TitleOption) -> String: return o.text)
 	_check(names == ["Continue", "Options", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),
 			"at the bottom, a menu: Continue and Exit, Continue selected")
-	await _tap_action(&"ui_accept")
+	await _tap_action(&"nav_ok")
 	_check(not get_tree().paused and not map.visible, "Continue goes back to the game")
 	await _tap_action(&"pause")
 	await _stick(0.9)
 	await _stick(0.0, 2)
-	await _tap_action(&"ui_accept")
+	await _tap_action(&"nav_ok")
 	_check(map.options.visible and get_tree().paused, "pause Options holds gameplay")
-	await _tap_action(&"pause")
+	await _tap_action(&"nav_back")
 	_check(not map.options.visible and map.visible and get_tree().paused, "Back returns to paused map")
-	await _tap_action(&"ui_down")
+	await _tap_action(&"nav_down")
 	var exits := []
 	game.exit_to_title_scene = false
 	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
 	var on_exit := map.menu.selected
-	await _tap_action(&"jump")
+	await _tap_action(&"nav_ok")
 	_check(on_exit == 2 and exits.size() == 1 and not get_tree().paused, "Exit (chosen with the stick and A) goes back to the title screen")
 	await _tap_action(&"pause")
 	await _tap_action(&"pause")
@@ -2331,3 +2332,103 @@ func _check_eye_keys() -> void:
 		var expected := 17 if pose == &"hurt" else (56 if pose == &"attack_up" else 11 * GameState.COATS[0].get_frame_count(pose))
 		valid = valid and reference.size() == expected
 	_check(valid, "eye keys match across all animation sheets and occur only as often as expected")
+
+
+func _binding_checks() -> void:
+	var saved := Bindings.current.duplicate(true)
+	var draft := Bindings.DEFAULTS.duplicate(true)
+	var path := "user://test_bindings.cfg"
+	_check(Bindings.validate(draft) == "", "defaults are complete and unique per pool")
+	var problem := Bindings.assign(draft, 0, "jump", 0, KEY_J)
+	_check("unbound" in problem and draft[0].attack == [-1,KEY_X], "a conflict clears only the occupied slot")
+	_check(Bindings.save(draft, path) != "" and Bindings.current == saved, "secondary alone cannot satisfy a primary or modify live bindings")
+	Bindings.assign(draft, 0, "attack", 0, KEY_SPACE)
+	_check(Bindings.validate(draft) == "" and draft[0].nav_ok.has(KEY_SPACE), "character and menu can share a key")
+	for device in 2:
+		for reserved in ["nav_ok","nav_back"]:
+			for input in draft[device][reserved]:
+				if input == Bindings.EMPTY:
+					continue
+				var before := draft.duplicate(true)
+				problem = Bindings.assign(draft, device, "nav_next", 0, input)
+				_check("first" in problem and draft == before, "protected menu input requires reassignment first")
+	Bindings.assign(draft, 0, "nav_back", 0, KEY_G)
+	Bindings.assign(draft, 0, "nav_next", 0, KEY_ESCAPE)
+	Bindings.assign(draft, 1, "nav_back", 0, JOY_BUTTON_RIGHT_STICK)
+	Bindings.assign(draft, 1, "nav_next", 0, JOY_BUTTON_B)
+	draft[1].sticks = [true,true]
+	draft[2] = [1,0,2,3]
+	GameState.set_debug_controls(true)
+	_check(Bindings.save(draft, path) == "" and GameState.debug_controls, "save while debugging keeps debug enabled")
+	var config := ConfigFile.new()
+	_check(config.load(path) == OK and config.get_value("controls","layout") == draft, "all devices round trip together")
+	var button := InputEventJoypadButton.new()
+	button.pressed = true
+	button.button_index = JOY_BUTTON_B
+	_check(button.is_action_pressed("nav_next") and not button.is_action_pressed("dash"), "debug leaves menu inputs alone")
+	GameState.set_debug_controls(false)
+	_check(button.is_action_pressed("dash") and not button.is_action_pressed("nav_back"), "debug restores the saved gameplay pool")
+	var axis := InputEventJoypadMotion.new()
+	axis.axis = JOY_AXIS_RIGHT_Y
+	axis.axis_value = 1.0
+	_check(axis.is_action_pressed("nav_down") and axis.is_action_pressed("move_down") and not axis.is_action_pressed("look_down"),
+			"swapping sticks moves axes as a group")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.physical_keycode = KEY_SPACE
+	_check(key.is_action_pressed("attack") and key.is_action_pressed("nav_ok") and not key.is_action_pressed("jump"),
+			"live menu and gameplay actions are independent")
+	GameState.touch_controls = true
+	await _hint_key()
+	await _touch(0, game.touch.button_center(0), true)
+	_check(Input.is_action_pressed("attack") and not Input.is_action_pressed("jump"), "swapped virtual button executes its new action")
+	await _touch(0, game.touch.button_center(0), false)
+	GameState.touch_controls = false
+	game.touch._sync_visibility()
+	Bindings.current = saved
+	Bindings.apply()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	await _hint_key()
+	game.set_paused(true)
+	var map: MapScreen = game.hud.map_screen
+	var options := map.options
+	options.open(map.menu)
+	await _tap_action("nav_next")
+	var editor := options.editor
+	_check(editor.device == Bindings.KEYBOARD and not editor.touch_available, "opens on active device with touchscreen disabled")
+	editor.click(Vector2(520,100))
+	_check(editor.device == Bindings.KEYBOARD, "disabled touch page rejects taps")
+	editor.click(Vector2(350,275))
+	await _press_button(JOY_BUTTON_B)
+	_check(editor.remaining > 0 and editor.device == Bindings.KEYBOARD, "other devices do not take over capture")
+	await _hint_key()
+	_check(editor.draft[0].jump[0] == KEY_H and Bindings.current == saved, "capture edits the draft only")
+	await _tap_action("nav_back")
+	_check(editor.confirm and options.visible, "back asks before discarding")
+	await _tap_action("nav_ok")
+	_check(not editor.confirm and editor.draft[0].jump[0] == KEY_H, "keep editing preserves draft")
+	editor.click(Vector2(100,100))
+	editor.click(Vector2(350,170))
+	editor.click(Vector2(330,100))
+	editor.click(Vector2(520,330))
+	_check(editor.draft[0] == saved[0] and editor.draft[1].sticks[0], "defaults only reset the shown device")
+	editor.touch_available = true
+	editor.click(Vector2(520,100))
+	editor.click(Vector2(320,257))
+	editor.click(Vector2(192,200))
+	_check(editor.draft[2] == [1,0,2,3] and Bindings.current == saved, "touch swaps preview only")
+	editor.click(Vector2(100,100))
+	editor.click(Vector2(350,197))
+	await _press_button(JOY_BUTTON_B)
+	_check(editor.draft[1].move_up[0] == JOY_BUTTON_B and editor.error and "unbound" in editor.message,
+			"B can be captured with a visible conflict warning")
+	editor.click(Vector2(100,330))
+	_check(editor.error and "primary" in editor.message and Bindings.current == saved, "invalid save stays in editor")
+	editor.click(Vector2(350,197))
+	editor.tick(7.0)
+	_check(editor.remaining == 0 and editor.draft[1].move_up[0] == JOY_BUTTON_B, "timeout cancels capture")
+	await _tap_action("nav_back")
+	await _tap_action("nav_right")
+	await _tap_action("nav_ok")
+	_check(not options.visible and get_tree().paused and Bindings.current == saved, "discard returns to map with live bindings intact")
+	game.set_paused(false)

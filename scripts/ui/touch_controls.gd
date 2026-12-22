@@ -156,7 +156,7 @@ func _touch_down(index: int, at: Vector2) -> void:
 		return  # the map's menu takes it, as a click
 	for i in BUTTONS.size():
 		if at.distance_to(button_center(i)) <= BUTTON_RADIUS + SLOP:
-			var action: StringName = BUTTONS[i].action
+			var action: StringName = BUTTONS[Bindings.current[Bindings.TOUCH][i]].action
 			_held[index] = action
 			_send(action, true)
 			return
@@ -250,11 +250,11 @@ func _draw() -> void:
 	# The buttons.
 	for i in BUTTONS.size():
 		var c := button_center(i)
-		var down := is_held(BUTTONS[i].action)
+		var down := is_held(BUTTONS[Bindings.current[Bindings.TOUCH][i]].action)
 		draw_circle(c + Vector2(0, 1), BUTTON_RADIUS, SHADOW)
 		draw_circle(c, BUTTON_RADIUS, FILL_DOWN if down else FILL)
 		_ring(c, BUTTON_RADIUS, RING)
-		_icon(BUTTONS[i].icon, c)
+		draw_icon(self, BUTTONS[Bindings.current[Bindings.TOUCH][i]].icon, c)
 
 
 func _draw_pause() -> void:
@@ -274,22 +274,22 @@ func _ring(c: Vector2, r: float, color: Color) -> void:
 
 
 ## Simple pixel icons for the buttons.
-func _icon(kind: String, c: Vector2) -> void:
+static func draw_icon(canvas: CanvasItem, kind: String, c: Vector2) -> void:
 	match kind:
 		"jump":  # an arrow up
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(6, -1), c + Vector2(-6, -1)]), ICON)
-			draw_rect(Rect2(c + Vector2(-2, -1), Vector2(4, 7)), ICON)
+			canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(6, -1), c + Vector2(-6, -1)]), ICON)
+			canvas.draw_rect(Rect2(c + Vector2(-2, -1), Vector2(4, 7)), ICON)
 		"claw":  # three claw marks
 			for k in 3:
 				var x := -5.0 + k * 5.0
-				draw_line(c + Vector2(x - 2, 6), c + Vector2(x + 2, -6), ICON, 2.0)
+				canvas.draw_line(c + Vector2(x - 2, 6), c + Vector2(x + 2, -6), ICON, 2.0)
 		"special":  # a star of energy
 			var pts := PackedVector2Array()
 			for k in 10:
 				var r := 7.0 if k % 2 == 0 else 3.0
 				pts.append(c + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * r)
-			draw_colored_polygon(pts, ICON)
+			canvas.draw_colored_polygon(pts, ICON)
 		"dash":  # two chevrons
 			for k in 2:
 				var x := -4.0 + k * 5.0
-				draw_polyline(PackedVector2Array([c + Vector2(x - 2, -5), c + Vector2(x + 3, 0), c + Vector2(x - 2, 5)]), ICON, 2.0)
+				canvas.draw_polyline(PackedVector2Array([c + Vector2(x - 2, -5), c + Vector2(x + 3, 0), c + Vector2(x - 2, 5)]), ICON, 2.0)

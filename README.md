@@ -29,7 +29,7 @@ far end).
 | Scratch (+up, +down in air) | X | J / X |
 | Special (25 energy) | Y | K / C |
 | Sprint (needs Dash) | B / RT (hold) | Shift / L |
-| Look around | Right stick | — |
+| Look around | Right stick | Numpad 8 / 4 / 2 / 6 |
 | Pause (shows the map) | Start | Esc |
 
 On a stick (a controller's or the touch joystick), the cat's speed follows
@@ -43,7 +43,27 @@ The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels u
 
 **Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Up/down selects coat or eye color. Left/right changes it. Tap a cat or swatch to select directly. Each coat remembers its own eye color. LB/RB or Q/E switch sections. B or Esc goes back.
 
-[Control hints](docs/design/control-hints.md) follow the last keyboard, gamepad or touchscreen input, including while paused. Options → Controls shows the active scheme.
+[Control hints](docs/design/control-hints.md) follow the last keyboard, gamepad or touchscreen input, including while paused. Options → Controls opens on the last device used and stays on the selected page while you edit.
+
+### Rebinding controls
+
+From the title or pause screen, choose Options → Controls. Move left or
+right on the device row to change pages. On the next row choose Character
+or Menu. Navigate up or down to scroll, or use the wheel or page arrows.
+From the device row, Up jumps to Save Bindings.
+
+Select a slot and press a key, gamepad button or trigger within six seconds.
+Repeat a secondary binding to clear it. Every primary is required. Conflicts
+within a device and category clear the old slot and show a red warning.
+Change OK / Select or Esc / Back first to free their inputs. F1–F12 and
+View remain debug shortcuts. Use Swap sticks to exchange movement and look
+or menu navigation and map pan. On a touchscreen, tap two buttons to swap
+their positions. This page is disabled without touch support.
+
+Save Bindings applies all devices together. Cancel abandons the draft.
+Defaults resets just the selected device in the draft. Back or changing
+tabs asks before discarding unsaved work. Your previous bindings stay
+active until you save. Settings persist locally in user://bindings.cfg.
 
 ### Touch controls
 
@@ -106,9 +126,8 @@ bottom and its enemies' names over their heads), and:
 
 The freeze, god mode and hitbox toggles stay on after the debug controls are
 turned off (to test with them), and the HUD lists whichever are on under the
-hearts. While the debug controls are on, the D-pad, B, X, Y and Right Trigger
-stop moving, dashing, scratching and using specials (the stick still moves
-and A still jumps). The keyboard's F-keys work either way.
+hearts. While debug is on, its gamepad shortcuts temporarily override character
+bindings. Menu bindings stay available. The keyboard's F-keys work either way.
 
 ## Layout
 
@@ -534,7 +553,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens) and `touch` (the touch controls). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens) `touch` (the touch controls) and `bindings` (control customization). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

@@ -388,10 +388,10 @@ var show_hitboxes := false
 signal debug_toggles_changed
 ## The controller inputs debug controls take over: action -> events removed.
 var _taken_inputs := {}
-## The controller buttons the debug controls take over: the D-pad, and B, X
-## and Y (A still jumps).
+## Debug shortcuts take priority over custom character bindings.
 const _DEBUG_PAD := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
-		JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]
+		JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER,
+		JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]
 
 
 func set_debug_controls(on: bool) -> void:
@@ -400,7 +400,7 @@ func set_debug_controls(on: bool) -> void:
 	debug_controls = on
 	if on:
 		for action in InputMap.get_actions():
-			if String(action).begins_with("ui_"):
+			if String(action).begins_with("ui_") or String(action).begins_with("nav_"):
 				continue
 			for ev in InputMap.action_get_events(action):
 				if _is_debug_input(ev):
@@ -453,7 +453,7 @@ func _is_debug_input(ev: InputEvent) -> bool:
 	if ev is InputEventJoypadButton:
 		return ev.button_index in _DEBUG_PAD
 	if ev is InputEventJoypadMotion:
-		return ev.axis == JOY_AXIS_TRIGGER_RIGHT
+		return ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]
 	return false
 
 

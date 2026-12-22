@@ -3,6 +3,7 @@ extends Node
 signal changed
 
 enum Scheme { KEYBOARD, GAMEPAD, TOUCH }
+var _triggers := {}
 var scheme := Scheme.KEYBOARD
 
 const TOUCH_LABELS := {
@@ -33,6 +34,13 @@ func _input(event: InputEvent) -> void:
 
 
 func observe(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and event.axis >= JOY_AXIS_TRIGGER_LEFT and not event.has_meta("held_trigger"):
+		var id := Vector2i(event.device, event.axis)
+		event.set_meta("held_trigger", _triggers.get(id, false))
+		if event.axis_value < 0.25:
+			_triggers.erase(id)
+		elif event.axis_value >= 0.5:
+			_triggers[id] = true
 	var next := scheme
 	if event is InputEventKey and event.pressed and not event.echo:
 		next = Scheme.KEYBOARD
@@ -101,7 +109,7 @@ func movement() -> String:
 
 
 func ability(id: StringName) -> String:
-	if scheme == Scheme.GAMEPAD and GameState.debug_controls and id in [&"dash", &"dig"]:
+	if id in [&"dash", &"dig"] and binding(&"dash" if id == &"dash" else &"attack") == "Debug mode":
 		return "Turn off debug controls with View"
 	var jump := binding(&"jump", true)
 	var press := pick("Press ", "Press ", "Tap ")
@@ -109,7 +117,7 @@ func ability(id: StringName) -> String:
 		&"double_jump": return "%s again in mid-air" % (press + jump)
 		&"dash": return "Hold " + binding(&"dash", true)
 		&"wall_jump": return "%s while sliding down a wall" % (press + jump)
-		&"wall_climb": return pick("Hold toward a wall and press " + binding(&"move_up", true), "Push the stick toward a wall and up", "Push the joystick toward a wall and up")
+		&"wall_climb": return pick("Hold toward a wall and press " + binding(&"move_up", true), "Push the " + stick(false).to_lower() + " toward a wall and up", "Push the joystick toward a wall and up")
 		&"dig": return "%s at a cardboard box" % (press + binding(&"attack", true))
 	return ""
 
@@ -122,5 +130,19 @@ func room(template: String) -> String:
 	var basic := "Move: %s   Jump: %s   Scratch: %s (+up / +down in air)\nSpecial: %s (25 energy)   Down in air: Pounce   Sprinting: Dash attack\nSprint: hold %s (needs Dash)   Drop through platform: down + jump" % [
 		movement(), binding(&"jump", true), binding(&"attack", true), binding(&"special", true), binding(&"dash", true)]
 	if scheme == Scheme.GAMEPAD and GameState.debug_controls:
-		basic = "Move: Left stick   Jump: %s   Turn debug off for scratch, special and sprint" % binding(&"jump", true)
+		basic = "Move: %s   Jump: %s   View restores gameplay bindings" % [stick(false), binding(&"jump", true)]
 	return template.format({"debug": debug.replace("{pause}", binding(&"pause", true)), "basic": basic, "pause": binding(&"pause", true)})
+
+
+func stick(menu: bool, opposite := false) -> String:
+	return "Right stick" if Bindings.current[Bindings.PAD].sticks[int(menu)] != opposite else "Left stick"
+
+
+func map_help() -> String:
+	if scheme == Scheme.TOUCH:
+		return "Drag: pan    Pinch: zoom"
+	var pan := stick(true, true)
+	if scheme == Scheme.KEYBOARD:
+		pan = "%s %s %s %s" % [binding("nav_pan_up", true), binding("nav_pan_left", true),
+				binding("nav_pan_down", true), binding("nav_pan_right", true)]
+	return "%s: pan    %s / %s: zoom" % [pan, binding("nav_out", true), binding("nav_in", true)]
