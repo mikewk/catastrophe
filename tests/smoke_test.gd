@@ -1274,13 +1274,26 @@ func _title_checks() -> void:
 			and label.position.x + label.size.x < logo_right and label.position.y < TitleScreen.MENU_TOP,
 			"the version (%s) is under the title, on the right" % label.text)
 	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["New Game", "Test Rooms", "Difficulty: Easy"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
+	_check(names == ["New Game", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
 			"it offers New Game, Test Rooms and Difficulty (Easy), New Game selected %s" % str(names))
 	var picks := []
 	for action: StringName in [&"ui_down", &"ui_down", &"ui_down", &"ui_up", &"move_down", &"move_up"]:
 		await _tap_action(action)
 		picks.append(title.menu.selected)
-	_check(picks == [1, 2, 0, 2, 0, 2], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
+	_check(picks == [1, 2, 3, 2, 3, 2], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
+	title.menu.select(3)
+	await _tap_action(&"ui_accept")
+	_check(title.options.visible and title.options.section == 0, "Options opens on Appearance")
+	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_check(title.options.section == 1, "RB reaches Controls")
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(title.options.section == 0, "LB returns to Appearance")
+	var original := GameState.coat
+	await _tap_action(&"ui_accept")
+	_check(GameState.coat != original and player.get_node("Visual/Sprite").sprite_frames == GameState.COATS[GameState.coat], "switching coats updates the player")
+	await _tap_action(&"ui_accept")
+	await _tap_action(&"ui_cancel")
+	_check(title.menu.visible and not title.options.visible and GameState.coat == original, "Back returns to title")
 	# The stick: one step per push, however it wobbles past the threshold.
 	title.menu.select(0)
 	await _stick(0.9)
@@ -1598,19 +1611,24 @@ func _world_checks() -> void:
 	map.zoom_to(MapScreen.START_SCALE, map.size / 2.0)
 	# Its menu: Continue and Exit, worked like the title screen's.
 	var names := map.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["Continue", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),
+	_check(names == ["Continue", "Options", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),
 			"at the bottom, a menu: Continue and Exit, Continue selected")
 	await _tap_action(&"ui_accept")
 	_check(not get_tree().paused and not map.visible, "Continue goes back to the game")
 	await _tap_action(&"pause")
 	await _stick(0.9)
 	await _stick(0.0, 2)
+	await _tap_action(&"ui_accept")
+	_check(map.options.visible and get_tree().paused, "pause Options holds gameplay")
+	await _tap_action(&"pause")
+	_check(not map.options.visible and map.visible and get_tree().paused, "Back returns to paused map")
+	await _tap_action(&"ui_down")
 	var exits := []
 	game.exit_to_title_scene = false
 	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
 	var on_exit := map.menu.selected
 	await _tap_action(&"jump")
-	_check(on_exit == 1 and exits.size() == 1 and not get_tree().paused, "Exit (chosen with the stick and A) goes back to the title screen")
+	_check(on_exit == 2 and exits.size() == 1 and not get_tree().paused, "Exit (chosen with the stick and A) goes back to the title screen")
 	await _tap_action(&"pause")
 	await _tap_action(&"pause")
 	_check(not get_tree().paused and not map.visible, "and Start closes the map too")

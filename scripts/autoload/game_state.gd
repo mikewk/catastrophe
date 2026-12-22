@@ -510,3 +510,30 @@ func scratch_range_multiplier() -> float:
 	for bonus in _scratch_modifiers.values():
 		factor += bonus
 	return maxf(0.0, factor)
+
+
+# Appearance belongs to the player across runs, including test rooms.
+signal coat_changed
+
+const COATS := [preload("res://resources/sprites/cat_frames.tres"), preload("res://resources/sprites/tuxedo_frames.tres")]
+const COAT_PATH := "user://appearance.cfg"
+var coat := 0
+
+
+func _ready() -> void:
+	var config := ConfigFile.new()
+	if config.load(COAT_PATH) == OK:
+		var saved: Variant = config.get_value("appearance", "coat", 0)
+		if saved is int and saved >= 0 and saved < COATS.size():
+			coat = saved
+
+
+func select_coat(index: int) -> void:
+	if coat == index or index < 0 or index >= COATS.size():
+		return
+	coat = index
+	coat_changed.emit()
+	var config := ConfigFile.new()
+	config.set_value("appearance", "coat", coat)
+	if config.save(COAT_PATH) != OK:
+		push_warning("Could not save cat appearance")

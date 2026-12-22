@@ -25,11 +25,14 @@ const ANIMATIONS := {
 
 
 func _init() -> void:
+	var tuxedo := "--tuxedo" in OS.get_cmdline_user_args()
+	var directory := DIR + "tuxedo/" if tuxedo else DIR
+	var output := "res://resources/sprites/tuxedo_frames.tres" if tuxedo else OUT
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	for anim_name: String in ANIMATIONS:
 		var spec: Array = ANIMATIONS[anim_name]
-		var sheet: Texture2D = load(DIR + spec[0])
+		var sheet: Texture2D = load(directory + spec[0])
 		if sheet == null:
 			push_error("Missing sheet " + spec[0])
 			quit(1)
@@ -42,7 +45,7 @@ func _init() -> void:
 			atlas.atlas = sheet
 			atlas.region = Rect2(i * FRAME.x, 0, FRAME.x, FRAME.y)
 			frames.add_frame(anim_name, atlas)
-	DirAccess.make_dir_recursive_absolute(OUT.get_base_dir())
-	var err := ResourceSaver.save(frames, OUT)
-	print("Saved ", OUT, ": ", error_string(err))
+	DirAccess.make_dir_recursive_absolute(output.get_base_dir())
+	var err := ResourceSaver.save(frames, output)
+	print("Saved ", output, ": ", error_string(err))
 	quit(0 if err == OK else 1)

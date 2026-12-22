@@ -65,6 +65,7 @@ var zoom_target := START_SCALE
 ## The world point (in cells) at the middle of the screen.
 var center := Vector2.ZERO
 var menu: MenuList
+var options := OptionsMenu.new()
 var _time := 0.0
 ## How far each trigger is pulled (axis -> 0..1).
 var _triggers := {}
@@ -83,11 +84,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu = MenuList.new(["Continue", "Exit"], 8, 16.0)
+	menu = MenuList.new(["Continue", "Options", "Exit"], 8, 16.0)
 	add_child(menu)
+	add_child(options)
 	menu.chosen.connect(func(i: int) -> void:
 			if i == 0:
 				continue_chosen.emit()
+			elif i == 1:
+				options.open(menu)
 			else:
 				exit_chosen.emit())
 	resized.connect(_place_menu)
@@ -117,6 +121,8 @@ func open() -> void:
 
 
 func close() -> void:
+	if options.visible:
+		options.close()
 	visible = false
 	_dragging = false
 	_touches.clear()
@@ -161,7 +167,7 @@ func zoom_to(px: float, at: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or options.visible:
 		return
 	_time += delta
 	# The right stick, or I / J / K / L (up / down are the menu's).
@@ -188,7 +194,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or options.visible:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:

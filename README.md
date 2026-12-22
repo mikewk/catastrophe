@@ -8,7 +8,7 @@ scratch attack plus energy-powered specials.
 
 Open the folder in Godot 4.7 and press **F5**. The game opens on the title
 screen (`scenes/main/title.tscn`): the logo over shots of the alley, basement
-and sewer taking turns, and two options, chosen with up / down (stick, D-pad,
+and sewer taking turns, and four options, chosen with up / down (stick, D-pad,
 arrows, W / S; the stick steps once per push, again when it's back to
 neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
@@ -40,6 +40,8 @@ run speed (90 px/s, the stick about 38% pushed) and comes back below 80
 px/s, each played faster or slower to suit the speed (`CatVisual`).
 
 The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels up or down from the cat’s centre.
+
+**Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Choose Ginger or Tuxedo with left/right or a tap. LB/RB or Q/E switch sections. B or Esc goes back.
 
 ### Touch controls
 
@@ -408,7 +410,7 @@ steadily; a wheel notch or a press of - / + nudges it, easing in; a pinch
 follows the fingers. With the debug controls on, unvisited rooms show
 faintly too. At the bottom is a small menu, worked like the title screen's
 (`MenuList`, shared by both): **Continue** (or Start again) goes back to the
-game, **Exit** to the title screen.
+game, **Options** opens the settings, and **Exit** returns to the title screen.
 
 Behind each portal, the baker paints a portal wallpaper, darkest at the
 opening. In House rooms: for openings in the sides, `PortalSide` (left) and

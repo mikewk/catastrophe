@@ -32,7 +32,7 @@ const SHOT_TIME := 7.0
 const FADE_TIME := 1.5
 ## The menu; Difficulty shows the setting ("Difficulty: Easy") and picking
 ## it (or left / right on it) steps to the next.
-const OPTIONS := ["New Game", "Test Rooms", "Difficulty"]
+const OPTIONS := ["New Game", "Test Rooms", "Difficulty", "Options"]
 const MENU_TOP := 214.0
 const MENU_GAP := 34.0
 
@@ -40,6 +40,7 @@ const MENU_GAP := 34.0
 @export var change_scene := true
 
 var menu: MenuList
+var options := OptionsMenu.new()
 ## The version number under the logo's right end ("v0.1.00": the project's
 ## application/config/version, bumped by tools/export_web.sh each build).
 var version_label: PixelText
@@ -95,6 +96,7 @@ func _ready() -> void:
 	# The menu.
 	menu = MenuList.new(OPTIONS, 16, MENU_GAP)
 	add_child(menu)
+	add_child(options)
 	menu.position = Vector2(roundf((size_or_viewport().x - menu.size.x) / 2.0), MENU_TOP)
 	menu.chosen.connect(func(_i: int) -> void: choose())
 	_show_difficulty()
@@ -153,6 +155,8 @@ func choose() -> void:
 			_start(NEW_GAME_ROOM, false)
 		"Test Rooms":
 			_start(TEST_ROOM, true)
+		"Options":
+			options.open(menu)
 		"Difficulty":
 			step_difficulty(1)
 

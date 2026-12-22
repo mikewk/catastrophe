@@ -93,6 +93,8 @@ var _swirling := false
 
 
 func _ready() -> void:
+	GameState.coat_changed.connect(_apply_coat)
+	_apply_coat()
 	effects.draw.connect(_draw_curse)
 	effects.draw.connect(_draw_drowsy)
 	player.scratch_started.connect(_on_scratch_started)
@@ -412,3 +414,20 @@ static func _energy(fx: ShaderBurst) -> ShaderBurst:
 			.with(&"claw_color", ENERGY) \
 			.with(&"energy_color", ENERGY) \
 			.with(&"glow_color", ENERGY_GLOW)
+
+
+func _apply_coat() -> void:
+	var frames: SpriteFrames = GameState.COATS[GameState.coat]
+	if frames == sprite.sprite_frames:
+		return
+	var pose := sprite.animation
+	var current := sprite.frame
+	var progress := sprite.frame_progress
+	var playing := sprite.is_playing()
+	sprite.sprite_frames = frames
+	sprite.animation = pose
+	if playing:
+		sprite.play(pose)
+	else:
+		sprite.pause()
+	sprite.set_frame_and_progress(current, progress)
