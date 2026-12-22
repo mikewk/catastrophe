@@ -1291,6 +1291,25 @@ func _title_checks() -> void:
 	var original := GameState.coat
 	await _tap_action(&"ui_accept")
 	_check(GameState.coat != original and player.get_node("Visual/Sprite").sprite_frames == GameState.COATS[GameState.coat], "switching coats updates the player")
+	var previous := GameState.eyes.duplicate()
+	await _tap_action(&"ui_down")
+	await _tap_action(&"ui_right")
+	var selected := GameState.coat
+	var changed := GameState.eyes[selected]
+	var cat := player.get_node("Visual/Sprite") as AnimatedSprite2D
+	_check(changed != previous[selected] and GameState.eyes[original] == previous[original],
+			"eye controls change only the active coat")
+	_check(cat.material == title.options._cats[selected].material and cat.material == title.options._faces[selected].material,
+			"the player and both views of its coat share a palette")
+	var config := ConfigFile.new()
+	_check(config.load(GameState.COAT_PATH) == OK and config.get_value("eyes", str(selected)) == changed
+			and config.get_value("appearance", "coat") == selected, "eye and coat settings save together")
+	GameState._apply_eyes(selected, "unknown")
+	_check(GameState.eyes[selected] == "Blue", "unknown saved eye colors fall back to blue")
+	GameState.select_eyes(changed)
+	GameState.select_eyes(previous[selected])
+	await _tap_action(&"ui_up")
+	_check_eye_keys()
 	await _tap_action(&"ui_accept")
 	await _tap_action(&"ui_cancel")
 	_check(title.menu.visible and not title.options.visible and GameState.coat == original, "Back returns to title")
@@ -2216,3 +2235,26 @@ func _drag(index: int, at: Vector2) -> void:
 	_touch_at[index] = at
 	Input.parse_input_event(e)
 	await _frames(2)
+
+
+# Blue keys are reserved for eyes. Match both coats, including occluded frames.
+func _check_eye_keys() -> void:
+	var valid := true
+	for pose in GameState.COATS[0].get_animation_names():
+		var reference := PackedInt32Array()
+		for frames: SpriteFrames in GameState.COATS:
+			var cell := frames.get_frame_texture(pose, 0) as AtlasTexture
+			var image := cell.atlas.get_image()
+			var keys := PackedInt32Array()
+			for y in image.get_height():
+				for x in image.get_width():
+					var pixel := image.get_pixel(x, y)
+					if pixel.a > 0 and pixel.to_rgba32() in [0x0069aaff, 0x0098dcff]:
+						keys.append((y * image.get_width() + x) * 2 + int(pixel.g8 == 152))
+			if frames == GameState.COATS[0]:
+				reference = keys
+			else:
+				valid = valid and keys == reference
+		var expected := 17 if pose == &"hurt" else (56 if pose == &"attack_up" else 11 * GameState.COATS[0].get_frame_count(pose))
+		valid = valid and reference.size() == expected
+	_check(valid, "eye keys match across all animation sheets and occur only as often as expected")

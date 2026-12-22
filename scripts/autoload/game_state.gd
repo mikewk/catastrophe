@@ -517,15 +517,51 @@ signal coat_changed
 
 const COATS := [preload("res://resources/sprites/cat_frames.tres"), preload("res://resources/sprites/tuxedo_frames.tres")]
 const COAT_PATH := "user://appearance.cfg"
+# Stable names are saved per coat. Blue is also the source artwork key.
+const EYES := {
+	"Blue": [Color("0069aa"), Color("0098dc")],
+	"Ice Blue": [Color("368bbb"), Color("8ceaff")],
+	"Green": [Color("21834a"), Color("62d96b")],
+	"Emerald": [Color("087c68"), Color("20deab")],
+	"Amber": [Color("b76311"), Color("ffb52e")],
+	"Gold": [Color("c58a18"), Color("ffe45c")],
+	"Yellow": [Color("eadc42"), Color("ffff99")],
+	"Violet": [Color("7744b5"), Color("c28aff")],
+	"Crimson": [Color("a22032"), Color("ff5261")],
+}
 var coat := 0
+var eyes: Array[String] = []
+var coat_materials: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
 	var config := ConfigFile.new()
-	if config.load(COAT_PATH) == OK:
-		var saved: Variant = config.get_value("appearance", "coat", 0)
-		if saved is int and saved >= 0 and saved < COATS.size():
-			coat = saved
+	config.load(COAT_PATH)
+	var saved: Variant = config.get_value("appearance", "coat", 0)
+	if saved is int and saved >= 0 and saved < COATS.size():
+		coat = saved
+	for i in COATS.size():
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/cat_palette.gdshader")
+		mat.set_shader_parameter(&"key_dark", EYES.Blue[0])
+		mat.set_shader_parameter(&"key_light", EYES.Blue[1])
+		coat_materials.append(mat)
+		eyes.append("Blue")
+		_apply_eyes(i, str(config.get_value("eyes", str(i), "Blue")))
+
+
+func _apply_eyes(index: int, palette: String) -> void:
+	if not EYES.has(palette):
+		palette = "Blue"
+	eyes[index] = palette
+	coat_materials[index].set_shader_parameter(&"eye_dark", EYES[palette][0])
+	coat_materials[index].set_shader_parameter(&"eye_light", EYES[palette][1])
+
+
+func select_eyes(palette: String) -> void:
+	if eyes[coat] != palette and EYES.has(palette):
+		_apply_eyes(coat, palette)
+		_save_appearance()
 
 
 func select_coat(index: int) -> void:
@@ -533,7 +569,13 @@ func select_coat(index: int) -> void:
 		return
 	coat = index
 	coat_changed.emit()
+	_save_appearance()
+
+
+func _save_appearance() -> void:
 	var config := ConfigFile.new()
 	config.set_value("appearance", "coat", coat)
+	for i in eyes.size():
+		config.set_value("eyes", str(i), eyes[i])
 	if config.save(COAT_PATH) != OK:
 		push_warning("Could not save cat appearance")

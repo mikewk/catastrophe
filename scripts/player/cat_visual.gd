@@ -417,6 +417,7 @@ static func _energy(fx: ShaderBurst) -> ShaderBurst:
 
 
 func _apply_coat() -> void:
+	sprite.material = GameState.coat_materials[GameState.coat]
 	var frames: SpriteFrames = GameState.COATS[GameState.coat]
 	if frames == sprite.sprite_frames:
 		return

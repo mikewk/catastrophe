@@ -41,7 +41,7 @@ px/s, each played faster or slower to suit the speed (`CatVisual`).
 
 The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels up or down from the cat’s centre.
 
-**Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Choose Ginger or Tuxedo with left/right or a tap. LB/RB or Q/E switch sections. B or Esc goes back.
+**Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Up/down selects coat or eye color. Left/right changes it. Tap a cat or swatch to select directly. Each coat remembers its own eye color. LB/RB or Q/E switch sections. B or Esc goes back.
 
 ### Touch controls
 

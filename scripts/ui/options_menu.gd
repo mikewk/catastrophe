@@ -13,6 +13,9 @@ var section := 0
 var _menu: MenuList
 var _time := 0.0
 var _stick := false
+var _eyes_row := false
+var _cats: Array[Sprite2D] = []
+var _faces: Array[Sprite2D] = []
 
 
 func _init() -> void:
@@ -23,6 +26,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for i in GameState.COATS.size():
+		var cat := Sprite2D.new()
+		cat.material = GameState.coat_materials[i]
+		cat.scale = Vector2(2, 2)
+		add_child(cat)
+		_cats.append(cat)
+		# A steady close-up stays readable during jumps and the hurt flash.
+		var face := Sprite2D.new()
+		var idle := GameState.COATS[i].get_frame_texture(&"idle", 0) as AtlasTexture
+		var crop := AtlasTexture.new()
+		crop.atlas = idle.atlas
+		crop.region = Rect2(25, 19, 18, 16)
+		face.texture = crop
+		face.material = cat.material
+		face.scale = Vector2(5, 5)
+		add_child(face)
+		_faces.append(face)
 
 
 func open(menu: MenuList) -> void:
@@ -30,6 +50,7 @@ func open(menu: MenuList) -> void:
 	menu.enabled = false
 	menu.hide()
 	section = 0
+	_eyes_row = false
 	_time = 0.0
 	_stick = false
 	show()
@@ -54,21 +75,34 @@ func _step(by: int) -> void:
 
 
 func _pick(index: int) -> void:
+	_eyes_row = false
 	GameState.select_coat(index)
 	queue_redraw()
+
+
+func _move(by: int) -> void:
+	if _eyes_row:
+		var keys := GameState.EYES.keys()
+		var index := keys.find(GameState.eyes[GameState.coat])
+		GameState.select_eyes(keys[wrapi(index + by, 0, keys.size())])
+	else:
+		_pick(int(by > 0))
 
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event is InputEventJoypadMotion:
-		if event.axis == JOY_AXIS_LEFT_X:
+		if event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			if absf(event.axis_value) < 0.3:
 				_stick = false
 			elif not _stick and absf(event.axis_value) > 0.5:
 				_stick = true
 				if section == 0:
-					_pick(int(event.axis_value > 0))
+					if event.axis == JOY_AXIS_LEFT_Y:
+						_eyes_row = event.axis_value > 0
+					else:
+						_move(1 if event.axis_value > 0 else -1)
 	elif event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B):
 		close()
 	elif event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
@@ -76,18 +110,22 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_Q, KEY_E]:
 		_step(1 if event.keycode == KEY_E else -1)
 	elif section == 0:
-		if event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
-			_pick(0)
+		if event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+			_eyes_row = true
+		elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+			_eyes_row = false
+		elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
+			_move(-1)
 		elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
-			_pick(1)
+			_move(1)
 		elif event.is_action_pressed(&"jump") or event.is_action_pressed(&"ui_accept"):
-			_pick(1 - GameState.coat)
+			_move(1 if _eyes_row or GameState.coat == 0 else -1)
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventAction:
 		get_viewport().set_input_as_handled()
 
 
 func _card(i: int) -> Rect2:
-	return Rect2(92 + 238 * i, 105, 218, 156)
+	return Rect2(92 + 238 * i, 94, 218, 120)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -99,6 +137,10 @@ func _gui_input(event: InputEvent) -> void:
 			if at.x >= 92 and at.x <= 548:
 				section = int(at.x >= 320)
 		elif section == 0:
+			for j in GameState.EYES.size():
+				if _swatch(j).has_point(at):
+					_eyes_row = true
+					GameState.select_eyes(GameState.EYES.keys()[j])
 			for i in 2:
 				if _card(i).has_point(at):
 					_pick(i)
@@ -126,10 +168,24 @@ func _draw() -> void:
 			draw_rect(Rect2(tab.position.x, 81, 228, 2), GOLD)
 	_text("LB / Q", 55, 71, MUTED)
 	_text("RB / E", 585, 71, MUTED)
+	for i in _cats.size():
+		_cats[i].visible = section == 0
+		_faces[i].visible = section == 0
 	if section == 0:
 		for i in 2:
 			_draw_cat(i)
-		_text("Left / Right or tap a cat to switch", 320, 286, MUTED)
+		var choice := GameState.eyes[GameState.coat]
+		_text("Eye color   " + choice, 320, 235, GOLD if _eyes_row else PALE)
+		var j := 0
+		for key in GameState.EYES:
+			var box := _swatch(j).grow(-4)
+			draw_rect(box, GameState.EYES[key][0])
+			draw_rect(Rect2(box.position, Vector2(box.size.x, 16)), GameState.EYES[key][1])
+			if key == choice:
+				draw_rect(box.grow(3), GOLD if _eyes_row else PALE, false, 2)
+				draw_rect(box.grow(1), Color("111629"), false, 1)
+			j += 1
+		_text("Up / Down: row    Left / Right: change", 320, 296, MUTED)
 	else:
 		var rows := [["Move", "Left stick / D-pad", "WASD / Arrows"], ["Jump", "A", "Space / Z"], ["Scratch", "X", "J / X"], ["Special", "Y", "K / C"], ["Sprint", "B / RT", "Shift / L"], ["Pause", "Start", "Esc"]]
 		for i in rows.size():
@@ -139,16 +195,20 @@ func _draw() -> void:
 	_text("Back", 320, 328, GOLD)
 
 
+func _swatch(i: int) -> Rect2:
+	return Rect2(122 + i * 44, 243, 44, 36)
+
+
 func _draw_cat(i: int) -> void:
 	var rect := _card(i)
 	var x := int(rect.get_center().x)
 	var active := GameState.coat == i
 	draw_rect(rect, Color("344361"))
-	draw_rect(Rect2(rect.position.x, 216, rect.size.x, 45), Color("232e49"))
-	draw_rect(rect, GOLD if active else Color("506284"), false, 2.0)
-	_text(NAMES[i], x, 236, GOLD if active else PALE)
-	if active:
-		_text("Selected", x, 252, GOLD)
+	draw_rect(Rect2(rect.position.x, 185, rect.size.x, 29), Color("232e49"))
+	draw_rect(rect, GOLD if active and not _eyes_row else Color("506284"), false, 2.0)
+	_text(NAMES[i] + ("  [Selected]" if active else ""), x, 204, GOLD if active else PALE)
+	_faces[i].position = _offset() + Vector2(x + 52, 140)
+	_cats[i].position = _offset() + Vector2(x - 50, 150)
 	var frames: SpriteFrames = GameState.COATS[i]
 	var pose: StringName = POSES[int(_time / 1.5) % POSES.size()]
 	var t := fmod(_time, 1.5)
@@ -161,5 +221,4 @@ func _draw_cat(i: int) -> void:
 		if index >= count:
 			pose = &"idle"
 			index = 0
-	var texture := frames.get_frame_texture(pose, index)
-	draw_texture_rect(texture, Rect2(x - 120, 70, 240, 192), false)
+	_cats[i].texture = frames.get_frame_texture(pose, index)

@@ -16,3 +16,19 @@ left-facing 80×64 cells. Use the same animation names, timing, frame count
 and pivot. After importing changes, run
 `godot --headless --script res://tools/build_cat_frames.gd -- --tuxedo`
 to regenerate resources/sprites/tuxedo_frames.tres.
+
+## Eye color
+
+Up/down chooses the coat or eye row. Left/right selects a cat or cycles
+through Blue, Ice Blue, Green, Emerald, Amber, Gold, Yellow, Violet and
+Crimson. Accept advances the active row. Tapping a swatch applies it to
+the selected cat. Each coat has an independent, saved palette name in
+the eyes section of appearance.cfg, keyed by coat index. Older saves and
+unknown colors default to Blue.
+
+The player, animated preview, and enlarged idle face share one shader
+material per coat. Reserve #0069AA and #0098DC for dark and light eye
+pixels in all player art. Keep nearest filtering and lossless imports.
+The shader replaces these keys before applying gameplay tints. The title
+smoke test compares key positions across coats and checks counts, including
+eyes hidden during hurt and upward scratch frames.
