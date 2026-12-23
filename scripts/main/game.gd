@@ -54,7 +54,8 @@ var current_room: Room
 var current_room_id := ""
 ## Mid-crossing through a portal (the fade), or lying down in a bed.
 var crossing := false
-var travel_scene: Script = TravelScene
+## What plays while the cat travels between beds (a TravelScene).
+var travel_scene: Script = DreamTravel
 var _fade: ColorRect
 ## The on-screen touch controls (follow the active input on mobile).
 var touch: TouchControls

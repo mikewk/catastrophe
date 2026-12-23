@@ -2772,10 +2772,16 @@ func _travel_checks() -> void:
 	GameState.hearts = 1.0
 	await _press_key(KEY_ENTER)
 	_check(game.crossing and not map.visible, "Yes sets off")
-	for i in 400:
+	# Nothing cuts the journey short, and the rooms swap out of sight.
+	var took := 0
+	while game.crossing and took < 400:
+		if took == 60:
+			await _press_key(KEY_ENTER)
+			await _press_key(KEY_ESCAPE)
+			took += 8
 		await _frames(1)
-		if not game.crossing:
-			break
+		took += 1
+	_check(absi(took - 180) < 15, "it's three seconds on the way, and can't be skipped (%d frames)" % took)
 	_check(game.current_room_id == CELLAR and player.is_asleep() and player.global_position.distance_to(_cat_bed().global_position) < 1.0
 			and not get_tree().paused and player.visible, "and the cat wakes in the other bed, asleep")
 	_check(GameState.current_bed == CELLAR and game.spawn_point == &"Bed" and GameState.hearts == GameState.max_hearts

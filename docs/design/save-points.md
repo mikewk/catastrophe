@@ -35,9 +35,16 @@ zoom) over the game, which shows through blurred (`screen_blur.gdshader`).
 
 Arriving is as good as resting there: asleep in that bed, refilled, every
 room's enemies back, the game saved, and it's where dying on Hard goes back to
-(`Game.travel`). What plays on the way is a `TravelScene`: a plain fade for
-now, until one of the three animations drawn up is chosen (3 s, starring the
-cat, not skippable).
+(`Game.travel`).
+
+On the way there's a dream (`DreamTravel`): night comes over the room, the bed
+floats up with the cat still asleep, sails over moonlit rooftops (left or
+right, as the bed it's going to lies on the map) and comes down in the new
+room. It takes 3 s and can't be skipped. The rooms swap behind it at 0.75 s,
+once the night hides everything. It's a `TravelScene`, which by itself is a
+plain fade: another would override its times, `advance` and `_draw`
+(`Game.travel_scene`). The cat's its own `sleep` animation, so both coats and
+any eyes work.
 
 **The story switches it on and off**: `GameState.set_fast_travel(on)` for all of
 it, `GameState.set_bed_closed(room, closed)` for one bed, there and back. Until
