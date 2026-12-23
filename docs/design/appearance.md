@@ -52,7 +52,8 @@ The first half includes the two-pixel body lift in the art, with the rear
 paws anchored. The second half settles back. Gameplay retains the red
 flash. Both coat cards show the attempt during the hang without status tint.
 
-The ladder uses the refined rear shoulder roll, 32 frames at 25 FPS.
-Both coats face away with no visible eye pixels. Scale playback by signed
-upward velocity relative to ladder speed, reversing on descent. Hold frame
+The ladder uses the refined rear shoulder roll, 32 frames at 25 FPS in Options.
+Both coats face away with no visible eye pixels. In play, each paw
+travels 10 pixels during its planted half-cycle. Match one full cycle to
+20 pixels of vertical travel (five cycles/s at 100 px/s), reversing on descent. Hold frame
 0 at rest and at the top. Keep the usual horizontal facing mirror.
