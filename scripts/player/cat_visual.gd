@@ -192,15 +192,16 @@ func _update_sprite(delta: float, entered: bool) -> void:
 		Player.State.WALL_CLIMB:
 			sprite.position.x -= f * 4.0
 			var upward := -player.velocity.y
-			if player.trap_tug() > 0.0 and player.tug_kind() == &"climb":
+			if upward < -1.0:
+				_play(&"wall_slide")
+			elif player.trap_tug() > 0.0 and player.tug_kind() == &"climb":
 				var reaching := player.trap_tug() > 0.5
 				_hold(&"wall_climb", 1 if reaching else 0)
 				if reaching:
 					sprite.position.y -= 2.0
-			elif absf(upward) <= 1.0:
+			elif upward <= 1.0:
 				_play(&"wall_hang")
 			else:
-				# Signed speed reverses the normal cycle on descent.
 				var pose := &"wall_sprint" if upward > player.climb_speed else &"wall_climb"
 				_play(pose, upward / player.climb_speed)
 		Player.State.WALL_SLIDE:

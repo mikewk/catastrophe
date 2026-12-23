@@ -36,13 +36,13 @@ eyes hidden during hurt and upward scratch frames.
 ## Wall movement
 
 Both moving climbs use eight left-facing cells per coat. Normal climbing uses
-`wall_climb` (alternating grips), played backward for controlled descent.
+`wall_climb` (alternating grips).
 Upward movement faster than climb_speed uses `wall_sprint` (spring).
 Scale both 14 FPS loops by speed relative to climb_speed. Keep the wall
 offset and mirror horizontally. At rest, wall_hang plays the relaxed grip (24 frames at 0.12 s each).
 The eyes close on frame 17. Both previews allow three seconds for this loop.
 
-Passive wall slides use the braced `wall_slide` loop for both coats. Keep
+Passive slides and controlled descents use the braced `wall_slide` loop for both coats. Keep
 the 24 frames at 20 FPS to match the approved 1.2-second preview. The
-upright art shares the climb offset. Only ladders still use rotated run
+upright art shares the climb offset. With Wall Climb, releasing down resumes the hang. Only ladders still use rotated run
 art. All four wall cycles appear in both Options menus.

@@ -1213,12 +1213,17 @@ func _climb_for(n: int, sprint: bool) -> Vector2:
 	var grip := cat.frame
 	await _frames(10)
 	_check(cat.frame != grip and cat.animation == &"wall_hang", "the idle hang advances")
+	var stamina_before := GameState.stamina
 	Input.action_press(&"move_down")
 	await _frames(6)
-	_check(cat.animation == &"wall_climb" and cat.get_playing_speed() < 0.0 and cat.frame != 0,
-			"descending runs the normal cycle backwards")
+	_check(player.state == Player.State.WALL_CLIMB and cat.animation == &"wall_slide"
+			and cat.get_playing_speed() > 0.0 and cat.frame != 0,
+			"holding down with Wall Climb plays the braced slide")
+	_check(is_equal_approx(player.velocity.y, player.climb_speed)
+			and is_equal_approx(GameState.stamina, stamina_before), "controlled descent keeps its speed and costs no stamina")
 	Input.action_release(&"move_down")
 	await _frames(3)
+	_check(cat.animation == &"wall_hang", "releasing down resumes the relaxed hang")
 	return result
 
 
