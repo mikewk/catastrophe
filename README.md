@@ -571,8 +571,11 @@ tools/run_tests.sh ai --list         # a suite's sections
 - `godot --headless res://tests/verify_bestiary.tscn`: every BESTIARY creature
   imports.
 
-Run everything before pushing (it takes about 20 s); a section on its own is
-handy while working on one enemy or mechanic. Run directly, a suite takes section names after `--`
+Skip all test suites when the game is unchanged, including before pushing
+documentation or instructions. For game changes, run targeted sections
+during development and the full suite before pushing.
+
+Run directly, a suite takes section names after `--`
 (`godot --headless res://tests/ai_test.tscn -- bat`).
 
 ## Enemy AI

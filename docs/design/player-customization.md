@@ -95,4 +95,4 @@ integrating code. Technical approaches and sample items remain proposals.
 2. Connect E to ownership and save points. Connect D to equipment and appearance rules. Validate F against B1 and C before expanding the catalog.
 3. Find boots in a secret, preview them immediately, equip only at a save point, then change cats. Verify identical bonuses and independent appearances.
 4. Start another save. Wear the unlocked boots over an empty slot with no power, acquire them again for that save, then reload both saves. Check for lost preferences, duplicate effects and repeated pickups.
-5. Run targeted regressions and the full suite before pushing. Use game time for effects. For playable milestones follow [repository instructions](../../AGENTS.md) for builds and deployment verification.
+5. For game changes, run targeted regressions during development and the full suite before pushing. Use game time for effects. For playable milestones follow [repository instructions](../../AGENTS.md) for builds and deployment verification.
