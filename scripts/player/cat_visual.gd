@@ -10,8 +10,7 @@ extends Node2D
 ## (claw_impact.gdshader): cream for scratches, cyan energy for specials.
 ##
 ## The sheets face left, so the sprite is flipped when facing right. Moves
-## without their own animation reuse frames: ladder climbing rotates the run cycle
-## upright against the wall, Spin twirls a curled jump frame, and Pounce tilts
+## without their own animation reuse frames: Spin twirls a curled jump frame, and Pounce tilts
 ## a stretched running-jump frame into a dive.
 
 ## The sprite pivots around the cat's body centre (feet are at y = 0).
@@ -181,14 +180,10 @@ func _update_sprite(delta: float, entered: bool) -> void:
 
 	match player.state:
 		Player.State.LADDER:
-			# The ladder still uses the rotated run cycle.
-			sprite.rotation = PI / 2.0
-			sprite.flip_h = false
-			sprite.flip_v = f > 0
 			if absf(player.velocity.y) > 1.0:
-				_play(&"run", absf(player.velocity.y) / player.ladder_speed)
+				_play(&"ladder_climb", -player.velocity.y / player.ladder_speed)
 			else:
-				_hold(&"run", 0)
+				_hold(&"ladder_climb", 0)
 		Player.State.WALL_CLIMB:
 			sprite.position.x -= f * 4.0
 			var upward := -player.velocity.y

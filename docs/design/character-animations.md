@@ -2,7 +2,7 @@
 
 Astra · December 23, 2026 · [Customization plan](player-customization.md)
 
-B1 covers 17 new animations and 117 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
+B1 covers 17 new animations and 141 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
 
 ## 01 · Wall study ready for review
 
@@ -40,7 +40,7 @@ Each numbered task can be picked up independently after its prerequisites. Count
 - [x] 02b. Relaxed wall hang (B) with breathing, a blink and tail movement. Movement interrupts immediately.
 - [x] 02c. Braced wall_slide (A), 24 frames at 20 FPS for both coats. Use for both passive sliding and controlled descent.
 - [x] 03a. Use the two-frame wall_strain on locked upward attempts. Preserve the 0.18 s tug, red flash and two-pixel body lift.
-- [ ] 03b. Review rear-view ladder_climb studies with articulated head, spine and hips. Reverse on descent and hold at rest. Final timing and frame count pending review.
+- [x] 03b. Refined rear shoulder roll for ladder_climb (32 frames). Reverse down and hold frame 0 at rest. Test on the hub ladder beside the sofa.
 - [ ] 04. Add push (6) at 8 FPS. Plant front paws, cycle rear paws. Keep is_pushing_wall() and check walls and blocked bales.
 - [ ] 05. Add trap_tug (3) and jump_fail (3) sampled over 0.18 s. Keep displacement, bright trap flash and red lockout flash. Update the grub AI test that expects jump.
 - [ ] 06. Add spin (3). Curl, tighten and hold, retaining signed 22 rad/s rotation and the existing 0.4 s ring.

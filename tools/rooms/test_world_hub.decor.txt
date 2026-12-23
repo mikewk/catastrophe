@@ -9,6 +9,8 @@ ground Carpet 1 22 29 22
 wallpaper none 25 14 26 16
 SashWindow 25 16 8 8
 SunbeamShort 25 21 8 0
+# Starter ladder to the first one-way platform.
+Ladder 8 21 -2 0
 Sofa 11 21
 Fireplace 21 21
 Mirror 21 17 0 10

@@ -460,6 +460,9 @@ hatch's rafters), three tiles in. Other zones will get theirs (ZONE_ART
 "portals" in the baker: the paper for each side and how far in it reaches;
 the art in `PORTAL_DEPTHS` in the zone's art script).
 
+In New Game, the ladder just right of spawn beside the sofa leads to the
+first platform. Hold up to climb, release to hang, and step right at the top.
+
 The test world (`test_world_*`, New Game on the title screen) has a hub
 with two openings on the left (both to the west room, to two different
 portals), two on the right (to two different rooms), one up through the

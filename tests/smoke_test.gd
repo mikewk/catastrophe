@@ -1560,6 +1560,23 @@ func _world_checks() -> void:
 	game.load_room(load(HUB))
 	await _frames(5)
 	_check(game.current_room_id == "test_world_hub" and GameState.visited_rooms.has("test_world_hub"), "the hub is in the world, and visited")
+	_teleport(8, 21)
+	await _frames(5)
+	var ladder_cat := player.get_node("Visual/Sprite") as AnimatedSprite2D
+	await _hold(&"move_up", 18)
+	_check(player.state == Player.State.LADDER and ladder_cat.animation == &"ladder_climb"
+			and ladder_cat.rotation == 0.0 and ladder_cat.get_playing_speed() > 0.0,
+			"hub ladder plays the upright rear-view climb")
+	await _frames(4)
+	_check(not ladder_cat.is_playing() and ladder_cat.frame == 0, "resting on a ladder holds the grip")
+	await _hold(&"move_down", 9)
+	_check(ladder_cat.get_playing_speed() < 0.0 and ladder_cat.frame != 0,
+			"ladder descent reverses the climb")
+	await _hold(&"move_up", 45)
+	_check(absf(player.position.y - 18 * TILE) < 1.0, "hub ladder reaches the first platform")
+	await _hold(&"move_right", 8)
+	_check(player.state == Player.State.NORMAL and ladder_cat.animation != &"ladder_climb",
+			"stepping onto the platform restores movement")
 	# Out the right, upper opening (from its ledge) into the room it faces.
 	await _walk_out("test_world_hub", Vector2(36 * TILE, 7 * TILE), &"move_right")
 	var into: Vector2 = _entry.pos
@@ -2397,6 +2414,9 @@ func _check_eye_keys() -> void:
 			else:
 				valid = valid and keys == reference
 		var expected := 17 if pose == &"hurt" else (56 if pose == &"attack_up" else 11 * GameState.COATS[0].get_frame_count(pose))
+		if pose == &"ladder_climb":
+			expected = 0  # Rear view, eyes hidden.
+			valid = valid and GameState.COATS[0].get_frame_count(pose) == 32
 		if pose == &"wall_hang":
 			expected = 23 * 11  # Frame 17 is a closed-eye blink.
 			valid = valid and GameState.COATS[0].get_frame_count(pose) == 24

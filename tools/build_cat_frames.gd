@@ -25,6 +25,7 @@ const ANIMATIONS := {
 	"attack_down": ["ATTACK_DOWN.png", 25.0, false],
 	"hurt": ["HURT.png", 12.0, false],
 	"jump": ["JUMP.png", 0.0, false],
+	"ladder_climb": ["LADDER_CLIMB.png", 25.0, true],
 	"running_jump": ["RUNNING JUMP.png", 0.0, false],
 }
 
