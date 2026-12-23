@@ -1,8 +1,10 @@
 class_name HealingBeam
 extends Area2D
 ## Sunlight to heal in: while the cat stands still in it on the ground, it
-## gains half a heart every HALF_HEART seconds. Moving, jumping, attacking or
-## being hit pauses that; walking out starts the half heart in progress again.
+## gains half a heart every HALF_HEART seconds (sooner with a bonus from a skill
+## or equipment: GameState.set_beam_healing_modifier). Moving, jumping,
+## attacking or being hit pauses that; walking out starts the half heart in
+## progress again.
 ## There's no end to it, but it saves nothing, refills no energy and brings no
 ## enemies back: that's what cat beds are for.
 ##
@@ -16,7 +18,7 @@ extends Area2D
 ## enemy may be placed within its attack distance of one (SpawnRules).
 
 const BEAM := preload("res://shaders/healing_beam.gdshader")
-const HALF_HEART := 1.5
+const HALF_HEART := 0.75
 ## How far either side of its middle the cat can stand.
 const REACH := 26.0
 const WIDTH := 128.0
@@ -117,10 +119,10 @@ func is_healing() -> bool:
 func _physics_process(delta: float) -> void:
 	if not is_healing():
 		return
-	_progress += delta
+	_progress += delta * GameState.beam_healing_multiplier()
 	if _progress < HALF_HEART:
 		return
-	_progress = 0.0
+	_progress -= HALF_HEART
 	_since_gain = 0.0
 	GameState.heal(0.5)
 	if _is_full():

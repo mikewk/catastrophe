@@ -5,10 +5,14 @@ breather before or after a hard stretch without going back to a cat bed.
 
 ## What it does
 
-- Standing still in it on the ground, the cat gains half a heart every 1.5 s
+- Standing still in it on the ground, the cat gains half a heart every 0.75 s
   (`HALF_HEART`). Moving, jumping, attacking or being hit pauses that
   (`Player.is_still`); leaving starts the half heart in progress again. What's
   gained is kept.
+- Skills and equipment can change how fast: `GameState.set_beam_healing_modifier(source,
+  bonus)`, one fractional bonus for each source, added together (0.5 is 50%
+  faster, -0.5 half as fast), and 0 takes it off. Whatever grants one sets it
+  again when a game's loaded or a new one starts, which clear them all.
 - As often as it likes. It saves nothing, refills no energy, and brings no
   enemies back: those are for [cat beds](save-points.md).
 

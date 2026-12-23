@@ -2844,16 +2844,16 @@ func _sun_checks() -> void:
 	await _frames(half - 10)
 	_check(beam.is_healing() and GameState.hearts == 2.0 and coat.get_shader_parameter(&"heal") > 0.9, "standing still in it, the cat glows")
 	await _frames(20)
-	_check(GameState.hearts == 2.5, "and after a second and a half, has half a heart more")
+	_check(GameState.hearts == 2.5, "and after three quarters of a second, has half a heart more")
 	# Moving about in it pauses that; what it's gained it keeps.
-	await _frames(half / 2)
+	await _frames(half / 4)
 	for i in 6:
 		await _hold(&"move_left" if i % 2 == 0 else &"move_right", 14)
 	await _frames(4)
 	_check(GameState.hearts == 2.5 and absf(player.global_position.x - beam.global_position.x) < HealingBeam.REACH, "moving about in it, no more")
 	await _frames(half / 2 + 8)
 	_check(GameState.hearts == 3.0, "still again, it goes on from where it was")
-	await _frames(half - 20)
+	await _frames(half / 3)
 	player.place_at(beam.global_position + Vector2(-80, 0))
 	await _frames(30)
 	_check(coat.get_shader_parameter(&"heal") == 0.0, "out of it, the glow goes")
@@ -2867,6 +2867,24 @@ func _sun_checks() -> void:
 	GameState.hearts = 3.5
 	await _frames(half + 60)
 	_check(GameState.hearts == 4.0, "and heals again if it's hurt again")
+	# Skills and equipment change how fast it goes, their bonuses adding up.
+	GameState.max_hearts = 12
+	var gained := func() -> float:
+		GameState.hearts = 1.0
+		beam._progress = 0.0
+		await _frames(half * 4 + 4)
+		return GameState.hearts - 1.0
+	var plain: float = await gained.call()
+	GameState.set_beam_healing_modifier(&"skill", 0.5)
+	GameState.set_beam_healing_modifier(&"collar", 0.5)
+	var faster: float = await gained.call()
+	GameState.set_beam_healing_modifier(&"skill", 0.0)
+	GameState.set_beam_healing_modifier(&"collar", -0.5)
+	var slower: float = await gained.call()
+	GameState.set_beam_healing_modifier(&"collar", 0.0)
+	_check(plain == 2.0 and faster == 4.0 and slower == 1.0 and GameState.beam_healing_multiplier() == 1.0,
+			"skills and equipment make it faster or slower (%.1f, %.1f, %.1f hearts in 3 s)" % [plain, faster, slower])
+	GameState.max_hearts = GameState.STARTING_HEARTS
 	_check(GameState.current_bed == "" and not Saves.can_load(1), "it isn't a save point")
 	GameState.beat_enemy(CELLAR, "RatGrey1")
 	GameState.hearts = 3.5

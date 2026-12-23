@@ -63,6 +63,7 @@ var bonus_stamina := 0.0
 var stamina_regen_multiplier := 1.0
 var stamina_cost_multiplier := 1.0
 var _scratch_modifiers: Dictionary[StringName, float] = {}
+var _beam_modifiers: Dictionary[StringName, float] = {}
 var max_stamina: float:
 	get:
 		return STARTING_STAMINA + bonus_stamina
@@ -259,6 +260,7 @@ func new_game() -> void:
 	stamina_regen_multiplier = 1.0
 	stamina_cost_multiplier = 1.0
 	_scratch_modifiers.clear()
+	_beam_modifiers.clear()
 	_abilities.clear()
 	_world_flags.clear()
 	abilities_reset.emit()
@@ -713,6 +715,23 @@ func set_scratch_range_modifier(source: StringName, bonus: float) -> void:
 func scratch_range_multiplier() -> float:
 	var factor := 1.0
 	for bonus in _scratch_modifiers.values():
+		factor += bonus
+	return maxf(0.0, factor)
+
+
+## How much faster (or slower, below zero) healing beams heal the cat, for
+## skills and equipment: one fractional bonus per source, added together (0.5
+## is 50% faster). Setting zero removes it.
+func set_beam_healing_modifier(source: StringName, bonus: float) -> void:
+	if bonus == 0.0:
+		_beam_modifiers.erase(source)
+	else:
+		_beam_modifiers[source] = bonus
+
+
+func beam_healing_multiplier() -> float:
+	var factor := 1.0
+	for bonus in _beam_modifiers.values():
 		factor += bonus
 	return maxf(0.0, factor)
 

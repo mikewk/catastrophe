@@ -48,7 +48,7 @@ integrating code. Technical approaches and sample items remain proposals.
 - [x] Preserve [portal respawns and difficulty rules](../../README.md#spawn-points-dying-and-difficulty) on Easy and Normal. Approved change: on Hard, dying goes back to the last save point.
 - [ ] Track per-save ownership and shared equipment. Enforce the save-point restriction in equipment logic and UI.
 - [ ] Define stacking, limits and cleanup for numerical and unique effects. Reapply once on load or stat reset. Check for duplicate event handlers.
-- [ ] Respect [scratch reach](scratch.md), including fixed downward reach for pogo spacing. Check movement bonuses against ability gates and timed routes.
+- [ ] Respect [scratch reach](scratch.md), including fixed downward reach for pogo spacing. [Healing beams](healing-beams.md) take bonuses too. Check movement bonuses against ability gates and timed routes.
 - [ ] Persist profile unlocks and per-cat preferences separately. Handle older profiles, unavailable items and new saves.
 
 ### B1. Replace reused character animations first

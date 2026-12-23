@@ -293,7 +293,7 @@ room's enemies come back.
 ### Healing beams
 
 A **healing beam** (`HealingBeam`; `sun x y` in a room's decor file) gives the
-cat back half a heart every 1.5 s while it stands still in it: a shaft of sun
+cat back half a heart every 0.75 s while it stands still in it: a shaft of sun
 outdoors, a curtain of light indoors, in its zone's colour. It can be used
 any number of times, and doesn't save, refill energy or bring enemies back. No
 enemy may be placed within its attack distance of one. See
