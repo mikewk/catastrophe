@@ -204,11 +204,8 @@ func _update_sprite(delta: float, entered: bool) -> void:
 				var pose := &"wall_sprint" if upward > player.climb_speed else &"wall_climb"
 				_play(pose, upward / player.climb_speed)
 		Player.State.WALL_SLIDE:
-			sprite.rotation = PI / 2.0
-			sprite.flip_h = false
-			sprite.flip_v = f > 0
 			sprite.position.x -= f * 4.0
-			_hold(&"run", 2)
+			_play(&"wall_slide")
 		Player.State.SPIN:
 			_spin_angle += SPIN_SPEED * delta * -f
 			sprite.rotation = _spin_angle

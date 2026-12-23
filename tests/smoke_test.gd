@@ -382,8 +382,16 @@ func _run() -> void:
 	await _tap(&"jump")
 	await _frames(30)
 	_check(player.state == Player.State.WALL_SLIDE, "without Wall Climb the cat slides instead of clinging")
+	_check(sprite.animation == &"wall_slide" and sprite.is_playing() and sprite.rotation == 0.0
+			and sprite.flip_h == (player.facing > 0) and not sprite.flip_v
+			and sprite.position == Vector2(-4 * player.facing, -14), "braced slide faces the wall upright")
+	var slide_frame := sprite.frame
+	await _frames(5)
+	_check(sprite.animation == &"wall_slide" and sprite.frame != slide_frame, "braced slide advances")
 	Input.action_release(&"move_left")
 	GameState.unlock_ability(GameState.WALL_CLIMB)
+	await _frames(3)
+	_check(sprite.animation != &"wall_slide", "releasing the wall stops the slide animation")
 	_teleport(69, 41)
 	await _frames(10)
 	GameState.refill()  # The wall jump checks above spent stamina on double jumps.

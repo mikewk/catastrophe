@@ -17,6 +17,7 @@ const ANIMATIONS := {
 	"run": ["RUN.png", 14.0, true],
 	"wall_climb": ["WALL_CLIMB.png", 14.0, true],
 	"wall_hang": ["WALL_HANG.png", 1.0 / 0.12, true],
+	"wall_slide": ["WALL_SLIDE.png", 20.0, true],
 	"wall_sprint": ["WALL_SPRINT.png", 14.0, true],
 	"attack": ["ATTACK 1.png", 20.0, false],
 	"attack_up": ["ATTACK_UP.png", 25.0, false],

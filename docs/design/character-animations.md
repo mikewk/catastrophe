@@ -2,7 +2,7 @@
 
 Astra · December 23, 2026 · [Customization plan](player-customization.md)
 
-B1 covers 17 new animations and 96 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
+B1 covers 17 new animations and 117 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
 
 ## 01 · Wall study ready for review
 
@@ -38,7 +38,7 @@ Each numbered task can be picked up independently after its prerequisites. Count
 - [x] 01. Produce the three wall poses for both cats and the mirrored equipment comparison. Revision 2 approved.
 - [x] 02a. Normal wall_climb (A) and upward wall_sprint (B), eight frames each. See [Appearance](appearance.md) for selection and playback.
 - [x] 02b. Relaxed wall hang (B) with breathing, a blink and tail movement. Movement interrupts immediately.
-- [ ] 02c. Complete wall_slide (3) at 8 FPS, replacing rotated run art. Check wall jumps, releases and landings.
+- [x] 02c. Braced wall_slide (A), 24 frames at 20 FPS for both coats. Retain controlled descent as reversed wall_climb.
 - [ ] 03. Add ladder_climb (8) in slight three-quarter view at 14 FPS relative to 100 px/s, reverse down and hold 0 at rest. Add wall_strain (2) on locked upward attempts only. Preserve the 0.18 s tug, red flash and two-pixel lift.
 - [ ] 04. Add push (6) at 8 FPS. Plant front paws, cycle rear paws. Keep is_pushing_wall() and check walls and blocked bales.
 - [ ] 05. Add trap_tug (3) and jump_fail (3) sampled over 0.18 s. Keep displacement, bright trap flash and red lockout flash. Update the grub AI test that expects jump.
