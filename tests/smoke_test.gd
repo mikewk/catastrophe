@@ -1864,6 +1864,31 @@ func _test_world_checks() -> void:
 			and SpawnRules.min_distance("ooze_rot", Enemy.Rank.NORMAL) == SpawnRules.MIN_DISTANCE
 			and SpawnRules.time_to_hit("rat_grey", 0, SpawnRules.min_distance("rat_grey", 0)) >= SpawnRules.REACT,
 			"fast enemies must be placed further off than slow ones, never nearer than 6 tiles")
+	# Cat beds are stricter: no enemy within its attack distance of one.
+	var no_attack := SpawnRules.THREATS.keys().filter(func(id: String) -> bool:
+			var a: Variant = SpawnRules.THREATS[id].get("attack")
+			return not a is float and not (a is Array and a.size() == 3))
+	_check(no_attack.is_empty(), "every enemy type has an attack distance %s" % str(no_attack))
+	var made := Node2D.new()
+	var spots := Node2D.new()
+	spots.name = "Spawns"
+	made.add_child(spots)
+	for n: String in ["Bed", "PortalW8"]:
+		var spot := Marker2D.new()
+		spot.name = n
+		spots.add_child(spot)
+	var caster := (load("res://scenes/enemies/bestiary_enemy.tscn") as PackedScene).instantiate() as BestiaryEnemy
+	caster.creature_id = "wisp_arcane"  # casts from 160 px, slowly
+	made.add_child(caster)
+	caster.position.x = 158.0
+	var inside := SpawnRules.violations(made).map(func(v: Array) -> String: return v[1])
+	caster.position.x = 162.0
+	var outside := SpawnRules.violations(made)
+	made.free()
+	_check(inside == ["Bed"] and outside.is_empty(), "an enemy may be by a portal, but not within its attack distance of a bed %s %s" % [str(inside), str(outside)])
+	_check(SpawnRules.min_bed_distance("skull_ember", Enemy.Rank.ELITE) > SpawnRules.min_bed_distance("skull_ember", Enemy.Rank.NORMAL)
+			and SpawnRules.min_bed_distance("jelly_frost", Enemy.Rank.NORMAL) >= SpawnRules.MIN_DISTANCE,
+			"it goes by rank, and never less than the usual 6 tiles")
 	# Portals that only partly line up on the world grid, each still linking
 	# both ways.
 	var partial := []
@@ -2523,6 +2548,29 @@ func _save_checks() -> void:
 	var beaten := _living()
 	await _rest_here()
 	_check(were > 0 and beaten == 0 and _living() == were, "resting brings the room's enemies back (%d, %d, %d)" % [were, beaten, _living()])
+	# Beaten, they stay beaten when the room's entered again; the others
+	# don't go. Resting anywhere brings back every room's.
+	var room := func(id: String) -> void:
+		game.load_room(load(WorldData.room(id).scene))
+		await _frames(2)
+	var one := game.current_room.find_children("*", "Enemy", true, false)[0] as Enemy
+	one._die()
+	await room.call("test_world_down")
+	var down := _living()
+	game.clear_enemies()
+	await room.call(PANTRY)
+	var again := _living()
+	await room.call("test_world_down")
+	var down_again := _living()
+	_check(again == were - 1 and down > 0 and down_again == 0, "coming back into a room, the ones beaten aren't there, and only those (%d of %d; %d of %d)" % [again, were, down_again, down])
+	game.load_room(load(HUB))
+	await _frames(2)
+	await _rest_here()
+	await room.call("test_world_down")
+	var down_rested := _living()
+	await room.call(PANTRY)
+	_check(down_rested == down and _living() == were, "resting in one room brings back every room's (%d, %d)" % [down_rested, _living()])
+	await _rest_here()
 	var ai: EnemyAI = null
 	for e in game.current_room.find_children("*", "BestiaryEnemy", true, false):
 		ai = (e as BestiaryEnemy).ai
@@ -2543,6 +2591,7 @@ func _save_checks() -> void:
 	var resumed := Saves.resume(1)
 	game.go_to_bed()
 	await _frames(5)
+	_check(_living() == were, "a saved game starts with every enemy there")
 	_check(resumed and Saves.slot == 1 and Saves.play_time >= 3900.0 and game.current_room_id == PANTRY and player.is_asleep()
 			and player.global_position.distance_to(_cat_bed().global_position) < 1.0, "a saved game starts asleep in the last bed")
 	_check(GameState.has_ability(&"double_jump") and not GameState.has_ability(&"dash") and GameState.has_world_flag("test_valve")
@@ -2569,8 +2618,11 @@ func _save_checks() -> void:
 		await _walk_out("test_world_kitchen", Vector2(47 * TILE, 16 * TILE), &"move_right")
 		GameState.current_bed = "test_world_hub"
 		game.clear_enemies()
+		GameState.beat_enemy("test_world_down", "Entities/SlimeGreen1")
 		await _frames(60)
 		await _die_here()
+		_check(GameState.is_enemy_beaten("test_world_down", "Entities/SlimeGreen1") == (level != GameState.Difficulty.HARD),
+				"dying on %s %s other rooms' enemies" % [GameState.difficulty_name(), "brings back" if level == GameState.Difficulty.HARD else "doesn't bring back"])
 		if level == GameState.Difficulty.HARD:
 			_check(game.current_room_id == "test_world_hub" and player.is_asleep() and GameState.hearts == GameState.max_hearts
 					and GameState.has_ability(&"double_jump") and game._fade.color.a < 0.01,

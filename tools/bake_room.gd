@@ -122,8 +122,10 @@ extends Node
 ##                                       standing on the bottom of cell
 ##                                       (x, y); a flyer hovers above it, a
 ##                                       fungus grows on the nearest surface.
-##                                       Enemies come back each time the room
-##                                       is entered
+##                                       Once beaten, it's gone until the cat
+##                                       rests. Never within its attack
+##                                       distance of a cat bed (SpawnRules):
+##                                       the room won't bake
 ##   spawn <portal id> x y               the spawn point for that portal
 ##                                       (e.g. W8), standing on the bottom of
 ##                                       cell (x, y), instead of the one the
@@ -599,8 +601,17 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	_place_bales(root, entities, bale_cells, Vector2i(2, 2))
 	_place_bales(root, entities, stack_cells, Vector2i(2, 4))
 	_apply_decor(room_name, root, terrain, lines)
+	var by_bed := false
 	for v: Array in SpawnRules.violations(root):
+		if v[1] == String(SpawnRules.BED):
+			by_bed = true
+			push_error("%s: %s is %d px from the cat bed; at least %d, clear of its attacks (SpawnRules)" % [room_name, v[0], v[2], v[3]])
+			continue
 		push_warning("%s: %s is %d px from spawn point %s; at least %d (SpawnRules)" % [room_name, v[0], v[2], v[1], v[3]])
+
+	if by_bed:
+		root.free()
+		return ERR_INVALID_DATA
 
 	# Test rooms are exempt from the 3x4 screen limit on game rooms.
 	var size := Vector2(terrain.get_used_rect().size * TILE)

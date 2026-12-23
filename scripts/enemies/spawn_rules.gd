@@ -18,62 +18,73 @@ extends RefCounted
 ## These are worked out from the AI scripts' numbers and leaned on the safe
 ## side; update a type's line when its AI changes.
 ##
-## The room baker warns when an enemy is too near a spawn point
-## (tools/bake_room.gd), and the smoke tests check the test world.
+## Save points are stricter: no enemy may be placed within its attack
+## distance (`attack`, px; by rank if it's a list) of a cat bed, however long
+## its attack would take. That's how far off it goes for the cat from: where
+## it lunges, leaps, dives, shoots or casts from, or where it starts its rush
+## (a rat, a grub). For one that only drifts or hops after the cat to touch
+## it, it's just its touch. It's measured in a straight line, walls or no,
+## and it's all on top of the rules above.
+##
+## The room baker won't bake a room with an enemy too near its bed, and warns
+## of one too near any other spawn point (tools/bake_room.gd); the smoke
+## tests check the test world for both.
 
 const TILE := 16.0
 const REACT := 1.0
 const MIN_DISTANCE := 6.0 * TILE
+## The spawn point at a room's cat bed (the baker names it).
+const BED := &"Bed"
 
 const THREATS := {
-	"slime_green": {"move": 50.0, "reach": 64.0, "windup": 0.4},
-	"slime_blood": {"move": 70.0, "reach": 96.0, "windup": 0.4},
-	"slime_void": {"move": 60.0, "reach": 16.0, "windup": 0.5},
-	"ooze_rot": {"move": 18.0, "reach": 12.0, "windup": 0.0},
-	"ooze_brine": {"move": 22.0, "reach": 12.0, "windup": 0.0, "range": 120.0, "shot": 120.0, "shot_windup": 1.5},
-	"cube_gel": {"move": 18.0, "reach": 32.0, "windup": 1.5},
-	"bat_brown": {"move": 40.0, "reach": 12.0, "windup": 0.0, "range": 112.0, "shot": 210.0, "shot_windup": 1.0},
-	"bat_void": {"move": 48.0, "reach": 12.0, "windup": 0.0, "range": 144.0, "shot": 170.0, "shot_windup": 1.5},
-	"ghost_pale": {"move": 42.0, "reach": 12.0, "windup": 0.0},
-	"ghost_void": {"move": 22.0, "reach": 64.0, "windup": 2.0},
-	"wisp_arcane": {"move": 30.0, "reach": 12.0, "windup": 0.0, "range": 160.0, "shot": 45.0, "shot_windup": 1.0},
-	"wisp_ember": {"move": 45.0, "reach": 36.0, "windup": 1.0},
-	"spider_black": {"move": 0.0, "reach": 12.0, "windup": 0.0, "range": 176.0, "shot": 200.0, "shot_windup": 0.2},
-	"spider_venom": {"move": 26.0, "reach": 64.0, "windup": 0.5, "range": 176.0, "shot": 120.0, "shot_windup": 0.5},
-	"beetle_iron": {"move": 18.0, "reach": 12.0, "windup": 0.0},
-	"beetle_venom": {"move": 20.0, "reach": 64.0, "windup": 0.3},
-	"rat_grey": {"move": 150.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 1.0, 1.2]},
-	"rat_plague": {"move": 60.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 1.5, 1.6]},
-	"grub_pale": {"move": 60.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 2.0, 4.5]},
-	"grub_rot": {"move": 60.0, "reach": 12.0, "windup": 0.0},
-	"snake_venom": {"move": 30.0, "reach": 32.0, "windup": 0.5},
-	"snake_void": {"move": 30.0, "reach": 12.0, "windup": 0.0, "range": 192.0, "shot": 110.0, "shot_windup": 0.5},
-	"hand_flesh": {"move": 60.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 1.5, 2.0]},
-	"hand_grave": {"move": 0.0, "reach": 32.0, "windup": 0.0},
-	"crow_black": {"move": 120.0, "reach": 12.0, "windup": 0.5},
-	"crow_plague": {"move": 40.0, "reach": 0.0, "windup": 0.0},
-	"skull_ember": {"move": 0.0, "reach": 12.0, "windup": 0.0, "range": 128.0, "shot": 160.0, "shot_windup": 0.4, "rank_speed": [1.0, 1.5, 1.5]},
-	"skull_void": {"move": 20.0, "reach": 32.0, "windup": 0.0},
-	"skeleton_bone": {"move": 42.0, "reach": 24.0, "windup": 0.5},
-	"skeleton_cursed": {"move": 42.0, "reach": 12.0, "windup": 0.0, "range": 192.0, "shot": 120.0, "shot_windup": 0.5},
-	"bonepile_bone": {"move": 0.0, "reach": 0.0, "windup": 0.0, "range": 64.0, "shot": 100.0, "shot_windup": 0.5},
-	"bonepile_grave": {"move": 0.0, "reach": 0.0, "windup": 0.0, "range": 96.0, "shot": 100.0, "shot_windup": 1.0},
-	"shade_void": {"move": 24.0, "reach": 0.0, "windup": 0.0, "range": 160.0, "shot": 40.0, "shot_windup": 1.0},
-	"shade_blood": {"move": 24.0, "reach": 12.0, "windup": 2.0},
-	"mimic_wood": {"move": 0.0, "reach": 48.0, "windup": 0.0},
-	"mimic_grave": {"move": 0.0, "reach": 0.0, "windup": 0.0, "range": 48.0, "shot": 100.0, "shot_windup": 0.5},
-	"eye_blood": {"move": 30.0, "reach": 0.0, "windup": 0.0},
-	"eye_void": {"move": 30.0, "reach": 0.0, "windup": 0.0, "range": 400.0, "shot": 4000.0, "shot_windup": 1.0},
-	"eye_venom": {"move": 70.0, "reach": 96.0, "windup": 1.0},
-	"fungus_blood": {"move": 0.0, "reach": 12.0, "windup": 0.0},
-	"fungus_rot": {"move": 0.0, "reach": 0.0, "windup": 0.0},
-	"jelly_frost": {"move": 30.0, "reach": 12.0, "windup": 0.0},
-	"jelly_venom": {"move": 30.0, "reach": 12.0, "windup": 0.0},
-	"imp_ember": {"move": 70.0, "reach": 12.0, "windup": 0.0, "range": 128.0, "shot": 210.0, "shot_windup": 0.5},
-	"imp_void": {"move": 70.0, "reach": 0.0, "windup": 0.0, "range": 160.0, "shot": 100.0, "shot_windup": 0.5},
+	"slime_green": {"attack": 80.0, "move": 50.0, "reach": 64.0, "windup": 0.4},
+	"slime_blood": {"attack": 128.0, "move": 70.0, "reach": 96.0, "windup": 0.4},
+	"slime_void": {"attack": 96.0, "move": 60.0, "reach": 16.0, "windup": 0.5},
+	"ooze_rot": {"attack": 176.0, "move": 18.0, "reach": 12.0, "windup": 0.0},
+	"ooze_brine": {"attack": 176.0, "move": 22.0, "reach": 12.0, "windup": 0.0, "range": 120.0, "shot": 120.0, "shot_windup": 1.5},
+	"cube_gel": {"attack": 56.0, "move": 18.0, "reach": 32.0, "windup": 1.5},
+	"bat_brown": {"attack": 112.0, "move": 40.0, "reach": 12.0, "windup": 0.0, "range": 112.0, "shot": 210.0, "shot_windup": 1.0},
+	"bat_void": {"attack": 144.0, "move": 48.0, "reach": 12.0, "windup": 0.0, "range": 144.0, "shot": 170.0, "shot_windup": 1.5},
+	"ghost_pale": {"attack": 12.0, "move": 42.0, "reach": 12.0, "windup": 0.0},
+	"ghost_void": {"attack": [64.0, 80.0, 48.0], "move": 22.0, "reach": 64.0, "windup": 2.0},
+	"wisp_arcane": {"attack": 160.0, "move": 30.0, "reach": 12.0, "windup": 0.0, "range": 160.0, "shot": 45.0, "shot_windup": 1.0},
+	"wisp_ember": {"attack": [35.0, 52.0, 35.0], "move": 45.0, "reach": 36.0, "windup": 1.0},
+	"spider_black": {"attack": 176.0, "move": 0.0, "reach": 12.0, "windup": 0.0, "range": 176.0, "shot": 200.0, "shot_windup": 0.2},
+	"spider_venom": {"attack": 128.0, "move": 26.0, "reach": 64.0, "windup": 0.5, "range": 176.0, "shot": 120.0, "shot_windup": 0.5},
+	"beetle_iron": {"attack": 12.0, "move": 18.0, "reach": 12.0, "windup": 0.0},
+	"beetle_venom": {"attack": 64.0, "move": 20.0, "reach": 64.0, "windup": 0.3},
+	"rat_grey": {"attack": 96.0, "move": 150.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 1.0, 1.2]},
+	"rat_plague": {"attack": 128.0, "move": 60.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 1.5, 1.6]},
+	"grub_pale": {"attack": [128.0, 192.0, 128.0], "move": 60.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 2.0, 4.5]},
+	"grub_rot": {"attack": 128.0, "move": 60.0, "reach": 12.0, "windup": 0.0},
+	"snake_venom": {"attack": 48.0, "move": 30.0, "reach": 32.0, "windup": 0.5},
+	"snake_void": {"attack": 192.0, "move": 30.0, "reach": 12.0, "windup": 0.0, "range": 192.0, "shot": 110.0, "shot_windup": 0.5},
+	"hand_flesh": {"attack": 200.0, "move": 60.0, "reach": 12.0, "windup": 0.0, "rank_speed": [1.0, 1.5, 2.0]},
+	"hand_grave": {"attack": 32.0, "move": 0.0, "reach": 32.0, "windup": 0.0},
+	"crow_black": {"attack": 96.0, "move": 120.0, "reach": 12.0, "windup": 0.5},
+	"crow_plague": {"attack": 12.0, "move": 40.0, "reach": 0.0, "windup": 0.0},
+	"skull_ember": {"attack": [128.0, 192.0, 128.0], "move": 0.0, "reach": 12.0, "windup": 0.0, "range": 128.0, "shot": 160.0, "shot_windup": 0.4, "rank_speed": [1.0, 1.5, 1.5]},
+	"skull_void": {"attack": 32.0, "move": 20.0, "reach": 32.0, "windup": 0.0},
+	"skeleton_bone": {"attack": [24.0, 56.0, 72.0], "move": 42.0, "reach": 24.0, "windup": 0.5},
+	"skeleton_cursed": {"attack": 160.0, "move": 42.0, "reach": 12.0, "windup": 0.0, "range": 192.0, "shot": 120.0, "shot_windup": 0.5},
+	"bonepile_bone": {"attack": 80.0, "move": 0.0, "reach": 0.0, "windup": 0.0, "range": 64.0, "shot": 100.0, "shot_windup": 0.5},
+	"bonepile_grave": {"attack": 160.0, "move": 0.0, "reach": 0.0, "windup": 0.0, "range": 96.0, "shot": 100.0, "shot_windup": 1.0},
+	"shade_void": {"attack": 160.0, "move": 24.0, "reach": 0.0, "windup": 0.0, "range": 160.0, "shot": 40.0, "shot_windup": 1.0},
+	"shade_blood": {"attack": 128.0, "move": 24.0, "reach": 12.0, "windup": 2.0},
+	"mimic_wood": {"attack": 48.0, "move": 0.0, "reach": 48.0, "windup": 0.0},
+	"mimic_grave": {"attack": 48.0, "move": 0.0, "reach": 0.0, "windup": 0.0, "range": 48.0, "shot": 100.0, "shot_windup": 0.5},
+	"eye_blood": {"attack": 128.0, "move": 30.0, "reach": 0.0, "windup": 0.0},
+	"eye_void": {"attack": 320.0, "move": 30.0, "reach": 0.0, "windup": 0.0, "range": 400.0, "shot": 4000.0, "shot_windup": 1.0},
+	"eye_venom": {"attack": 96.0, "move": 70.0, "reach": 96.0, "windup": 1.0},
+	"fungus_blood": {"attack": 12.0, "move": 0.0, "reach": 12.0, "windup": 0.0},
+	"fungus_rot": {"attack": 48.0, "move": 0.0, "reach": 0.0, "windup": 0.0},
+	"jelly_frost": {"attack": 12.0, "move": 30.0, "reach": 12.0, "windup": 0.0},
+	"jelly_venom": {"attack": 12.0, "move": 30.0, "reach": 12.0, "windup": 0.0},
+	"imp_ember": {"attack": 128.0, "move": 70.0, "reach": 12.0, "windup": 0.0, "range": 128.0, "shot": 210.0, "shot_windup": 0.5},
+	"imp_void": {"attack": 160.0, "move": 70.0, "reach": 0.0, "windup": 0.0, "range": 160.0, "shot": 100.0, "shot_windup": 0.5},
 }
 ## For a type not in THREATS: a quick one, to be safe.
-const UNKNOWN := {"move": 150.0, "reach": 16.0, "windup": 0.0}
+const UNKNOWN := {"attack": 192.0, "move": 150.0, "reach": 16.0, "windup": 0.0}
 
 
 ## How long `id` of `rank` takes to land a hit on a still cat `d` px away.
@@ -95,6 +106,17 @@ static func time_to_hit(id: String, rank: int, d: float) -> float:
 	return best
 
 
+## How far off `id` of `rank` attacks the cat from.
+static func attack_distance(id: String, rank: int) -> float:
+	var attack: Variant = (THREATS.get(id, UNKNOWN) as Dictionary).attack
+	return attack[rank] if attack is Array else attack
+
+
+## The nearest it may be placed to a cat bed: past its attack distance too.
+static func min_bed_distance(id: String, rank: int) -> float:
+	return maxf(min_distance(id, rank), attack_distance(id, rank) + 1.0)
+
+
 ## The nearest an enemy `id` of `rank` may be placed to a spawn point.
 static func min_distance(id: String, rank: int) -> float:
 	var d := MIN_DISTANCE
@@ -112,9 +134,11 @@ static func violations(room: Node) -> Array:
 		return out
 	for e in room.find_children("*", "BestiaryEnemy", true, false):
 		var enemy := e as BestiaryEnemy
-		var least := min_distance(enemy.creature_id, enemy.rank)
+		var by_portal := min_distance(enemy.creature_id, enemy.rank)
+		var by_bed := min_bed_distance(enemy.creature_id, enemy.rank)
 		# The baker puts Spawns and Entities at the room's origin.
 		for s in spawns.get_children():
+			var least := by_bed if s.name == BED else by_portal
 			var d := (s as Node2D).position.distance_to(enemy.position)
 			if d < least:
 				out.append([String(enemy.name), String(s.name), roundf(d), least])

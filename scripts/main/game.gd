@@ -115,18 +115,36 @@ func _swap_room(room_scene: PackedScene) -> void:
 		rooms.remove_child(current_room)
 		current_room.queue_free()
 	current_room = room_scene.instantiate()
-	rooms.add_child(current_room)
-	player.set_camera_limits(current_room.get_bounds())
-	for bed in current_room.find_children("*", "CatBed", true, false):
-		(bed as CatBed).rest_wanted.connect(rest)
-	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
 	current_room_id = current_room.room_id
 	if current_room_id == "":
 		current_room_id = room_scene.resource_path.get_file().get_basename()
 	if not WorldData.has_room(current_room_id):
 		current_room_id = ""
+	_leave_out_beaten()
+	rooms.add_child(current_room)
+	player.set_camera_limits(current_room.get_bounds())
+	for bed in current_room.find_children("*", "CatBed", true, false):
+		(bed as CatBed).rest_wanted.connect(rest)
+	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
 	GameState.visit_room(current_room_id)
 	room_changed.emit(current_room_id)
+
+
+## In the world, enemies beaten since the cat last rested aren't there when
+## their room's entered again (GameState.beat_enemy); the rest are noted as
+## they're beaten. Only the ones placed in the room count, not any that
+## others call up or turn into. The test rooms have no beds to bring them
+## back, so there they always come back.
+func _leave_out_beaten() -> void:
+	if current_room_id == "":
+		return
+	var id := current_room_id
+	for enemy: Enemy in current_room.find_children("*", "Enemy", true, false):
+		var enemy_name := String(current_room.get_path_to(enemy))
+		if GameState.is_enemy_beaten(id, enemy_name):
+			enemy.free()  # it's not in the tree yet
+		else:
+			enemy.defeated.connect(GameState.beat_enemy.bind(id, enemy_name))
 
 
 func _physics_process(_delta: float) -> void:
@@ -249,7 +267,7 @@ func _use_spawn(spawn_name: StringName, fallback: Vector2) -> void:
 
 
 ## The cat rests in a bed: it curls up, then behind a quick fade it's
-## refilled, the room starts afresh (its enemies back) and the game's saved.
+## refilled, every room's enemies come back and the game's saved.
 ## It sleeps on until something's pressed.
 func rest(bed: CatBed) -> void:
 	if crossing or not player.can_rest():
@@ -262,6 +280,7 @@ func rest(bed: CatBed) -> void:
 	await _fade_to(1.0, FADE_OUT)
 	GameState.use_bed(current_room_id)
 	GameState.refill()
+	GameState.revive_enemies()
 	_swap_room(load(current_room.scene_file_path))
 	bed = _bed()
 	player.rest_at(bed.global_position, true)
@@ -274,9 +293,10 @@ func rest(bed: CatBed) -> void:
 
 
 ## Puts the cat, asleep, in the last bed it rested in (a saved game's start,
-## and after dying on Hard), its room afresh; or, if it hasn't rested in one
-## yet, where the game started.
+## and after dying on Hard), every room's enemies back; or, if it hasn't
+## rested in one yet, where the game started.
 func go_to_bed() -> void:
+	GameState.revive_enemies()
 	var id := GameState.current_bed
 	if id == "":
 		load_room(start_room)
@@ -317,8 +337,8 @@ func _on_died() -> void:
 
 ## The cat's back after dying. On Hard it's in the last bed it rested in. On
 ## Normal it's by the portal it came in through and the room starts afresh
-## (GameState.resets_room_on_death), as if it had just come in; on Easy the
-## room stays as it was.
+## (GameState.resets_room_on_death), its enemies back; on Easy the room
+## stays as it was.
 func _on_respawned() -> void:
 	if current_room == null or not GameState.resets_room_on_death():
 		return
@@ -328,6 +348,7 @@ func _on_respawned() -> void:
 		create_tween().tween_property(_fade, ^"color:a", 0.0, DEATH_FADE)
 		return
 	var at := player.spawn_position
+	GameState.revive_enemies(current_room_id)
 	_swap_room(load(current_room.scene_file_path))
 	if spawn_point != &"":
 		at = current_room.get_spawn(spawn_point)

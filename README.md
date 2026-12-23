@@ -268,19 +268,27 @@ about 10 tiles; a slime about 6). The baker warns about any that's too near,
 and the smoke tests check the test world. New enemy types need a line in
 `SpawnRules.THREATS`.
 
+**No enemy may be placed within its attack distance of a cat bed.** That's how
+far off the type goes for the cat from (`attack` in its `THREATS` line, by rank
+where it differs): where it lunges, dives, shoots or casts from, or starts its
+rush. It's a straight line, walls or no, and comes on top of the rules above.
+The baker won't bake a room that breaks it.
+
 The difficulty (`GameState.difficulty`: Easy, Normal or Hard, Easy by
 default) is set on the title screen (Difficulty: pick it, or left / right
 on it, to step it), and a saved game keeps its own. For now it decides only
 what dying does: on Easy the room stays as it was (beaten enemies stay
 beaten); on Normal it starts afresh, as if just entered; on Hard the cat goes
-back to the last cat bed it rested in (or where the game started), that room
-afresh.
+back to the last cat bed it rested in (or where the game started), and every
+room's enemies come back.
 
 ### Cat beds and saved games
 
 A **cat bed** (`CatBed`; `bed x y` in a room's decor file, one a room at most)
 is a save point: press up at one and the cat curls up in it, which refills it,
-brings the room's enemies back and saves the game. Any press gets it up. The
+brings every room's enemies back and saves the game. Until then, enemies the
+cat's beaten stay beaten when their room's entered again (in the test rooms,
+which have no beds, they come back). Any press gets it up. The
 test world has one in the hub and one in the pantry, next door to the Double
 Jump shrine. The map marks each one the cat has walked up to, and on Hard
 picks out in gold the one dying goes back to.

@@ -95,8 +95,9 @@ func _process(delta: float) -> void:
 ## past new_game; a saved run keeps its own). For now it decides only what
 ## dying does: on Easy and Normal the cat comes back by the portal it came
 ## into the room through, the room as it was on Easy (enemies beaten stay
-## beaten, the rest where they are), afresh on Normal, as if re-entered; on
-## Hard it goes back to the last cat bed it rested in.
+## beaten, the rest where they are), afresh on Normal, all its enemies back;
+## on Hard it goes back to the last cat bed it rested in, every room's
+## enemies back.
 enum Difficulty { EASY, NORMAL, HARD }
 const DIFFICULTY_NAMES := ["Easy", "Normal", "Hard"]
 var difficulty := Difficulty.EASY
@@ -131,6 +132,32 @@ var found_beds := {}
 var current_bed := ""
 
 
+## Enemies beaten since the cat last rested, by room id: {name: true} of the
+## ones placed there. They stay beaten when the room's entered again; resting
+## in a cat bed brings them all back. Not saved: a saved game starts just
+## rested.
+var _beaten := {}
+
+
+## An enemy placed in room `id` has been beaten.
+func beat_enemy(id: String, enemy_name: String) -> void:
+	if not _beaten.has(id):
+		_beaten[id] = {}
+	_beaten[id][enemy_name] = true
+
+
+func is_enemy_beaten(id: String, enemy_name: String) -> bool:
+	return _beaten.has(id) and _beaten[id].has(enemy_name)
+
+
+## Brings back the enemies beaten in room `id`, or, left out, in every room.
+func revive_enemies(id := "") -> void:
+	if id == "":
+		_beaten.clear()
+	else:
+		_beaten.erase(id)
+
+
 ## The cat's come up to the bed in room `id`: it's on the map from now on.
 func find_bed(id: String) -> void:
 	if WorldData.has_bed(id) and not found_beds.has(id):
@@ -157,6 +184,7 @@ func new_game() -> void:
 	visited_rooms.clear()
 	found_beds.clear()
 	current_bed = ""
+	_beaten.clear()
 	max_hearts = STARTING_HEARTS
 	max_energy = STARTING_ENERGY
 	bonus_stamina = 0.0

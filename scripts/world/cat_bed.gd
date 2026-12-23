@@ -2,7 +2,7 @@ class_name CatBed
 extends Area2D
 ## A cat bed: a save point. Coming up to it finds it (the map marks it from
 ## then on); pressing up at it, the cat curls up in it and sleeps, which
-## refills it, brings the room's enemies back and saves the game (Game.rest
+## refills it, brings every room's enemies back and saves the game (Game.rest
 ## does all that; the bed only asks). A saved game starts in the last bed
 ## rested in, and on Hard, dying goes back to it.
 ##
