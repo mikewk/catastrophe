@@ -6,6 +6,19 @@ B1 covers 15 new animations and 64 new cells per coat, including slope slides an
 
 ## 01 · Wall study ready for review
 
+![Revised wall poses for Sam and Rosie](wall-study/v2/review.png)
+
+Revision 2 is the current candidate. Compare the previous reach with compression, full extension, pull and slide. The nearer rear contact stays at y = 47 across compression and extension, while the head rises 11 pixels. A shorter bent foreleg keeps the paw near eye level. The pull gathers the hind legs. The lower rows mirror the cats with sample gear. Review proportions before animation.
+
+| v2 cell | Head | Neck | Front near / far | Rear near / far |
+| --- | --- | --- | --- | --- |
+| cling | 41,19 | 40,35 | 28,25 / 28,35 | 28,47 / 28,42 |
+| reach | 40,8 | 39,24 | 28,14 / 28,26 | 28,47 / 28,38 |
+| pull | 40,13 | 39,29 | 28,22 / 28,16 | 28,43 / 28,36 |
+| slide | 41,20 | 40,36 | 28,22 / 28,35 | 28,52 / 28,46 |
+
+### First study for comparison
+
 ![Both cats mirrored at a wall with optional sample equipment](wall-study/review.png)
 
 The six transparent 80×64 cells beside this chart are design references outside the game import path. Review silhouette, wall contact, coat markings and gear clearance before completing the cycles. The raised tail distinguishes sliding from a deliberate grip. The equipment is a fit study only. No gameplay or accessory code is included.
