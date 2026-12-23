@@ -3,7 +3,7 @@ extends SceneTree
 ## assets/sprites/player/. Re-run after replacing or adding sheets:
 ##   godot --headless --script res://tools/build_cat_frames.gd
 ##
-## Each sheet is one row of 80x64 frames with the cat facing left and its
+## Read 80x64 cells in row-major order, with the cat facing left and its
 ## feet at y=48.
 
 const FRAME := Vector2i(80, 64)
@@ -46,11 +46,12 @@ func _init() -> void:
 		frames.add_animation(anim_name)
 		frames.set_animation_speed(anim_name, maxf(spec[1], 1.0))
 		frames.set_animation_loop(anim_name, spec[2])
-		for i in sheet.get_width() / FRAME.x:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = sheet
-			atlas.region = Rect2(i * FRAME.x, 0, FRAME.x, FRAME.y)
-			frames.add_frame(anim_name, atlas)
+		for row in sheet.get_height() / FRAME.y:
+			for col in sheet.get_width() / FRAME.x:
+				var atlas := AtlasTexture.new()
+				atlas.atlas = sheet
+				atlas.region = Rect2(col * FRAME.x, row * FRAME.y, FRAME.x, FRAME.y)
+				frames.add_frame(anim_name, atlas)
 	DirAccess.make_dir_recursive_absolute(output.get_base_dir())
 	var err := ResourceSaver.save(frames, output)
 	print("Saved ", output, ": ", error_string(err))

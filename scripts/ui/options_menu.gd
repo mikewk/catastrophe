@@ -268,13 +268,15 @@ func _draw_cat(i: int) -> void:
 	_faces[i].position = _offset() + Vector2(x + 52, 140)
 	_cats[i].position = _offset() + Vector2(x - 50, 150)
 	var frames: SpriteFrames = GameState.COATS[i]
-	# Give the longer breathing loop two preview slots.
-	var hang := POSES.find(&"wall_hang")
-	var slot := int(_time / 1.5) % (POSES.size() + 1)
-	var pose: StringName = POSES[slot - 1 if slot > hang else slot]
-	var t := fmod(_time, 1.5)
-	if slot == hang + 1:
-		t += 1.5
+	# Allow three seconds for the longer wall hang and ladder loops.
+	var t := fmod(_time, 1.5 * (POSES.size() + 2))
+	var pose: StringName = POSES[0]
+	for candidate in POSES:
+		pose = candidate
+		var duration := 3.0 if pose in [&"wall_hang", &"ladder_climb"] else 1.5
+		if t < duration:
+			break
+		t -= duration
 	var count := frames.get_frame_count(pose)
 	var speed := frames.get_animation_speed(pose)
 	if pose == &"wall_sprint":

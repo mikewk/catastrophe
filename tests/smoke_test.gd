@@ -1566,15 +1566,15 @@ func _world_checks() -> void:
 	var ladder_frames := ladder_cat.sprite_frames
 	var cycle_time := ladder_frames.get_frame_count(&"ladder_climb") / ladder_frames.get_animation_speed(&"ladder_climb")
 	await _hold(&"move_up", 18)
-	_check(is_equal_approx(ladder_cat.get_playing_speed() / cycle_time, 5.0)
-			and is_equal_approx(player.velocity.y, -100.0), "ladder ascent advances one cycle per 20 pixels")
+	_check(is_equal_approx(ladder_cat.get_playing_speed() / cycle_time, 2.5)
+			and is_equal_approx(player.velocity.y, -100.0), "ladder ascent advances two strides per 40 pixels")
 	_check(player.state == Player.State.LADDER and ladder_cat.animation == &"ladder_climb"
 			and ladder_cat.rotation == 0.0 and ladder_cat.get_playing_speed() > 0.0,
 			"hub ladder plays the upright rear-view climb")
 	await _frames(4)
 	_check(not ladder_cat.is_playing() and ladder_cat.frame == 0, "resting on a ladder holds the grip")
 	await _hold(&"move_down", 9)
-	_check(is_equal_approx(ladder_cat.get_playing_speed() / cycle_time, -5.0) and ladder_cat.frame != 0,
+	_check(is_equal_approx(ladder_cat.get_playing_speed() / cycle_time, -2.5) and ladder_cat.frame != 0,
 			"ladder descent reverses the climb")
 	await _hold(&"move_up", 45)
 	_check(absf(player.position.y - 18 * TILE) < 1.0, "hub ladder reaches the first platform")
@@ -2420,7 +2420,7 @@ func _check_eye_keys() -> void:
 		var expected := 17 if pose == &"hurt" else (56 if pose == &"attack_up" else 11 * GameState.COATS[0].get_frame_count(pose))
 		if pose == &"ladder_climb":
 			expected = 0  # Rear view, eyes hidden.
-			valid = valid and GameState.COATS[0].get_frame_count(pose) == 32
+			valid = valid and GameState.COATS[0].get_frame_count(pose) == 64
 		if pose == &"wall_hang":
 			expected = 23 * 11  # Frame 17 is a closed-eye blink.
 			valid = valid and GameState.COATS[0].get_frame_count(pose) == 24

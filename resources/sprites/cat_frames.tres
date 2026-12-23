@@ -640,6 +640,134 @@ region = Rect2(2400, 0, 80, 64)
 atlas = ExtResource("ladder_sheet")
 region = Rect2(2480, 0, 80, 64)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder32"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(0, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder33"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(80, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder34"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(160, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder35"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(240, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder36"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(320, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder37"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(400, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder38"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(480, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder39"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(560, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder40"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(640, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder41"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(720, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder42"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(800, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder43"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(880, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder44"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(960, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder45"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1040, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder46"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1120, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder47"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1200, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder48"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1280, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder49"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1360, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder50"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1440, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder51"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1520, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder52"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1600, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder53"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1680, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder54"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1760, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder55"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1840, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder56"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(1920, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder57"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2000, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder58"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2080, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder59"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2160, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder60"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2240, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder61"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2320, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder62"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2400, 64, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ladder63"]
+atlas = ExtResource("ladder_sheet")
+region = Rect2(2480, 64, 80, 64)
+
 [resource]
 animations = [{
 "frames": [{
@@ -873,6 +1001,102 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_ladder31")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder32")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder33")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder34")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder35")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder36")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder37")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder38")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder39")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder40")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder41")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder42")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder43")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder44")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder45")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder46")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder47")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder48")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder49")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder51")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder52")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder53")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder54")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder55")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder56")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder57")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder58")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder59")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder60")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder61")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder62")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ladder63")
 }],
 "loop": 1,
 "name": &"ladder_climb",

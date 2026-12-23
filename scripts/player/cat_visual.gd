@@ -50,8 +50,8 @@ const SPECIAL_FADE := 0.08
 ## gives way to the walk again below WALK_BELOW, so speeds between the two
 ## don't flicker from one to the other.
 const WALK_NATURAL := 60.0
-## Each planted paw moves ten pixels down the sheet over half a cycle.
-const LADDER_STRIDE := 20.0
+## One head cycle spans two 20-pixel strides.
+const LADDER_CYCLE_DISTANCE := 40.0
 const RUN_FROM := 90.0
 const WALK_BELOW := 80.0
 
@@ -185,7 +185,7 @@ func _update_sprite(delta: float, entered: bool) -> void:
 			if absf(player.velocity.y) > 1.0:
 				var frames := sprite.sprite_frames
 				var cycle_time := frames.get_frame_count(&"ladder_climb") / frames.get_animation_speed(&"ladder_climb")
-				_play(&"ladder_climb", -player.velocity.y * cycle_time / LADDER_STRIDE)
+				_play(&"ladder_climb", -player.velocity.y * cycle_time / LADDER_CYCLE_DISTANCE)
 			else:
 				_hold(&"ladder_climb", 0)
 		Player.State.WALL_CLIMB:
