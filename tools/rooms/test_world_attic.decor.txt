@@ -29,3 +29,5 @@ enemy spider_venom 23 16
 enemy slime_green 22 21
 enemy imp_ember 25 8
 enemy ghost_pale 40 10
+# On the left, clear of the enemies.
+bed 8 21

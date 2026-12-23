@@ -50,6 +50,8 @@ def save(source):
         entry = {"zone": info.get("zone", ""), "pos": [int(info["pos"][0]), int(info["pos"][1])]}
         if info.get("size"):
             entry["size"] = [int(info["size"][0]), int(info["size"][1])]
+        if info.get("name"):
+            entry["name"] = str(info["name"])
         lines.append('    %s: %s%s' % (json.dumps(rid), json.dumps(entry), "," if i < len(rooms) - 1 else ""))
     lines.append('  },')
     lines.append('  "links": [')

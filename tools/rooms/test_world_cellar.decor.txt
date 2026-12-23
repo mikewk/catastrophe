@@ -37,3 +37,5 @@ enemy rat_grey 23 9
 enemy ghost_pale 28 5
 enemy grub_pale 34 15
 enemy jelly_frost 33 21
+# By the water heater, where it's warm.
+bed 15 21

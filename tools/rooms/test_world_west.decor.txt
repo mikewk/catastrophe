@@ -26,3 +26,5 @@ enemy spider_venom 13 21
 enemy slime_green 30 21
 enemy ghost_pale 22 6
 enemy imp_ember 28 7
+# By the window.
+bed 23 21

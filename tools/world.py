@@ -214,6 +214,9 @@ def resolve(source, maps=None):
             "tiles": tiles,
             "portals": portals,
         }
+        # What it's called, on the fast travel map.
+        if info.get("name"):
+            rooms[rid]["name"] = str(info["name"])
         # Its cat bed (a save point), if it has one: the map marks it, and a
         # saved game starts there. One a room: a bed goes by its room's id.
         beds = find_beds(rid) if maps is None else []

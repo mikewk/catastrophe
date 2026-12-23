@@ -19,11 +19,17 @@ const WHITE := Color(1, 1, 1)
 const YELLOW := Color(1.0, 0.87, 0.3)
 const GLOW := Color(1.0, 0.78, 0.15)
 const OUTLINE := Color(0.06, 0.04, 0.08)
+const GREY := Color(0.55, 0.53, 0.58)
 
 var text := ""
 var selected := false:
 	set(value):
 		selected = value
+		queue_redraw()
+## Greyed out: it can be selected (to say why), but not chosen.
+var disabled := false:
+	set(value):
+		disabled = value
 		queue_redraw()
 var _time := 0.0
 
@@ -69,7 +75,7 @@ func _origin() -> Vector2:
 
 func _draw() -> void:
 	var at := _origin()
-	if selected:
+	if selected and not disabled:
 		# The glow: the text again in soft yellow, in steps further out,
 		# pulsing.
 		var pulse := 0.75 + 0.25 * sin(_time * 4.0)
@@ -85,4 +91,4 @@ func _draw() -> void:
 		for dy in [-px, 0, px]:
 			if dx != 0 or dy != 0:
 				draw_string(FONT, at + Vector2(dx, dy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, OUTLINE)
-	draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, YELLOW if selected else WHITE)
+	draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, (GREY.lightened(0.35) if selected else GREY) if disabled else (YELLOW if selected else WHITE))

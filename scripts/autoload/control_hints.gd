@@ -131,6 +131,21 @@ func rest() -> String:
 	return pick(binding(&"move_up", true), stick(false) + " up", TOUCH_LABELS.move_up) + ": rest"
 
 
+## How to open a cat bed's menu, asleep in it.
+func bed_menu() -> String:
+	return binding(&"special", true) + ": menu"
+
+
+## The fast travel map's: choosing a bed, going there, and back.
+func travel_help() -> String:
+	if scheme == Scheme.TOUCH:
+		return "Tap a bed to travel there"
+	var way := stick(true)
+	if scheme == Scheme.KEYBOARD:
+		way = "%s %s %s %s" % [binding(&"nav_up", true), binding(&"nav_left", true), binding(&"nav_down", true), binding(&"nav_right", true)]
+	return "%s: choose a bed    %s: travel    %s: back" % [way, binding(&"nav_ok", true), binding(&"nav_back", true)]
+
+
 func room(template: String) -> String:
 	var debug := pick(
 		"F8 debug   F4 room   F1 unlock all   F2 remove all   F3 refill   {pause} pause\nF9 freeze enemies   F10 god mode   F11 hitboxes",

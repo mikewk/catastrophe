@@ -72,7 +72,7 @@ var zoom_target := START_SCALE
 ## The world point (in cells) at the middle of the screen.
 var center := Vector2.ZERO
 var menu: MenuList
-var options := OptionsMenu.new()
+var options: OptionsMenu
 var _time := 0.0
 
 var _dragging := false
@@ -91,8 +91,13 @@ func _init() -> void:
 func _ready() -> void:
 	ControlHints.changed.connect(queue_redraw)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_make_menu()
+
+
+func _make_menu() -> void:
 	menu = MenuList.new(["Continue", "Options", "Exit"], 8, 16.0)
 	add_child(menu)
+	options = OptionsMenu.new()
 	add_child(options)
 	menu.chosen.connect(func(i: int) -> void:
 			if i == 0:
@@ -117,7 +122,8 @@ func open() -> void:
 
 	_dragging = false
 	_touches.clear()
-	menu.select(0)
+	if menu:
+		menu.select(0)
 	_place_menu()
 	var at: Variant = cat_world()
 	if at != null:
@@ -128,11 +134,15 @@ func open() -> void:
 
 
 func close() -> void:
-	if options.visible:
+	if _options_open():
 		options.close()
 	visible = false
 	_dragging = false
 	_touches.clear()
+
+
+func _options_open() -> bool:
+	return options != null and options.visible
 
 
 ## Where the cat is on the world grid (in cells), or null if its room isn't
@@ -174,7 +184,7 @@ func zoom_to(px: float, at: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or options.visible:
+	if not visible or _options_open():
 		return
 	_time += delta
 	var pan := Vector2(Input.get_axis("nav_pan_left", "nav_pan_right"), Input.get_axis("nav_pan_up", "nav_pan_down"))
@@ -191,7 +201,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or options.visible:
+	if not visible or _options_open():
 		return
 	ControlHints.observe(event)
 	if event is InputEventScreenTouch:
@@ -285,28 +295,40 @@ func highlighted_bed() -> String:
 	return GameState.current_bed if GameState.returns_to_bed_on_death() else ""
 
 
-func _draw_bed(id: String) -> void:
-	var gold := id == highlighted_bed()
-	var icon: Texture2D = BED_GOLD if gold else BED
+## Where a bed's mark is on the screen: kept inside its room's box, off the
+## outline.
+func bed_rect(id: String) -> Rect2:
 	var at := to_screen(WorldData.bed_point(id))
-	# Kept inside its room's box, off the outline.
 	var r := WorldData.rect(id)
-	var area := icon.get_size() * (2.0 if scale_px() >= BED_BIG_FROM else 1.0)
+	var area := BED.get_size() * (2.0 if scale_px() >= BED_BIG_FROM else 1.0)
 	var half := area / 2.0
 	var lo := to_screen(Vector2(r.position)) + half + Vector2.ONE * 2.0
 	var hi := to_screen(Vector2(r.end)) - half - Vector2.ONE * 2.0
 	at = Vector2(clampf(at.x, lo.x, maxf(lo.x, hi.x)), clampf(at.y, lo.y, maxf(lo.y, hi.y)))
-	var corner := (at - half).round()
+	return Rect2((at - half).round(), area)
+
+
+func _draw_bed(id: String) -> void:
+	var gold := id == highlighted_bed()
+	var icon: Texture2D = BED_GOLD if gold else BED
+	var ring := bed_rect(id)
 	if gold:
 		var pulse := 0.5 + 0.5 * sin(_time * 4.0)
-		var ring := Rect2(corner, area)
 		draw_rect(ring.grow(4.0), Color(GOLD, 0.18 + 0.2 * pulse))
 		draw_rect(ring.grow(3.0 + roundf(pulse)), Color(GOLD, 0.6 + 0.4 * pulse), false, 1.0)
-	draw_texture_rect(icon, Rect2(corner, area), false)
+	draw_texture_rect(icon, ring, false)
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKDROP)
+	draw_rooms()
+	_draw_beds()
+	_draw_cat()
+	_draw_heading()
+
+
+## The rooms seen, and the links between them.
+func draw_rooms() -> void:
 	var here: String = game.current_room_id if game else ""
 	var s := scale_px()
 	var width := maxf(1.0, roundf(s / 8.0))
@@ -359,8 +381,17 @@ func _draw() -> void:
 	for l: Dictionary in lines:
 		if l.direct:
 			_draw_dashed_over(l, shown, width)
+
+
+func _draw_beds() -> void:
 	for id: String in bed_marks():
 		_draw_bed(id)
+
+
+## The cat, blinking.
+func _draw_cat() -> void:
+	var here: String = game.current_room_id if game else ""
+	var s := scale_px()
 	if here != "":
 		var at: Variant = cat_world()
 		if at != null and fmod(_time, 0.8) < 0.55:
@@ -368,7 +399,11 @@ func _draw() -> void:
 			var d := maxf(3.0, roundf(s / 4.0))
 			draw_rect(Rect2(p - Vector2(d, d) / 2.0 - Vector2.ONE, Vector2(d, d) + Vector2(2, 2)), Color.BLACK)
 			draw_rect(Rect2(p - Vector2(d, d) / 2.0, Vector2(d, d)), CAT)
-	# The title (the zone the cat's in) and the controls.
+
+
+## The title (the zone the cat's in) and the controls.
+func _draw_heading() -> void:
+	var here: String = game.current_room_id if game else ""
 	var title := "MAP"
 	if here != "":
 		title = ZONE_NAMES.get(WorldData.room(here).get("zone", ""), "MAP").to_upper()

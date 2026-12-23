@@ -54,6 +54,7 @@ var current_room: Room
 var current_room_id := ""
 ## Mid-crossing through a portal (the fade), or lying down in a bed.
 var crossing := false
+var travel_scene: Script = TravelScene
 var _fade: ColorRect
 ## The on-screen touch controls (follow the active input on mobile).
 var touch: TouchControls
@@ -84,7 +85,13 @@ func _ready() -> void:
 	touch_layer.add_child(touch)
 	player.respawned.connect(_on_respawned)
 	player.died.connect(_on_died)
+	player.bed_menu_wanted.connect(open_bed_menu)
 	hud.map_screen.game = self
+	hud.travel_map.game = self
+	hud.bed_menu.closed.connect(close_bed_menu)
+	hud.bed_menu.travel_chosen.connect(_open_travel_map)
+	hud.travel_map.closed.connect(_close_travel_map)
+	hud.travel_map.travel_confirmed.connect(travel)
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
 	GameState.new_game()
@@ -311,6 +318,84 @@ func rest(bed: CatBed) -> void:
 	crossing = false
 
 
+## The menu beside the cat, asleep in a bed; the game's held still.
+func open_bed_menu() -> void:
+	if crossing or get_tree().paused or not player.is_asleep() or _bed() == null:
+		return
+	get_tree().paused = true
+	_bed().hush()
+	hud.bed_menu.open(_on_screen(_bed().global_position), current_room_id)
+
+
+## Back to the cat, which sleeps on.
+func close_bed_menu() -> void:
+	hud.bed_menu.close()
+	get_tree().paused = false
+	player.stay_asleep()
+
+
+func _open_travel_map() -> void:
+	hud.bed_menu.hide()
+	hud.travel_map.open()
+
+
+func _close_travel_map() -> void:
+	hud.travel_map.close()
+	hud.bed_menu.open(_on_screen(_bed().global_position), current_room_id)
+
+
+## Whether the bed's menu or its map is up.
+func in_bed_menu() -> bool:
+	return hud.bed_menu.visible or hud.travel_map.visible
+
+
+func _on_screen(at: Vector2) -> Vector2:
+	return player.get_canvas_transform() * at
+
+
+## Off to the bed in room `to`, asleep: it's as good as resting there (the
+## cat refilled, every room's enemies back, the game saved, and on Hard it's
+## where dying goes back to).
+func travel(to: String) -> void:
+	if crossing or not GameState.travel_beds(current_room_id).has(to):
+		return
+	crossing = true
+	get_tree().paused = true
+	_bed().hush()
+	var layer := CanvasLayer.new()
+	layer.layer = 80
+	add_child(layer)
+	var scene: TravelScene = travel_scene.new()
+	scene.from_id = current_room_id
+	scene.to_id = to
+	scene.from_at = _on_screen(_bed().global_position)
+	scene.to_at = scene.from_at
+	scene.facing = float(player.facing)
+	scene.player = player
+	layer.add_child(scene)
+	hud.travel_map.close()
+	await scene.covered
+	GameState.use_bed(to)
+	GameState.refill()
+	GameState.revive_enemies()
+	_swap_room(load(WorldData.room(to).scene))
+	var bed := _bed()
+	_use_spawn(&"Bed", bed.global_position)
+	player.rest_at(bed.global_position, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	scene.arrive(_on_screen(bed.global_position))
+	await scene.finished
+	layer.queue_free()
+	player.show()
+	if Saves.slot > 0:
+		hud.say("Game saved" if Saves.save_now() else "Couldn't save the game")
+	bed.shine()
+	get_tree().paused = false
+	player.stay_asleep()
+	crossing = false
+
+
 ## Puts the cat, asleep, in the last bed it rested in (a saved game's start,
 ## and after dying on Hard), every room's enemies back; or, if it hasn't
 ## rested in one yet, where the game started.
@@ -376,7 +461,7 @@ func _on_respawned() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if crossing or hud.banner.showing:
+	if crossing or hud.banner.showing or in_bed_menu():
 		return
 	if GameState.test_tools_enabled() and not get_tree().paused:
 		var step := _test_room_step(event) if test_rooms else 0

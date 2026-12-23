@@ -43,6 +43,17 @@ static func room(id: String) -> Dictionary:
 	return rooms().get(id, {})
 
 
+## What the room's called ("name" in tools/world/world.json), or its zone.
+static func room_name(id: String) -> String:
+	var r := room(id)
+	return r.get("name", String(r.get("zone", "")).capitalize())
+
+
+## Whether it's one of the test world's rooms.
+static func in_test_world(id: String) -> bool:
+	return id.begins_with("test_world_")
+
+
 ## The room's size in tiles.
 static func tiles(id: String) -> Vector2i:
 	var r := room(id)

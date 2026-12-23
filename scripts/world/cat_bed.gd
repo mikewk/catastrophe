@@ -3,7 +3,8 @@ extends Area2D
 ## A cat bed: a save point. Coming up to it finds it (the map marks it from
 ## then on); pressing up at it, the cat curls up in it and sleeps, which
 ## refills it, brings every room's enemies back and saves the game (Game.rest
-## does all that; the bed only asks). A saved game starts in the last bed
+## does all that; the bed only asks). Special, while it sleeps there, opens
+## the bed's menu (BedMenu: fast travel, equipment). A saved game starts in the last bed
 ## rested in, and on Hard, dying goes back to it.
 ##
 ## The paw print on its rim is dull until the cat's rested in it, and glows
@@ -30,6 +31,7 @@ signal rest_wanted(bed: CatBed)
 
 var _cat: Player
 var _prompt: PixelText
+var _menu_prompt: PixelText
 var _paw: Sprite2D
 var _paw_glow: Sprite2D
 var _light: Sprite2D
@@ -99,32 +101,51 @@ func is_current() -> bool:
 
 ## Its prompt, for the controls in use. (Remade: a PixelText is one line.)
 func _say_how() -> void:
-	if _prompt != null:
-		_prompt.queue_free()
-	_prompt = PixelText.new(ControlHints.rest(), 8, Color.WHITE)
-	_prompt.z_index = 5
-	_prompt.visible = false
-	add_child(_prompt)
+	_prompt = _make_prompt(_prompt, ControlHints.rest())
+	_menu_prompt = _make_prompt(_menu_prompt, ControlHints.bed_menu())
+
+
+func _make_prompt(old: PixelText, text: String) -> PixelText:
+	if old != null:
+		old.queue_free()
+	var prompt := PixelText.new(text, 8, Color.WHITE)
+	prompt.z_index = 5
+	prompt.visible = false
+	add_child(prompt)
 	# Over the bed, but never past the sides of the room.
-	var x := -_prompt.size.x / 2.0
+	var x := -prompt.size.x / 2.0
 	var node := get_parent()
 	while node != null and not node is Room:
 		node = node.get_parent()
 	if node != null and node.is_node_ready():
-		x = _within((node as Room).get_bounds(), x)
+		x = _within((node as Room).get_bounds(), x, prompt.size.x)
 	elif node != null:
-		node.ready.connect(func() -> void: _prompt.position.x = _within((node as Room).get_bounds(), x), CONNECT_ONE_SHOT)
-	_prompt.position = Vector2(roundf(x), -PROMPT_LIFT)
+		node.ready.connect(func() -> void:
+				if is_instance_valid(prompt):
+					prompt.position.x = _within((node as Room).get_bounds(), x, prompt.size.x), CONNECT_ONE_SHOT)
+	prompt.position = Vector2(roundf(x), -PROMPT_LIFT)
+	return prompt
 
 
-func _within(bounds: Rect2, x: float) -> float:
+func _within(bounds: Rect2, x: float, width: float) -> float:
 	var left := bounds.position.x + 4.0 - global_position.x
-	var right := bounds.end.x - 4.0 - _prompt.size.x - global_position.x
+	var right := bounds.end.x - 4.0 - width - global_position.x
 	return roundf(clampf(x, left, maxf(left, right)))
 
 
 func prompt_shows() -> bool:
 	return _prompt.visible
+
+
+## Puts its prompts away (the cat's menu's up, or it's off travelling; while
+## the game's held still they don't come back by themselves).
+func hush() -> void:
+	_prompt.hide()
+	_menu_prompt.hide()
+
+
+func menu_prompt_shows() -> bool:
+	return _menu_prompt.visible
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -136,6 +157,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _physics_process(_delta: float) -> void:
 	var ready_to := _cat != null and _cat.can_rest()
 	_prompt.visible = ready_to
+	_menu_prompt.visible = _cat != null and _cat.is_asleep()
 	if ready_to and Input.is_action_just_pressed(&"move_up"):
 		rest_wanted.emit(self)
 

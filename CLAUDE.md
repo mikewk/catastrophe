@@ -67,6 +67,6 @@
 | Rebinding, control hints, touch layout | `docs/design/control-hints.md` |
 | Scratch reach and effects | `docs/design/scratch.md` |
 | Pounce Slam, Thick Coat, cracked floors, hazards that always hurt | `docs/design/abilities.md` |
-| Cat beds, saved games, dying | `docs/design/save-points.md` |
+| Cat beds, their menu, fast travel, saved games, dying | `docs/design/save-points.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | Small things to check | `TODO.md` |

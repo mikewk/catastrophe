@@ -21,3 +21,5 @@ enemy slime_green 33 10
 enemy snake_venom 16 19
 enemy crow_black 26 8
 enemy jelly_venom 6 13
+# Just inside the garden, before its hazards.
+bed 45 19

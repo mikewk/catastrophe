@@ -11,6 +11,9 @@ var _toast_ability: StringName
 var _toast_timer := 0.0
 ## The map, shown while paused.
 var map_screen: MapScreen
+## A cat bed's menu, and its fast travel map.
+var bed_menu: BedMenu
+var travel_map: TravelMap
 ## Says what a newly found ability does (an AbilityShrine shows it).
 var banner: AbilityBanner
 
@@ -25,6 +28,12 @@ func _ready() -> void:
 	map_screen = MapScreen.new()
 	map_screen.name = "Map"
 	add_child(map_screen)
+	bed_menu = BedMenu.new()
+	bed_menu.name = "BedMenu"
+	add_child(bed_menu)
+	travel_map = TravelMap.new()
+	travel_map.name = "TravelMap"
+	add_child(travel_map)
 	banner = AbilityBanner.new()
 	banner.name = "AbilityBanner"
 	add_child(banner)

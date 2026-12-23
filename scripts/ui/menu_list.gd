@@ -9,6 +9,8 @@ extends Control
 ## It works while the game's paused if its process_mode lets it.
 
 signal chosen(index: int)
+## The selection's moved to option `index`.
+signal moved(index: int)
 
 ## The stick moves the selection once per push: again only once it's back
 ## to neutral, or after this long held over (so holding it steps along).
@@ -52,7 +54,7 @@ func add_option(label: String) -> void:
 	option.chosen.connect(func() -> void:
 			if enabled:
 				select(i)
-				chosen.emit(i))
+				choose())
 	options.append(option)
 	_lay_out()
 	select(selected)
@@ -79,10 +81,11 @@ func select(i: int) -> void:
 	selected = clampi(i, 0, maxi(options.size() - 1, 0))
 	for j in options.size():
 		options[j].selected = j == selected
+	moved.emit(selected)
 
 
 func choose() -> void:
-	if enabled and options:
+	if enabled and options and not options[selected].disabled:
 		chosen.emit(selected)
 
 

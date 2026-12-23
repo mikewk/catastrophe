@@ -10,6 +10,8 @@ extends CharacterBody2D
 signal died
 signal scratch_started(dir: ScratchDir)
 signal respawned
+## Asleep in a cat bed, Special's been pressed: its menu (Game.open_bed_menu).
+signal bed_menu_wanted
 ## The cat's got up out of a cat bed.
 signal woke
 ## Landed a Pounce Slam (Pounce, with that ability).
@@ -1399,6 +1401,7 @@ var _wake_timer := 0.0
 var _bed_from := 0.0
 var _bed_x := 0.0
 var _bed_time := 0.0
+var _doze := 0.0  # presses don't wake it for this long (stay_asleep)
 
 
 ## Whether the cat could lie down in a bed now: standing free on the ground
@@ -1440,6 +1443,11 @@ func is_resting() -> bool:
 	return state == State.REST
 
 
+## Sleeps through the press that closed its bed's menu.
+func stay_asleep() -> void:
+	_doze = 0.12
+
+
 ## Curled up, with its eyes shut (rather than still getting comfortable).
 func is_asleep() -> bool:
 	return state == State.REST and _bed_time >= BED_STEP_TIME + CURL_TIME
@@ -1457,8 +1465,14 @@ func _state_rest() -> void:
 	global_position.x = lerpf(_bed_from, _bed_x, minf(_bed_time / BED_STEP_TIME, 1.0)) if not was_asleep else _bed_x
 	if not was_asleep:
 		return
-	# Any press gets it up (a jump gets it up jumping).
-	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"special", &"dash"]:
+	if _doze > 0.0:
+		_doze -= get_physics_process_delta_time()
+		return
+	if Input.is_action_just_pressed(&"special"):
+		bed_menu_wanted.emit()
+		return
+	# Any other press gets it up (a jump gets it up jumping).
+	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash"]:
 		if Input.is_action_just_pressed(action):
 			_wake_timer = WAKE_GRACE
 			_change_state(State.NORMAL)

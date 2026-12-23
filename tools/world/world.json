@@ -1,6 +1,7 @@
 {
   "rooms": {
     "test_world_attic": {
+      "name": "Attic",
       "zone": "house",
       "pos": [
         8,
@@ -12,6 +13,7 @@
       ]
     },
     "test_world_cellar": {
+      "name": "Cellar",
       "zone": "basement",
       "pos": [
         5,
@@ -23,6 +25,7 @@
       ]
     },
     "test_world_down": {
+      "name": "Hall",
       "zone": "house",
       "pos": [
         0,
@@ -34,6 +37,7 @@
       ]
     },
     "test_world_east_a": {
+      "name": "East passage",
       "zone": "house",
       "pos": [
         5,
@@ -45,6 +49,7 @@
       ]
     },
     "test_world_east_b": {
+      "name": "Back passage",
       "zone": "house",
       "pos": [
         5,
@@ -56,6 +61,7 @@
       ]
     },
     "test_world_garden": {
+      "name": "Walled garden",
       "zone": "park",
       "pos": [
         -12,
@@ -67,6 +73,7 @@
       ]
     },
     "test_world_hub": {
+      "name": "Living room",
       "zone": "house",
       "pos": [
         0,
@@ -78,6 +85,7 @@
       ]
     },
     "test_world_kitchen": {
+      "name": "Kitchen",
       "zone": "house",
       "pos": [
         5,
@@ -89,6 +97,7 @@
       ]
     },
     "test_world_pantry": {
+      "name": "Pantry",
       "zone": "house",
       "pos": [
         12,
@@ -100,6 +109,7 @@
       ]
     },
     "test_world_stairwell": {
+      "name": "Back stairs",
       "zone": "house",
       "pos": [
         10,
@@ -111,6 +121,7 @@
       ]
     },
     "test_world_up": {
+      "name": "Study",
       "zone": "house",
       "pos": [
         0,
@@ -122,6 +133,7 @@
       ]
     },
     "test_world_west": {
+      "name": "Music room",
       "zone": "house",
       "pos": [
         -5,

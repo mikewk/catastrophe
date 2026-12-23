@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel"]
 
 
 func _ready() -> void:
@@ -42,6 +42,7 @@ func _ready() -> void:
 		"bindings": _binding_checks,
 		"saves": _save_checks,
 		"abilities": _new_ability_checks,
+		"travel": _travel_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2493,7 +2494,7 @@ func _save_checks() -> void:
 	_check(Saves.path(1).begins_with(Saves.TEST_DIR) and Saves.all_empty(), "the tests keep to saves of their own, and start with none")
 	WorldData.reload()
 	var with_beds := WorldData.rooms().keys().filter(WorldData.has_bed)
-	_check(with_beds == ["test_world_hub", PANTRY], "beds in the hub, and next door to the Double Jump shrine %s" % str(with_beds))
+	_check(with_beds == ["test_world_attic", CELLAR, GARDEN, "test_world_hub", PANTRY, WEST], "beds in six rooms, one next door to the Double Jump shrine %s" % str(with_beds))
 	GameState.new_game()
 	GameState.difficulty = GameState.Difficulty.EASY
 	game.load_room(load(HUB))
@@ -2653,6 +2654,169 @@ func _save_checks() -> void:
 	await _slot_checks()
 	GameState.difficulty = GameState.Difficulty.EASY
 	GameState.new_game()
+
+
+## A key pressed and let go, as the menus hear it.
+func _press_key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(2)
+
+
+## Asleep in the bed in room `id`.
+func _asleep_in(id: String) -> void:
+	game.load_room(load(WorldData.room(id).scene))
+	player.rest_at(_cat_bed().global_position, true)
+	GameState.use_bed(id)
+	await _frames(8)
+
+
+## Fast travel: a bed's menu, the map to choose from, yes or no, and off; and
+## the story's switches.
+func _travel_checks() -> void:
+	WorldData.reload()
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.HARD
+	var menu: BedMenu = game.hud.bed_menu
+	var map: TravelMap = game.hud.travel_map
+	await _asleep_in("test_world_hub")
+	_check(_cat_bed().menu_prompt_shows() and not _cat_bed().prompt_shows(), "asleep in a bed, the cat's told how to open its menu")
+	await _press_key(KEY_K)
+	_check(menu.visible and get_tree().paused and player.is_asleep() and menu.list.options.size() == 2, "Special opens it, the cat sleeping on")
+	var bed_at: Vector2 = player.get_global_transform_with_canvas().origin
+	_check(Rect2(Vector2.ZERO, menu.size).encloses(menu.panel_rect()) and not menu.panel_rect().has_point(bed_at + Vector2(0, -8))
+			and menu.panel_rect().get_center().distance_to(bed_at) < 140.0, "beside the cat, on the screen %s" % str(menu.panel_rect()))
+	_check(menu.note() == "No other beds found" and menu.list.options[0].disabled, "with nowhere to go, Fast Travel is greyed, and says why")
+	await _press_key(KEY_ENTER)
+	_check(menu.visible and not map.visible, "and can't be picked")
+	await _press_key(KEY_S)
+	_check(menu.note() == "Coming later" and menu.list.options[1].disabled, "nor can Equipment, yet")
+	await _press_key(KEY_ESCAPE)
+	await _frames(12)
+	_check(not menu.visible and not get_tree().paused and player.is_asleep() and not game.hud.map_screen.visible, "Back closes it, and the cat's still asleep")
+	# Choosing a bed.
+	var beds := WorldData.rooms().keys().filter(WorldData.has_bed)
+	for id: String in WorldData.rooms():
+		GameState.visit_room(id)
+	for id: String in beds:
+		if id != GARDEN:
+			GameState.find_bed(id)
+	await _press_key(KEY_K)
+	await _press_key(KEY_ENTER)
+	_check(map.visible and not menu.visible and map.chosen == "test_world_hub" and not map.beds().has(GARDEN) and map.beds().size() == 5,
+			"Fast Travel opens the map, on this bed; one not found isn't there to choose")
+	GameState.find_bed(GARDEN)
+	await _press_key(KEY_A)
+	_check(map.chosen == WEST, "left goes to the next bed that way (%s)" % map.chosen)
+	await _press_key(KEY_A)
+	_check(map.chosen == GARDEN, "and on to the next (%s)" % map.chosen)
+	await _press_key(KEY_A)
+	_check(map.chosen == GARDEN, "and stays at the last")
+	# The stick, any way it points: one bed a push.
+	map.choose("test_world_hub")
+	var way: Vector2 = (WorldData.bed_point("test_world_attic") - WorldData.bed_point("test_world_hub")).normalized()
+	for push: Vector2 in [way, way, Vector2.ZERO]:
+		for axis in 2:
+			var e := InputEventJoypadMotion.new()
+			e.axis = [Bindings.nav_y() - 1, Bindings.nav_y()][axis]
+			e.axis_value = push[axis]
+			Input.parse_input_event(e)
+		await _frames(3)
+	_check(map.chosen == "test_world_attic", "a push of the stick goes to the bed it points at (%s)" % map.chosen)
+	# Every bed can be got to from every other.
+	var stuck := []
+	for from: String in beds:
+		var reached := {from: true}
+		var queue := [from]
+		while queue:
+			map.chosen = queue.pop_front()
+			for dir: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				var next := map.next_bed(dir)
+				if next != "" and not reached.has(next):
+					reached[next] = true
+					queue.append(next)
+		if reached.size() < beds.size():
+			stuck.append(from)
+	_check(stuck.is_empty(), "every bed can be reached from any other by up, down, left and right %s" % str(stuck))
+	var zoomed := map.zoom_target
+	await _press_key(KEY_MINUS)
+	_check(map.zoom_target < zoomed, "it zooms like the pause map")
+	# Yes or no.
+	map.choose("test_world_hub")
+	await _press_key(KEY_ENTER)
+	_check(not map.is_asking(), "the bed it's in isn't somewhere to go")
+	map.choose(PANTRY)
+	await _press_key(KEY_ENTER)
+	_check(map.is_asking() and map._question.text == "Travel to the Pantry?", "OK asks first")
+	await _press_key(KEY_S)
+	await _press_key(KEY_ENTER)
+	_check(not map.is_asking() and map.visible and game.current_room_id == "test_world_hub", "No goes back to the map")
+	await _press_key(KEY_ESCAPE)
+	_check(menu.visible and not map.visible, "Back goes back to the menu")
+	await _press_key(KEY_ENTER)
+	# Tapping: a bed's mark asks at once; a drag, or nowhere near one, doesn't.
+	await _frames(30)
+	var mark := map.bed_rect(CELLAR).get_center()
+	map._input(_a_touch(mark + Vector2(40, 0), true))
+	map._input(_a_touch(mark, false))
+	_check(not map.is_asking(), "a finger dragged to a bed isn't a tap on it")
+	map._input(_a_touch(mark, true))
+	map._input(_a_touch(mark, false))
+	_check(map.is_asking() and map.chosen == CELLAR, "tapping a bed chooses it and asks")
+	# Off it goes.
+	GameState.beat_enemy(CELLAR, "RatGrey1")
+	GameState.hearts = 1.0
+	await _press_key(KEY_ENTER)
+	_check(game.crossing and not map.visible, "Yes sets off")
+	for i in 400:
+		await _frames(1)
+		if not game.crossing:
+			break
+	_check(game.current_room_id == CELLAR and player.is_asleep() and player.global_position.distance_to(_cat_bed().global_position) < 1.0
+			and not get_tree().paused and player.visible, "and the cat wakes in the other bed, asleep")
+	_check(GameState.current_bed == CELLAR and game.spawn_point == &"Bed" and GameState.hearts == GameState.max_hearts
+			and not GameState.is_enemy_beaten(CELLAR, "RatGrey1"), "as good as rested there: refilled, enemies back, and Hard's way back")
+	await _frames(12)
+	await _tap(&"jump")
+	await _frames(4)
+	_check(not player.is_resting(), "any other press gets it up")
+
+	# The story's switches (the test world goes by them only when told to).
+	GameState.story_travel_in_test_world = true
+	await _asleep_in("test_world_hub")
+	await _press_key(KEY_K)
+	_check(menu.list.options.size() == 1 and menu.list.options[0].text == BedMenu.EQUIPMENT, "before the story first allows it, Fast Travel isn't in the menu")
+	await _press_key(KEY_ESCAPE)
+	GameState.set_fast_travel(true)
+	GameState.set_bed_closed(CELLAR, true)
+	_check(GameState.travel_trouble("test_world_hub") == "" and not GameState.travel_beds("test_world_hub").has(CELLAR)
+			and GameState.travel_beds("test_world_hub").has(PANTRY), "switched on, every bed's open but one that's closed")
+	_check(GameState.travel_trouble(CELLAR) == "Not from this bed", "and there's no leaving from that one")
+	GameState.set_fast_travel(false)
+	await _frames(12)
+	await _press_key(KEY_K)
+	_check(menu.list.options.size() == 2 and menu.list.options[0].disabled and menu.note() == "Not possible right now", "switched off again, it's greyed")
+	await _press_key(KEY_ESCAPE)
+	var kept := GameState.snapshot()
+	GameState.new_game()
+	_check(not GameState.shows_fast_travel("test_world_hub") and GameState.closed_beds.is_empty(), "a new game starts without it")
+	GameState.restore(JSON.parse_string(JSON.stringify(kept)))
+	_check(GameState.fast_travel_known and not GameState.fast_travel and GameState.closed_beds.has(CELLAR), "and it's all saved")
+	GameState.story_travel_in_test_world = false
+	_check(GameState.is_bed_open(CELLAR) and GameState.shows_fast_travel("test_world_hub"), "the test world always has it, every bed open")
+	GameState.difficulty = GameState.Difficulty.EASY
+	GameState.new_game()
+
+
+func _a_touch(at: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.position = at
+	e.pressed = pressed
+	return e
 
 
 const KITCHEN := "test_world_kitchen"

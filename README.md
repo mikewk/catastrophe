@@ -32,6 +32,7 @@ far end).
 | Sprint (needs Dash) | B / RT (hold) | Shift / L |
 | Look around | Right stick | Numpad 8 / 4 / 2 / 6 |
 | Rest (at a cat bed) | Up | Up |
+| Bed menu (asleep in one) | Y | K / C |
 | Pause (shows the map) | Start | Esc |
 
 On a stick (a controller's or the touch joystick), the cat's speed follows
@@ -295,10 +296,14 @@ A **cat bed** (`CatBed`; `bed x y` in a room's decor file, one a room at most)
 is a save point: press up at one and the cat curls up in it, which refills it,
 brings every room's enemies back and saves the game. Until then, enemies the
 cat's beaten stay beaten when their room's entered again (in the test rooms,
-which have no beds, they come back). Any press gets it up. The
-test world has one in the hub and one in the pantry, next door to the Double
-Jump shrine. The map marks each one the cat has walked up to, and on Hard
-picks out in gold the one dying goes back to.
+which have no beds, they come back). Any press gets it up but Special, which
+opens the bed's menu: **fast travel** to any other bed found, chosen on a map,
+and equipment (to come). The test world has six: in the hub, the pantry (next
+door to the Double Jump shrine), the attic, the music room, the cellar and the
+walled garden. The map marks each one the cat has walked up to, and on Hard
+picks out in gold the one dying goes back to. The test world always has fast
+travel; elsewhere the story switches it on and off
+(`GameState.set_fast_travel`, `set_bed_closed`).
 
 Games are saved in three slots (`Saves`, `user://saves/`; in a browser, that
 browser's own storage). A game also saves by itself as it goes on (an ability
@@ -429,7 +434,7 @@ a position and of a size in cells, set in `tools/world/world.json`:
 
 ```
 {
-  "rooms": {"test_world_hub": {"zone": "house", "pos": [0, 0], "size": [4, 2]}, ...},
+  "rooms": {"test_world_hub": {"name": "Living room", "zone": "house", "pos": [0, 0], "size": [4, 2]}, ...},
   "links": [["test_world_down:E18", "test_world_west:W18"]]
 }
 ```
@@ -608,7 +613,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots) and `abilities` (Pounce Slam, Thick Coat and the rooms they open). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots), `abilities` (Pounce Slam, Thick Coat and the rooms they open) and `travel` (the bed's menu, the fast travel map and its switches). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

@@ -138,6 +138,17 @@ var found_beds := {}
 var current_bed := ""
 
 
+## Fast travel between cat beds, for the story to switch on and off
+## (set_fast_travel), and whether it's ever been on: until then the bed's menu
+## leaves it out, and after that it's greyed while it's off.
+var fast_travel := false
+var fast_travel_known := false
+## Beds the story has closed to fast travel, by room id (set_bed_closed).
+var closed_beds := {}
+## The test world always has fast travel, every bed open, whatever the story
+## says; on (for tests, or trying out a story), it goes by the switches too.
+var story_travel_in_test_world := false
+
 ## Enemies beaten since the cat last rested, by room id: {name: true} of the
 ## ones placed there. They stay beaten when the room's entered again; resting
 ## in a cat bed brings them all back. Not saved: a saved game starts just
@@ -178,6 +189,54 @@ func use_bed(id: String) -> void:
 		current_bed = id
 
 
+## Switches fast travel on or off, everywhere at once.
+func set_fast_travel(on: bool) -> void:
+	if fast_travel != on or (on and not fast_travel_known):
+		fast_travel = on
+		fast_travel_known = fast_travel_known or on
+		progress_changed.emit()
+
+
+## Closes one bed to fast travel, there or back (or opens it again).
+func set_bed_closed(id: String, closed: bool) -> void:
+	if closed_beds.has(id) != closed:
+		if closed:
+			closed_beds[id] = true
+		else:
+			closed_beds.erase(id)
+		progress_changed.emit()
+
+
+func _travel_is_free(id: String) -> bool:
+	return WorldData.in_test_world(id) and not story_travel_in_test_world
+
+
+## Whether the menu of the bed in room `id` has fast travel on it at all.
+func shows_fast_travel(id: String) -> bool:
+	return fast_travel_known or _travel_is_free(id)
+
+
+## Whether the bed in room `id` is one the cat can travel from and to.
+func is_bed_open(id: String) -> bool:
+	return found_beds.has(id) and WorldData.has_bed(id) and (_travel_is_free(id) or (fast_travel and not closed_beds.has(id)))
+
+
+## Why the cat can't travel from the bed in room `id` ("" if it can).
+func travel_trouble(id: String) -> String:
+	if not _travel_is_free(id) and not fast_travel:
+		return "Not possible right now"
+	if not is_bed_open(id):
+		return "Not from this bed"
+	if travel_beds(id).is_empty():
+		return "No other beds found"
+	return ""
+
+
+## The beds the cat could travel to from the one in room `id`, by room id.
+func travel_beds(id: String) -> Array:
+	return found_beds.keys().filter(func(to: String) -> bool: return to != id and is_bed_open(to))
+
+
 ## The cat's come into a room: it's on the map from now on.
 func visit_room(id: String) -> void:
 	if id != "" and not visited_rooms.has(id):
@@ -190,6 +249,9 @@ func new_game() -> void:
 	visited_rooms.clear()
 	found_beds.clear()
 	current_bed = ""
+	fast_travel = false
+	fast_travel_known = false
+	closed_beds.clear()
 	_beaten.clear()
 	max_hearts = STARTING_HEARTS
 	max_energy = STARTING_ENERGY
@@ -211,6 +273,9 @@ func snapshot() -> Dictionary:
 		"rooms": visited_rooms.keys(),
 		"beds": found_beds.keys(),
 		"bed": current_bed,
+		"fast_travel": fast_travel,
+		"fast_travel_known": fast_travel_known,
+		"closed_beds": closed_beds.keys(),
 		"flags": _world_flags.duplicate(),
 		"max_hearts": max_hearts,
 		"max_energy": max_energy,
@@ -239,6 +304,11 @@ func restore(run: Dictionary) -> void:
 	if bed is String and WorldData.has_bed(bed):
 		current_bed = bed
 		found_beds[bed] = true
+	fast_travel = run.get("fast_travel") is bool and run.fast_travel
+	fast_travel_known = fast_travel or (run.get("fast_travel_known") is bool and run.fast_travel_known)
+	for id: Variant in _list(run.get("closed_beds")):
+		if id is String and WorldData.has_bed(id):
+			closed_beds[id] = true
 	var flags: Variant = run.get("flags")
 	if flags is Dictionary:
 		for key: Variant in flags:
