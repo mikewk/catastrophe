@@ -1,11 +1,25 @@
 # Working on Cat-astrophe
 
 - Godot 4.7, GDScript. Push straight to the `claude` branch (not main);
-  pushes there deploy the web build to `SFTP_REMOTE_DIR_CLAUDE`.
-- Tests: `tools/run_tests.sh` (see README, Tests). They run unthrottled, so
-  the full suites take about 20 s: run them before every push. While working
-  on one enemy type or mechanic, its section alone is handy
-  (`tools/run_tests.sh ai rat`, `tools/run_tests.sh smoke sewer`).
+  pushes there that change `web/` deploy the web build to
+  `SFTP_REMOTE_DIR_CLAUDE`.
+- `AGENTS.md` is for the work done on the `Astra` branch. Its working rules
+  are the same as the ones here, except the branch: "work on Astra" and
+  "CLAUDE.md is superseded" don't apply to Claude, which stays on `claude`
+  unless told otherwise. Astra's work comes in by merging it into `claude`.
+- Read README.md and the notes in `docs/design/` that bear on the task first
+  (listed below).
+- Tests: `tools/run_tests.sh` (see README, Tests). For a change to the game,
+  run the sections it touches while working (`tools/run_tests.sh ai rat`,
+  `tools/run_tests.sh smoke sewer`) and the full suites before pushing (they
+  run unthrottled, well under a minute). If the game is unchanged
+  (documentation, plans, instructions), skip the tests, before pushing too.
+- Builds: for a playable change, run `tools/export_web.sh` (it bumps the
+  version) and commit `project.godot` with `web/`. Documentation-only changes
+  need no build.
+- Deploys: check that the GitHub Actions deploy workflow for the pushed
+  commit succeeded. Don't fetch or check the deployed copy of the site;
+  testing an export locally is fine.
 - Time anything in the game with game time (`GameState.game_time()`, frames,
   timers, tweens), never the real clock (`Time.get_ticks_msec()`): the
   unthrottled tests run far faster than wall-clock time.
@@ -17,3 +31,30 @@
   `tools/world/world.json`. After changing a room map or the world file,
   rebake the room and run `python3 tools/world.py build` (the tests run
   `tools/world.py check`, which fails when data/world.json is stale).
+- Controls go through `Bindings` (`scripts/autoload/bindings.gd`): players can
+  rebind everything, so never read a fixed key or button for play or menus
+  (only the debug shortcuts are fixed).
+  Menus use the `nav_*` actions (`Bindings.pressed(event, "nav_ok")`), play
+  uses the character actions. Prompts name the live binding for the device in
+  use (`ControlHints.binding(action)`), refreshed on `ControlHints.changed`; a
+  modal that eats events in `_input` calls `ControlHints.observe(event)` first.
+- Anything drawn for the cat is needed for both coats, Sam (ginger) and Rosie
+  (tuxedo): the same animation names, frame counts, timing and pivots, with
+  the eye colours #0069AA and #0098DC kept for eyes only.
+- A downward scratch's reach is fixed (45 px), so pogo spacing never changes;
+  side and upward reach can take bonuses
+  (`GameState.set_scratch_range_modifier`).
+- What's saved to disk so far is the player's, not a run's:
+  `user://appearance.cfg` (coat and eyes) and `user://bindings.cfg`. A run's
+  progress (abilities, world flags, visited rooms) lives only in `GameState`.
+
+## Design notes
+
+| For | Read |
+| --- | --- |
+| Coats, eye colours, wall and ladder animations | `docs/design/appearance.md` |
+| The cat's animation tasks, frame and anchor conventions | `docs/design/character-animations.md` |
+| Rebinding, control hints, touch layout | `docs/design/control-hints.md` |
+| Scratch reach and effects | `docs/design/scratch.md` |
+| Equipment, save points, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
+| Small things to check | `TODO.md` |

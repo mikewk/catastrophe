@@ -148,7 +148,9 @@ BESTIARY/        enemy sprite pack; must stay at the project root (see its READM
 scenes/          player, enemies, world objects, rooms, UI, main game scene
 shaders/         attack effects (claw slash, energy specials, impacts) and enemy hit flash
 scripts/
-  autoload/      GameState: abilities, hearts, energy, stamina
+  autoload/      GameState: abilities, hearts, energy, stamina, the cat's coat
+                 and eyes; Bindings: the player's controls; ControlHints:
+                 prompts for the device in use
   combat/        Hitbox / Hurtbox
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
@@ -159,6 +161,7 @@ scripts/
                  bouncers, fountain jets, thorn walls, pressure roots, bees)
 tools/           project setup, room baking and art generation (tools/art/)
 tests/           scripted playtest
+docs/design/     design notes and plans
 ```
 
 ## Tools
@@ -371,7 +374,8 @@ Dark Forest mechanics:
 `assets/sprites/player/` (run it after adding or replacing a sheet):
 
 ```
-godot --headless --script res://tools/build_cat_frames.gd
+godot --headless --script res://tools/build_cat_frames.gd               # Sam
+godot --headless --script res://tools/build_cat_frames.gd -- --tuxedo   # Rosie (sheets in tuxedo/)
 ```
 
 ## World and portals
@@ -567,7 +571,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens) `touch` (the touch controls) and `bindings` (control customization). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture) and `bindings` (control customization). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).
