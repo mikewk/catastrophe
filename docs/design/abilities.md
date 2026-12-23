@@ -65,4 +65,5 @@ zone's (brambles grown into a House room).
 | Pounce Slam | Attic (needs Double Jump) | The cellar (Basement), through the kitchen floor |
 | Thick Coat | Study, above the hub | The walled garden (Park), through brambles in the music room |
 
-The cellar has two more cracked floors over an old store, empty for now.
+The cellar has two more cracked floors over an old store, with a healing beam
+at the bottom.

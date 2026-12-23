@@ -26,6 +26,8 @@ extends RefCounted
 ## it, it's just its touch. It's measured in a straight line, walls or no,
 ## and it's all on top of the rules above.
 ##
+## Healing beams go by the same rule as beds.
+##
 ## The room baker won't bake a room with an enemy too near its bed, and warns
 ## of one too near any other spawn point (tools/bake_room.gd); the smoke
 ## tests check the test world for both.
@@ -125,20 +127,26 @@ static func min_distance(id: String, rank: int) -> float:
 	return d
 
 
-## The enemies in `room` placed too near one of its spawn points:
-## [[enemy name, spawn name, distance, the least allowed], ...].
+## Whether the spot of this name is one no enemy may attack from where it's
+## placed: a cat bed, or a healing beam (HealingBeam1...).
+static func is_haven(spot: String) -> bool:
+	return spot == BED or spot.begins_with("HealingBeam")
+
+
+## The enemies in `room` placed too near one of its spawn points or healing
+## beams: [[enemy name, spot's name, distance, the least allowed], ...].
 static func violations(room: Node) -> Array:
 	var out := []
 	var spawns := room.get_node_or_null(^"Spawns")
-	if spawns == null:
-		return out
+	var spots: Array[Node] = spawns.get_children() if spawns != null else ([] as Array[Node])
+	spots.append_array(room.find_children("*", "HealingBeam", true, false))
 	for e in room.find_children("*", "BestiaryEnemy", true, false):
 		var enemy := e as BestiaryEnemy
 		var by_portal := min_distance(enemy.creature_id, enemy.rank)
 		var by_bed := min_bed_distance(enemy.creature_id, enemy.rank)
 		# The baker puts Spawns and Entities at the room's origin.
-		for s in spawns.get_children():
-			var least := by_bed if s.name == BED else by_portal
+		for s in spots:
+			var least := by_bed if is_haven(s.name) else by_portal
 			var d := (s as Node2D).position.distance_to(enemy.position)
 			if d < least:
 				out.append([String(enemy.name), String(s.name), roundf(d), least])

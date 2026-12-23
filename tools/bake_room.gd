@@ -157,6 +157,13 @@ extends Node
 ##                                       of its own (Bed). After adding or
 ##                                       moving one in a room of the world,
 ##                                       run tools/world.py build
+##   sun x y                             a healing beam (HealingBeam) standing
+##                                       on the bottom of cell (x, y): a shaft
+##                                       of sun outdoors, a curtain of light
+##                                       indoors, up to the ceiling if it's
+##                                       near. Enemies keep off it as they do
+##                                       a bed. Keep the floor clear of
+##                                       hazards 2 tiles either side
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -247,6 +254,7 @@ var _scenes := {
 	"pickup": preload("res://scenes/world/ability_pickup.tscn"),
 	"shrine": preload("res://scenes/world/ability_shrine.tscn"),
 	"bed": preload("res://scenes/world/cat_bed.tscn"),
+	"sun": preload("res://scenes/world/healing_beam.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -633,15 +641,15 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	_place_bales(root, entities, bale_cells, Vector2i(2, 2))
 	_place_bales(root, entities, stack_cells, Vector2i(2, 4))
 	_apply_decor(room_name, root, terrain, lines)
-	var by_bed := false
+	var too_near := false
 	for v: Array in SpawnRules.violations(root):
-		if v[1] == String(SpawnRules.BED):
-			by_bed = true
-			push_error("%s: %s is %d px from the cat bed; at least %d, clear of its attacks (SpawnRules)" % [room_name, v[0], v[2], v[3]])
+		if SpawnRules.is_haven(v[1]):
+			too_near = true
+			push_error("%s: %s is %d px from %s; at least %d, clear of its attacks (SpawnRules)" % [room_name, v[0], v[2], v[1], v[3]])
 			continue
 		push_warning("%s: %s is %d px from spawn point %s; at least %d (SpawnRules)" % [room_name, v[0], v[2], v[1], v[3]])
 
-	if by_bed:
+	if too_near:
 		root.free()
 		return ERR_INVALID_DATA
 
@@ -671,6 +679,7 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 	var grounds: Array = []  # [tile prefix, Rect2i] in file order
 	var platforms: Array = []  # [tile prefix, Rect2i] in file order
 	var decorations: Array = []  # [asset, cell, offset]
+	var suns: Array[Vector2i] = []
 	var hazard_art: Array = []  # [zone, art name, Rect2i]
 	var style := ""
 	var background := ""
@@ -714,6 +723,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
 				shrine.name = "%sShrine" % parts[1].to_pascal_case()
 				shrine.set("ability", parts[1])
+			"sun":
+				suns.append(Vector2i(int(parts[1]), int(parts[2])))
 			"bed":
 				var spot := Vector2(int(parts[1]) * TILE + TILE / 2.0, (int(parts[2]) + 1) * TILE)
 				if root.has_node(^"Entities/CatBed"):
@@ -731,6 +742,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 					offset = Vector2(float(parts[3]), float(parts[4]))
 				decorations.append([parts[0], Vector2i(int(parts[1]), int(parts[2])), offset])
 
+	for i in suns.size():
+		_place_sun(root, style, lines, suns[i], i + 1)
 	if ZONE_ART.has(style):
 		_paint_zone(style, root, terrain, lines, wallpapers, grounds, platforms)
 	for h: Array in hazard_art:
@@ -1449,6 +1462,21 @@ func _place_cracked(root: Node, parent: Node, cells: Array[Vector2i]) -> void:
 		floor.set("size_cells", rect.size)
 		if rect.size.x < 2:
 			push_warning("Cracked floor at %s is too narrow for the cat to fall through" % rect.position)
+
+
+## A healing beam in its zone's light, as tall as the room there: up to solid
+## ground if that's within SUN_TALL cells, or else that high, fading out.
+const SUN_TALL := 12
+
+func _place_sun(root: Node, zone: String, lines: PackedStringArray, cell: Vector2i, count: int) -> void:
+	var beam := _spawn(root, root.get_node("Entities"), _scenes["sun"], Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE))
+	beam.name = "HealingBeam%d" % count
+	var up := 0
+	while up < SUN_TALL and cell.y - up >= 0 and not (cell.x < lines[cell.y - up].length() and lines[cell.y - up][cell.x] == "#"):
+		up += 1
+	beam.set("zone", zone)
+	beam.set("open_top", up == SUN_TALL or cell.y - up < 0)
+	beam.set("tall", float(up * TILE))
 
 
 # --- Dark Forest: thorn walls, pressure roots, bees -------------------------------

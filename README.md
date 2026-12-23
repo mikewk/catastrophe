@@ -290,6 +290,15 @@ beaten); on Normal it starts afresh, as if just entered; on Hard the cat goes
 back to the last cat bed it rested in (or where the game started), and every
 room's enemies come back.
 
+### Healing beams
+
+A **healing beam** (`HealingBeam`; `sun x y` in a room's decor file) gives the
+cat back half a heart every 1.5 s while it stands still in it: a shaft of sun
+outdoors, a curtain of light indoors, in its zone's colour. It can be used
+any number of times, and doesn't save, refill energy or bring enemies back. No
+enemy may be placed within its attack distance of one. See
+[healing beams](docs/design/healing-beams.md).
+
 ### Cat beds and saved games
 
 A **cat bed** (`CatBed`; `bed x y` in a room's decor file, one a room at most)
@@ -613,7 +622,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots), `abilities` (Pounce Slam, Thick Coat and the rooms they open) and `travel` (the bed's menu, the fast travel map and its switches). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots), `abilities` (Pounce Slam, Thick Coat and the rooms they open), `travel` (the bed's menu, the fast travel map and its switches) and `sun` (healing beams). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

@@ -18,8 +18,10 @@ TopiaryCone 3 13
 TopiaryCone 9 13
 Ducks 16 19
 enemy slime_green 33 10
-enemy snake_venom 16 19
+enemy snake_venom 36 19
 enemy crow_black 26 8
 enemy jelly_venom 6 13
 # Just inside the garden, before its hazards.
 bed 45 19
+# Sunlight to heal in, over the pond and out of the snake's reach.
+sun 16 19

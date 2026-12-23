@@ -27,7 +27,7 @@
   (`scripts/enemies/spawn_rules.gd`: how near spawn points they may be placed),
   with its attack distance (`attack`).
 - Level design: never place an enemy within its attack distance of a cat bed
-  (`SpawnRules.min_bed_distance`; the baker refuses the room).
+  or a healing beam (`SpawnRules.min_bed_distance`; the baker refuses the room).
 - Hazards: a zone with one Thick Coat softens (`Spikes.PRICKLY`) needs another
   for the same surfaces that always hurts (map character `!`).
 - Beaten enemies stay beaten until the cat rests (`GameState.beat_enemy`,
@@ -68,5 +68,6 @@
 | Scratch reach and effects | `docs/design/scratch.md` |
 | Pounce Slam, Thick Coat, cracked floors, hazards that always hurt | `docs/design/abilities.md` |
 | Cat beds, their menu, fast travel, saved games, dying | `docs/design/save-points.md` |
+| Healing beams (sunlight that gives hearts back) | `docs/design/healing-beams.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | Small things to check | `TODO.md` |

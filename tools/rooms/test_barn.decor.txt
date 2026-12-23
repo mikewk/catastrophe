@@ -57,3 +57,5 @@ Sheep 52 27
 Chicken 45 27
 Chicken 47 27 0 0
 Chicken 38 27
+# Sunlight to heal in.
+sun 42 27

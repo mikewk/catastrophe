@@ -90,3 +90,5 @@ Box 69 30
 # High ledge
 RolledRug 72 9
 Bike 76 9
+# Sunlight to heal in.
+sun 30 19

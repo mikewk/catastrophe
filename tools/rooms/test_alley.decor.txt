@@ -63,3 +63,5 @@ BoxStack 74 30
 Box 76 30
 Crate 59 30
 TrashBags 72 30
+# Sunlight to heal in.
+sun 71 30

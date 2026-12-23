@@ -37,3 +37,5 @@ Dormer 4 27
 WindowGlow 4 26 0 4
 Skylight 34 20 0 0
 RoofHatch 57 15
+# Sunlight to heal in.
+sun 56 27

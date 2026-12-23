@@ -275,6 +275,12 @@ func is_out_of_play() -> bool:
 	return state == State.DEAD or state == State.REST
 
 
+## Standing still on the ground, up to nothing (a HealingBeam heals it).
+func is_still() -> bool:
+	return state == State.NORMAL and is_on_floor() and absf(velocity.x) < 5.0 and not is_scratching() \
+			and not is_hopping() and not is_pinned() and not is_trapped()
+
+
 func is_scratching() -> bool:
 	return _scratch_timer > 0.0
 

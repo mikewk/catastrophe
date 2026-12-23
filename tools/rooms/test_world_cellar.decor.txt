@@ -4,7 +4,7 @@ background basement
 # The cellar under the kitchen: only a Pounce Slam gets in, through the
 # cracked floor above. Climb the ladder to leave. On the right, two more
 # cracked floors one over the other (one slam goes through both) into an old
-# store: empty for now, a place for something worth finding.
+# store, with light to heal in at the bottom.
 wallpaper CinderBlock 1 1 38 21
 wallpaper Brick 21 11 38 21
 wallpaper WoodPanel 1 15 13 21
@@ -35,7 +35,9 @@ WebCornerR 38 11
 WebCornerL 21 17
 enemy rat_grey 23 9
 enemy ghost_pale 28 5
-enemy grub_pale 34 15
-enemy jelly_frost 33 21
+enemy grub_pale 24 15
+enemy jelly_frost 28 21
 # By the water heater, where it's warm.
 bed 15 21
+# Light to heal in, at the bottom of the old store.
+sun 35 21

@@ -41,3 +41,5 @@ HangingVines 25 24 0 0
 Mist 30 27 0 2
 Mist 64 27 0 2
 Mist 10 27 0 2
+# Moonlight to heal in.
+sun 28 27

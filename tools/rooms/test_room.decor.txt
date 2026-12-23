@@ -225,3 +225,5 @@ Sink 279 41
 Table 286 41
 Chair 283 41
 Chair 289 41
+# Sunlight to heal in.
+sun 47 41

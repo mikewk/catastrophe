@@ -32,3 +32,5 @@ Sign 26 27
 # Statues and a fountain (decoration: the jets are the low nozzles)
 Fountain 24 17
 Statue 67 17
+# Sunlight to heal in.
+sun 24 27

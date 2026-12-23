@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun"]
 
 
 func _ready() -> void:
@@ -43,6 +43,7 @@ func _ready() -> void:
 		"saves": _save_checks,
 		"abilities": _new_ability_checks,
 		"travel": _travel_checks,
+		"sun": _sun_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2815,6 +2816,67 @@ func _travel_checks() -> void:
 	GameState.story_travel_in_test_world = false
 	_check(GameState.is_bed_open(CELLAR) and GameState.shows_fast_travel("test_world_hub"), "the test world always has it, every bed open")
 	GameState.difficulty = GameState.Difficulty.EASY
+	GameState.new_game()
+
+
+## Healing beams: standing still in one gives hearts back, slowly.
+func _sun_checks() -> void:
+	WorldData.reload()
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	var odd := []
+	for zone: String in HealingBeam.LIGHTS:
+		var room: Node = load("res://scenes/rooms/test_%s.tscn" % ("room" if zone == "house" else zone)).instantiate()
+		var beams := room.find_children("*", "HealingBeam", true, false)
+		if beams.size() != 1 or beams[0].zone != zone or beams[0].is_curtain() != (zone in ["house", "basement", "sewer", "barn"]) or beams[0].tall < 64.0:
+			odd.append(zone)
+		room.free()
+	_check(odd.is_empty(), "every zone has its beam: curtains of light indoors, shafts of sun outdoors %s" % str(odd))
+	await _go(CELLAR, Vector2(30 * TILE, 22 * TILE))
+	var beam := game.current_room.find_children("*", "HealingBeam", true, false)[0] as HealingBeam
+	var coat: ShaderMaterial = GameState.coat_materials[GameState.coat]
+	var half := roundi(HealingBeam.HALF_HEART * 60)
+	GameState.hearts = 2.0
+	GameState.energy = 0.0
+	await _frames(half + 20)
+	_check(GameState.hearts == 2.0 and not beam.is_healing(), "beside it, nothing")
+	player.place_at(beam.global_position)
+	await _frames(half - 10)
+	_check(beam.is_healing() and GameState.hearts == 2.0 and coat.get_shader_parameter(&"heal") > 0.9, "standing still in it, the cat glows")
+	await _frames(20)
+	_check(GameState.hearts == 2.5, "and after a second and a half, has half a heart more")
+	# Moving about in it pauses that; what it's gained it keeps.
+	await _frames(half / 2)
+	for i in 6:
+		await _hold(&"move_left" if i % 2 == 0 else &"move_right", 14)
+	await _frames(4)
+	_check(GameState.hearts == 2.5 and absf(player.global_position.x - beam.global_position.x) < HealingBeam.REACH, "moving about in it, no more")
+	await _frames(half / 2 + 8)
+	_check(GameState.hearts == 3.0, "still again, it goes on from where it was")
+	await _frames(half - 20)
+	player.place_at(beam.global_position + Vector2(-80, 0))
+	await _frames(30)
+	_check(coat.get_shader_parameter(&"heal") == 0.0, "out of it, the glow goes")
+	player.place_at(beam.global_position)
+	await _frames(half - 10)
+	_check(GameState.hearts == 3.0, "and the half heart in progress starts again")
+	await _frames(half + 20)
+	_check(GameState.hearts == 4.0 and beam._flash(3.5) > 0.0 and not beam.is_healing(), "it stops at full, with a flash")
+	await _frames(100)
+	_check(beam._rest == 1.0 and coat.get_shader_parameter(&"heal_flash") == 0.0, "then dims")
+	GameState.hearts = 3.5
+	await _frames(half + 60)
+	_check(GameState.hearts == 4.0, "and heals again if it's hurt again")
+	_check(GameState.current_bed == "" and not Saves.can_load(1), "it isn't a save point")
+	GameState.beat_enemy(CELLAR, "RatGrey1")
+	GameState.hearts = 3.5
+	await _frames(half + 10)
+	_check(GameState.hearts == 4.0 and GameState.is_enemy_beaten(CELLAR, "RatGrey1"), "and brings no enemies back")
+	# No enemy may be placed within its attack distance.
+	var room: Node = load("res://scenes/rooms/%s.tscn" % CELLAR).instantiate()
+	(room.find_child("RatGrey1", true, false) as Node2D).position = beam.position + Vector2(-8.0 * TILE, 0)
+	_check(SpawnRules.violations(room).any(func(v: Array) -> bool: return v[1] == "HealingBeam1"), "no enemy may be placed within its attack distance of one")
+	room.free()
 	GameState.new_game()
 
 

@@ -68,3 +68,5 @@ Tyre 73 27
 Bag 76 8
 WarningSign 52 27 0 0
 Cone 58 20
+# Sunlight to heal in.
+sun 7 27
