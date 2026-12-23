@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves"]
 
 
 func _ready() -> void:
@@ -40,6 +40,7 @@ func _ready() -> void:
 		"stick": _stick_checks,
 		"prop_tops": _prop_top_checks,
 		"bindings": _binding_checks,
+		"saves": _save_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -2424,8 +2425,245 @@ func _check_eye_keys() -> void:
 		if pose == &"wall_hang":
 			expected = 23 * 11  # Frame 17 is a closed-eye blink.
 			valid = valid and GameState.COATS[0].get_frame_count(pose) == 24
+		if pose == &"curl":
+			expected = 11  # The eyes shut after the first cell.
+		if pose == &"sleep":
+			expected = 0
 		valid = valid and reference.size() == expected
 	_check(valid, "eye keys match across all animation sheets and occur only as often as expected")
+
+
+const PANTRY := "test_world_pantry"
+
+
+## The cat bed in the room the game's in.
+func _cat_bed() -> CatBed:
+	return game.current_room.find_child("CatBed", true, false) as CatBed
+
+
+## Rests in the room's bed, from beside it, and waits until it's done.
+func _rest_here() -> void:
+	player.place_at(_cat_bed().global_position + Vector2(12, 0))
+	await _frames(6)
+	await _tap(&"move_up")
+	for i in 180:
+		await _frames(1)
+		if player.is_asleep() and not game.crossing:
+			return
+
+
+func _die_here() -> void:
+	GameState.damage(99.0)
+	player._die()
+	await _frames(int(player.death_respawn_delay * 60) + 30)
+
+
+func _living() -> int:
+	return game.current_room.find_children("*", "Enemy", true, false).filter(func(e: Enemy) -> bool: return not e.dead).size()
+
+
+## Cat beds, saved games, dying on Hard and the map's bed marks.
+func _save_checks() -> void:
+	_check(Saves.path(1).begins_with(Saves.TEST_DIR) and Saves.all_empty(), "the tests keep to saves of their own, and start with none")
+	WorldData.reload()
+	var with_beds := WorldData.rooms().keys().filter(WorldData.has_bed)
+	_check(with_beds == ["test_world_hub", PANTRY], "beds in the hub, and next door to the Double Jump shrine %s" % str(with_beds))
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	game.load_room(load(HUB))
+	Saves.begin(1)
+	await _frames(5)
+	# Coming up to a bed.
+	var bed := _cat_bed()
+	_check(GameState.found_beds.is_empty() and not bed.prompt_shows(), "a bed isn't found, nor its prompt shown, from across the room")
+	player.place_at(bed.global_position + Vector2(-60, 0))
+	await _hold(&"move_right", 22)
+	await _frames(12)
+	await _hint_key()
+	_check(GameState.found_beds.has("test_world_hub") and bed.prompt_shows() and bed._prompt.text == "W: rest" and GameState.current_bed == "",
+			"walking up to it finds it, and says how to rest (%s)" % bed._prompt.text)
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(bed._prompt.text == "Left stick up: rest", "on a gamepad too (%s)" % bed._prompt.text)
+	Saves.erase(1)
+	# Resting: refilled, saved, asleep until something's pressed.
+	GameState.damage(2.5)
+	GameState.drain_energy(40.0)
+	player.poison(5, 1.0, 0.5)
+	await _tap(&"move_up")
+	_check(player.is_resting() and not player.is_asleep() and player.get_node("Visual/Sprite").animation == &"curl", "up at the bed, the cat curls up in it")
+	_check(not player.sting(1.0) and not player.is_poisoned(), "nothing hurts it there, and its poison's gone")
+	for i in 120:
+		await _frames(1)
+		if player.is_asleep() and not game.crossing:
+			break
+	bed = _cat_bed()
+	var sprite: AnimatedSprite2D = player.get_node("Visual/Sprite")
+	await _frames(2)
+	_check(player.is_asleep() and sprite.animation == &"sleep" and player.global_position.distance_to(bed.global_position) < 1.0, "then sleeps in the middle of it")
+	_check(GameState.hearts == GameState.max_hearts and GameState.energy == GameState.max_energy, "it's refilled")
+	_check(GameState.current_bed == "test_world_hub" and bed.is_current() and Saves.can_load(1) and game.hud.toast.visible
+			and game.hud.toast.text == "Game saved" and not get_tree().paused, "the game's saved, and says so")
+	await _frames(60)
+	_check(player.is_asleep(), "it sleeps on")
+	await _tap(&"move_up")
+	_check(player.state == Player.State.NORMAL and player.is_invulnerable() and not player.is_flickering(), "a press gets it up, safe for a moment")
+	await _frames(40)
+	_check(player.state == Player.State.NORMAL and player.is_on_floor(), "and doesn't put it straight back")
+	# It saves by itself as the run goes on; the test rooms don't.
+	GameState.unlock_ability(&"double_jump")
+	await _frames(3)
+	_check(Saves.read(1).run.abilities == ["double_jump"], "finding an ability saves by itself")
+	# Resting brings the enemies back, and they leave a sleeping cat alone.
+	game.load_room(load(WorldData.room(PANTRY).scene))
+	await _frames(3)
+	_check(Saves.read(1).run.rooms.has(PANTRY) and Saves.read(1).run.bed == "test_world_hub", "so does coming into a room; it still starts at the last bed")
+	var were := _living()
+	game.clear_enemies()
+	await _frames(60)
+	var beaten := _living()
+	await _rest_here()
+	_check(were > 0 and beaten == 0 and _living() == were, "resting brings the room's enemies back (%d, %d, %d)" % [were, beaten, _living()])
+	var ai: EnemyAI = null
+	for e in game.current_room.find_children("*", "BestiaryEnemy", true, false):
+		ai = (e as BestiaryEnemy).ai
+	_check(player.is_asleep() and ai != null and ai.cat() == null, "an enemy can't see a sleeping cat")
+	await _frames(300)
+	_check(player.is_asleep() and GameState.hearts == GameState.max_hearts, "and it isn't hurt, however long it sleeps")
+	# Going on with a saved game.
+	GameState.set_world_flag("test_valve")
+	GameState.add_max_heart()
+	GameState.difficulty = GameState.Difficulty.HARD
+	Saves.play_time = 3900.0
+	Saves.end()
+	_check(Saves.slot == 0 and Saves.describe(1) == "1  House  Hard  1:05", "a slot says where it is, how hard and how long (%s)" % Saves.describe(1))
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	game.load_room(load(HUB))
+	await _frames(3)
+	var resumed := Saves.resume(1)
+	game.go_to_bed()
+	await _frames(5)
+	_check(resumed and Saves.slot == 1 and Saves.play_time >= 3900.0 and game.current_room_id == PANTRY and player.is_asleep()
+			and player.global_position.distance_to(_cat_bed().global_position) < 1.0, "a saved game starts asleep in the last bed")
+	_check(GameState.has_ability(&"double_jump") and not GameState.has_ability(&"dash") and GameState.has_world_flag("test_valve")
+			and GameState.max_hearts == GameState.STARTING_HEARTS + 1 and GameState.hearts == GameState.max_hearts
+			and GameState.difficulty == GameState.Difficulty.HARD and GameState.visited_rooms.has("test_world_hub")
+			and GameState.found_beds.size() == 2, "with everything it had")
+	# The map: the beds found; on Hard, the one it goes back to stands out.
+	var map: MapScreen = game.hud.map_screen
+	_check(map.bed_marks() == ["test_world_hub", PANTRY] and map.highlighted_bed() == PANTRY, "the map marks the beds found, and on Hard picks out the current one")
+	var inside := true
+	for id: String in with_beds:
+		inside = inside and Rect2(WorldData.rect(id)).has_point(WorldData.bed_point(id))
+	_check(inside, "each inside its own room")
+	GameState.found_beds.erase("test_world_hub")
+	_check(map.bed_marks() == [PANTRY], "but not one that hasn't been found")
+	GameState.found_beds["test_world_hub"] = true
+	for level: GameState.Difficulty in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL]:
+		GameState.difficulty = level
+		_check(map.highlighted_bed() == "", "on %s none is picked out" % GameState.difficulty_name())
+	# Dying: on Hard, back to the last bed, with the enemies back; on Easy and
+	# Normal, by the portal it came in through, as ever.
+	for level: GameState.Difficulty in [GameState.Difficulty.EASY, GameState.Difficulty.NORMAL, GameState.Difficulty.HARD]:
+		GameState.difficulty = level
+		await _walk_out("test_world_kitchen", Vector2(47 * TILE, 16 * TILE), &"move_right")
+		GameState.current_bed = "test_world_hub"
+		game.clear_enemies()
+		await _frames(60)
+		await _die_here()
+		if level == GameState.Difficulty.HARD:
+			_check(game.current_room_id == "test_world_hub" and player.is_asleep() and GameState.hearts == GameState.max_hearts
+					and GameState.has_ability(&"double_jump") and game._fade.color.a < 0.01,
+					"on Hard, dying goes back to the last bed (from another room), keeping what it's found")
+		else:
+			_check(game.current_room_id == PANTRY and not player.is_resting() and (_living() > 0) == (level == GameState.Difficulty.NORMAL)
+					and player.global_position.distance_to(game.current_room.get_spawn(game.spawn_point)) < 24.0
+					and String(game.spawn_point).begins_with("PortalW"),
+					"on %s, dying comes back by the portal, even with a bed rested in" % GameState.difficulty_name())
+	game.load_room(load(WorldData.room(PANTRY).scene))
+	GameState.current_bed = PANTRY
+	game.clear_enemies()
+	await _frames(60)
+	await _die_here()
+	_check(player.is_asleep() and _living() == were, "and brings its enemies back there")
+	GameState.current_bed = ""
+	await _die_here()
+	_check(game.current_room.scene_file_path == game.start_room.resource_path and not player.is_resting(), "with no bed rested in yet, to where the game started")
+	# The test rooms aren't saved, and dying there on Hard doesn't leave them.
+	Saves.end()
+	Saves.erase(1)
+	game.load_room(load("res://scenes/rooms/test_barn.tscn"))
+	GameState.unlock_ability(&"dash")
+	GameState.current_bed = PANTRY
+	await _die_here()
+	_check(game.current_room.scene_file_path.ends_with("test_barn.tscn") and Saves.all_empty(), "the test rooms save nothing, and Hard doesn't leave them for a bed")
+	await _slot_checks()
+	GameState.difficulty = GameState.Difficulty.EASY
+	GameState.new_game()
+
+
+## Damaged saves, and the title screen's slots.
+func _slot_checks() -> void:
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.NORMAL
+	for i: int in [1, 3]:
+		Saves.begin(i)
+		_check(Saves.save_now(), "slot %d saves" % i)
+	Saves.end()
+	_check(Saves.used_slots()[0] == 3 and Saves.used_slots().size() == 2, "the last played comes first %s" % str(Saves.used_slots()))
+	# A file cut short, one from a newer game, and one with nonsense in it.
+	var good := FileAccess.get_file_as_string(Saves.path(1))
+	var put := func(text: String) -> void:
+		var f := FileAccess.open(Saves.path(2), FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+	put.call(good.left(good.length() / 2))
+	_check(Saves.read(2).has("broken") and not Saves.can_load(2) and not Saves.resume(2), "a damaged save isn't loaded")
+	put.call(good.replace("\"version\": 1", "\"version\": 99"))
+	_check(Saves.read(2).has("broken"), "nor one from a newer version")
+	GameState.restore({"abilities": ["fly", 3, "dash"], "rooms": ["nowhere"], "beds": 7, "bed": "nowhere", "max_hearts": "lots", "flags": {"a": 2}})
+	_check(GameState.has_ability(&"dash") and GameState.visited_rooms.is_empty() and GameState.current_bed == ""
+			and GameState.max_hearts == GameState.STARTING_HEARTS and not GameState.has_world_flag("a"), "what makes no sense in one is left out")
+	var title: TitleScreen = load("res://scenes/main/title.tscn").instantiate()
+	title.change_scene = false
+	var started := []
+	title.started.connect(func(path: String) -> void: started.append(path))
+	var picks := []
+	title.slots.picked.connect(func(slot: int, resume: bool) -> void: picks.append([slot, resume]))
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	layer.add_child(title)
+	await _frames(3)
+	var texts := func(menu: MenuList) -> Array: return menu.options.map(func(o: TitleOption) -> String: return o.text)
+	var last := title.menu.options[-1]
+	_check(texts.call(title.menu)[0] == "Continue" and title.menu.selected == 0 and title.menu.position.y + last.position.y + last.size.y <= title.size.y,
+			"with a saved game, the title offers Continue first %s" % str(texts.call(title.menu)))
+	await _tap_action(&"nav_ok")
+	var rows: Array = texts.call(title.slots.list)
+	_check(title.slots.visible and not title.menu.visible and rows == ["3  House  Normal  0:00", "1  House  Normal  0:00", "Back"], "it lists the saved games %s" % str(rows))
+	await _tap_action(&"nav_back")
+	_check(not title.slots.visible and title.menu.visible and title.menu.enabled and picks.is_empty(), "Back leaves it")
+	title.menu.select(1)
+	await _tap_action(&"nav_ok")
+	rows = texts.call(title.slots.list)
+	_check(rows.size() == 4 and rows[1] == "2  Can't be read" and title.slots.list.selected == 0, "New Game lists every slot %s" % str(rows))
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_ok")
+	_check(title.slots.is_asking() and title.slots.list.selected == 0 and picks.is_empty(), "one with something in it asks first, keeping it by default")
+	await _tap_action(&"nav_ok")
+	_check(not title.slots.is_asking() and title.slots.list.selected == 1 and picks.is_empty(), "kept, it's back to the slots")
+	Saves.erase(2)
+	await _tap_action(&"nav_back")
+	await _tap_action(&"nav_ok")
+	_check(title.slots.list.selected == 1, "an empty slot is selected if there is one")
+	await _tap_action(&"nav_ok")
+	await _frames(30)
+	_check(picks == [[2, false]] and started == [TitleScreen.NEW_GAME_ROOM], "and picking it starts there %s" % str(picks))
+	layer.queue_free()
+	for i in Saves.SLOTS:
+		Saves.erase(i + 1)
+	await _frames(2)
 
 
 func _binding_checks() -> void:

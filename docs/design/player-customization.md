@@ -3,14 +3,14 @@
 December 23, 2026 · Astra
 
 Sam, Rosie and nine eye palettes are implemented. See [Appearance](appearance.md).
-Equipment, save points, transmog and expanded animations are planned.
+[Save points](save-points.md) are built. Equipment, transmog and expanded animations are planned.
 Start with the [three parallel design handoffs](customization-handoffs.md).
 
 ## Approved decisions
 
 | Scope | Data | Player access |
 | --- | --- | --- |
-| Current save | Owned gear and one equipped hat, collar and pair of boots shared by both cats | Equip, swap or remove only at a save point. Save points need to be implemented. |
+| Current save | Owned gear and one equipped hat, collar and pair of boots shared by both cats | Equip, swap or remove only at a save point ([cat beds](save-points.md)). |
 | Player profile | Appearance unlocks across saves | Discovering gear unlocks its look across saves. |
 | Each cat on the profile | Separate transmog choices for Sam and Rosie | Change via the outfit menu at any time, including over an empty equipment slot. |
 
@@ -44,8 +44,8 @@ integrating code. Technical approaches and sample items remain proposals.
 ### A. Equipment, powers and save points
 
 - [ ] Define item records with ID, slot, name, description, icon, art reference and effects. Validate duplicates, missing IDs and wrong slots.
-- [ ] Design and implement save points and progression saves. Decide when pickups and equipment changes are written, and what happens after death or reload.
-- [ ] Preserve [portal respawns and difficulty rules](../../README.md#spawn-points-dying-and-difficulty) unless a change is approved.
+- [x] Design and implement save points and progression saves. See [save points](save-points.md). Pickups and equipment changes join them through `GameState.snapshot`.
+- [x] Preserve [portal respawns and difficulty rules](../../README.md#spawn-points-dying-and-difficulty) on Easy and Normal. Approved change: on Hard, dying goes back to the last save point.
 - [ ] Track per-save ownership and shared equipment. Enforce the save-point restriction in equipment logic and UI.
 - [ ] Define stacking, limits and cleanup for numerical and unique effects. Reapply once on load or stat reset. Check for duplicate event handlers.
 - [ ] Respect [scratch reach](scratch.md), including fixed downward reach for pogo spacing. Check movement bonuses against ability gates and timed routes.

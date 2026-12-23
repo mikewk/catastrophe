@@ -133,6 +133,13 @@ extends Node
 ##                                       double_jump) standing on the bottom
 ##                                       of cell (x, y); gone once the
 ##                                       ability is found
+##   bed x y                             a cat bed (CatBed: a save point),
+##                                       its middle at cell x, standing on
+##                                       the bottom of cell (x, y); one a
+##                                       room at most. It gets a spawn point
+##                                       of its own (Bed). After adding or
+##                                       moving one in a room of the world,
+##                                       run tools/world.py build
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -220,6 +227,7 @@ var _scenes := {
 	"^": preload("res://scenes/world/spikes.tscn"),
 	"pickup": preload("res://scenes/world/ability_pickup.tscn"),
 	"shrine": preload("res://scenes/world/ability_shrine.tscn"),
+	"bed": preload("res://scenes/world/cat_bed.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -659,6 +667,17 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
 				shrine.name = "%sShrine" % parts[1].to_pascal_case()
 				shrine.set("ability", parts[1])
+			"bed":
+				var spot := Vector2(int(parts[1]) * TILE + TILE / 2.0, (int(parts[2]) + 1) * TILE)
+				if root.has_node(^"Entities/CatBed"):
+					push_error("bed: %s has more than one" % room_name)
+				_spawn(root, root.get_node("Entities"), _scenes["bed"], spot).name = "CatBed"
+				# Where a saved game starts, and Hard brings the cat back to: a
+				# spawn point like the portals' (SpawnRules keeps enemies off it).
+				var marker := Marker2D.new()
+				marker.name = "Bed"
+				marker.position = spot
+				_add(root, root.get_node("Spawns"), marker)
 			_:
 				var offset := Vector2.ZERO
 				if parts.size() >= 5:

@@ -22,6 +22,12 @@ signal entered_through(room_id: String, portal_id: String)
 ## going back to the title screen.
 @export var exit_to_title_scene := true
 
+## The save slot it's played in (Saves), or 0 for one that isn't saved (the
+## test rooms); and whether to go on with the run saved there, starting in
+## the last cat bed rested in, or begin a new one.
+@export var save_slot := 0
+@export var resume := false
+
 ## Exit picked on the pause map.
 signal exited
 
@@ -29,6 +35,8 @@ const TITLE := "res://scenes/main/title.tscn"
 
 const FADE_OUT := 0.12
 const FADE_IN := 0.15
+## Dying on Hard: the fade to black, and back in, going back to bed.
+const DEATH_FADE := 0.3
 ## How far inside a room's edge the cat appears, coming through a portal.
 const ENTRY_INSET := 10.0
 ## Coming up through a floor: how high it hops (then Player.hop_onto carries
@@ -44,7 +52,7 @@ var spawn_point := &""
 var current_room: Room
 ## The current room's id in the world ("" for a room that isn't in it).
 var current_room_id := ""
-## Mid-crossing through a portal (the fade).
+## Mid-crossing through a portal (the fade), or lying down in a bed.
 var crossing := false
 var _fade: ColorRect
 ## The on-screen touch controls (follow the active input on mobile).
@@ -75,13 +83,21 @@ func _ready() -> void:
 	touch.game = self
 	touch_layer.add_child(touch)
 	player.respawned.connect(_on_respawned)
+	player.died.connect(_on_died)
 	hud.map_screen.game = self
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
 	GameState.new_game()
 	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
 		GameState.unlock_all_abilities()
+	Saves.slot = 0
+	if save_slot > 0 and resume and Saves.resume(save_slot):
+		go_to_bed()
+		return
 	load_room(start_room)
+	if save_slot > 0:
+		Saves.begin(save_slot)
+		Saves.save_now()
 
 
 func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> void:
@@ -101,6 +117,8 @@ func _swap_room(room_scene: PackedScene) -> void:
 	current_room = room_scene.instantiate()
 	rooms.add_child(current_room)
 	player.set_camera_limits(current_room.get_bounds())
+	for bed in current_room.find_children("*", "CatBed", true, false):
+		(bed as CatBed).rest_wanted.connect(rest)
 	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
 	current_room_id = current_room.room_id
 	if current_room_id == "":
@@ -114,7 +132,7 @@ func _swap_room(room_scene: PackedScene) -> void:
 func _physics_process(_delta: float) -> void:
 	if crossing or get_tree().paused or current_room == null or current_room_id == "":
 		return
-	if player.state == Player.State.DEAD:
+	if player.is_out_of_play():
 		return
 	var exit := _portal_exit()
 	if not exit.is_empty():
@@ -216,7 +234,7 @@ func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
 	if not is_nan(hop_x):
 		player.hop_onto(bounds.position.x + hop_x, bounds.end.y - tile)
 	# Dying here brings the cat back by the portal it came in through (its
-	# spawn point, worked out by the baker), until checkpoints.
+	# spawn point, worked out by the baker), but on Hard.
 	var spawn := StringName("Portal" + portal_id)
 	if not current_room.has_spawn(spawn):
 		spawn = &"Default"
@@ -230,10 +248,84 @@ func _use_spawn(spawn_name: StringName, fallback: Vector2) -> void:
 	player.spawn_position = current_room.get_spawn(spawn_name) if spawn_point != &"" else fallback
 
 
-## The cat's back after dying: on Normal and Hard the room starts afresh
-## (GameState.resets_room_on_death), as if it had just come in.
+## The cat rests in a bed: it curls up, then behind a quick fade it's
+## refilled, the room starts afresh (its enemies back) and the game's saved.
+## It sleeps on until something's pressed.
+func rest(bed: CatBed) -> void:
+	if crossing or not player.can_rest():
+		return
+	crossing = true  # no pausing or leaving meanwhile
+	player.rest_at(bed.global_position)
+	while not player.is_asleep():
+		await get_tree().physics_frame
+	get_tree().paused = true
+	await _fade_to(1.0, FADE_OUT)
+	GameState.use_bed(current_room_id)
+	GameState.refill()
+	_swap_room(load(current_room.scene_file_path))
+	bed = _bed()
+	player.rest_at(bed.global_position, true)
+	if Saves.slot > 0:
+		hud.say("Game saved" if Saves.save_now() else "Couldn't save the game")
+	bed.shine()
+	get_tree().paused = false
+	await _fade_to(0.0, FADE_IN)
+	crossing = false
+
+
+## Puts the cat, asleep, in the last bed it rested in (a saved game's start,
+## and after dying on Hard), its room afresh; or, if it hasn't rested in one
+## yet, where the game started.
+func go_to_bed() -> void:
+	var id := GameState.current_bed
+	if id == "":
+		load_room(start_room)
+		return
+	_swap_room(load(WorldData.room(id).scene))
+	var bed := _bed()
+	if bed == null:  # (the world file's out of step with the room)
+		load_room(start_room)
+		return
+	_use_spawn(&"Bed", bed.global_position)
+	player.rest_at(bed.global_position, true)
+
+
+func _bed() -> CatBed:
+	var beds := current_room.find_children("*", "CatBed", true, false)
+	return beds[0] as CatBed if beds else null
+
+
+func _fade_to(alpha: float, seconds: float) -> void:
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(_fade, ^"color:a", alpha, seconds)
+	await tween.finished
+
+
+## Whether dying now goes back to bed: on Hard, in the world (the test rooms
+## have no way back to one).
+func _dying_goes_to_bed() -> bool:
+	return GameState.returns_to_bed_on_death() and current_room_id != ""
+
+
+## On Hard, the screen fades to black as the cat's about to go back to bed.
+func _on_died() -> void:
+	if _dying_goes_to_bed():
+		var out := create_tween()
+		out.tween_interval(player.death_respawn_delay - DEATH_FADE - 0.05)
+		out.tween_property(_fade, ^"color:a", 1.0, DEATH_FADE)
+
+
+## The cat's back after dying. On Hard it's in the last bed it rested in. On
+## Normal it's by the portal it came in through and the room starts afresh
+## (GameState.resets_room_on_death), as if it had just come in; on Easy the
+## room stays as it was.
 func _on_respawned() -> void:
 	if current_room == null or not GameState.resets_room_on_death():
+		return
+	if _dying_goes_to_bed():
+		go_to_bed()
+		_fade.color.a = 1.0
+		create_tween().tween_property(_fade, ^"color:a", 0.0, DEATH_FADE)
 		return
 	var at := player.spawn_position
 	_swap_room(load(current_room.scene_file_path))
@@ -241,6 +333,7 @@ func _on_respawned() -> void:
 		at = current_room.get_spawn(spawn_point)
 	player.spawn_position = at
 	player.place_at(at)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if crossing or hud.banner.showing:
@@ -277,6 +370,7 @@ func set_paused(paused: bool) -> void:
 ## Back to the title screen (Exit on the pause map).
 func exit_to_title() -> void:
 	set_paused(false)
+	Saves.end()
 	exited.emit()
 	if exit_to_title_scene:
 		get_tree().change_scene_to_file(TITLE)

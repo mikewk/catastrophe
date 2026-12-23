@@ -8,6 +8,8 @@ signal hearts_changed(current: float, maximum: int)
 signal energy_changed(current: float, maximum: float)
 signal ability_unlocked(ability: StringName)
 signal abilities_reset
+## The run's got further (or the world's changed): worth saving (Saves).
+signal progress_changed
 signal energy_denied  ## A special was attempted without enough energy.
 signal stamina_changed(current: float, maximum: float)
 signal stamina_denied  ## A move was attempted without enough stamina.
@@ -90,9 +92,11 @@ func _process(delta: float) -> void:
 
 
 ## How hard the game is, set on the title screen before starting (it lasts
-## past new_game). For now it decides only what dying does to the room:
-## on Easy the room stays as it was (enemies beaten stay beaten, the rest
-## where they are); on Normal and Hard it starts afresh, as if re-entered.
+## past new_game; a saved run keeps its own). For now it decides only what
+## dying does: on Easy and Normal the cat comes back by the portal it came
+## into the room through, the room as it was on Easy (enemies beaten stay
+## beaten, the rest where they are), afresh on Normal, as if re-entered; on
+## Hard it goes back to the last cat bed it rested in.
 enum Difficulty { EASY, NORMAL, HARD }
 const DIFFICULTY_NAMES := ["Easy", "Normal", "Hard"]
 var difficulty := Difficulty.EASY
@@ -111,8 +115,34 @@ func resets_room_on_death() -> bool:
 ## default on a phone or tablet.
 var touch_controls := TouchControls.is_mobile()
 
+## Whether dying takes the cat back to the last cat bed it rested in (Hard),
+## rather than to the portal it came into the room by.
+func returns_to_bed_on_death() -> bool:
+	return difficulty == Difficulty.HARD
+
+
 ## Rooms the cat has been in (by room id): the map shows these.
 var visited_rooms := {}
+## Rooms whose cat bed the cat has found (walked up to), by room id (a room
+## has one at most): the map marks these.
+var found_beds := {}
+## The room whose bed the cat last rested in ("" for none yet): a saved game
+## starts there, and on Hard dying goes back to it.
+var current_bed := ""
+
+
+## The cat's come up to the bed in room `id`: it's on the map from now on.
+func find_bed(id: String) -> void:
+	if WorldData.has_bed(id) and not found_beds.has(id):
+		found_beds[id] = true
+		progress_changed.emit()
+
+
+## The cat's resting in the bed in room `id`.
+func use_bed(id: String) -> void:
+	if WorldData.has_bed(id):
+		find_bed(id)
+		current_bed = id
 
 
 ## The cat's come into a room: it's on the map from now on.
@@ -120,10 +150,13 @@ func visit_room(id: String) -> void:
 	if id != "" and not visited_rooms.has(id):
 		visited_rooms[id] = true
 		room_visited.emit(id)
+		progress_changed.emit()
 
 
 func new_game() -> void:
 	visited_rooms.clear()
+	found_beds.clear()
+	current_bed = ""
 	max_hearts = STARTING_HEARTS
 	max_energy = STARTING_ENERGY
 	bonus_stamina = 0.0
@@ -136,10 +169,74 @@ func new_game() -> void:
 	refill()
 
 
+## Everything about the run worth saving, as plain data (Saves writes it).
+func snapshot() -> Dictionary:
+	return {
+		"difficulty": DIFFICULTY_NAMES[difficulty],
+		"abilities": ALL_ABILITIES.filter(has_ability).map(func(a: StringName) -> String: return String(a)),
+		"rooms": visited_rooms.keys(),
+		"beds": found_beds.keys(),
+		"bed": current_bed,
+		"flags": _world_flags.duplicate(),
+		"max_hearts": max_hearts,
+		"max_energy": max_energy,
+		"bonus_stamina": bonus_stamina,
+		"stamina_regen": stamina_regen_multiplier,
+		"stamina_cost": stamina_cost_multiplier,
+	}
+
+
+## Puts a saved run back (what snapshot gave), the cat rested. Anything
+## missing, or no longer in the game (a room or a bed since removed), is
+## left at a new game's.
+func restore(run: Dictionary) -> void:
+	new_game()
+	difficulty = difficulty_from(run.get("difficulty"))
+	for a: Variant in _list(run.get("abilities")):
+		if a is String and StringName(a) in ALL_ABILITIES:
+			_abilities[StringName(a)] = true
+	for id: Variant in _list(run.get("rooms")):
+		if id is String and WorldData.has_room(id):
+			visited_rooms[id] = true
+	for id: Variant in _list(run.get("beds")):
+		if id is String and WorldData.has_bed(id):
+			found_beds[id] = true
+	var bed: Variant = run.get("bed")
+	if bed is String and WorldData.has_bed(bed):
+		current_bed = bed
+		found_beds[bed] = true
+	var flags: Variant = run.get("flags")
+	if flags is Dictionary:
+		for key: Variant in flags:
+			if key is String and flags[key] is bool:
+				_world_flags[key] = flags[key]
+	max_hearts = clampi(int(_number(run.get("max_hearts"), STARTING_HEARTS)), 1, 99)
+	max_energy = maxf(_number(run.get("max_energy"), STARTING_ENERGY), 0.0)
+	bonus_stamina = maxf(_number(run.get("bonus_stamina"), 0.0), 0.0)
+	stamina_regen_multiplier = maxf(_number(run.get("stamina_regen"), 1.0), 0.0)
+	stamina_cost_multiplier = maxf(_number(run.get("stamina_cost"), 1.0), 0.0)
+	abilities_reset.emit()
+	refill()
+
+
+## A saved difficulty (its name), or Easy if it isn't one.
+static func difficulty_from(saved: Variant) -> Difficulty:
+	return maxi(DIFFICULTY_NAMES.find(str(saved)), 0) as Difficulty
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+static func _number(value: Variant, fallback: float) -> float:
+	return float(value) if (value is float or value is int) and is_finite(value) else fallback
+
+
 # --- World changes -----------------------------------------------------------
 
 func set_world_flag(key: String, value := true) -> void:
 	_world_flags[key] = value
+	progress_changed.emit()
 
 
 func has_world_flag(key: String) -> bool:
@@ -157,6 +254,7 @@ func unlock_ability(ability: StringName) -> void:
 		return
 	_abilities[ability] = true
 	ability_unlocked.emit(ability)
+	progress_changed.emit()
 
 
 ## Game time in seconds: physics steps taken so far. Use this, not the real
@@ -175,6 +273,7 @@ func unlock_all_abilities() -> void:
 func clear_abilities() -> void:
 	_abilities.clear()
 	abilities_reset.emit()
+	progress_changed.emit()
 
 
 func has_all_abilities() -> bool:
@@ -214,6 +313,7 @@ func add_max_heart() -> void:
 	max_hearts += 1
 	hearts = max_hearts
 	hearts_changed.emit(hearts, max_hearts)
+	progress_changed.emit()
 
 
 # --- Energy ----------------------------------------------------------------------
@@ -271,6 +371,7 @@ func add_max_energy(amount: float = SPECIAL_COST) -> void:
 	max_energy += amount
 	energy = max_energy
 	energy_changed.emit(energy, max_energy)
+	progress_changed.emit()
 
 
 func refill() -> void:

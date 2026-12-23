@@ -8,12 +8,13 @@ scratch attack plus energy-powered specials.
 
 Open the folder in Godot 4.7 and press **F5**. The game opens on the title
 screen (`scenes/main/title.tscn`): the logo over shots of the alley, basement
-and sewer taking turns, and four options, chosen with up / down (stick, D-pad,
+and sewer taking turns, and its options, chosen with up / down (stick, D-pad,
 arrows, W / S; the stick steps once per push, again when it's back to
 neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
-selected one glows yellow; the third option sets the difficulty
-(see Spawn points, dying and difficulty). **New Game** starts the test world (rooms linked
+selected one glows yellow; Difficulty sets how hard a new game is
+(see Spawn points, dying and difficulty). **Continue**, there once a game's been saved, goes on
+with one (see Cat beds and saved games). **New Game** starts the test world (rooms linked
 by portals) in its hub, with no abilities: the debug controls work as ever,
 but F4 / LB / RB don't switch test rooms, since the world isn't one of them.
 **Test Rooms** starts in the AI arena with every ability, the test rooms a
@@ -30,6 +31,7 @@ far end).
 | Special (25 energy) | Y | K / C |
 | Sprint (needs Dash) | B / RT (hold) | Shift / L |
 | Look around | Right stick | Numpad 8 / 4 / 2 / 6 |
+| Rest (at a cat bed) | Up | Up |
 | Pause (shows the map) | Start | Esc |
 
 On a stick (a controller's or the touch joystick), the cat's speed follows
@@ -150,7 +152,7 @@ shaders/         attack effects (claw slash, energy specials, impacts) and enemy
 scripts/
   autoload/      GameState: abilities, hearts, energy, stamina, the cat's coat
                  and eyes; Bindings: the player's controls; ControlHints:
-                 prompts for the device in use
+                 prompts for the device in use; Saves: saved games
   combat/        Hitbox / Hurtbox
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
@@ -268,9 +270,26 @@ and the smoke tests check the test world. New enemy types need a line in
 
 The difficulty (`GameState.difficulty`: Easy, Normal or Hard, Easy by
 default) is set on the title screen (Difficulty: pick it, or left / right
-on it, to step it). For now it decides only what dying does to the room: on
-Easy it stays as it was (beaten enemies stay beaten); on Normal and Hard it
-starts afresh, as if just entered.
+on it, to step it), and a saved game keeps its own. For now it decides only
+what dying does: on Easy the room stays as it was (beaten enemies stay
+beaten); on Normal it starts afresh, as if just entered; on Hard the cat goes
+back to the last cat bed it rested in (or where the game started), that room
+afresh.
+
+### Cat beds and saved games
+
+A **cat bed** (`CatBed`; `bed x y` in a room's decor file, one a room at most)
+is a save point: press up at one and the cat curls up in it, which refills it,
+brings the room's enemies back and saves the game. Any press gets it up. The
+test world has one in the hub and one in the pantry, next door to the Double
+Jump shrine. The map marks each one the cat has walked up to, and on Hard
+picks out in gold the one dying goes back to.
+
+Games are saved in three slots (`Saves`, `user://saves/`; in a browser, that
+browser's own storage). A game also saves by itself as it goes on (an ability
+found, a new room), but always starts again in the last bed. New Game asks
+which slot once there are saved games, and before replacing one. The test
+rooms aren't saved. See [save points](docs/design/save-points.md).
 
 Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
 file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **F4**
@@ -571,7 +590,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture) and `bindings` (control customization). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) and `saves` (cat beds, saved games, dying on Hard, the title's slots). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

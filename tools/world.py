@@ -31,7 +31,7 @@ room has a facing portal lined up with it on the grid; nothing otherwise.
 they're in.
 
 From it, `build` writes data/world.json, which the game reads: every room's
-scene, zone, box and size in tiles, and every portal's opening (in the
+scene, zone, box, size in tiles and cat bed, and every portal's opening (in the
 room's tiles), its span on the box's edge, its target, and the route the
 map draws its link along (`route`, see route_links). Don't edit that file;
 rebuild it.
@@ -74,6 +74,17 @@ def load_map(room_id):
         rows = [r.rstrip("\n") for r in f if r.strip("\n") != ""]
     width = max(len(r) for r in rows)
     return [r.ljust(width) for r in rows]
+
+
+def find_beds(room_id):
+    """Where the room's cat beds are: the cells of its decor file's
+    `bed x y` lines."""
+    path = os.path.join(ROOMS_DIR, room_id + ".decor.txt")
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        lines = [line.split() for line in f]
+    return [[int(p[1]), int(p[2])] for p in lines if len(p) >= 3 and p[0] == "bed"]
 
 
 def find_portals(rows):
@@ -203,6 +214,13 @@ def resolve(source, maps=None):
             "tiles": tiles,
             "portals": portals,
         }
+        # Its cat bed (a save point), if it has one: the map marks it, and a
+        # saved game starts there. One a room: a bed goes by its room's id.
+        beds = find_beds(rid) if maps is None else []
+        if beds:
+            rooms[rid]["bed"] = beds[0]
+        if len(beds) > 1:
+            problems.append("%s: more than one bed" % rid)
         # Two openings on one side squeezed into the same cells of the box.
         for side in SIDES:
             spans = sorted(p["world"] for p in portals.values() if p["side"] == side)

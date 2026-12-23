@@ -4,7 +4,7 @@ Title and pause share OptionsMenu. Appearance opens first. The second
 section is the [binding editor](control-hints.md). By default LB and RB, Q and E, or tapping a tab
 switch sections. Back restores the previous menu and keeps the map paused.
 
-The Sam and Rosie cards share one clock. They cycle through all fifteen
+The Sam and Rosie cards share one clock. They cycle through all seventeen
 poses without animation labels. Left and right select a coat directly,
 accept toggles, and tapping a card applies it. GameState stores the
 selection locally in user://appearance.cfg across runs. Sam is the default. Sam uses the original ginger art and Rosie uses the tuxedo art. The saved coat indices and eye palettes are unchanged.
@@ -32,6 +32,15 @@ pixels in all player art. Keep nearest filtering and lossless imports.
 The shader replaces these keys before applying gameplay tints. The title
 smoke test compares key positions across coats and checks counts, including
 eyes hidden during hurt and upward scratch frames.
+
+## Resting
+
+In a cat bed `curl` (4 cells, picked in code over 0.5 s: sitting, eyes
+closing, lying down, head down) leads into `sleep` (8 cells at 3 FPS,
+breathing, one ear flick). `tools/art/cat_rest_art.py` draws both for each
+coat from its own IDLE head. Eye keys show only in the first `curl` cell.
+The sprite is raised 7 px onto the fleece, and the bed's front rim is drawn
+over it.
 
 ## Wall movement
 

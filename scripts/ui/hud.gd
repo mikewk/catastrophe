@@ -86,9 +86,18 @@ func _on_ability_unlocked(ability: StringName) -> void:
 	toast.visible = true
 
 
+## A short message (the game's saved), in the same place.
+func say(text: String) -> void:
+	_toast_ability = &""
+	toast.text = text
+	_toast_timer = 2.0
+	toast.modulate.a = 1.0
+	toast.visible = true
+
+
 func _refresh_hints() -> void:
 	_show_hint()
-	if toast.visible:
+	if toast.visible and _toast_ability != &"":
 		_update_toast()
 
 

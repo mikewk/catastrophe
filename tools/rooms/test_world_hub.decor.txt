@@ -15,8 +15,9 @@ Sofa 11 21
 Fireplace 21 21
 Mirror 21 17 0 10
 MantelClock 21 17 14 12
-CatBasket 27 21
-FoodBowl 28 21 6 0
+# The cat bed (a save point), in the sun by the fire.
+bed 27 21
+FoodBowl 24 21 4 0
 PlantStand 36 21
 Armchair 16 21
 Bookcase 4 10

@@ -44,9 +44,12 @@
 - A downward scratch's reach is fixed (45 px), so pogo spacing never changes;
   side and upward reach can take bonuses
   (`GameState.set_scratch_range_modifier`).
-- What's saved to disk so far is the player's, not a run's:
-  `user://appearance.cfg` (coat and eyes) and `user://bindings.cfg`. A run's
-  progress (abilities, world flags, visited rooms) lives only in `GameState`.
+- A run's progress lives in `GameState` and is saved by `Saves` (three slots).
+  New progress that should last goes in `GameState.snapshot` and `restore`,
+  and emits `progress_changed`. What's the player's rather than a run's is
+  saved apart: `user://appearance.cfg` (coat, eyes), `user://bindings.cfg`.
+- Cat beds (`bed x y` in a decor file) are save points, one a room; after
+  adding or moving one, rebake the room and rebuild the world as above.
 
 ## Design notes
 
@@ -56,5 +59,6 @@
 | The cat's animation tasks, frame and anchor conventions | `docs/design/character-animations.md` |
 | Rebinding, control hints, touch layout | `docs/design/control-hints.md` |
 | Scratch reach and effects | `docs/design/scratch.md` |
-| Equipment, save points, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
+| Cat beds, saved games, dying | `docs/design/save-points.md` |
+| Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | Small things to check | `TODO.md` |

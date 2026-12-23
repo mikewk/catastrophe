@@ -11,7 +11,9 @@ extends Control
 ## side-to-side one, with a gap in it either side of the other. A link with
 ## no way round (route_direct) is a straight line, dashed where it's over a
 ## room. A portal into a room not yet visited shows as a short stub. The room the cat's in is brighter, with
-## the cat blinking at the same relative spot in its box. With the debug
+## the cat blinking at the same relative spot in its box. A little bed marks each
+## cat bed found (a save point); on Hard, the one the cat goes back to when
+## it dies is gold, with a ring round it, pulsing. With the debug
 ## controls on, rooms not yet visited show too, faintly.
 ##
 ## Opens centred on the cat. The right stick, I / J / K / L or dragging with
@@ -55,6 +57,12 @@ const BACKDROP := Color(0.03, 0.02, 0.06, 0.9)
 const OUTLINE := Color(0.95, 0.92, 0.85)
 const CAT := Color(1.0, 0.62, 0.22)
 const LINK := Color(0.95, 0.92, 0.85, 0.75)
+## The cat beds found, and (on Hard) the one dying goes back to.
+const BED := preload("res://assets/ui/map_bed.png")
+const BED_GOLD := preload("res://assets/ui/map_bed_gold.png")
+const GOLD := Color(1.0, 0.84, 0.36)
+## The marks are drawn at 2x from this far zoomed in.
+const BED_BIG_FROM := 20.0
 
 ## The game whose rooms and cat it shows.
 var game: Node
@@ -267,6 +275,36 @@ func shown_rooms() -> Array:
 	return out
 
 
+## The rooms with a bed marked on the map: those whose bed's been found.
+func bed_marks() -> Array:
+	return shown_rooms().filter(func(id: String) -> bool: return GameState.found_beds.has(id))
+
+
+## The room whose bed is picked out: on Hard, the one dying goes back to.
+func highlighted_bed() -> String:
+	return GameState.current_bed if GameState.returns_to_bed_on_death() else ""
+
+
+func _draw_bed(id: String) -> void:
+	var gold := id == highlighted_bed()
+	var icon: Texture2D = BED_GOLD if gold else BED
+	var at := to_screen(WorldData.bed_point(id))
+	# Kept inside its room's box, off the outline.
+	var r := WorldData.rect(id)
+	var area := icon.get_size() * (2.0 if scale_px() >= BED_BIG_FROM else 1.0)
+	var half := area / 2.0
+	var lo := to_screen(Vector2(r.position)) + half + Vector2.ONE * 2.0
+	var hi := to_screen(Vector2(r.end)) - half - Vector2.ONE * 2.0
+	at = Vector2(clampf(at.x, lo.x, maxf(lo.x, hi.x)), clampf(at.y, lo.y, maxf(lo.y, hi.y)))
+	var corner := (at - half).round()
+	if gold:
+		var pulse := 0.5 + 0.5 * sin(_time * 4.0)
+		var ring := Rect2(corner, area)
+		draw_rect(ring.grow(4.0), Color(GOLD, 0.18 + 0.2 * pulse))
+		draw_rect(ring.grow(3.0 + roundf(pulse)), Color(GOLD, 0.6 + 0.4 * pulse), false, 1.0)
+	draw_texture_rect(icon, Rect2(corner, area), false)
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKDROP)
 	var here: String = game.current_room_id if game else ""
@@ -321,6 +359,8 @@ func _draw() -> void:
 	for l: Dictionary in lines:
 		if l.direct:
 			_draw_dashed_over(l, shown, width)
+	for id: String in bed_marks():
+		_draw_bed(id)
 	if here != "":
 		var at: Variant = cat_world()
 		if at != null and fmod(_time, 0.8) < 0.55:

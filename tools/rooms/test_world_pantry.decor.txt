@@ -8,8 +8,10 @@ ground Quarry 1 11 18 11
 platform Shelf 10 8 15 8
 platform Shelf 3 4 9 4
 Kettle 12 7
-Table 6 10
-Chair 9 10
+# A cat bed (a save point) by the door from the kitchen and its shrine.
+bed 3 10
+Table 7 10
+Chair 10 10
 WallClock 16 5
 enemy slime_green 16 10
 enemy imp_ember 14 4

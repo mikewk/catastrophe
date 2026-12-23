@@ -339,6 +339,10 @@
    "zone": "house"
   },
   "test_world_hub": {
+   "bed": [
+    27,
+    21
+   ],
    "portals": {
     "E18": {
      "length": 4,
@@ -591,6 +595,10 @@
    "zone": "house"
   },
   "test_world_pantry": {
+   "bed": [
+    3,
+    10
+   ],
    "portals": {
     "N4": {
      "length": 5,

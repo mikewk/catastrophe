@@ -7,7 +7,7 @@ const PALE := Color("e5edf9")
 const MUTED := Color("a5b5d4")
 const SECTIONS := ["Appearance", "Controls"]
 const NAMES := ["Sam", "Rosie"]
-const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"wall_slide", &"ladder_climb", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt"]
+const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"wall_slide", &"ladder_climb", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt", &"curl", &"sleep"]
 const BACK := Rect2(250, 303, 140, 38)
 var editor := preload("res://scripts/ui/binding_editor.gd").new()
 var _leave_section := false
@@ -268,12 +268,12 @@ func _draw_cat(i: int) -> void:
 	_faces[i].position = _offset() + Vector2(x + 52, 140)
 	_cats[i].position = _offset() + Vector2(x - 50, 150)
 	var frames: SpriteFrames = GameState.COATS[i]
-	# Allow three seconds for the longer wall hang and ladder loops.
-	var t := fmod(_time, 1.5 * (POSES.size() + 2))
+	# Allow three seconds for the longer wall hang, ladder and sleep loops.
+	var t := fmod(_time, 1.5 * (POSES.size() + 3))
 	var pose: StringName = POSES[0]
 	for candidate in POSES:
 		pose = candidate
-		var duration := 3.0 if pose in [&"wall_hang", &"ladder_climb"] else 1.5
+		var duration := 3.0 if pose in [&"wall_hang", &"ladder_climb", &"sleep"] else 1.5
 		if t < duration:
 			break
 		t -= duration
@@ -287,6 +287,8 @@ func _draw_cat(i: int) -> void:
 		index = 0 if t < 1.0 + Player.TRAP_TUG_TIME * 0.5 else 1
 	elif pose in [&"jump", &"running_jump"]:
 		index = int(t * 2.0)
+	elif pose == &"curl":
+		index = mini(int(t * 4.0), count - 1)  # down, and into the sleep loop
 	elif not frames.get_animation_loop(pose):
 		index = int(t * 8.0)
 		if index >= count:

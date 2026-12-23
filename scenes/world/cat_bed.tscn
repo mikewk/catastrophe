@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cat_bed.gd" id="1_bed"]
+
+[node name="CatBed" type="Area2D"]
+script = ExtResource("1_bed")

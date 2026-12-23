@@ -5,7 +5,10 @@ extends Control
 ## down on the stick, D-pad, arrows or W / S choose, A / Enter / Space or a
 ## click picks).
 ##
-## - New Game: the test world (rooms linked by portals), starting in its hub
+## - Continue (once there's a saved game): picks one to go on with (SlotMenu,
+##   the last played first), starting in the last cat bed rested in.
+## - New Game: straight into slot 1 while there are no saved games, or else
+##   picks a slot to start in (SlotMenu); then the test world (rooms linked by portals), starting in its hub
 ##   with no abilities. The debug controls work as ever, but LB / RB and F4
 ##   don't switch test rooms: the world isn't one of them.
 ## - Test Rooms: the AI arena with every ability, the test rooms a press of
@@ -30,16 +33,19 @@ const LOGO_TOP := 34.0
 ## Each shot shows this long, then fades into the next.
 const SHOT_TIME := 7.0
 const FADE_TIME := 1.5
-## The menu; Difficulty shows the setting ("Difficulty: Easy") and picking
-## it (or left / right on it) steps to the next.
-const OPTIONS := ["New Game", "Test Rooms", "Difficulty", "Options"]
 const MENU_TOP := 214.0
 const MENU_GAP := 34.0
+## Closer together, with Continue there too.
+const MENU_GAP_FULL := 28.0
 
 ## Off (for tests), picking an option only emits `started`.
 @export var change_scene := true
 
 var menu: MenuList
+## The menu's entries; Difficulty shows the setting ("Difficulty: Easy") and
+## picking it (or left / right on it) steps to the next.
+var entries: Array[String] = ["New Game", "Test Rooms", "Difficulty", "Options"]
+var slots := SlotMenu.new()
 var options := OptionsMenu.new()
 ## The version number under the logo's right end ("v0.1.00": the project's
 ## application/config/version, bumped by tools/export_web.sh each build).
@@ -94,9 +100,13 @@ func _ready() -> void:
 			Vector2(LOGO.get_width() * 0.55, LOGO.get_height() - 24.0) * LOGO_SCALE)
 	add_child(_motes)
 	# The menu.
-	menu = MenuList.new(OPTIONS, 16, MENU_GAP)
+	if not Saves.used_slots().is_empty():
+		entries.push_front("Continue")
+	menu = MenuList.new(entries, 16, MENU_GAP if entries.size() < 5 else MENU_GAP_FULL)
 	add_child(menu)
 	add_child(options)
+	add_child(slots)
+	slots.picked.connect(func(slot: int, resume: bool) -> void: _start(NEW_GAME_ROOM, false, slot, resume))
 	menu.position = Vector2(roundf((size_or_viewport().x - menu.size.x) / 2.0), MENU_TOP)
 	menu.chosen.connect(func(_i: int) -> void: choose())
 	_show_difficulty()
@@ -150,9 +160,14 @@ func current_shot() -> int:
 func choose() -> void:
 	if leaving:
 		return
-	match OPTIONS[menu.selected]:
+	match entries[menu.selected]:
+		"Continue":
+			slots.open(menu, true)
 		"New Game":
-			_start(NEW_GAME_ROOM, false)
+			if Saves.all_empty():
+				_start(NEW_GAME_ROOM, false, 1)
+			else:
+				slots.open(menu, false)
 		"Test Rooms":
 			_start(TEST_ROOM, true)
 		"Options":
@@ -168,12 +183,12 @@ func step_difficulty(step: int) -> void:
 
 
 func _show_difficulty() -> void:
-	menu.set_label(OPTIONS.find("Difficulty"), "Difficulty: %s" % GameState.difficulty_name())
+	menu.set_label(entries.find("Difficulty"), "Difficulty: %s" % GameState.difficulty_name())
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Left / right on Difficulty step it.
-	if leaving or OPTIONS[menu.selected] != "Difficulty":
+	if leaving or slots.visible or entries[menu.selected] != "Difficulty":
 		return
 	var step := 0
 	if Bindings.pressed(event, "nav_left"):
@@ -186,8 +201,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Fades out, then starts the game in `room_path` (with the test rooms a
-## press of F4 / LB / RB away, or not).
-func _start(room_path: String, test_rooms: bool) -> void:
+## press of F4 / LB / RB away, or not), saved in slot `slot` (0: not saved),
+## going on with the game there if `resume`.
+func _start(room_path: String, test_rooms: bool, slot := 0, resume := false) -> void:
 	leaving = true
 	menu.enabled = false
 	var tween := create_tween()
@@ -199,4 +215,6 @@ func _start(room_path: String, test_rooms: bool) -> void:
 	var game: Game = (load(GAME) as PackedScene).instantiate()
 	game.start_room = load(room_path)
 	game.test_rooms = test_rooms
+	game.save_slot = slot
+	game.resume = resume
 	get_tree().change_scene_to_node(game)

@@ -12,7 +12,7 @@ platform Worktop 30 12 36 12
 wallpaper none 44 4 45 6
 SashWindow 44 6 8 8
 shrine double_jump 45 15
-CatBasket 5 15
+FoodBowl 5 15
 Range 17 15
 Table 27 15
 Sink 33 15

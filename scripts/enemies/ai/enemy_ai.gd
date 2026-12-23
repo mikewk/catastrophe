@@ -95,7 +95,7 @@ func forget_cat() -> void:
 func _physics_process(delta: float) -> void:
 	squash = squash.lerp(Vector2.ONE, 1.0 - exp(-12.0 * delta))
 	var p := get_tree().get_first_node_in_group(&"player") as Player
-	var dead := p != null and p.state == Player.State.DEAD
+	var dead := p != null and p.is_out_of_play()
 	if dead and not _cat_dead and enemy and not enemy.dead:
 		forget_cat()
 	_cat_dead = dead
@@ -103,10 +103,11 @@ func _physics_process(delta: float) -> void:
 
 # --- Helpers --------------------------------------------------------------------
 
-## The cat, or null while it's dead (nothing goes after a dead cat).
+## The cat, or null while it's dead or asleep in a cat bed (nothing goes
+## after it then).
 func cat() -> Node2D:
 	var c := get_tree().get_first_node_in_group(&"player") as Node2D
-	if c is Player and (c as Player).state == Player.State.DEAD:
+	if c is Player and (c as Player).is_out_of_play():
 		return null
 	return c
 

@@ -2,7 +2,7 @@ class_name WorldData
 extends RefCounted
 ## The world as the game sees it: data/world.json, written by tools/world.py
 ## from tools/world/world.json and the room maps (see that script). Every
-## room's scene, zone, box on the world grid (position and size in world
+## room's scene, zone, cat bed (if it has one), box on the world grid (position and size in world
 ## cells, the map's grid) and size in tiles, and every portal (an opening in
 ## a room's edge) with its opening in the room's tiles, its span on the
 ## box's edge in cells (`world`), where it leads and the way its link runs
@@ -59,6 +59,24 @@ static func rect(id: String) -> Rect2i:
 
 static func portals(id: String) -> Dictionary:
 	return room(id).get("portals", {})
+
+
+## Whether a room has a cat bed (a save point), and where it is: its cell in
+## the room's tiles (its middle, along the floor it stands on).
+static func has_bed(id: String) -> bool:
+	return room(id).get("bed") is Array
+
+
+static func bed(id: String) -> Vector2i:
+	var at: Array = room(id).get("bed", [0, 0])
+	return Vector2i(int(at[0]), int(at[1]))
+
+
+## Where a room's bed is on the world grid (in cells): the same relative
+## spot in its box as in the room.
+static func bed_point(id: String) -> Vector2:
+	var r := rect(id)
+	return Vector2(r.position) + (Vector2(bed(id)) + Vector2.ONE * 0.5) / Vector2(tiles(id)) * Vector2(r.size)
 
 
 ## The portal on `side` of the room whose opening takes in the cell `along`

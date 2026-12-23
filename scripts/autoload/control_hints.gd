@@ -122,6 +122,11 @@ func ability(id: StringName) -> String:
 	return ""
 
 
+## How to lie down in a cat bed: up, whichever way that is.
+func rest() -> String:
+	return pick(binding(&"move_up", true), stick(false) + " up", TOUCH_LABELS.move_up) + ": rest"
+
+
 func room(template: String) -> String:
 	var debug := pick(
 		"F8 debug   F4 room   F1 unlock all   F2 remove all   F3 refill   {pause} pause\nF9 freeze enemies   F10 god mode   F11 hitboxes",

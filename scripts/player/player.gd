@@ -10,10 +10,12 @@ extends CharacterBody2D
 signal died
 signal scratch_started(dir: ScratchDir)
 signal respawned
+## The cat's got up out of a cat bed.
+signal woke
 ## Any jump: off the ground, in the air, or off a wall.
 signal jumped
 
-enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD }
+enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD, REST }
 enum ScratchDir { SIDE, UP, DOWN }
 
 const BODY_HEIGHT := 18.0
@@ -201,6 +203,8 @@ func _recalculate_jump_physics() -> void:
 ## Places the cat at a spawn point (room entry, checkpoint) and makes it the
 ## respawn position.
 func place_at(spawn: Vector2) -> void:
+	if state == State.REST:
+		_change_state(State.NORMAL)  # taken out of bed
 	global_position = spawn
 	spawn_position = spawn
 	_last_safe_position = spawn
@@ -247,7 +251,18 @@ func set_camera_limits(bounds: Rect2) -> void:
 
 
 func is_invulnerable() -> bool:
+	return _invulnerable_timer > 0.0 or _wake_timer > 0.0
+
+
+## Flickering, since a hit (just out of bed, it can't be hurt either, but
+## doesn't flicker).
+func is_flickering() -> bool:
 	return _invulnerable_timer > 0.0
+
+
+## Dead, or asleep in a cat bed: nothing goes after it, or can hurt it.
+func is_out_of_play() -> bool:
+	return state == State.DEAD or state == State.REST
 
 
 func is_scratching() -> bool:
@@ -297,7 +312,7 @@ func is_trapped() -> bool:
 ## invulnerability after. It doesn't land while the cat is invulnerable
 ## (false then).
 func sting(amount: float, immunity := 0.0) -> bool:
-	if state == State.DEAD or is_invulnerable():
+	if is_out_of_play() or is_invulnerable():
 		return false
 	_sting_flash_timer = STING_FLASH_TIME
 	_invulnerable_timer = maxf(_invulnerable_timer, immunity)
@@ -396,7 +411,7 @@ func is_in_updraft() -> bool:
 ## Launched straight up by a Bouncer or a FountainJet: like a jump that
 ## can't be cut short, and it gives back the double jump.
 func bounce(speed: float) -> void:
-	if state in [State.DEAD, State.HURT]:
+	if state in [State.DEAD, State.HURT, State.REST]:
 		return
 	if state != State.NORMAL:
 		_change_state(State.NORMAL)
@@ -484,6 +499,8 @@ func _physics_process(delta: float) -> void:
 			_state_ladder(delta)
 		State.HELD:
 			_state_held()
+		State.REST:
+			_state_rest()
 
 	move_and_slide()
 	_find_slope()
@@ -496,7 +513,7 @@ func _physics_process(delta: float) -> void:
 ## ground all the same (no heart lost), so hazards can't be crossed by taking
 ## a hit and walking on through them.
 func _hazard_while_unhurtable() -> void:
-	if not hurtbox.invulnerable or state == State.HURT or state == State.DEAD:
+	if not hurtbox.invulnerable or state == State.HURT or is_out_of_play():
 		return
 	if not _touches_hazard(global_position, 0.0):
 		return
@@ -523,7 +540,8 @@ func _tick_timers(delta: float) -> void:
 	_scratch_cooldown_timer -= delta
 	_state_timer -= delta
 	_invulnerable_timer -= delta
-	hurtbox.invulnerable = is_invulnerable() or state == State.DEAD or state == State.HELD
+	_wake_timer -= delta
+	hurtbox.invulnerable = is_invulnerable() or is_out_of_play() or state == State.HELD
 	if _drop_through_timer > 0.0:
 		_drop_through_timer -= delta
 		if _drop_through_timer <= 0.0:
@@ -1159,7 +1177,7 @@ var _drowsy_time := 0.0
 ## position plus `offset` until released (other hits can't reach it). The
 ## holder does the damage (hold_damage) and lets go (release_hold).
 func hold(holder: Node2D, offset := Vector2.ZERO) -> void:
-	if state == State.DEAD:
+	if is_out_of_play():
 		return
 	_cancel_scratch()
 	_sprinting = false
@@ -1218,7 +1236,7 @@ func _state_held() -> void:
 ## `ticks` times. The ticks ignore invulnerability and don't knock the cat
 ## back. Poisoned again before it wears off, it starts over (no stacking).
 func poison(ticks: int, every: float, amount: float) -> void:
-	if state == State.DEAD:
+	if is_out_of_play():
 		return
 	_poison_ticks = ticks
 	_poison_every = every
@@ -1238,7 +1256,7 @@ func cure_poison() -> void:
 ## (and up and down for scratching and climbing too, if `vertical`). A cat
 ## already cursed shrugs it off: returns whether it took.
 func curse(seconds: float, vertical := false) -> bool:
-	if _curse_time > 0.0 or state == State.DEAD:
+	if _curse_time > 0.0 or is_out_of_play():
 		return false
 	_curse_time = seconds
 	_curse_vertical = vertical
@@ -1249,7 +1267,7 @@ func curse(seconds: float, vertical := false) -> bool:
 ## longer if it already was. The cloud keeps it topped up while the cat's
 ## inside, so it wears off just after the cat leaves.
 func drowse(seconds: float) -> void:
-	if state != State.DEAD:
+	if not is_out_of_play():
 		_drowsy_time = maxf(_drowsy_time, seconds)
 
 
@@ -1280,6 +1298,85 @@ func _tick_poison(delta: float) -> void:
 		_poison_ticks = 0
 		_holder = null
 		_die()
+
+
+# --- Resting in a cat bed (CatBed) --------------------------------------------
+
+## How long the cat takes to get into the middle of the bed, and to curl up
+## (CatVisual's curl animation).
+const BED_STEP_TIME := 0.15
+const CURL_TIME := 0.5
+## Just out of bed, how long nothing can hurt it.
+const WAKE_GRACE := 1.0
+var _wake_timer := 0.0
+var _bed_from := 0.0
+var _bed_x := 0.0
+var _bed_time := 0.0
+
+
+## Whether the cat could lie down in a bed now: standing free on the ground
+## (and not only just up: the press that got it up doesn't put it back).
+func can_rest() -> bool:
+	return state == State.NORMAL and is_on_floor() and not is_scratching() and not is_hopping() \
+			and not is_pinned() and not is_trapped() and _wake_timer < WAKE_GRACE - 0.2
+
+
+## Lies down in the bed at `spot` (its foot) and sleeps, whatever ailed it
+## gone, until something's pressed. `asleep`: it already is (a saved game's
+## start, or back in bed on Hard), rather than getting in and curling up.
+func rest_at(spot: Vector2, asleep := false) -> void:
+	_cancel_scratch()
+	_sprinting = false
+	_hazard_pending = false
+	_holder = null
+	_poison_ticks = 0
+	_curse_time = 0.0
+	_drowsy_time = 0.0
+	_invulnerable_timer = 0.0
+	_jump_buffer_timer = 0.0
+	velocity = Vector2.ZERO
+	_bed_from = global_position.x
+	_bed_x = spot.x
+	_bed_time = 0.0
+	_last_safe_position = spot
+	_change_state(State.REST)
+	if asleep:
+		_traps.clear()
+		_riders.clear()
+		_pins.clear()
+		_bed_time = BED_STEP_TIME + CURL_TIME
+		global_position = spot
+		camera.snap()
+
+
+func is_resting() -> bool:
+	return state == State.REST
+
+
+## Curled up, with its eyes shut (rather than still getting comfortable).
+func is_asleep() -> bool:
+	return state == State.REST and _bed_time >= BED_STEP_TIME + CURL_TIME
+
+
+## 0-1 through curling up.
+func curl_progress() -> float:
+	return clampf((_bed_time - BED_STEP_TIME) / CURL_TIME, 0.0, 1.0)
+
+
+func _state_rest() -> void:
+	velocity = Vector2.ZERO
+	var was_asleep := is_asleep()
+	_bed_time += get_physics_process_delta_time()
+	global_position.x = lerpf(_bed_from, _bed_x, minf(_bed_time / BED_STEP_TIME, 1.0)) if not was_asleep else _bed_x
+	if not was_asleep:
+		return
+	# Any press gets it up (a jump gets it up jumping).
+	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"special", &"dash"]:
+		if Input.is_action_just_pressed(action):
+			_wake_timer = WAKE_GRACE
+			_change_state(State.NORMAL)
+			woke.emit()
+			return
 
 
 func _die() -> void:

@@ -52,6 +52,8 @@ const SPECIAL_FADE := 0.08
 const WALK_NATURAL := 60.0
 ## One head cycle spans two 20-pixel strides.
 const LADDER_CYCLE_DISTANCE := 40.0
+## How far up off the floor a cat bed's fleece is.
+const BED_HEIGHT := 7.0
 const RUN_FROM := 90.0
 const WALK_BELOW := 80.0
 
@@ -119,13 +121,16 @@ func _draw_curse() -> void:
 		effects.draw_rect(Rect2(at.round() - Vector2(size, size) / 2.0, Vector2(size, size)), SWIRL)
 
 
-## Drowsy: small z's rising from the cat's head, one after another.
+## Drowsy, or asleep in a cat bed: small z's rising from its head, one after
+## another.
 func _draw_drowsy() -> void:
-	if not player.is_drowsy():
+	if not player.is_drowsy() and not player.is_asleep():
 		return
 	for i in 2:
 		var t := fmod(_swirl_time * 0.8 + i * 0.5, 1.0)
 		var at := (Vector2(4.0 + t * 6.0, -26.0 - t * 12.0)).round()
+		if player.is_asleep():
+			at.x += player.facing * 8.0  # it's lying down: from its head
 		var c := ZED
 		c.a = 1.0 - t
 		var s := 3.0 if t > 0.4 else 2.0
@@ -144,7 +149,7 @@ func _process(delta: float) -> void:
 	_update_sprite(delta, entered)
 
 	# Flicker while invulnerable; fade while dead.
-	visible = not (player.is_invulnerable() and int(GameState.game_time() * 1000.0 / 60.0) % 2 == 0)
+	visible = not (player.is_flickering() and int(GameState.game_time() * 1000.0 / 60.0) % 2 == 0)
 	modulate = Color(1, 1, 1, 0.4) if player.state == Player.State.DEAD else Color.WHITE
 	# Tinted green while poisoned.
 	sprite.self_modulate = POISON_TINT if player.is_poisoned() else Color.WHITE
@@ -156,8 +161,9 @@ func _process(delta: float) -> void:
 	if player.is_drowsy():
 		sprite.self_modulate *= DROWSY_TINT
 	_swirl_time += delta
-	if player.is_cursed() or player.is_drowsy() or _swirling:
-		_swirling = player.is_cursed() or player.is_drowsy()
+	var over_head := player.is_cursed() or player.is_drowsy() or player.is_asleep()
+	if over_head or _swirling:
+		_swirling = over_head
 		effects.queue_redraw()
 	# A damage tick (a rot puddle's sting): a red flash and a shudder.
 	var sting := player.sting_flash()
@@ -222,6 +228,13 @@ func _update_sprite(delta: float, entered: bool) -> void:
 			_hold(&"hurt", 3)
 		Player.State.HELD:
 			_hold(&"hurt", 1)  # struggling inside a cube
+		Player.State.REST:
+			# On the bed's fleece, a little off the floor.
+			sprite.position.y -= BED_HEIGHT * minf(player.curl_progress() * 4.0, 1.0)
+			if player.is_asleep():
+				_play(&"sleep")
+			else:
+				_hold(&"curl", mini(int(player.curl_progress() * 4.0), 3))
 		_:
 			_update_normal()
 
