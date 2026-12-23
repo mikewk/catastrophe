@@ -27,7 +27,10 @@ const HELP := {
 ## What an ability works on, pictured in a row under its help, each
 ## with its name: [name, picture].
 const PICTURES := {
-	"pounce_slam": [["Cracked floor", preload("res://assets/pickups/cracked_floor.png")]],
+	"pounce_slam": [
+		["Yellow cracks", preload("res://assets/pickups/cracked_yellow.png")],
+		["Silver cracks", preload("res://assets/pickups/cracked_silver.png")],
+	],
 	"thick_coat": [
 		["Brambles", preload("res://assets/tilesets/park/Hazards/Brambles_1.png")],
 		["Nettles", preload("res://assets/tilesets/park/Hazards/Nettles_1.png")],

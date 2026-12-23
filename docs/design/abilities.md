@@ -8,14 +8,26 @@ lock and nothing else does.
 Upgrades Pounce: the same buttons and energy, and every Pounce is a slam.
 
 - **Cracked floors** (`CrackedFloor`, map character `K`): solid ground, drawn
-  with the zone's own floor tiles and cracks over them, so they suit every zone
-  and floor. Only cracked floor breaks. A slam shatters the whole block into
-  pieces of its tiles and carries on straight down, through any others below.
+  with the zone's own floor tiles, darkened, with light in the cracks and a
+  pulse running out from the middle, so they suit every zone and floor. The
+  light is yellow or silver, whichever stands out better on that kind of floor
+  (`CrackedFloor.GLOWS`, below). Only cracked floor breaks. A slam shatters the
+  whole block into pieces of its tiles and carries on straight down, through
+  any others below.
 - A plain Pounce shakes one and dust falls: the hint.
 - Smashed, it's a world flag, so it's saved. The test rooms don't keep it.
 - Landing sends a shockwave along the ground, about 2 tiles either side and no
   further than a wall: 1 damage and a push (`Player.slam_reach`, `slam_damage`,
   `slam_push`).
+
+| Light | Floors |
+| --- | --- |
+| Yellow | Alley, Basement, Sewer, Park, Dark Forest, the House's terracotta |
+| Silver | Barn, Rooftop, the House's floorboards and carpet |
+
+Yellow gets lost in wood and in gold or orange trim, silver on greys. A new
+zone, or a new finish for a zone's floor, needs a line in `GLOWS` (the tests
+check): try both and pick by eye.
 
 Placing them: at least 2 cells wide, 3 is comfortable, open below. Leave a full
 jump of open air above (4.5 tiles): under a shelf, the cat lands on the shelf.

@@ -1,9 +1,11 @@
 class_name CrackedFloor
 extends StaticBody2D
 ## A stretch of cracked floor: solid ground that a Pounce Slam smashes through
-## (Player: POUNCE_SLAM). It's drawn with the zone's own floor tiles, cracks
-## run over them, and shatters into pieces of those same tiles; one block of
-## it goes all at once, and the cat goes on down, through the next one too if
+## (Player: POUNCE_SLAM). It's drawn with the zone's own floor tiles, darkened,
+## and light shows through the cracks in them, yellow or silver, whichever
+## stands out better on that floor (GLOWS), a brighter pulse running out from
+## the middle. It shatters into pieces of those same tiles; one block of it
+## goes all at once, and the cat goes on down, through the next one too if
 ## there is one. A plain Pounce only shakes it, dust falling from the cracks.
 ##
 ## In the world it's gone for good (a world flag, so it's saved); in the test
@@ -15,8 +17,29 @@ extends StaticBody2D
 const TILE := 16.0
 const ART := 8.0  # an art tile, px, shown at 2x
 const PLACEHOLDER := Color("6b6470")
-const CRACK := Color(0.05, 0.03, 0.06, 0.92)
-const EDGE := Color(1.0, 0.97, 0.9, 0.38)
+
+enum Glow { YELLOW, SILVER }
+## The light in the cracks, its brightest, and the dark the floor sinks into.
+const LIGHT: Array[Color] = [Color("ffd23c"), Color("b4c0d0")]
+const BRIGHT: Array[Color] = [Color("fff7c4"), Color("ffffff")]
+const DEEP: Array[Color] = [Color(0.30, 0.20, 0.02), Color(0.13, 0.15, 0.20)]
+## Which light suits each floor, by its tileset and finish (floor_type):
+## yellow on greys, dark ground and brick, silver on wood and where the floor
+## has gold or orange of its own. Every floor there is has a line.
+const GLOWS := {
+	"alley/Ground": Glow.YELLOW,
+	"basement/Ground": Glow.YELLOW,
+	"sewer/Ground": Glow.YELLOW,
+	"house/Ground": Glow.SILVER,
+	"house/Carpet": Glow.SILVER,
+	"house/Quarry": Glow.YELLOW,
+	"barn/Ground": Glow.SILVER,
+	"rooftop/Ground": Glow.SILVER,
+	"park/Ground": Glow.YELLOW,
+	"dark_forest/Ground": Glow.YELLOW,
+}
+const PULSE := 1.2  # s from one pulse to the next
+const STEP := 0.05  # s between redraws
 
 @export var size_cells := Vector2i(3, 1)
 ## The zone's tiles, and which of them each cell shows (its place in the
@@ -27,6 +50,8 @@ const EDGE := Color(1.0, 0.97, 0.9, 0.38)
 var _shake := 0.0
 var _smashed := false
 var _cracks: Array[Vector2i] = []  # pixels of 2 px, from its corner
+var _glow := Glow.YELLOW
+var _drawn := -1  # the redraw it's showing
 
 
 func _ready() -> void:
@@ -44,6 +69,7 @@ func _ready() -> void:
 	shape.position = rect.size / 2.0
 	add_child(shape)
 	_run_cracks()
+	_glow = GLOWS.get(floor_type(), Glow.YELLOW)
 
 
 ## The room it's in, by its id.
@@ -101,9 +127,25 @@ func shake() -> void:
 
 
 func _process(delta: float) -> void:
+	var step := int(GameState.game_time() / STEP)
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta, 0.0)
 		queue_redraw()
+	elif step != _drawn:
+		queue_redraw()
+	_drawn = step
+
+
+## What the floor's made of: its tileset and finish, such as house/Quarry
+## (from its first tile's name, Quarry_05_1).
+func floor_type() -> String:
+	if tile_set == null or tiles.is_empty():
+		return ""
+	var names: Dictionary = tile_set.get_meta(&"tiles", {})
+	for tile_name: String in names:
+		if names[tile_name] == tiles[0]:
+			return "%s/%s" % [tile_set.resource_path.get_file().trim_suffix("_tileset.tres"), tile_name.get_slice("_", 0)]
+	return ""
 
 
 ## The part of the atlas a cell shows.
@@ -154,11 +196,33 @@ func _draw() -> void:
 				draw_texture_rect_region(tex, to, tile_region(y * size_cells.x + x))
 			else:
 				draw_rect(to, PLACEHOLDER)
-	for p in _cracks:
-		draw_rect(Rect2(Vector2(p) * 2.0 + jolt + Vector2(0, 1), Vector2(2, 2)), EDGE)
-	for p in _cracks:
-		draw_rect(Rect2(Vector2(p) * 2.0 + jolt, Vector2(2, 2)), CRACK)
+	_draw_glow(jolt)
 	if _shake > 0.0:
 		var fall := (0.3 - _shake) * 70.0
 		for i in size_cells.x * 2:
 			draw_rect(Rect2(Vector2(4 + i * 8, size_cells.y * TILE + fall * (0.6 + 0.4 * (i % 3))), Vector2(2, 2)), Color(0.85, 0.8, 0.72, _shake * 3.0))
+
+
+## The floor darkened, darker still about the cracks (so they show on pale
+## floors too), and the light in them.
+func _draw_glow(jolt: Vector2) -> void:
+	var light := LIGHT[_glow]
+	var bright := BRIGHT[_glow]
+	var deep := DEEP[_glow]
+	var box := Rect2(jolt, Vector2(size_cells) * TILE)
+	draw_rect(box, Color(deep, 0.35))
+	for p in _cracks:
+		draw_rect(Rect2(Vector2(p) * 2.0 + jolt, Vector2(2, 2)).grow(2.0).intersection(box), Color(deep.darkened(0.5), 0.55))
+	var beat := GameState.game_time() / PULSE
+	var dim := light.darkened(0.14 - 0.14 * sin(beat * TAU))
+	var middle := size_cells.x * 4.0
+	var front := fposmod(beat, 1.0) * 1.5  # how far out the pulse is
+	for p in _cracks:
+		var near := maxf(0.0, 1.0 - absf(absf(p.x - middle) / middle - front) * 4.0)
+		draw_rect(Rect2(Vector2(p) * 2.0 + jolt, Vector2(2, 2)), dim.lerp(bright, near * 0.75))
+	draw_rect(Rect2(box.position, Vector2(box.size.x, 2)), Color(light, 0.45))
+	# Now and then a spark drifts up off it.
+	for i in 2:
+		var life := fposmod(beat / 2.0 + i * 0.37, 1.0)
+		var at := Vector2(box.size.x * fposmod(i * 0.618 + 0.2, 1.0), -life * 12.0).floor()
+		draw_rect(Rect2(at, Vector2(2, 2)), Color(bright, sin(life * PI) * 0.6))

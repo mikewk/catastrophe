@@ -2767,6 +2767,26 @@ func _new_ability_checks() -> void:
 	var nettles: Array = game.current_room.find_children("*", "Spikes", true, false)
 	_check(nettles.all(warns), "losing it, they all hurt again")
 
+	# The light in cracked floors: a colour chosen for every zone's floors, and
+	# each floor in the game finds its own.
+	var unlit := []
+	for file in DirAccess.get_files_at("res://resources/tilesets"):
+		var floors := {}
+		for tile_name: String in (load("res://resources/tilesets/" + file) as TileSet).get_meta(&"tiles", {}):
+			if tile_name.ends_with("_01_0"):
+				floors["%s/%s" % [file.trim_suffix("_tileset.tres"), tile_name.get_slice("_", 0)]] = true
+		unlit.append_array(floors.keys().filter(func(f: String) -> bool: return not CrackedFloor.GLOWS.has(f)))
+	_check(unlit.is_empty(), "every kind of floor has a colour for the light in its cracks %s" % str(unlit))
+	var lights := {}
+	for id: String in ["test_room", "test_barn", KITCHEN, CELLAR]:
+		var room: Node = load("res://scenes/rooms/%s.tscn" % id).instantiate()
+		add_child(room)
+		for c: CrackedFloor in room.find_children("*", "CrackedFloor", true, false):
+			lights[c.floor_type()] = c._glow
+		room.free()
+	_check(lights == {"house/Ground": CrackedFloor.Glow.SILVER, "barn/Ground": CrackedFloor.Glow.SILVER, "house/Quarry": CrackedFloor.Glow.YELLOW,
+			"basement/Ground": CrackedFloor.Glow.YELLOW}, "cracked floors are lit yellow or silver to suit the floor %s" % str(lights))
+
 	# Pounce Slam. A plain Pounce only shakes a cracked floor.
 	var over := Vector2(8.5 * TILE, 16 * TILE)
 	await _go(KITCHEN, over)
@@ -2807,7 +2827,7 @@ func _new_ability_checks() -> void:
 	await _frames(70)
 	_check(up and player.is_on_floor() and _cracks().is_empty(), "even with the floor above still whole")
 	# Their shrines, and what the banner shows.
-	for s: Array in [["test_world_attic", "PounceSlamShrine", 1], ["test_world_up", "ThickCoatShrine", 3]]:
+	for s: Array in [["test_world_attic", "PounceSlamShrine", 2], ["test_world_up", "ThickCoatShrine", 3]]:
 		await _go(s[0], Vector2(3 * TILE, 22 * TILE))
 		var shrine := game.current_room.find_child(s[1], true, false) as AbilityShrine
 		player.place_at(shrine.global_position)

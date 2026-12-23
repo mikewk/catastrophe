@@ -10,8 +10,9 @@ Writes, to assets/pickups/:
   feather.png        Double Jump's feather, at 1x (shown at 1x, like the cat)
   slam_paw.png       Pounce Slam's paw, the same
   fur.png            Thick Coat's fur, the same
-  cracked_floor.png  a cracked floor, for Pounce Slam's banner, at 1x (shown
-                     at 2x, like the zone art)
+  cracked_yellow.png, cracked_silver.png
+                     cracked floors, for Pounce Slam's banner, at 1x, the
+                     light in them in CrackedFloor's two colours
 
 Run: python3 tools/art/shrine_art.py
 """
@@ -178,16 +179,24 @@ def fur():
     return img
 
 
-# A slab of floor, cracked through.
+# A slab of floor, light showing through the cracks (G, b at its brightest).
 CRACKED = [
     "KKKKKKKKKKKKKKKK",
-    "KLLLLLKLLLLKLLLK",
-    "KMMMMKMMMMMKMMMK",
-    "KMMMMMKMMMKMMMMK",
-    "KMMKKKMKKKMKKMMK",
-    "KDDDDKDDDKDDDKDK",
+    "KLLLDGDLLLDGDLLK",
+    "KMMDGDMMMMDGDMMK",
+    "KMMMDGDMDGDMMMMK",
+    "KDGGGDbbbDGGGGDK",
+    "KMMDGDMbDMMDGDMK",
+    "KMMMDGDbMMMMDGDK",
     "KKKKKKKKKKKKKKKK",
 ]
+# CrackedFloor's LIGHT and BRIGHT, over a slab sunk in the dark like its own.
+CRACKED_COLOURS = {
+    "yellow": {"K": (24, 18, 16, 255), "L": (126, 112, 78, 255), "M": (92, 79, 54, 255),
+               "D": (42, 33, 18, 255), "G": (255, 210, 60, 255), "b": (255, 247, 196, 255)},
+    "silver": {"K": (18, 18, 26, 255), "L": (112, 112, 116, 255), "M": (78, 78, 84, 255),
+               "D": (30, 32, 42, 255), "G": (180, 192, 208, 255), "b": (255, 255, 255, 255)},
+}
 
 
 def main():
@@ -197,7 +206,8 @@ def main():
     draw(FEATHER, FEATHER_COLOURS).save(os.path.join(OUT, "feather.png"))
     draw(SLAM_PAW, SLAM_COLOURS).save(os.path.join(OUT, "slam_paw.png"))
     fur().save(os.path.join(OUT, "fur.png"))
-    draw(CRACKED, STONE).save(os.path.join(OUT, "cracked_floor.png"))
+    for name, colours in CRACKED_COLOURS.items():
+        draw(CRACKED, colours).save(os.path.join(OUT, "cracked_%s.png" % name))
     print("Wrote", OUT)
 
 
