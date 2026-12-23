@@ -266,8 +266,26 @@ def brambles(variant):
     return img
 
 
+def crystals(variant):
+    """Jagged void crystals grown out of the old stone, glowing at the edges:
+    for walls and ceilings (and floors) that Thick Coat is no help with."""
+    img = new(8, 8)
+    dark, mid, light, hot = (52, 26, 84), (104, 56, 158), (170, 112, 226), (232, 206, 255)
+    spikes = ((1, 3, 2), (4, 0, 3), (7, 4, 1)) if variant == 0 else ((0, 4, 1), (3, 1, 2), (6, 2, 2))
+    for x, top, half in spikes:
+        for y in range(top, 8):
+            w = min(half, (y - top + 1) // 2)
+            for dx in range(-w, w + 1):
+                px(img, x + dx, y, light if dx < 0 else (mid if dx == 0 else dark))
+        px(img, x, top, hot)
+        px(img, x, min(7, top + 1), hot)
+    hline(img, 0, 7, 7, dark)
+    return img
+
+
 def make_hazards():
     for v in range(2):
+        save(crystals(v), HAZARDS, "Crystals_%d" % (v + 1))
         save(sap(v), HAZARDS, "Sap_%d" % (v + 1))
         save(brambles(v), HAZARDS, "Brambles_%d" % (v + 1))
 

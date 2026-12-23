@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cracked_floor.gd" id="1_crack"]
+
+[node name="CrackedFloor" type="StaticBody2D"]
+script = ExtResource("1_crack")

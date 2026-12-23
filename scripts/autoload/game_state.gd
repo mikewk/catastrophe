@@ -20,13 +20,19 @@ const DOUBLE_JUMP := &"double_jump"
 const WALL_JUMP := &"wall_jump"
 const WALL_CLIMB := &"wall_climb"
 const DIG := &"dig"
-const ALL_ABILITIES: Array[StringName] = [DASH, DOUBLE_JUMP, WALL_JUMP, WALL_CLIMB, DIG]
+## Upgrades Pounce: it smashes cracked floors, and lands with a shockwave.
+const POUNCE_SLAM := &"pounce_slam"
+## Prickly plants (Spikes.PRICKLY: brambles, nettles, cacti) don't hurt.
+const THICK_COAT := &"thick_coat"
+const ALL_ABILITIES: Array[StringName] = [DASH, DOUBLE_JUMP, WALL_JUMP, WALL_CLIMB, DIG, POUNCE_SLAM, THICK_COAT]
 const ABILITY_NAMES: Dictionary[StringName, String] = {
 	DASH: "Dash",
 	DOUBLE_JUMP: "Double Jump",
 	WALL_JUMP: "Wall Jump",
 	WALL_CLIMB: "Wall Climb",
 	DIG: "Dig",
+	POUNCE_SLAM: "Pounce Slam",
+	THICK_COAT: "Thick Coat",
 }
 
 const STARTING_HEARTS := 4

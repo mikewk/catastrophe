@@ -28,6 +28,8 @@
   with its attack distance (`attack`).
 - Level design: never place an enemy within its attack distance of a cat bed
   (`SpawnRules.min_bed_distance`; the baker refuses the room).
+- Hazards: a zone with one Thick Coat softens (`Spikes.PRICKLY`) needs another
+  for the same surfaces that always hurts (map character `!`).
 - Beaten enemies stay beaten until the cat rests (`GameState.beat_enemy`,
   `revive_enemies`), except in the test rooms.
 - New enemy types get an `ai_test.gd` section (added to `SECTIONS` and the
@@ -64,6 +66,7 @@
 | The cat's animation tasks, frame and anchor conventions | `docs/design/character-animations.md` |
 | Rebinding, control hints, touch layout | `docs/design/control-hints.md` |
 | Scratch reach and effects | `docs/design/scratch.md` |
+| Pounce Slam, Thick Coat, cracked floors, hazards that always hurt | `docs/design/abilities.md` |
 | Cat beds, saved games, dying | `docs/design/save-points.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | Small things to check | `TODO.md` |

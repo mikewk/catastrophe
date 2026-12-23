@@ -5,9 +5,9 @@ extends Area2D
 
 const COLOR := Color("ffd166")
 ## One-character placeholder labels until there are pickup sprites.
-const LABELS := {"dash": ">", "double_jump": "2", "wall_jump": "W", "wall_climb": "C", "dig": "D"}
+const LABELS := {"dash": ">", "double_jump": "2", "wall_jump": "W", "wall_climb": "C", "dig": "D", "pounce_slam": "S", "thick_coat": "T"}
 
-@export_enum("dash", "double_jump", "wall_jump", "wall_climb", "dig") var ability := "dash"
+@export_enum("dash", "double_jump", "wall_jump", "wall_climb", "dig", "pounce_slam", "thick_coat") var ability := "dash"
 
 var _bob := 0.0
 

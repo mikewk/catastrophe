@@ -85,6 +85,49 @@
    ],
    "zone": "house"
   },
+  "test_world_cellar": {
+   "portals": {
+    "N7": {
+     "length": 3,
+     "link": "auto",
+     "route": [
+      [
+       5.5,
+       7.0
+      ],
+      [
+       5.5,
+       6.0
+      ]
+     ],
+     "route_direct": false,
+     "side": "N",
+     "start": 7,
+     "to": [
+      "test_world_kitchen",
+      "S7"
+     ],
+     "world": [
+      0,
+      1
+     ]
+    }
+   },
+   "pos": [
+    5,
+    7
+   ],
+   "scene": "res://scenes/rooms/test_world_cellar.tscn",
+   "size": [
+    4,
+    2
+   ],
+   "tiles": [
+    40,
+    23
+   ],
+   "zone": "basement"
+  },
   "test_world_down": {
    "portals": {
     "E18": {
@@ -338,6 +381,49 @@
    ],
    "zone": "house"
   },
+  "test_world_garden": {
+   "portals": {
+    "E16": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       -7.0,
+       0.5
+      ],
+      [
+       -5.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "E",
+     "start": 16,
+     "to": [
+      "test_world_west",
+      "W9"
+     ],
+     "world": [
+      1,
+      2
+     ]
+    }
+   },
+   "pos": [
+    -12,
+    -1
+   ],
+   "scene": "res://scenes/rooms/test_world_garden.tscn",
+   "size": [
+    5,
+    2
+   ],
+   "tiles": [
+    50,
+    23
+   ],
+   "zone": "park"
+  },
   "test_world_hub": {
    "bed": [
     27,
@@ -543,6 +629,31 @@
      "world": [
       0,
       2
+     ]
+    },
+    "S7": {
+     "length": 3,
+     "link": "auto",
+     "route": [
+      [
+       5.5,
+       6.0
+      ],
+      [
+       5.5,
+       7.0
+      ]
+     ],
+     "route_direct": false,
+     "side": "S",
+     "start": 7,
+     "to": [
+      "test_world_cellar",
+      "N7"
+     ],
+     "world": [
+      0,
+      1
      ]
     },
     "W6": {
@@ -983,6 +1094,31 @@
      "world": [
       1,
       2
+     ]
+    },
+    "W9": {
+     "length": 2,
+     "link": "auto",
+     "route": [
+      [
+       -5.0,
+       0.5
+      ],
+      [
+       -7.0,
+       0.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "W",
+     "start": 9,
+     "to": [
+      "test_world_garden",
+      "E16"
+     ],
+     "world": [
+      0,
+      1
      ]
     }
    },

@@ -1,12 +1,17 @@
 """Ability shrines (AbilityShrine, scripts/world/ability_shrine.gd): a carved
 stone pedestal with a glowing paw print on it, and the token floating over
-it. For now there's one token, Double Jump's feather.
+it: Double Jump's feather, Pounce Slam's paw coming down hard, Thick Coat's
+tuft of fur.
 
 Writes, to assets/pickups/:
   pedestal.png       the pedestal, drawn at 1x (shown at 2x, like the zone art)
   pedestal_glow.png  the paw print's light on its own (the shrine pulses it,
                      added on top)
   feather.png        Double Jump's feather, at 1x (shown at 1x, like the cat)
+  slam_paw.png       Pounce Slam's paw, the same
+  fur.png            Thick Coat's fur, the same
+  cracked_floor.png  a cracked floor, for Pounce Slam's banner, at 1x (shown
+                     at 2x, like the zone art)
 
 Run: python3 tools/art/shrine_art.py
 """
@@ -122,11 +127,77 @@ def draw(rows, colours, only=None):
     return img
 
 
+# Pounce Slam's paw, coming down in a burst: O outline, W fur, C its shade,
+# P pads, B the blow's light.
+SLAM_PAW = [
+    "....OOOOOOO....",
+    "...OWWWWWWCO...",
+    "...OWWWWWWCO...",
+    "...OWWWWWWCO...",
+    "..OWWWWWWWWCO..",
+    ".OWPWWPWWPWWCO.",
+    ".OWPPWPPWPPWCO.",
+    ".OWWWWWWWWWWCO.",
+    ".OWWWPPPPPWWCO.",
+    ".OCWPPPPPPPWCO.",
+    "..OCWPPPPPWCO..",
+    "...OOOOOOOOO...",
+    "B......B......B",
+    ".BB...BBB...BB.",
+    "BBBBB.BBB.BBBBB",
+]
+SLAM_COLOURS = {
+    "O": (84, 56, 40, 255), "W": (255, 249, 232, 255), "C": (226, 206, 168, 255),
+    "P": (240, 128, 140, 255), "B": (127, 216, 255, 255),
+}
+
+
+def fur():
+    """Thick Coat's token: a round tuft of ginger fur, ruffled all round."""
+    import math
+    w = h = 17
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    outline, dark, mid, light = (92, 48, 34, 255), (191, 111, 74, 255), (230, 156, 105, 255), (252, 218, 178, 255)
+
+    def inside(x, y):
+        dx, dy = x - 8, y - 8
+        r = 6.0 + 1.3 * math.cos(9 * math.atan2(dy, dx) + 0.6)
+        return math.hypot(dx, dy) <= r
+
+    for y in range(h):
+        for x in range(w):
+            if inside(x, y):
+                # Strands running out from the middle, lit from the top left.
+                dx, dy = x - 8, y - 8
+                strand = math.sin(9 * math.atan2(dy, dx) + 0.6 + math.hypot(dx, dy) * 0.5)
+                lit = -(dx + dy) * 0.09 + strand * 0.55
+                c = light if lit > 0.35 else (dark if lit < -0.55 else mid)
+                img.putpixel((x, y), c)
+            elif any(inside(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                img.putpixel((x, y), outline)
+    return img
+
+
+# A slab of floor, cracked through.
+CRACKED = [
+    "KKKKKKKKKKKKKKKK",
+    "KLLLLLKLLLLKLLLK",
+    "KMMMMKMMMMMKMMMK",
+    "KMMMMMKMMMKMMMMK",
+    "KMMKKKMKKKMKKMMK",
+    "KDDDDKDDDKDDDKDK",
+    "KKKKKKKKKKKKKKKK",
+]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     draw(PEDESTAL, STONE).save(os.path.join(OUT, "pedestal.png"))
     draw(PEDESTAL, STONE, only="G").save(os.path.join(OUT, "pedestal_glow.png"))
     draw(FEATHER, FEATHER_COLOURS).save(os.path.join(OUT, "feather.png"))
+    draw(SLAM_PAW, SLAM_COLOURS).save(os.path.join(OUT, "slam_paw.png"))
+    fur().save(os.path.join(OUT, "fur.png"))
+    draw(CRACKED, STONE).save(os.path.join(OUT, "cracked_floor.png"))
     print("Wrote", OUT)
 
 

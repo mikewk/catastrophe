@@ -2,7 +2,8 @@
 tileset house
 background house
 # The kitchen: a pit of toy bricks in the floor, and the Double Jump shrine
-# under the window by the archway to the pantry. Floor surface: the top of
+# under the window by the archway to the pantry. On the left, by the ledge,
+# a cracked floor (Pounce Slam) over the cellar. Floor surface: the top of
 # row 16.
 wallpaper KitchenTiles 1 1 48 15
 wallpaper KitchenBorder 1 7 48 7
@@ -12,7 +13,7 @@ platform Worktop 30 12 36 12
 wallpaper none 44 4 45 6
 SashWindow 44 6 8 8
 shrine double_jump 45 15
-FoodBowl 5 15
+FoodBowl 2 15
 Range 17 15
 Table 27 15
 Sink 33 15
@@ -24,5 +25,5 @@ Pendant 10 3 0 4
 Pendant 30 3 0 4
 enemy rat_grey 30 15
 enemy rat_grey 36 15
-enemy slime_green 15 15
+enemy slime_green 26 15
 enemy spider_venom 35 11

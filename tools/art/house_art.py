@@ -545,8 +545,25 @@ def cactus(variant):
     return img
 
 
+def mirror_shards(variant):
+    """Jagged shards of a broken mirror stuck in a splinter of gilt frame: for
+    walls and ceilings that Thick Coat is no help with."""
+    img = new(8, 8)
+    glass, bright, edge = (150, 186, 206), (232, 246, 252), (78, 104, 130)
+    shards = ((1, 2, 1), (4, 0, 2), (7, 3, 1)) if variant == 0 else ((0, 3, 1), (3, 1, 1), (6, 0, 2))
+    for x, top, half in shards:
+        for y in range(top, 7):
+            w = min(half, (y - top + 1) // 2)
+            for dx in range(-w, w + 1):
+                px(img, x + dx, y, bright if dx < 0 or y == top else (glass if dx == 0 else edge))
+    hline(img, 0, 7, 6, (222, 176, 84))  # the frame
+    hline(img, 0, 7, 7, (150, 106, 48))
+    return img
+
+
 def make_hazards():
     for v in range(2):
+        save(mirror_shards(v), HAZARDS, "Mirror_%d" % (v + 1))
         save(bricks(v), HAZARDS, "Bricks_%d" % (v + 1))
         save(cactus(v), HAZARDS, "Cactus_%d" % (v + 1))
 

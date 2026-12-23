@@ -12,8 +12,9 @@ SashWindow 9 6 8 8
 wallpaper none 41 8 42 10
 SashWindow 41 10 8 8
 Dresser 4 21
-Armchair 16 21
-Globe 19 21
+Armchair 14 21
+# The Pounce Slam shrine.
+shrine pounce_slam 18 21
 Table 31 21
 Chair 34 21
 GrandfatherClock 48 21

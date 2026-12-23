@@ -106,6 +106,7 @@ func _ready() -> void:
 	for special in [^"SpinHitbox", ^"PounceHitbox", ^"DashAttackHitbox"]:
 		var hitbox := player.get_node(special) as Hitbox
 		hitbox.hit_landed.connect(_on_special_landed.bind(hitbox))
+	player.slammed.connect(_on_slammed)
 	sprite.animation_finished.connect(func() -> void: _attacking = false)
 
 
@@ -400,6 +401,14 @@ func _spawn_special(shader: Shader, size: Vector2i, life: float) -> ShaderBurst:
 	fx.position = BODY_CENTER
 	effects.add_child(fx)
 	return fx
+
+
+## A Pounce Slam's shockwave: energy racing out along the ground to the edges
+## of its reach, over the Pounce's own.
+func _on_slammed() -> void:
+	var wave := SlamWave.new()
+	wave.setup(player.slam_hitbox)
+	player.get_parent().add_child(wave)
 
 
 func _spawn_shockwave() -> void:

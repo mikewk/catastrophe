@@ -34,7 +34,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from pixelkit import (CLEAR, block, ellipse, glow, hline, line, mix, new, ordered_gradient,  # noqa: E402
-                      paste, px, rect, save, shade, speckle, vline)
+                      paste, portal_side, px, rect, save, shade, speckle, vline)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ZONE = os.path.join(ROOT, "assets/tilesets/park")
@@ -202,6 +202,9 @@ def make_tiles():
     for name in ("Hedge", "GardenWall", "Trellis"):
         for v in range(3):
             save(wallpaper(name, v), TILES, "%s_Tile%d" % (name, v))
+    for v in range(2):  # the shadow of a way out (a portal) in either side
+        save(portal_side(P["dark_leaf"], v), TILES, "PortalSide_Tile%d" % v)
+        save(portal_side(P["dark_leaf"], v, right=True), TILES, "PortalSideRight_Tile%d" % v)
 
 
 # --- Soft blocks -----------------------------------------------------------------------
@@ -260,8 +263,29 @@ def brambles(variant):
     return img
 
 
+def railings(variant):
+    """Broken cast-iron railings, spearheads up: the hazard here that isn't a
+    plant, so Thick Coat is no help with it."""
+    img = new(8, 8)
+    dark, mid, light = (46, 54, 60), (138, 150, 160), (240, 246, 250)
+    hline(img, 0, 7, 6, mid)  # the rail they're set in
+    hline(img, 0, 7, 7, dark)
+    for i, x in enumerate((1, 4, 7) if variant == 0 else (0, 3, 6)):
+        top = (0, 1, 0)[i] if variant == 0 else (1, 0, 2)[i]
+        vline(img, x, top + 2, 6, mid)
+        px(img, x, top, light)       # the point
+        px(img, x, top + 1, light)
+        px(img, x - 1, top + 2, mid)  # the spearhead's barbs
+        px(img, x + 1, top + 2, dark)
+        px(img, x, top + 3, dark)
+    if variant == 1:
+        px(img, 5, 5, P["e3"])  # rust
+    return img
+
+
 def make_hazards():
     for v in range(2):
+        save(railings(v), HAZARDS, "Railings_%d" % (v + 1))
         save(nettles(v), HAZARDS, "Nettles_%d" % (v + 1))
         save(brambles(v), HAZARDS, "Brambles_%d" % (v + 1))
 

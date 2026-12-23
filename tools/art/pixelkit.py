@@ -129,6 +129,19 @@ def save(img, folder, name):
     img.save(os.path.join(folder, name + ".png"))
 
 
+def portal_side(shadow, variant, right=False, depth=2, strength=0.9):
+    """A side portal's wallpaper (laid by the baker over the room's own): shadow
+    thinning pixel by pixel from the opening, `depth` tiles in. Tile 0 is at
+    the opening, on the left, or the right."""
+    img = new(8, 8)
+    for x in range(8):
+        from_edge = variant * 8 + (7 - x if right else x) + 0.5
+        k = strength * (1.0 - from_edge / (depth * 8.0)) ** 1.4
+        for y in range(8):
+            px(img, x, y, tuple(shadow) + (round(k * 255),))
+    return img
+
+
 def ordered_gradient(img, top, bottom, area=None, steps=4):
     """Vertical gradient with a 4x4-ish ordered dither between bands."""
     x0, y0, w, h = area or (0, 0, img.width, img.height)

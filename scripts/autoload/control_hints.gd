@@ -109,7 +109,8 @@ func movement() -> String:
 
 
 func ability(id: StringName) -> String:
-	if id in [&"dash", &"dig"] and binding(&"dash" if id == &"dash" else &"attack") == "Debug mode":
+	var needs: StringName = {&"dash": &"dash", &"dig": &"attack", &"pounce_slam": &"special"}.get(id, &"")
+	if needs != &"" and binding(needs) == "Debug mode":
 		return "Turn off debug controls with View"
 	var jump := binding(&"jump", true)
 	var press := pick("Press ", "Press ", "Tap ")
@@ -118,6 +119,9 @@ func ability(id: StringName) -> String:
 		&"dash": return "Hold " + binding(&"dash", true)
 		&"wall_jump": return "%s while sliding down a wall" % (press + jump)
 		&"wall_climb": return pick("Hold toward a wall and press " + binding(&"move_up", true), "Push the " + stick(false).to_lower() + " toward a wall and up", "Push the joystick toward a wall and up")
+		&"pounce_slam": return "%s in mid-air" % (pick("Hold %s and press %s" % [binding(&"move_down", true), binding(&"special", true)],
+				"Push the %s down and press %s" % [stick(false).to_lower(), binding(&"special", true)], "Push the joystick down and tap Special"))
+		&"thick_coat": return "Brambles, stinging nettles and cacti don't hurt"
 		&"dig": return "%s at a cardboard box" % (press + binding(&"attack", true))
 	return ""
 

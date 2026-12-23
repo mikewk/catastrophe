@@ -1,0 +1,23 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset park
+background park
+# The walled garden behind the music room: only Thick Coat gets in, through
+# the brambles. Nettles and brambles the cat can walk through now, and broken
+# railings it still can't: a low jump under a row of them. On the left, a
+# nook at the end of another bramble tunnel.
+wallpaper GardenWall 40 12 48 19
+wallpaper Trellis 28 15 35 19
+wallpaper Hedge 14 15 18 19
+wallpaper GardenWall 1 15 11 16
+Planter 47 19
+Lamp 36 19
+LampGlow 36 17 0 -40
+TopiaryBall 16 12
+Planter 12 13
+TopiaryCone 3 13
+TopiaryCone 9 13
+Ducks 16 19
+enemy slime_green 33 10
+enemy snake_venom 16 19
+enemy crow_black 26 8
+enemy jelly_venom 6 13

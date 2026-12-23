@@ -13,6 +13,15 @@ extends Node
 ##                               so it can line floors, ceilings and walls
 ##                               (floor hazards in a pit trap, with solid
 ##                               ground level at both ends, hurt enemies too)
+##   !  hazard that always hurts: the same, but never one that Thick Coat
+##      makes harmless (Spikes.PRICKLY: brambles, nettles, cacti). In a zone
+##      whose ^ is one of those it has art of its own (the park's broken
+##      railings, the house's mirror shards, the dark forest's crystals);
+##      elsewhere it's the same as ^
+##   K  cracked floor (Pounce Slam): each block of K cells is one stretch of
+##      it, drawn with the zone's own floor and smashed all at once. Make it
+##      at least 2 cells wide (3 is comfortable) with open cells below. Put
+##      one over an opening in the bottom border to gate a way down
 ##   P  default spawn point (where the room's entered without a portal)
 ##   R  rat (BESTIARY grey and plague rats, alternating)
 ##
@@ -25,7 +34,8 @@ extends Node
 ## crumbling or floating ground, steam, jets) within 3 cells. A decor
 ## "spawn" line puts one by hand. The baker warns about any enemy placed
 ## nearer a spawn point than SpawnRules allows.
-##   1-5  ability pickup: 1 Dash, 2 Double Jump, 3 Wall Jump, 4 Wall Climb, 5 Dig
+##   1-5  ability pickup: 1 Dash, 2 Double Jump, 3 Wall Jump, 4 Wall Climb, 5 Dig,
+##        6 Pounce Slam, 7 Thick Coat
 ##   /  slope rising to the right, \  slope falling to the right: steep
 ##      45-degree roofs the cat slides down (it can jump while sliding)
 ##   X  crumbling tile: solid until the cat lands on it, then falls away and
@@ -130,9 +140,14 @@ extends Node
 ##                                       (e.g. W8), standing on the bottom of
 ##                                       cell (x, y), instead of the one the
 ##                                       baker works out
+##   hazard <zone> <Art> x0 y0 x1 y1     draw the hazards in a block of cells
+##                                       as another zone's (e.g. park Brambles
+##                                       grown in at a window), and have them
+##                                       hurt, or not, as those do
 ##   shrine <ability> x y                an ability shrine (AbilityShrine:
-##                                       a feather over a pedestal for
-##                                       double_jump) standing on the bottom
+##                                       a token over a pedestal, for
+##                                       double_jump, pounce_slam or
+##                                       thick_coat) standing on the bottom
 ##                                       of cell (x, y); gone once the
 ##                                       ability is found
 ##   bed x y                             a cat bed (CatBed: a save point),
@@ -222,11 +237,13 @@ const SOLID := Vector2i(0, 0)
 const ONE_WAY := Vector2i(1, 0)
 const SLOPE_UP := Vector2i(2, 0)
 const SLOPE_DOWN := Vector2i(3, 0)
-const ABILITIES := ["dash", "double_jump", "wall_jump", "wall_climb", "dig"]
+const ABILITIES := ["dash", "double_jump", "wall_jump", "wall_climb", "dig", "pounce_slam", "thick_coat"]
 
 var _scenes := {
 	"S": preload("res://scenes/world/soft_block.tscn"),
 	"^": preload("res://scenes/world/spikes.tscn"),
+	"!": preload("res://scenes/world/spikes.tscn"),
+	"K": preload("res://scenes/world/cracked_floor.tscn"),
 	"pickup": preload("res://scenes/world/ability_pickup.tscn"),
 	"shrine": preload("res://scenes/world/ability_shrine.tscn"),
 	"bed": preload("res://scenes/world/cat_bed.tscn"),
@@ -283,6 +300,9 @@ const DECOR_DIRS := {
 ##   pit_hazard    floor hazards in pit traps    } [path with %d,
 ##   floor_hazard  other floor hazards           }  number of variants]
 ##   wall_hazard   hazards on walls and ceilings }
+##   hard_floor, hard_wall
+##                 the same for "!" cells, in zones where the usual ones are
+##                 prickly plants (left out: the same as the usual ones)
 ##   mechanics     folder with the zone's mechanics art: Crate_<w>x<h>, Rope,
 ##                 Pulley, Cobweb_<n>, WaterTop, Water, Gate, GateBottom,
 ##                 ValveGate, ValveDrain, Vent, Steam, Raft_<piece>,
@@ -300,6 +320,7 @@ const ZONE_ART := {
 		"pit_hazard": ["res://assets/tilesets/house/Hazards/Bricks_%d.png", 2],
 		"floor_hazard": ["res://assets/tilesets/house/Hazards/Bricks_%d.png", 2],
 		"wall_hazard": ["res://assets/tilesets/house/Hazards/Cactus_%d.png", 2],
+		"hard_wall": ["res://assets/tilesets/house/Hazards/Mirror_%d.png", 2],
 		"mechanics": "",
 		# Wallpaper behind each portal (an opening in the room's edge), by
 		# the side it's on, and how many tiles in it reaches: see
@@ -325,6 +346,7 @@ const ZONE_ART := {
 		"pit_hazard": ["res://assets/tilesets/basement/Hazards/Jars_%d.png", 2],
 		"floor_hazard": ["res://assets/tilesets/basement/Hazards/Jars_%d.png", 2],
 		"wall_hazard": ["res://assets/tilesets/basement/Hazards/Glass_%d.png", 2],
+		"portals": {"left": ["PortalSide", 2], "right": ["PortalSideRight", 2], "ceiling": ["PortalCeiling", 3]},
 		"mechanics": "res://assets/tilesets/basement/Mechanics/",
 	},
 	"sewer": {
@@ -365,6 +387,9 @@ const ZONE_ART := {
 		"pit_hazard": ["res://assets/tilesets/park/Hazards/Nettles_%d.png", 2],
 		"floor_hazard": ["res://assets/tilesets/park/Hazards/Nettles_%d.png", 2],
 		"wall_hazard": ["res://assets/tilesets/park/Hazards/Brambles_%d.png", 2],
+		"hard_floor": ["res://assets/tilesets/park/Hazards/Railings_%d.png", 2],
+		"hard_wall": ["res://assets/tilesets/park/Hazards/Railings_%d.png", 2],
+		"portals": {"left": ["PortalSide", 2], "right": ["PortalSideRight", 2]},
 		"mechanics": "res://assets/tilesets/park/Mechanics/",
 	},
 	"dark_forest": {
@@ -375,6 +400,7 @@ const ZONE_ART := {
 		"pit_hazard": ["res://assets/tilesets/dark_forest/Hazards/Sap_%d.png", 2],
 		"floor_hazard": ["res://assets/tilesets/dark_forest/Hazards/Sap_%d.png", 2],
 		"wall_hazard": ["res://assets/tilesets/dark_forest/Hazards/Brambles_%d.png", 2],
+		"hard_wall": ["res://assets/tilesets/dark_forest/Hazards/Crystals_%d.png", 2],
 		"mechanics": "res://assets/tilesets/dark_forest/Mechanics/",
 	},
 }
@@ -433,6 +459,8 @@ const HOUSE_SCALE := 2.0
 const HASH := 35  # "#"
 const DASH := 45  # "-"
 const CARET := 94  # "^"
+const BANG := 33  # "!"
+const CRACKED := 75  # "K"
 const SLASH := 47  # "/"
 const BACKSLASH := 92  # "\\"
 
@@ -490,6 +518,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var stack_cells: Array[Vector2i] = []
 	var lily_cells: Array[Vector2i] = []
 	var thorn_cells: Array[Vector2i] = []
+	var cracked_cells: Array[Vector2i] = []
 	var root_cells: Array[Vector2i] = []
 	var bouncer_cells := {"M": [] as Array[Vector2i], "J": [] as Array[Vector2i]}
 	var rats_placed := 0
@@ -514,12 +543,14 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					_spawn(root, entities, _scenes[c], center)
 				"S":
 					_spawn(root, entities, _scenes[c], center)
-				"^":
+				"^", "!":
 					var hazard := _spawn(root, entities, _scenes[c], center)
 					hazard.rotation = _hazard_rotation(lines, x, y)
 					# Pit hazards hurt enemies knocked into the pit too.
 					if is_zero_approx(hazard.rotation) and _in_pit(map_grid, cell):
 						hazard.set("hurts_enemies", true)
+				"K":
+					cracked_cells.append(cell)
 				"R":
 					var rat := _spawn(root, entities, _scenes["E"], feet)
 					rat.name = "Rat%d" % (rats_placed + 1)
@@ -530,7 +561,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 					marker.name = "Default"
 					marker.position = feet
 					_add(root, spawns, marker)
-				"1", "2", "3", "4", "5":
+				"1", "2", "3", "4", "5", "6", "7":
 					var pickup := _spawn(root, entities, _scenes["pickup"], feet)
 					pickup.set("ability", ABILITIES[int(c) - 1])
 				"E":
@@ -595,6 +626,7 @@ func _bake(room_name: String, tileset: TileSet) -> Error:
 	var pools := _place_water(root, entities, water_cells, raft_cells, lily_cells)
 	_place_bouncers(root, entities, bouncer_cells)
 	_place_thorn_walls(root, entities, thorn_cells, root_cells)
+	_place_cracked(root, entities, cracked_cells)
 	var gates := _place_gates(root, entities, gate_cells)
 	_place_valves(root, entities, valves, gates, pools)
 	_place_hoists(root, entities, lines, hoist_cells)
@@ -639,6 +671,7 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 	var grounds: Array = []  # [tile prefix, Rect2i] in file order
 	var platforms: Array = []  # [tile prefix, Rect2i] in file order
 	var decorations: Array = []  # [asset, cell, offset]
+	var hazard_art: Array = []  # [zone, art name, Rect2i]
 	var style := ""
 	var background := ""
 	for raw in FileAccess.get_file_as_string(path).split("\n"):
@@ -673,6 +706,9 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 					push_error("spawn: no portal %s in %s" % [parts[1], room_name])
 				else:
 					marker.position = Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE)
+			"hazard":
+				hazard_art.append([parts[1], parts[2], Rect2i(int(parts[3]), int(parts[4]), 0, 0)])
+				(hazard_art[-1] as Array)[2].end = Vector2i(int(parts[5]) + 1, int(parts[6]) + 1)
 			"shrine":
 				var shrine := _spawn(root, root.get_node("Entities"), _scenes["shrine"],
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
@@ -697,6 +733,11 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 
 	if ZONE_ART.has(style):
 		_paint_zone(style, root, terrain, lines, wallpapers, grounds, platforms)
+	for h: Array in hazard_art:
+		for node in root.get_node("Entities").get_children():
+			var cell := Vector2i((node.position / TILE).floor())
+			if node is Spikes and (h[2] as Rect2i).has_point(cell):
+				_dress_hazard(node, ["res://assets/tilesets/%s/Hazards/%s" % [h[0], h[1]] + "_%d.png", 2], _cell_hash(cell))
 	if not background.is_empty():
 		_add_background(root, terrain, background)
 	var decor := Node2D.new()
@@ -740,19 +781,22 @@ class Grid:
 		return 0
 
 	## A wall that moves out of the way (thorn wall Z, sluice gate G, pulley
-	## crate C): what's behind it shows once it has moved.
+	## crate C) or breaks (cracked floor K): what's behind it shows then.
 	func moving_wall(x: int, y: int) -> bool:
-		return is_char(x, y, 90) or is_char(x, y, 71) or is_char(x, y, 67)
+		return is_char(x, y, 90) or is_char(x, y, 71) or is_char(x, y, 67) or is_char(x, y, CRACKED)
+
+	func hazard(x: int, y: int) -> bool:
+		return is_char(x, y, CARET) or is_char(x, y, BANG)
 
 	## A hazard cell, or an open cell with a hazard below it in the same
 	## column, with only open cells between (the gap in the floor above a pit
 	## trap, however deep).
 	func pit_cell(x: int, y: int) -> bool:
-		if is_char(x, y, CARET):
+		if hazard(x, y):
 			return true
 		var yy := y
 		while yy < h and not solid(x, yy):
-			if is_char(x, yy, CARET):
+			if hazard(x, yy):
 				return true
 			yy += 1
 		return false
@@ -795,12 +839,12 @@ static func _portal_papers(grid: Grid, papers: Dictionary) -> Dictionary:
 	var soft := "S".unicode_at(0)
 	var closed := func(x: int, y: int) -> bool:
 		var c := grid.bytes[y * grid.w + x]
-		return c == HASH or c == soft
+		return c == HASH or c == soft or c == CRACKED
 	for x in range(1, grid.w - 1):
-		if not closed.call(x, 0):
+		if papers.has("ceiling") and not closed.call(x, 0):
 			for d in int(papers.ceiling[1]):
 				out[Vector2i(x, d)] = ["%s_Tile%d" % [papers.ceiling[0], d], false]
-		if not closed.call(x, grid.h - 1):
+		if papers.has("floor") and not closed.call(x, grid.h - 1):
 			for d in int(papers.floor[1]):
 				out[Vector2i(x, grid.h - 1 - d)] = ["%s_Tile%d" % [papers.floor[0], d], false]
 	for y in range(1, grid.h - 1):
@@ -861,7 +905,7 @@ static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
 
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
 ## see ZONE_ART), at 2x. Behind its portals, zones with portal wallpaper
-## (the house, for now) get it (_portal_papers: side ones a shadow over the
+## (the house, basement and park, for now) get it (_portal_papers: side ones a shadow over the
 ## room's own wallpaper, so they suit any). Solid ground is picked by which sides
 ## are open (a top surface, dark edges on the sides and underneath) with a
 ## few random variants (Ground_ tiles, or another finish where "ground" decor
@@ -940,7 +984,26 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			var key := "wall_hazard"
 			if is_zero_approx(node.rotation):
 				key = "pit_hazard" if _in_pit(grid, cell) else "floor_hazard"
-			node.texture = _variant_texture(art[key], pick)
+			if grid.is_char(cell.x, cell.y, BANG):
+				key = "hard_wall" if key == "wall_hazard" else "hard_floor"
+				if not art.has(key):
+					key = "wall_hazard" if key == "hard_wall" else "floor_hazard"
+			_dress_hazard(node, art[key], pick)
+		elif node is CrackedFloor:
+			node.tile_set = ts
+			var tiles: Array[Vector2i] = []
+			var size: Vector2i = node.size_cells
+			for y in size.y:
+				for x in size.x:
+					var c := cell + Vector2i(x, y)
+					# The same tile solid ground would get there, but with no
+					# edge toward the ground it's set in.
+					var mask := 0
+					if y == 0 and not grid.solid(c.x, c.y - 1): mask |= 1
+					if y == size.y - 1 and not grid.solid(c.x, c.y + 1): mask |= 4
+					var tile_name := "%s_%02d_%d" % [_material_at(grounds, c, "Ground"), mask, _cell_hash(c) % 3]
+					tiles.append(ids[tile_name][1])
+			node.tiles = tiles
 		elif node is Cobweb and not mechanics.is_empty():
 			node.texture = _variant_texture([mechanics + "Cobweb_%d.png", COBWEB_VARIANTS], pick)
 		elif node is PulleyCrate and not mechanics.is_empty():
@@ -1005,6 +1068,13 @@ func _paint_zone(zone: String, root: Node2D, terrain: TileMapLayer, lines: Packe
 			node.texture = _mechanic_texture(mechanics, "StrappedBales" if node.weight > 1 else "HayBale")
 
 
+## Gives a hazard its art, and with it what kind it is ("Brambles_1.png" is
+## Brambles: Spikes.kind).
+static func _dress_hazard(node: Node, spec: Array, pick: int) -> void:
+	node.texture = _variant_texture(spec, pick)
+	node.kind = (spec[0] as String).get_file().get_slice("_", 0)
+
+
 ## A zone's mechanics art by name, or null (the mechanic then draws a placeholder).
 static func _mechanic_texture(folder: String, art: String) -> Texture2D:
 	var path := folder + art + ".png"
@@ -1039,7 +1109,7 @@ static func _in_pit(grid: Grid, cell: Vector2i) -> bool:
 	var ends: Array[bool] = []
 	for dir: int in [-1, 1]:
 		var x := cell.x
-		while grid.is_char(x + dir, cell.y, CARET) and grid.solid(x + dir, cell.y + 1):
+		while grid.hazard(x + dir, cell.y) and grid.solid(x + dir, cell.y + 1):
 			x += dir
 		ends.append(grid.solid(x + dir, cell.y))
 	return ends[0] and ends[1]
@@ -1369,6 +1439,18 @@ static func _blocks(cells: Array[Vector2i]) -> Array[Rect2i]:
 	return out
 
 
+## Cracked floor: one for each block of K cells.
+func _place_cracked(root: Node, parent: Node, cells: Array[Vector2i]) -> void:
+	var count := 0
+	for rect in _blocks(cells):
+		count += 1
+		var floor := _spawn(root, parent, _scenes["K"], Vector2(rect.position) * TILE)
+		floor.name = "CrackedFloor%d" % count
+		floor.set("size_cells", rect.size)
+		if rect.size.x < 2:
+			push_warning("Cracked floor at %s is too narrow for the cat to fall through" % rect.position)
+
+
 # --- Dark Forest: thorn walls, pressure roots, bees -------------------------------
 
 ## Blocks of Z cells become thorn walls; each O cell a pressure root holding
@@ -1572,7 +1654,7 @@ func _place_creatures(root: Node, parent: Node, slots: Array[Vector2i]) -> void:
 const SPAWN_BLOCKS := "#S/\\CGZBTH"
 ## Ground that's safe to stand on, and things not to stand near.
 const SPAWN_GROUND := "#-"
-const SPAWN_HAZARDS := "^~FLWMJYUX"
+const SPAWN_HAZARDS := "^!~FLWMJYUX"
 
 
 ## The map's portals as tools/world.py names them: {id: [side, start, length]}.
@@ -1592,7 +1674,7 @@ static func find_portals(lines: PackedStringArray) -> Dictionary:
 			if i < count - 1:
 				var c: String = cell.call(i, 0) if side == "N" else cell.call(i, h - 1) if side == "S" \
 						else cell.call(0, i) if side == "W" else cell.call(w - 1, i)
-				open = not c in "#S"
+				open = not c in "#SK"
 			if open and run_start < 0:
 				run_start = i
 			elif not open and run_start >= 0:

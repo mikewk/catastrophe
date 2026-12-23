@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities"]
 
 
 func _ready() -> void:
@@ -41,6 +41,7 @@ func _ready() -> void:
 		"prop_tops": _prop_top_checks,
 		"bindings": _binding_checks,
 		"saves": _save_checks,
+		"abilities": _new_ability_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1794,7 +1795,7 @@ func _until_room(id: String, frames: int, from := "") -> bool:
 	return false
 
 
-const WORLD_ROOMS := ["hub", "up", "down", "west", "east_a", "east_b", "stairwell", "attic", "kitchen", "pantry"]
+const WORLD_ROOMS := ["hub", "up", "down", "west", "east_a", "east_b", "stairwell", "attic", "kitchen", "pantry", "cellar", "garden"]
 
 
 ## What's in the test world's rooms: enemies (all but the hub), hazards,
@@ -1815,13 +1816,13 @@ func _test_world_checks() -> void:
 		if (r == "hub") != enemies.is_empty():
 			empty.append(r)
 		for e: BestiaryEnemy in enemies:
-			if not ZonePools.POOLS.house.has(e.creature_id):
+			if not ZonePools.POOLS[WorldData.room("test_world_" + r).zone].has(e.creature_id):
 				foreign.append(e.creature_id)
 			ranks[e.rank] = ranks.get(e.rank, 0) + 1
 		if room.find_children("*", "Spikes", true, false).size() > 0:
 			hazards += 1
 		room.free()
-	_check(empty.is_empty() and foreign.is_empty(), "enemies in every test world room but the hub, all of the house's types %s %s" % [str(empty), str(foreign)])
+	_check(empty.is_empty() and foreign.is_empty(), "enemies in every test world room but the hub, all of their zone's types %s %s" % [str(empty), str(foreign)])
 	_check(hazards >= 5, "hazards in some of the rooms (%d)" % hazards)
 	_check(ranks.keys() == [Enemy.Rank.NORMAL], "all at normal rank, for now %s" % str(ranks))
 	# A spawn point by every portal, on safe ground: standing on something,
@@ -2652,6 +2653,198 @@ func _save_checks() -> void:
 	await _slot_checks()
 	GameState.difficulty = GameState.Difficulty.EASY
 	GameState.new_game()
+
+
+const KITCHEN := "test_world_kitchen"
+const CELLAR := "test_world_cellar"
+const WEST := "test_world_west"
+const GARDEN := "test_world_garden"
+
+
+func _go(id: String, at: Vector2) -> void:
+	game.load_room(load(WorldData.room(id).scene))
+	game.clear_enemies()
+	player.place_at(at)
+	await _frames(8)
+
+
+## Jumps, and pounces at the top.
+func _pounce() -> void:
+	GameState.refill()
+	Input.action_press(&"jump")
+	await _frames(14)
+	Input.action_release(&"jump")
+	Input.action_press(&"move_down")
+	await _tap(&"special")
+	Input.action_release(&"move_down")
+
+
+func _cracks() -> Array[Node]:
+	return game.current_room.find_children("*", "CrackedFloor", true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+
+
+## Pounce Slam and Thick Coat, and the rooms only they open.
+func _new_ability_checks() -> void:
+	WorldData.reload()
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	# Zones with prickly plants have other hazards for floors and for walls
+	# and ceilings, which always hurt.
+	var soft_only := []
+	for id: String in ["test_room", "test_park", "test_dark_forest"]:
+		var room: Room = load("res://scenes/rooms/%s.tscn" % id).instantiate()
+		var hard := {}
+		var unknown := 0
+		for s: Spikes in room.find_children("*", "Spikes", true, false):
+			unknown += int(s.kind == "")
+			if not s.kind in Spikes.PRICKLY:
+				hard["floor" if is_zero_approx(s.rotation) else "wall"] = true
+		if hard.size() < 2 or unknown > 0:
+			soft_only.append(id)
+		room.free()
+	_check(soft_only.is_empty(), "the house, park and dark forest have hazards for floors and walls that Thick Coat doesn't soften %s" % str(soft_only))
+	# Without Thick Coat, nothing gets the cat down the bramble tunnel, not
+	# even every other ability.
+	for a in GameState.ALL_ABILITIES:
+		if a != GameState.THICK_COAT:
+			GameState.unlock_ability(a)
+	var ledge := Vector2(14 * TILE, 11 * TILE)
+	var hits := [0]
+	var count := func(now: float, _most: int) -> void: hits[0] += int(now < GameState.max_hearts)
+	GameState.hearts_changed.connect(count)
+	var furthest := INF
+	for way: int in 3:
+		await _go(WEST, ledge)
+		player.facing = -1
+		Input.action_press(&"move_left")
+		Input.action_press(&"dash")
+		await _frames(6)
+		if way == 1:
+			await _tap(&"jump")
+		await _frames(4)
+		if way > 0:
+			await _tap(&"special")
+		for i in 110:
+			await _frames(1)
+			furthest = minf(furthest, player.global_position.x)
+		Input.action_release(&"move_left")
+		Input.action_release(&"dash")
+		await _frames(30)
+	GameState.hearts_changed.disconnect(count)
+	_check(game.current_room_id == WEST and furthest > 4 * TILE and hits[0] >= 3,
+			"without Thick Coat the brambles turn the cat back, sprinting, jumping or lunging (as far as column %.1f)" % (furthest / TILE))
+	var thorns: Array = game.current_room.find_children("*", "Spikes", true, false)
+	var brambles: Array = thorns.filter(func(s: Spikes) -> bool: return s.kind == "Brambles")
+	var bricks: Array = thorns.filter(func(s: Spikes) -> bool: return s.kind == "Bricks")
+	var warns := func(s: Spikes) -> bool: return s._glow.visible and s.material != null and s.hazard_rect().has_area()
+	_check(brambles.size() == 20 and bricks.size() == 4 and thorns.all(warns), "every hazard shows its telegraph")
+	GameState.unlock_ability(GameState.THICK_COAT)
+	_check(brambles.all(func(s: Spikes) -> bool: return s.is_harmless() and not s._glow.visible and s.material == null)
+			and bricks.all(warns), "with it, the brambles lose theirs at once, and only them")
+	await _go(WEST, ledge)
+	GameState.refill()
+	Input.action_press(&"move_left")
+	var through := await _until_room(GARDEN, 300)
+	Input.action_release(&"move_left")
+	await _frames(20)
+	_check(through and GameState.hearts == GameState.max_hearts and player.is_on_floor(), "and the cat walks through them, unhurt, into the garden")
+	# The way back, and hazards it can't pass.
+	Input.action_press(&"move_right")
+	var back := await _until_room(WEST, 200)
+	await _frames(90)
+	Input.action_release(&"move_right")
+	_check(back and player.global_position.x > 11 * TILE and GameState.hearts == GameState.max_hearts, "and back out again")
+	await _go(GARDEN, Vector2(37 * TILE, 20 * TILE))
+	Input.action_press(&"move_right")
+	await _frames(40)
+	Input.action_release(&"move_right")
+	_check(GameState.hearts == GameState.max_hearts - 1, "but broken railings still hurt")
+	GameState.refill()
+	await _go(GARDEN, Vector2(36 * TILE, 20 * TILE))
+	await _hold(&"move_left", 70)
+	_check(GameState.hearts == GameState.max_hearts and player.global_position.x < 30 * TILE, "nettles don't")
+	GameState.clear_abilities()
+	var nettles: Array = game.current_room.find_children("*", "Spikes", true, false)
+	_check(nettles.all(warns), "losing it, they all hurt again")
+
+	# Pounce Slam. A plain Pounce only shakes a cracked floor.
+	var over := Vector2(8.5 * TILE, 16 * TILE)
+	await _go(KITCHEN, over)
+	await _pounce()
+	await _frames(40)
+	_check(game.current_room_id == KITCHEN and _cracks().size() == 1 and player.is_on_floor(), "a plain Pounce doesn't break a cracked floor")
+	var bystander := await _slam_victim()
+	_check(bystander == 0, "nor does it hurt what's beside it")
+	GameState.unlock_ability(GameState.POUNCE_SLAM)
+	bystander = await _slam_victim()
+	_check(bystander == player.slam_damage and not player.slam_hitbox.active, "a Pounce Slam's shockwave hurts an enemy beside it (%d)" % bystander)
+	await _go(KITCHEN, over)
+	await _pounce()
+	var down := await _until_room(CELLAR, 90)
+	await _frames(60)
+	_check(down and player.is_on_floor() and player.global_position.y > 20 * TILE, "it smashes the cracked floor, and the cat goes on down into the cellar")
+	_check(GameState.snapshot().flags.size() == 1, "which is saved")
+	# One slam goes through two.
+	await _go(CELLAR, Vector2(29.5 * TILE, 10 * TILE))
+	var before := _cracks().size()
+	await _pounce()
+	await _frames(60)
+	_check(before == 2 and _cracks().is_empty() and player.global_position.y > 21 * TILE, "one slam goes through one cracked floor after another")
+	# Back up the ladder, onto the kitchen's floor.
+	await _go(CELLAR, Vector2(8 * TILE + 8, 22 * TILE))
+	Input.action_press(&"move_up")
+	var up := await _until_room(KITCHEN, 400)
+	Input.action_release(&"move_up")
+	await _frames(70)
+	_check(up and player.is_on_floor() and absf(player.global_position.y - 16 * TILE) < 1.5 and _cracks().is_empty(),
+			"the ladder leads back up through the hole, still there (%s)" % str(player.global_position / TILE))
+	# Coming up under one that's whole (a debug jump, say) clears it.
+	GameState.new_game()
+	await _go(CELLAR, Vector2(8 * TILE + 8, 22 * TILE))
+	Input.action_press(&"move_up")
+	up = await _until_room(KITCHEN, 400)
+	Input.action_release(&"move_up")
+	await _frames(70)
+	_check(up and player.is_on_floor() and _cracks().is_empty(), "even with the floor above still whole")
+	# Their shrines, and what the banner shows.
+	for s: Array in [["test_world_attic", "PounceSlamShrine", 1], ["test_world_up", "ThickCoatShrine", 3]]:
+		await _go(s[0], Vector2(3 * TILE, 22 * TILE))
+		var shrine := game.current_room.find_child(s[1], true, false) as AbilityShrine
+		player.place_at(shrine.global_position)
+		var banner: AbilityBanner = game.hud.banner
+		for i in 20:
+			await _frames(1)
+			if banner.showing:
+				break
+		await _frames(20)
+		var band := banner.band_rect()
+		var pictures := banner.picture_rects()
+		var fits: bool = pictures.size() == int(s[2]) * 2 and pictures.all(func(r: Rect2) -> bool: return band.encloses(r))
+		for i in pictures.size():
+			for other: Rect2 in banner.content_rects() + pictures.slice(i + 1):
+				fits = fits and not pictures[i].intersects(other)
+		_check(banner.showing and GameState.has_ability(StringName(shrine.ability)) and fits, "%s: the banner pictures what it works on (%d)" % [s[1], pictures.size() / 2])
+		await _frames(roundi(AbilityBanner.MIN_TIME * 60))
+		await _tap_action(&"jump")
+		await _frames(roundi(AbilityBanner.FADE * 60) + 4)
+	GameState.new_game()
+
+
+## What a Pounce onto the hub's floor takes off an enemy standing 34 px away.
+func _slam_victim() -> int:
+	await _go("test_world_hub", Vector2(25 * TILE, 22 * TILE))
+	var enemy := (load("res://scenes/enemies/bestiary_enemy.tscn") as PackedScene).instantiate() as BestiaryEnemy
+	enemy.creature_id = "bonepile_grave"  # it sits still, and takes a beating
+	game.current_room.get_node("Entities").add_child(enemy)
+	enemy.global_position = player.global_position + Vector2(-34, 0)
+	await _frames(10)
+	var was := enemy.health
+	player.facing = 1
+	await _pounce()
+	await _frames(45)
+	var lost := was - enemy.health
+	enemy.queue_free()
+	return lost
 
 
 ## Damaged saves, and the title screen's slots.

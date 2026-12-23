@@ -51,9 +51,9 @@ ROOMS_DIR = os.path.join(ROOT, "tools", "rooms")
 SOURCE = os.path.join(ROOT, "tools", "world", "world.json")
 OUTPUT = os.path.join(ROOT, "data", "world.json")
 
-# Cells that close an edge: solid ground and soft blocks. Anything else on
+# Cells that close an edge: solid ground, soft blocks and cracked floor. Anything else on
 # the border (open air, platforms, water...) is an opening.
-CLOSED = set("#S")
+CLOSED = set("#SK")
 SIDES = "NSWE"
 OPPOSITE = {"N": "S", "S": "N", "W": "E", "E": "W"}
 ZONES = ["alley", "basement", "sewer", "house", "barn", "rooftop", "park", "dark_forest"]

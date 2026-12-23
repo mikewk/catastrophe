@@ -104,7 +104,9 @@ or a native Android / iOS build. `GameState.touch_controls` holds the choice;
 elsewhere it's off and there's no way yet to turn it on.
 
 Specials: **Spin** (press Special), **Pounce** (down + Special in the air),
-**Dash attack** (Special while sprinting).
+**Dash attack** (Special while sprinting). With **Pounce Slam**, every Pounce
+smashes cracked floors and lands with a shockwave. With **Thick Coat**,
+brambles, nettles and cacti don't hurt. See [abilities](docs/design/abilities.md).
 
 Stamina (yellow bar, shown once Double Jump or Wall Climb is found): a double
 jump costs 5, climbing up a wall costs 4 a second, and it comes back at 10 a
@@ -247,6 +249,11 @@ hazards can't be crossed by taking a hit and walking on. Every hazard,
 whatever its art, has the same telegraph (`Spikes`): a red haze rising from its base, gently pulsing, and
 a white glint that runs along rows of hazards every 2.5 s
 (`shaders/hazard_glint.gdshader`).
+
+`!` in a map is a hazard that Thick Coat never softens: the same as `^`, but
+where the zone's `^` is a prickly plant it's something else (the park's broken
+railings, the house's mirror shards, the dark forest's void crystals). `K` is
+cracked floor, for Pounce Slam (`CrackedFloor`).
 
 ### Spawn points, dying and difficulty
 
@@ -487,7 +494,8 @@ the opening and thinning pixel by pixel, laid (in the `PortalShade` layer)
 over whatever wallpaper the room has there (the edge column gets the
 nearest), so the room's own walls fade into a dim hallway; for those in the floor, `PortalFloor` (a stairwell going
 down), two tiles in; and for those in the ceiling, `PortalCeiling` (a loft
-hatch's rafters), three tiles in. Other zones will get theirs (ZONE_ART
+hatch's rafters), three tiles in. The basement
+and the park have side shadows, and the basement a ceiling. Other zones will get theirs (ZONE_ART
 "portals" in the baker: the paper for each side and how far in it reaches;
 the art in `PORTAL_DEPTHS` in the zone's art script).
 
@@ -511,7 +519,9 @@ has the Double Jump shrine (AbilityShrine: a feather glowing over a carved
 pedestal, placed with a `shrine` line; taking it shows the AbilityBanner,
 holding the game still until a press), and the attic is past two ledges
 only a double jump reaches: the stairwell's top shelf and the study's
-right-hand ledge.
+right-hand ledge. Pounce Slam's shrine is in the attic, and opens the cellar
+(a basement room) under the kitchen; Thick Coat's is in the study, and opens
+the walled garden (a park room) past the brambles in the music room.
 
 ## Web build and deploying it
 
@@ -598,7 +608,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) and `saves` (cat beds, saved games, dying on Hard, the title's slots). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots) and `abilities` (Pounce Slam, Thick Coat and the rooms they open). A full run, or any smoke run, first runs `tools/world.py check`.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

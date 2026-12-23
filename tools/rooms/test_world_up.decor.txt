@@ -15,7 +15,8 @@ DeskLamp 11 19 -10 6
 LampGlow 11 20 -10 12
 Chair 14 21
 Globe 16 21
-GrandfatherClock 33 21
+# The Thick Coat shrine.
+shrine thick_coat 32 21
 CoatStand 36 21
 Landscape 34 6
 Sconce 6 15

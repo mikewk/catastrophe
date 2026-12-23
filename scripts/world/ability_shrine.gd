@@ -1,7 +1,8 @@
 class_name AbilityShrine
 extends Area2D
 ## An ability's shrine: a carved stone pedestal, a paw print glowing on it,
-## and the ability's token floating over it (Double Jump's: a feather),
+## and the ability's token floating over it (a feather for Double Jump, a
+## paw for Pounce Slam, a tuft of fur for Thick Coat),
 ## bobbing and now and then turning, light motes spiralling up round it and
 ## a soft light pulsing on the wall behind. Walking into it takes the token:
 ## it bursts in a ring of light, the ability's found, and the AbilityBanner
@@ -16,6 +17,8 @@ const PEDESTAL_GLOW := preload("res://assets/pickups/pedestal_glow.png")
 ## Each ability's token, drawn at 1x (like the cat).
 const TOKENS := {
 	"double_jump": preload("res://assets/pickups/feather.png"),
+	"pounce_slam": preload("res://assets/pickups/slam_paw.png"),
+	"thick_coat": preload("res://assets/pickups/fur.png"),
 }
 const LIGHT := Color(1.0, 0.9, 0.6)
 ## The pedestal is drawn at 2x, like the zone art.
@@ -25,7 +28,7 @@ const TOKEN_LIFT := 16.0
 const MOTES := 9
 const BURST_TIME := 0.7
 
-@export_enum("dash", "double_jump", "wall_jump", "wall_climb", "dig") var ability := "double_jump"
+@export_enum("dash", "double_jump", "wall_jump", "wall_climb", "dig", "pounce_slam", "thick_coat") var ability := "double_jump"
 
 var _time := 0.0
 var _empty := false

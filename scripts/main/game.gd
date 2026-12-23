@@ -226,6 +226,7 @@ func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
 	var pos := Vector2.ZERO
 	var hold := 0.0
 	var hop_x := NAN
+	var hop_floor := 0.0
 	match q.side:
 		"W", "E":
 			var x := ENTRY_INSET if q.side == "W" else bounds.size.x - ENTRY_INSET
@@ -243,20 +244,38 @@ func _enter(exit: Dictionary, portal_id: String, vel: Vector2) -> void:
 			pos = Vector2(x, bounds.size.y - 2.0)
 			# Hop up and over onto the floor beside the opening: the side it's
 			# heading for, or else the nearer one; straight up until its feet
-			# clear the floor, then across (Player.hop_onto).
-			vel.y = minf(vel.y, player.jump_velocity_for(HOP_HEIGHT))
+			# clear the floor, then across (Player.hop_onto). A cracked floor
+			# over the opening is out of the way for good.
+			for crack in current_room.find_children("*", "CrackedFloor", true, false):
+				(crack as CrackedFloor).clear_over(bounds.position.x + lo, bounds.position.x + hi)
+			var thick := _floor_thickness(q)
+			vel.y = minf(vel.y, player.jump_velocity_for(HOP_HEIGHT + (thick - 1) * tile))
+			hop_floor = bounds.end.y - thick * tile
 			var dir := signf(vel.x) if absf(vel.x) > 40.0 else (-1.0 if x - lo < hi - x else 1.0)
 			hop_x = (lo - HALF_WIDTH - 4.0) if dir < 0.0 else (hi + HALF_WIDTH + 4.0)
 			vel.x = 0.0
 	player.enter_at(bounds.position + pos, vel, hold)
 	if not is_nan(hop_x):
-		player.hop_onto(bounds.position.x + hop_x, bounds.end.y - tile)
+		player.hop_onto(bounds.position.x + hop_x, hop_floor)
 	# Dying here brings the cat back by the portal it came in through (its
 	# spawn point, worked out by the baker), but on Hard.
 	var spawn := StringName("Portal" + portal_id)
 	if not current_room.has_spawn(spawn):
 		spawn = &"Default"
 	_use_spawn(spawn, bounds.position + pos)
+
+
+## How many tiles thick the floor is beside an opening in it.
+func _floor_thickness(portal: Dictionary) -> int:
+	var terrain := current_room.terrain
+	var bottom := current_room.size_tiles.y - 1
+	var most := 1
+	for x: int in [int(portal.start) - 1, int(portal.start + portal.length)]:
+		var n := 0
+		while n < 6 and terrain.get_cell_source_id(Vector2i(x, bottom - n)) != -1:
+			n += 1
+		most = maxi(most, n)
+	return most
 
 
 ## Where the cat comes back after dying: the room's spawn point `spawn_name`

@@ -12,6 +12,8 @@ signal scratch_started(dir: ScratchDir)
 signal respawned
 ## The cat's got up out of a cat bed.
 signal woke
+## Landed a Pounce Slam (Pounce, with that ability).
+signal slammed
 ## Any jump: off the ground, in the air, or off a wall.
 signal jumped
 
@@ -72,6 +74,11 @@ const FULL_SPEED_AT := 0.5
 @export var pounce_speed := 480.0
 @export var pounce_bounce := 320.0
 @export var pounce_land_recovery := 0.15
+## Pounce Slam's shockwave: how far along the ground either side of the cat's
+## middle it reaches (about 2 tiles past its body), and its damage and push.
+@export var slam_reach := 42.0
+@export var slam_damage := 1
+@export var slam_push := 260.0
 @export var dash_attack_speed := 420.0
 @export var dash_attack_duration := 0.25
 
@@ -189,6 +196,7 @@ func _ready() -> void:
 	hurtbox.hit_received.connect(_on_hit_received)
 	scratch_hitbox.hit_landed.connect(_on_scratch_landed)
 	pounce_hitbox.hit_landed.connect(_on_pounce_landed)
+	_make_slam_hitbox()
 	spawn_position = global_position
 	_last_safe_position = global_position
 
@@ -546,6 +554,10 @@ func _tick_timers(delta: float) -> void:
 		_drop_through_timer -= delta
 		if _drop_through_timer <= 0.0:
 			_set_one_way(true)
+	if _slam_timer > 0.0:
+		_slam_timer -= delta
+		if _slam_timer <= 0.0:
+			slam_hitbox.deactivate()
 	if _scratch_timer > 0.0:
 		_scratch_timer -= delta
 		_position_scratch_hitbox()
@@ -710,10 +722,84 @@ func _state_spin(delta: float) -> void:
 
 
 func _state_pounce() -> void:
-	velocity = Vector2(facing * 90.0, pounce_speed)
-	if is_on_floor():
-		_change_state(State.POUNCE_LAND)
-		_state_timer = pounce_land_recovery
+	# A little forward; straight down once it's gone through a floor, so it
+	# drops through the hole it's made and whatever's under it.
+	velocity = Vector2(0.0 if _slamming_through else facing * 90.0, pounce_speed)
+	_through_frames -= 1
+	if not is_on_floor():
+		return
+	if _smash_floor():
+		_through_frames = THROUGH_FRAMES
+	if _through_frames > 0:
+		return  # on down, through a cracked floor it's just smashed
+	_change_state(State.POUNCE_LAND)
+	_state_timer = pounce_land_recovery
+	if GameState.has_ability(GameState.POUNCE_SLAM):
+		_slam()
+
+
+## The cracked floors right under the cat's feet: a Pounce Slam smashes them
+## (true: it's going on through); a plain Pounce only shakes them.
+func _smash_floor() -> bool:
+	var slam := GameState.has_ability(GameState.POUNCE_SLAM)
+	var feet := Rect2(global_position + Vector2(-9.0, -2.0), Vector2(18.0, 6.0))
+	var smashed := false
+	for node in get_tree().get_nodes_in_group(&"cracked_floors"):
+		var crack := node as CrackedFloor
+		if not crack.area().intersects(feet):
+			continue
+		if slam:
+			crack.smash(global_position)
+			smashed = true
+			_slamming_through = true
+		else:
+			crack.shake()
+	return smashed
+
+
+const SLAM_TIME := 0.12
+const SLAM_HEIGHT := 16.0
+var slam_hitbox: Hitbox
+var _slamming_through := false
+## A smashed floor can still be underfoot for a step or so: the cat hasn't
+## landed until it's had this many to start falling.
+const THROUGH_FRAMES := 4
+var _through_frames := 0
+var _slam_shape: RectangleShape2D
+var _slam_timer := 0.0
+
+
+func _make_slam_hitbox() -> void:
+	slam_hitbox = Hitbox.new()
+	slam_hitbox.name = "SlamHitbox"
+	slam_hitbox.collision_layer = 0
+	slam_hitbox.collision_mask = 32
+	slam_hitbox.active = false
+	_slam_shape = RectangleShape2D.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = _slam_shape
+	slam_hitbox.add_child(shape)
+	add_child(slam_hitbox)
+
+
+## The shockwave: along the ground either side, as far as the walls.
+func _slam() -> void:
+	var left := _slam_way(-1)
+	var right := _slam_way(1)
+	_slam_shape.size = Vector2(left + right, SLAM_HEIGHT)
+	slam_hitbox.position = Vector2((right - left) / 2.0, -SLAM_HEIGHT / 2.0)
+	slam_hitbox.damage = slam_damage
+	slam_hitbox.knockback_force = slam_push
+	slam_hitbox.activate()
+	_slam_timer = SLAM_TIME
+	slammed.emit()
+
+
+func _slam_way(dir: int) -> float:
+	var from := global_position + Vector2(0.0, -6.0)
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(dir * slam_reach, 0.0), SOLID_MASK, [get_rid()])
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	return absf((hit.position as Vector2).x - from.x) if not hit.is_empty() else slam_reach
 
 
 func _state_pounce_land(delta: float) -> void:
@@ -759,6 +845,7 @@ func _change_state(new_state: State) -> void:
 			spin_hitbox.deactivate()
 		State.POUNCE:
 			pounce_hitbox.deactivate()
+			_slamming_through = false
 		State.DASH_ATTACK:
 			dash_attack_hitbox.deactivate()
 	state = new_state

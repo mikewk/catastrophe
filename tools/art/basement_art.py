@@ -32,7 +32,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from pixelkit import (CLEAR, block, ellipse, glow, hline, line, mix, new, ordered_gradient,  # noqa: E402
-                      paste, px, rect, save, shade, speckle, vline)
+                      paste, portal_side, px, rect, save, shade, speckle, vline)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ZONE = os.path.join(ROOT, "assets/tilesets/basement")
@@ -231,6 +231,15 @@ def wallpaper(name, variant):
             px(img, 2, rng.randrange(2, 6), P["w1"])
         speckle(img, rng, 2, [shade(P["panel"][0], -8)])
         return img
+    if name == "PortalCeiling":  # a hole up through the boards: joists in the dark
+        k = (0.8, 0.6, 0.38)[variant]
+        dark = (14, 11, 11)
+        rect(img := new(8, 8), 0, 0, 8, 8, mix(P["w1"], dark, k))
+        hline(img, 0, 7, 2, mix(P["w3"], dark, k))
+        hline(img, 0, 7, 3, mix(P["w2"], dark, k))
+        vline(img, 5, 4, 7, mix(P["w3"], dark, k))
+        px(img, 2, 6, mix(P["c4"], dark, k))
+        return img
     raise ValueError(name)
 
 
@@ -240,9 +249,12 @@ def make_tiles():
             save(ground_tile(mask, v), TILES, "Ground_%02d_%d" % (mask, v))
     for kind in ("Left", "Middle", "Right", "Single"):
         save(shelf(kind), TILES, "Shelf_" + kind)
-    for name in ("CinderBlock", "Brick", "WoodPanel"):
+    for name in ("CinderBlock", "Brick", "WoodPanel", "PortalCeiling"):
         for v in range(3):
             save(wallpaper(name, v), TILES, "%s_Tile%d" % (name, v))
+    for v in range(2):  # the shadow of a way out (a portal) in either side
+        save(portal_side((14, 11, 11), v), TILES, "PortalSide_Tile%d" % v)
+        save(portal_side((14, 11, 11), v, right=True), TILES, "PortalSideRight_Tile%d" % v)
 
 
 # --- Soft blocks -----------------------------------------------------------------------

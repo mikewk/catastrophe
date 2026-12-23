@@ -103,7 +103,7 @@ def in_pit(m, x, y):
     ends = []
     for d in (-1, 1):
         cx = x
-        while m.ch(cx + d, y) == "^" and m.solid(cx + d, y + 1):
+        while m.ch(cx + d, y) in ("^", "!") and m.solid(cx + d, y + 1):
             cx += d
         ends.append(m.solid(cx + d, y))
     return ends[0] and ends[1]
@@ -207,7 +207,7 @@ def main():
             if c == "S":
                 tex = load(os.path.join(zone_dir, (z["soft"][0] % (v % z["soft"][1] + 1)) + ".png"))
                 img.alpha_composite(tex, (x * TILE, y * TILE))
-            elif c == "^":
+            elif c in ("^", "!"):
                 ang = hazard_angle(m, x, y)
                 key = "wall" if ang else ("pit" if in_pit(m, x, y) else "floor")
                 tex = load(os.path.join(zone_dir, (z[key][0] % (v % z[key][1] + 1)) + ".png"))
