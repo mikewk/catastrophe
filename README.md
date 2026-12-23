@@ -43,6 +43,8 @@ The [scratch](docs/design/scratch.md) reaches 68 pixels sideways and 45 pixels u
 
 **Options** on the title or pause screen opens [Appearance](docs/design/appearance.md). Up/down selects coat or eye color. Left/right changes it. Tap Sam, Rosie or a swatch to select directly. Each coat remembers its own eye color. LB/RB or Q/E switch sections. B or Esc goes back.
 
+See the [player customization development plan](docs/design/player-customization.md) and [design handoffs](docs/design/customization-handoffs.md) for planned equipment, transmog and animations.
+
 [Control hints](docs/design/control-hints.md) follow the last keyboard, gamepad or touchscreen input, including while paused. Options → Controls opens on the last device used and stays on the selected page while you edit.
 
 ### Rebinding controls
