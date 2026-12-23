@@ -2,13 +2,13 @@
 
 Astra · December 23, 2026 · [Customization plan](player-customization.md)
 
-B1 covers 15 new animations and 64 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
+B1 covers 16 new animations and 72 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
 
 ## 01 · Wall study ready for review
 
 ![Revised wall poses for Sam and Rosie](wall-study/v2/review.png)
 
-Revision 2 is the current candidate. Compare the previous reach with compression, full extension, pull and slide. The nearer rear contact stays at y = 47 across compression and extension, while the head rises 11 pixels. A shorter bent foreleg keeps the paw near eye level. The pull gathers the hind legs. The lower rows mirror the cats with sample gear. Review proportions before animation.
+Revision 2 informed the approved movement cycles. Compare the previous reach with compression, full extension, pull and slide. The nearer rear contact stays at y = 47 across compression and extension, while the head rises 11 pixels. A shorter bent foreleg keeps the paw near eye level. The pull gathers the hind legs. The lower rows mirror the cats with sample gear. Review proportions before animation.
 
 | v2 cell | Head | Neck | Front near / far | Rear near / far |
 | --- | --- | --- | --- | --- |
@@ -35,8 +35,10 @@ These are sample placement points for the tooling prototype. Check them with act
 
 Each numbered task can be picked up independently after its prerequisites. Counts are per coat. Study frames count toward the cycles if accepted.
 
-- [x] 01. Produce the three wall poses for both cats and the mirrored equipment comparison. Visual approval pending.
-- [ ] 02. Complete wall_climb (8) and wall_slide (3) after review. Add frame builder entries, matching resources and preview sampling. Replace rotated run art, keep the four-pixel wall offset, hold climb 0 at rest and reverse on descent. Scale 14 FPS by vertical speed relative to 90 px/s. Slide at 8 FPS. Verify wall jumps, ledge hops and sprint climbing.
+- [x] 01. Produce the three wall poses for both cats and the mirrored equipment comparison. Revision 2 approved.
+- [x] 02a. Normal wall_climb (A) and upward wall_sprint (B), eight frames each. See [Appearance](appearance.md) for selection and playback.
+- [ ] 02b. Review stationary wall hanging separately. Currently holds wall_climb 0.
+- [ ] 02c. Complete wall_slide (3) at 8 FPS, replacing rotated run art. Check wall jumps, releases and landings.
 - [ ] 03. Add ladder_climb (8) in slight three-quarter view at 14 FPS relative to 100 px/s, reverse down and hold 0 at rest. Add wall_strain (2) on locked upward attempts only. Preserve the 0.18 s tug, red flash and two-pixel lift.
 - [ ] 04. Add push (6) at 8 FPS. Plant front paws, cycle rear paws. Keep is_pushing_wall() and check walls and blocked bales.
 - [ ] 05. Add trap_tug (3) and jump_fail (3) sampled over 0.18 s. Keep displacement, bright trap flash and red lockout flash. Update the grub AI test that expects jump.
@@ -46,7 +48,7 @@ Each numbered task can be picked up independently after its prerequisites. Count
 - [ ] 09. Add held (4) at 8 FPS inside the cube and pinned (4) at 8 FPS for the grave hand. Respect holder offsets, escape, scratch, jump, interruption and death.
 - [ ] 10. Add death (6) at 10 FPS. Gently collapse, close eyes, hold at 40% opacity until the existing 1.2 s respawn. Keep equipment attached.
 - [ ] 11. Add slope_slide (4) at 10 FPS on steep roof contact. Mirror downhill independently of control facing. Check slope jumps and landings.
-- [ ] 12. Audit all 24 animations in title and pause Options. Group transitions on a shared clock, about 16 slots of 1.5 s each, no labels. Keep the steady idle eye close-up. Verify both directions, holds, interruptions, tints, gear when available and coat swaps at gameplay scale.
+- [ ] 12. Audit all 25 animations in title and pause Options. Group transitions on a shared clock, about 16 slots of 1.5 s each, no labels. Keep the steady idle eye close-up. Verify both directions, holds, interruptions, tints, gear when available and coat swaps at gameplay scale.
 
 ## Shared implementation contract
 

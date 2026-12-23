@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/RUN.png" id="7_g4ogb"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/RUNNING JUMP.png" id="8_vckgh"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALK.png" id="9_p0j6e"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALL_CLIMB.png" id="10_2yocd"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALL_SPRINT.png" id="11_56a43"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_7q0uw"]
 atlas = ExtResource("1_eikhd")
@@ -242,6 +244,70 @@ region = Rect2(800, 0, 80, 64)
 atlas = ExtResource("9_p0j6e")
 region = Rect2(880, 0, 80, 64)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_fxey1"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_opp2b"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(80, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gqi0y"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(160, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p8q3i"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(240, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ed5ix"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(320, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6jxum"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(400, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kf6sn"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(480, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1ug85"]
+atlas = ExtResource("10_2yocd")
+region = Rect2(560, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6hrrc"]
+atlas = ExtResource("11_56a43")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lrqt1"]
+atlas = ExtResource("11_56a43")
+region = Rect2(80, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6difa"]
+atlas = ExtResource("11_56a43")
+region = Rect2(160, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_68qws"]
+atlas = ExtResource("11_56a43")
+region = Rect2(240, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_koi0d"]
+atlas = ExtResource("11_56a43")
+region = Rect2(320, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k0u2k"]
+atlas = ExtResource("11_56a43")
+region = Rect2(400, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s0nxq"]
+atlas = ExtResource("11_56a43")
+region = Rect2(480, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ovxth"]
+atlas = ExtResource("11_56a43")
+region = Rect2(560, 0, 80, 64)
+
 [resource]
 animations = [{
 "frames": [{
@@ -461,5 +527,63 @@ animations = [{
 }],
 "loop": 1,
 "name": &"walk",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fxey1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_opp2b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gqi0y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p8q3i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ed5ix")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6jxum")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kf6sn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1ug85")
+}],
+"loop": 1,
+"name": &"wall_climb",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6hrrc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lrqt1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6difa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_68qws")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_koi0d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k0u2k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s0nxq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ovxth")
+}],
+"loop": 1,
+"name": &"wall_sprint",
 "speed": 14.0
 }]

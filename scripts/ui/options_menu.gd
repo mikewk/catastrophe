@@ -7,7 +7,7 @@ const PALE := Color("e5edf9")
 const MUTED := Color("a5b5d4")
 const SECTIONS := ["Appearance", "Controls"]
 const NAMES := ["Sam", "Rosie"]
-const POSES := [&"idle", &"walk", &"run", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt"]
+const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_sprint", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt"]
 const BACK := Rect2(250, 303, 140, 38)
 var editor := preload("res://scripts/ui/binding_editor.gd").new()
 var _leave_section := false
@@ -271,7 +271,10 @@ func _draw_cat(i: int) -> void:
 	var pose: StringName = POSES[int(_time / 1.5) % POSES.size()]
 	var t := fmod(_time, 1.5)
 	var count := frames.get_frame_count(pose)
-	var index := int(t * frames.get_animation_speed(pose)) % count
+	var speed := frames.get_animation_speed(pose)
+	if pose == &"wall_sprint":
+		speed *= 156.0 / 90.0
+	var index := int(t * speed) % count
 	if pose in [&"jump", &"running_jump"]:
 		index = int(t * 2.0)
 	elif not frames.get_animation_loop(pose):

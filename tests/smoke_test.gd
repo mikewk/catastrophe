@@ -1191,8 +1191,23 @@ func _climb_for(n: int, sprint: bool) -> Vector2:
 	await _frames(n)
 	Input.action_release(&"move_up")
 	Input.action_release(&"dash")
+	var cat := player.get_node("Visual/Sprite") as AnimatedSprite2D
+	var fast := sprint and GameState.has_ability(GameState.DASH)
+	var expected := &"wall_sprint" if fast else &"wall_climb"
+	_check(cat.animation == expected and cat.is_playing() and cat.rotation == 0.0
+			and cat.flip_h == (player.facing > 0) and not cat.flip_v
+			and cat.sprite_frames.get_frame_count(expected) == 8,
+			"wall motion selects upright %s" % expected)
 	var result := Vector2(y0 - player.global_position.y, GameState.max_stamina - GameState.stamina)
 	await _frames(5)
+	_check(cat.animation == &"wall_climb" and cat.frame == 0 and not cat.is_playing(),
+			"stopping on a wall holds the normal grip")
+	Input.action_press(&"move_down")
+	await _frames(6)
+	_check(cat.animation == &"wall_climb" and cat.get_playing_speed() < 0.0 and cat.frame != 0,
+			"descending runs the normal cycle backwards")
+	Input.action_release(&"move_down")
+	await _frames(3)
 	return result
 
 

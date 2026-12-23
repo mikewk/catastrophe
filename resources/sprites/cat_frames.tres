@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://ddyiodmto0irt" path="res://assets/sprites/player/RUN.png" id="5_4q52e"]
 [ext_resource type="Texture2D" uid="uid://drtahogdwa65n" path="res://assets/sprites/player/RUNNING JUMP.png" id="6_heeqj"]
 [ext_resource type="Texture2D" uid="uid://b46nkcfmxq6rw" path="res://assets/sprites/player/WALK.png" id="7_f0rkj"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/WALL_CLIMB.png" id="10_vobi1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/WALL_SPRINT.png" id="11_8kvh1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_4csiw"]
 atlas = ExtResource("1_27w82")
@@ -242,6 +244,70 @@ region = Rect2(800, 0, 80, 64)
 atlas = ExtResource("7_f0rkj")
 region = Rect2(880, 0, 80, 64)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_gjqm6"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vgj0p"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(80, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a8i88"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(160, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_60wk6"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(240, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4fvj7"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(320, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_68yul"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(400, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v0gef"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(480, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e6fby"]
+atlas = ExtResource("10_vobi1")
+region = Rect2(560, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2gyfm"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4wuy5"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(80, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f1vmk"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(160, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6pfve"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(240, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xq3fx"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(320, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_egmcy"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(400, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c1vmv"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(480, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7kr03"]
+atlas = ExtResource("11_8kvh1")
+region = Rect2(560, 0, 80, 64)
+
 [resource]
 animations = [{
 "frames": [{
@@ -461,5 +527,63 @@ animations = [{
 }],
 "loop": 1,
 "name": &"walk",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gjqm6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vgj0p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a8i88")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_60wk6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4fvj7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_68yul")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v0gef")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e6fby")
+}],
+"loop": 1,
+"name": &"wall_climb",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2gyfm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4wuy5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f1vmk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6pfve")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xq3fx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_egmcy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c1vmv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7kr03")
+}],
+"loop": 1,
+"name": &"wall_sprint",
 "speed": 14.0
 }]

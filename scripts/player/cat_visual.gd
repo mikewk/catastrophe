@@ -10,7 +10,7 @@ extends Node2D
 ## (claw_impact.gdshader): cream for scratches, cyan energy for specials.
 ##
 ## The sheets face left, so the sprite is flipped when facing right. Moves
-## without their own animation reuse frames: climbing rotates the run cycle
+## without their own animation reuse frames: ladder climbing rotates the run cycle
 ## upright against the wall, Spin twirls a curled jump frame, and Pounce tilts
 ## a stretched running-jump frame into a dive.
 
@@ -181,7 +181,7 @@ func _update_sprite(delta: float, entered: bool) -> void:
 
 	match player.state:
 		Player.State.LADDER:
-			# Climbing a ladder: drawn like climbing a wall, facing the way it last moved.
+			# The ladder still uses the rotated run cycle.
 			sprite.rotation = PI / 2.0
 			sprite.flip_h = false
 			sprite.flip_v = f > 0
@@ -189,21 +189,26 @@ func _update_sprite(delta: float, entered: bool) -> void:
 				_play(&"run", absf(player.velocity.y) / player.ladder_speed)
 			else:
 				_hold(&"run", 0)
-		Player.State.WALL_CLIMB, Player.State.WALL_SLIDE:
-			# Upright with the feet toward the wall (facing points at the wall).
+		Player.State.WALL_CLIMB:
+			sprite.position.x -= f * 4.0
+			var upward := -player.velocity.y
+			if player.trap_tug() > 0.0 and player.tug_kind() == &"climb":
+				var reaching := player.trap_tug() > 0.5
+				_hold(&"wall_climb", 1 if reaching else 0)
+				if reaching:
+					sprite.position.y -= 2.0
+			elif absf(upward) <= 1.0:
+				_hold(&"wall_climb", 0)
+			else:
+				# Signed speed reverses the normal cycle on descent.
+				var pose := &"wall_sprint" if upward > player.climb_speed else &"wall_climb"
+				_play(pose, upward / player.climb_speed)
+		Player.State.WALL_SLIDE:
 			sprite.rotation = PI / 2.0
 			sprite.flip_h = false
 			sprite.flip_v = f > 0
-			sprite.position = BODY_CENTER + Vector2(-f * 4.0, 0.0)
-			if player.state == Player.State.WALL_CLIMB and player.trap_tug() > 0.0 and player.tug_kind() == &"climb":
-				# Tries to climb with no stamina: a step up, and it slips back.
-				var t := player.trap_tug()
-				_hold(&"run", 1 if t > 0.5 else 0)
-				sprite.position.y += -2.0 if t > 0.5 else 0.0
-			elif player.state == Player.State.WALL_CLIMB and absf(player.velocity.y) > 1.0:
-				_play(&"run", absf(player.velocity.y) / player.climb_speed)
-			else:
-				_hold(&"run", 0 if player.state == Player.State.WALL_CLIMB else 2)
+			sprite.position.x -= f * 4.0
+			_hold(&"run", 2)
 		Player.State.SPIN:
 			_spin_angle += SPIN_SPEED * delta * -f
 			sprite.rotation = _spin_angle

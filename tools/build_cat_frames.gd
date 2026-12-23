@@ -15,6 +15,8 @@ const ANIMATIONS := {
 	"idle": ["IDLE.png", 8.0, true],
 	"walk": ["WALK.png", 14.0, true],
 	"run": ["RUN.png", 14.0, true],
+	"wall_climb": ["WALL_CLIMB.png", 14.0, true],
+	"wall_sprint": ["WALL_SPRINT.png", 14.0, true],
 	"attack": ["ATTACK 1.png", 20.0, false],
 	"attack_up": ["ATTACK_UP.png", 25.0, false],
 	"attack_down": ["ATTACK_DOWN.png", 25.0, false],
