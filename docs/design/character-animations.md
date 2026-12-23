@@ -1,0 +1,50 @@
+# Character animation production
+
+Astra · December 23, 2026 · [Customization plan](player-customization.md)
+
+B1 covers 15 new animations and 64 new cells per coat, including slope slides and grave-hand pins. Preserve the nine existing animations (58 cells) and the timing of all movement, effects, hitboxes and state changes. Sam and Rosie share motion and timing.
+
+## 01 · Wall study ready for review
+
+![Both cats mirrored at a wall with optional sample equipment](wall-study/review.png)
+
+The six transparent 80×64 cells beside this chart are design references outside the game import path. Review silhouette, wall contact, coat markings and gear clearance before completing the cycles. The raised tail distinguishes sliding from a deliberate grip. The equipment is a fit study only. No gameplay or accessory code is included.
+
+| Study | Intended role | Head anchor | Neck anchor | Front near / far | Rear near / far |
+| --- | --- | --- | --- | --- | --- |
+| cling | wall_climb 0, rest | 38,17 | 38,33 | 28,16 / 28,33 | 28,47 / 28,41 |
+| reach | wall_climb extension | 38,15 | 38,31 | 28,11 / 28,31 | 28,45 / 28,39 |
+| slide | wall_slide 0 | 40,20 | 40,36 | 28,17 / 28,29 | 28,50 / 28,44 |
+
+These are sample placement points for the tooling prototype. Check them with actual accessory art before adoption.
+
+## B1 task queue
+
+Each numbered task can be picked up independently after its prerequisites. Counts are per coat. Study frames count toward the cycles if accepted.
+
+- [x] 01. Produce the three wall poses for both cats and the mirrored equipment comparison. Visual approval pending.
+- [ ] 02. Complete wall_climb (8) and wall_slide (3) after review. Add frame builder entries, matching resources and preview sampling. Replace rotated run art, keep the four-pixel wall offset, hold climb 0 at rest and reverse on descent. Scale 14 FPS by vertical speed relative to 90 px/s. Slide at 8 FPS. Verify wall jumps, ledge hops and sprint climbing.
+- [ ] 03. Add ladder_climb (8) in slight three-quarter view at 14 FPS relative to 100 px/s, reverse down and hold 0 at rest. Add wall_strain (2) on locked upward attempts only. Preserve the 0.18 s tug, red flash and two-pixel lift.
+- [ ] 04. Add push (6) at 8 FPS. Plant front paws, cycle rear paws. Keep is_pushing_wall() and check walls and blocked bales.
+- [ ] 05. Add trap_tug (3) and jump_fail (3) sampled over 0.18 s. Keep displacement, bright trap flash and red lockout flash. Update the grub AI test that expects jump.
+- [ ] 06. Add spin (3). Curl, tighten and hold, retaining signed 22 rad/s rotation and the existing 0.4 s ring.
+- [ ] 07. Add pounce (3) and pounce_land (3). Draw a 75–80 degree dive directly, extend over 0.10 s then hold. Compress on ground impact for the existing 0.15 s. Skip landing on enemy bounce.
+- [ ] 08. Add dash_attack (4). Show immediate extension and hold the strike until 0.25 s or early collision.
+- [ ] 09. Add held (4) at 8 FPS inside the cube and pinned (4) at 8 FPS for the grave hand. Respect holder offsets, escape, scratch, jump, interruption and death.
+- [ ] 10. Add death (6) at 10 FPS. Gently collapse, close eyes, hold at 40% opacity until the existing 1.2 s respawn. Keep equipment attached.
+- [ ] 11. Add slope_slide (4) at 10 FPS on steep roof contact. Mirror downhill independently of control facing. Check slope jumps and landings.
+- [ ] 12. Audit all 24 animations in title and pause Options. Group transitions on a shared clock, about 16 slots of 1.5 s each, no labels. Keep the steady idle eye close-up. Verify both directions, holds, interruptions, tints, gear when available and coat swaps at gameplay scale.
+
+## Shared implementation contract
+
+Use one horizontal row of left-facing 80×64 cells per sheet. New sheet names use uppercase snake case and animation IDs use lowercase snake case. Index from zero. Use nearest filtering and lossless transparency. Follow [Appearance](appearance.md) for palette and resource rules.
+
+Store anchors by coat (shared with overrides), animation and frame. Use head, neck, front_near, front_far, rear_near and rear_far with angle, visibility and layer. Distinguish movement state from source animation during migration. Coordinates are local to each cell from its top left, right and down positive. The feet are at (40,48). The sprite offset (0,-2) puts the pivot at (40,34). Subtract the pivot, apply flips and rotation, then add sprite position (0,-14) and any state offsets. Mirror edge coordinates with 80 − x and integer pixel indices with 79 − x. On a left wall the body half-width of 10 and four-pixel outward shift place the contact edge at x = 26. Right contact is x = 54.
+
+For each playable task, update both coats, frame resources, gameplay and unlabeled previews together. Preserve velocity-selected jumps, side scratch starting at frame 3, vertical attacks, pogo spacing, hurt and status effects. Use game time. Exit poses immediately on state changes. Preserve frame, progress and playback on coat change. Compare exact eye-key positions and shades between coats, including per-frame exceptions for occlusion. Check attachments under flips, spin, shudder, tint and fade.
+
+Run targeted smoke core/title and relevant zone or AI sections during implementation. Follow [AGENTS.md](../../AGENTS.md) for full tests, versioning, web export and deployment of playable changes.
+
+## B2 · Optional, separate approval
+
+Estimate 37 additional cells per coat. Consider sprint (8), interruptible landing (3) and skid (4) first. Evaluate idle look (6), grooming (10) and discovery (6) later. No extra control lock or recovery. B2 does not block equipment.

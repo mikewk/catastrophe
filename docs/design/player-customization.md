@@ -52,6 +52,7 @@ integrating code. Technical approaches and sample items remain proposals.
 - [ ] Persist profile unlocks and per-cat preferences separately. Handle older profiles, unavailable items and new saves.
 
 ### B1. Replace reused character animations first
+See the [approved animation task list and wall pose study](character-animations.md) for production order, frame conventions and review status.
 
 - [ ] Audit wall climb, ladder climb, wall slide, spin, pounce, pounce landing, dash attack, death, being held, trap escape and pushing against walls. Document transitions and intentional holds.
 - [ ] Plan dedicated artwork for both cats. Preserve left-facing 80×64 cells where possible, matching pivots, eye keys and timing across coats.
