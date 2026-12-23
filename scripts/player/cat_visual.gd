@@ -195,10 +195,8 @@ func _update_sprite(delta: float, entered: bool) -> void:
 			if upward < -1.0:
 				_play(&"wall_slide")
 			elif player.trap_tug() > 0.0 and player.tug_kind() == &"climb":
-				var reaching := player.trap_tug() > 0.5
-				_hold(&"wall_climb", 1 if reaching else 0)
-				if reaching:
-					sprite.position.y -= 2.0
+				# The reach cell includes the lift. Keep the rear paws planted.
+				_hold(&"wall_strain", 0 if player.trap_tug() > 0.5 else 1)
 			elif upward <= 1.0:
 				_play(&"wall_hang")
 			else:

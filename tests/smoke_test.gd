@@ -404,6 +404,18 @@ func _run() -> void:
 	_check(player.state == Player.State.WALL_CLIMB, "the cat stays on the wall with no input")
 	_check(is_equal_approx(GameState.stamina, GameState.max_stamina), "clinging without climbing uses no stamina")
 
+	var hang_y := player.global_position.y
+	GameState.lock_stamina(0.3)
+	Input.action_press(&"move_up")
+	await _frames(3)
+	Input.action_release(&"move_up")
+	_check(sprite.animation == &"wall_strain" and sprite.frame == 0, "locked climb reaches")
+	await _frames(5)
+	_check(sprite.animation == &"wall_strain" and sprite.frame == 1, "locked climb slips back")
+	await _frames(14)
+	_check(sprite.animation == &"wall_hang" and is_equal_approx(player.global_position.y, hang_y),
+			"locked climb resumes hanging without gaining height")
+
 	# Climbing up uses 4 stamina a second; 20 isn't enough for this tall wall.
 	var climb_start := player.global_position.y
 	Input.action_press(&"move_up")

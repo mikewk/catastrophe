@@ -39,7 +39,8 @@ Each numbered task can be picked up independently after its prerequisites. Count
 - [x] 02a. Normal wall_climb (A) and upward wall_sprint (B), eight frames each. See [Appearance](appearance.md) for selection and playback.
 - [x] 02b. Relaxed wall hang (B) with breathing, a blink and tail movement. Movement interrupts immediately.
 - [x] 02c. Braced wall_slide (A), 24 frames at 20 FPS for both coats. Use for both passive sliding and controlled descent.
-- [ ] 03. Add ladder_climb (8) in slight three-quarter view at 14 FPS relative to 100 px/s, reverse down and hold 0 at rest. Add wall_strain (2) on locked upward attempts only. Preserve the 0.18 s tug, red flash and two-pixel lift.
+- [x] 03a. Use the two-frame wall_strain on locked upward attempts. Preserve the 0.18 s tug, red flash and two-pixel body lift.
+- [ ] 03b. Review rear-view ladder_climb studies with articulated head, spine and hips. Reverse on descent and hold at rest. Final timing and frame count pending review.
 - [ ] 04. Add push (6) at 8 FPS. Plant front paws, cycle rear paws. Keep is_pushing_wall() and check walls and blocked bales.
 - [ ] 05. Add trap_tug (3) and jump_fail (3) sampled over 0.18 s. Keep displacement, bright trap flash and red lockout flash. Update the grub AI test that expects jump.
 - [ ] 06. Add spin (3). Curl, tighten and hold, retaining signed 22 rad/s rotation and the existing 0.4 s ring.

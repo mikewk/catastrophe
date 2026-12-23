@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALL_SPRINT.png" id="11_56a43"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALL_HANG.png" id="11_4u06r"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALL_SLIDE.png" id="12_8tuk6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/tuxedo/WALL_STRAIN.png" id="14_ymnth"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_7q0uw"]
 atlas = ExtResource("1_eikhd")
@@ -502,6 +503,14 @@ region = Rect2(1760, 0, 80, 64)
 atlas = ExtResource("12_8tuk6")
 region = Rect2(1840, 0, 80, 64)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_strain0"]
+atlas = ExtResource("14_ymnth")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_strain1"]
+atlas = ExtResource("14_ymnth")
+region = Rect2(80, 0, 80, 64)
+
 [resource]
 animations = [{
 "frames": [{
@@ -905,6 +914,17 @@ animations = [{
 "loop": 1,
 "name": &"wall_slide",
 "speed": 20.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_strain0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_strain1")
+}],
+"loop": 0,
+"name": &"wall_strain",
+"speed": 1.0
 }, {
 "frames": [{
 "duration": 1.0,

@@ -280,7 +280,10 @@ func _draw_cat(i: int) -> void:
 	if pose == &"wall_sprint":
 		speed *= 156.0 / 90.0
 	var index := int(t * speed) % count
-	if pose in [&"jump", &"running_jump"]:
+	if pose == &"wall_hang" and t >= 1.0 and t < 1.0 + Player.TRAP_TUG_TIME:
+		pose = &"wall_strain"
+		index = 0 if t < 1.0 + Player.TRAP_TUG_TIME * 0.5 else 1
+	elif pose in [&"jump", &"running_jump"]:
 		index = int(t * 2.0)
 	elif not frames.get_animation_loop(pose):
 		index = int(t * 8.0)
