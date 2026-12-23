@@ -7,7 +7,7 @@ const PALE := Color("e5edf9")
 const MUTED := Color("a5b5d4")
 const SECTIONS := ["Appearance", "Controls"]
 const NAMES := ["Sam", "Rosie"]
-const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_sprint", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt"]
+const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt"]
 const BACK := Rect2(250, 303, 140, 38)
 var editor := preload("res://scripts/ui/binding_editor.gd").new()
 var _leave_section := false
@@ -268,8 +268,13 @@ func _draw_cat(i: int) -> void:
 	_faces[i].position = _offset() + Vector2(x + 52, 140)
 	_cats[i].position = _offset() + Vector2(x - 50, 150)
 	var frames: SpriteFrames = GameState.COATS[i]
-	var pose: StringName = POSES[int(_time / 1.5) % POSES.size()]
+	# Give the longer breathing loop two preview slots.
+	var hang := POSES.find(&"wall_hang")
+	var slot := int(_time / 1.5) % (POSES.size() + 1)
+	var pose: StringName = POSES[slot - 1 if slot > hang else slot]
 	var t := fmod(_time, 1.5)
+	if slot == hang + 1:
+		t += 1.5
 	var count := frames.get_frame_count(pose)
 	var speed := frames.get_animation_speed(pose)
 	if pose == &"wall_sprint":

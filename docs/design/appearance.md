@@ -4,7 +4,7 @@ Title and pause share OptionsMenu. Appearance opens first. The second
 section is the [binding editor](control-hints.md). By default LB and RB, Q and E, or tapping a tab
 switch sections. Back restores the previous menu and keeps the map paused.
 
-The Sam and Rosie cards share one clock. They cycle through all eleven
+The Sam and Rosie cards share one clock. They cycle through all twelve
 poses without animation labels. Left and right select a coat directly,
 accept toggles, and tapping a card applies it. GameState stores the
 selection locally in user://appearance.cfg across runs. Sam is the default. Sam uses the original ginger art and Rosie uses the tuxedo art. The saved coat indices and eye palettes are unchanged.
@@ -35,10 +35,11 @@ eyes hidden during hurt and upward scratch frames.
 
 ## Wall movement
 
-Both coats use eight left-facing cells per cycle. Normal climbing uses
+Both moving climbs use eight left-facing cells per coat. Normal climbing uses
 `wall_climb` (alternating grips), played backward for controlled descent.
 Upward movement faster than climb_speed uses `wall_sprint` (spring).
 Scale both 14 FPS loops by speed relative to climb_speed. Keep the wall
-offset and mirror horizontally. At rest hold wall_climb frame 0 until
-the separate idle study is decided. Passive wall slides and ladders
-still use rotated run art. Both cycles appear in both Options menus.
+offset and mirror horizontally. At rest, wall_hang plays the relaxed grip (24 frames at 0.12 s each).
+The eyes close on frame 17. Both previews allow three seconds for this loop.
+Passive wall slides and ladders
+still use rotated run art. All three cycles appear in both Options menus.

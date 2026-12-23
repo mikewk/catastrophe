@@ -1200,8 +1200,11 @@ func _climb_for(n: int, sprint: bool) -> Vector2:
 			"wall motion selects upright %s" % expected)
 	var result := Vector2(y0 - player.global_position.y, GameState.max_stamina - GameState.stamina)
 	await _frames(5)
-	_check(cat.animation == &"wall_climb" and cat.frame == 0 and not cat.is_playing(),
-			"stopping on a wall holds the normal grip")
+	_check(cat.animation == &"wall_hang" and cat.is_playing() and cat.get_playing_speed() == 1.0
+			and cat.sprite_frames.get_animation_loop(&"wall_hang"), "stopping starts the relaxed hang")
+	var grip := cat.frame
+	await _frames(10)
+	_check(cat.frame != grip and cat.animation == &"wall_hang", "the idle hang advances")
 	Input.action_press(&"move_down")
 	await _frames(6)
 	_check(cat.animation == &"wall_climb" and cat.get_playing_speed() < 0.0 and cat.frame != 0,
@@ -2369,6 +2372,9 @@ func _check_eye_keys() -> void:
 			else:
 				valid = valid and keys == reference
 		var expected := 17 if pose == &"hurt" else (56 if pose == &"attack_up" else 11 * GameState.COATS[0].get_frame_count(pose))
+		if pose == &"wall_hang":
+			expected = 23 * 11  # Frame 17 is a closed-eye blink.
+			valid = valid and GameState.COATS[0].get_frame_count(pose) == 24
 		valid = valid and reference.size() == expected
 	_check(valid, "eye keys match across all animation sheets and occur only as often as expected")
 
