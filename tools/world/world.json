@@ -1,11 +1,16 @@
 {
   "rooms": {
-    "house_parlour": {"zone": "house", "name": "Front parlour", "pos": [0, 4]},
-    "house_hall": {"zone": "house", "name": "Front hall", "pos": [5, 4]},
-    "house_landing": {"zone": "house", "name": "Landing", "pos": [5, 0]},
-    "house_kitchen": {"zone": "house", "name": "Kitchen", "pos": [8, 7]},
-    "house_dining": {"zone": "house", "name": "Dining room", "pos": [12, 4]},
-    "alley_yard": {"zone": "alley", "name": "Back yard", "pos": [17, 7]}
+    "house_parlour": {"zone": "house", "name": "Front parlour", "pos": [10, 6]},
+    "house_study": {"zone": "house", "name": "Study", "pos": [5, 6]},
+    "house_conservatory": {"zone": "house", "name": "Conservatory", "pos": [0, 6]},
+    "house_music": {"zone": "house", "name": "Music room", "pos": [10, 3]},
+    "house_hall": {"zone": "house", "name": "Front hall", "pos": [15, 6]},
+    "house_landing": {"zone": "house", "name": "Landing", "pos": [15, 2]},
+    "house_nursery": {"zone": "house", "name": "Nursery", "pos": [20, 1]},
+    "house_kitchen": {"zone": "house", "name": "Kitchen", "pos": [18, 9]},
+    "house_dining": {"zone": "house", "name": "Dining room", "pos": [22, 6]},
+    "house_gallery": {"zone": "house", "name": "Long gallery", "pos": [27, 6]},
+    "alley_yard": {"zone": "alley", "name": "Back yard", "pos": [27, 9]}
   },
   "links": []
 }

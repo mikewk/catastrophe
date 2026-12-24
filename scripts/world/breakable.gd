@@ -17,6 +17,7 @@ const GRAVITY := 900.0
 const WOBBLE := 0.45
 const TOPPLE := 0.28  # s leaning before it goes over
 const FURTHEST := 900.0
+const STAND := 26.0  # px under something heavy: its plinth
 
 @export var breakable_id := ""
 
@@ -31,8 +32,6 @@ var _way := 1.0
 var _lean := 0.0
 var _speed := Vector2.ZERO
 var _floor := 0.0
-var _pop: PixelText
-var _pop_left := 0.0
 
 
 func _ready() -> void:
@@ -61,6 +60,15 @@ func _ready() -> void:
 	hurt.thing = self
 	hurt.add_child(_box(_size - Vector2(2, 2)))
 	add_child(hurt)
+	if _info.has("with") and not is_solid():
+		# Scratching at what it stands on, from the floor, rocks it too.
+		var stand := BreakHurtbox.new()
+		stand.thing = self
+		stand.stand = true
+		var shape := _box(Vector2(_size.x * 0.6, STAND))
+		shape.position.y = STAND / 2.0
+		stand.add_child(shape)
+		add_child(stand)
 	GameState.world_flag_set.connect(func(key: String) -> void:
 			if key == _flag():
 				smash())
@@ -93,6 +101,12 @@ func area() -> Rect2:
 	return Rect2(global_position - Vector2(_size.x / 2.0, _size.y), _size)
 
 
+## What it stands on has been hit: it only rocks.
+func jolt() -> void:
+	if not is_broken and not falling:
+		_rock(_info.get("sturdy", "It hardly moved.") if is_time() else _info.get("early", "Not yet."))
+
+
 ## Hit by the cat. True if it's landed (the cat bounces off, as off anything).
 func struck(hitbox: Hitbox) -> bool:
 	if is_broken or falling:
@@ -117,8 +131,7 @@ func struck(hitbox: Hitbox) -> bool:
 ## It rocks, and stays where it is.
 func _rock(why: String) -> void:
 	_wobble = WOBBLE
-	if _pop_left <= 0.0:
-		_say(why)
+	Caption.say(self, why)
 
 
 ## Over the edge it goes: a lean, and then down to whatever's below.
@@ -152,11 +165,6 @@ func smash() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _pop_left > 0.0:
-		_pop_left -= delta
-		if _pop_left <= 0.0:
-			_pop.queue_free()
-			_pop = null
 	if _wobble > 0.0:
 		_wobble = maxf(_wobble - delta, 0.0)
 		_sprite.rotation = sin(_wobble * 38.0) * 0.09 * _wobble / WOBBLE
@@ -174,24 +182,11 @@ func _physics_process(delta: float) -> void:
 		smash()
 
 
-func _say(text: String) -> void:
-	_pop = PixelText.new(text, 8, Color.WHITE)
-	_pop.z_index = 5
-	add_child(_pop)
-	_pop_left = 1.6
-	var x := -_pop.size.x / 2.0
-	var room := get_parent()
-	while room != null and not room is Room:
-		room = room.get_parent()
-	if room != null:
-		var bounds := (room as Room).get_bounds()
-		x = clampf(x, bounds.position.x + 4.0 - global_position.x, bounds.end.x - 4.0 - _pop.size.x - global_position.x)
-	_pop.position = Vector2(roundf(x), -_size.y - 16.0)
-
-
 class BreakHurtbox:
 	extends Hurtbox
 	var thing: Breakable
+	## What it stands on, rather than it.
+	var stand := false
 
 	func _ready() -> void:
 		collision_layer = 32  # where the cat's attacks look (enemy_hurtbox)
@@ -199,4 +194,8 @@ class BreakHurtbox:
 		monitoring = false
 
 	func receive_hit(hitbox: Hitbox) -> bool:
+		if stand:
+			if hitbox.get_parent() is Player:
+				thing.jolt()
+			return false
 		return hitbox.get_parent() is Player and thing.struck(hitbox)

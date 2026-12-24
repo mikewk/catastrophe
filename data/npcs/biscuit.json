@@ -6,11 +6,22 @@
 	"scratched": ["Ow. Thank you.", "Left a bit.", "That's my good ear."],
 	"talks": [
 		{
+			"id": "about_toys",
+			"during": "toys",
+			"lines": [
+				{"text": "Lost something? I haven't eaten it. I'd remember."},
+				{"text": "There's something that jingles, up those shelves. It went off at three this morning. I'd be glad to see it found.", "mood": "cross"},
+				{"text": "As for the rest, you've been in and out of the study all week, looking pleased with yourself. And up over the parlour, on that piano."}
+			],
+			"again": [{"text": "The study, and the glass room past it. The music room, over the parlour. And up there. It jingles."}]
+		},
+		{
 			"id": "offer_crumbs",
 			"offer": "crumbs",
 			"lines": [
-				{"text": "You're looking at that door again."},
-				{"text": "I've been looking at it for nine years. It doesn't open for looking."},
+				{"who": "cat", "text": "I'm bored."},
+				{"text": "I know. I could hear you being bored from here."},
+				{"text": "You want that door. I've been looking at it for nine years. It doesn't open for looking."},
 				{"replies": [
 					{"text": "How does it open?", "then": [{"text": "I know a way. I know several. I'd want something first."}]},
 					{"text": "I want to be out.", "then": [{"text": "Of course you do. You're a cat. If you were out, you'd want to be in."}]}
@@ -50,7 +61,7 @@
 				{"text": "Three vases ought to do it. I've given it some thought. No reason.", "mood": "happy"}
 			],
 			"again": [{"text": "Three vases, and you're out. I'd do it myself, but I'm comfortable."}],
-			"accept": {"text": "I can be unbearable.", "then": [{"text": "I've always said so.", "mood": "happy"}, {"text": "Any order you like. The blue one's nearest. It's on the parlour mantelpiece, looking pleased with itself."}, {"text": "If you lose track, ask me. I'm not going anywhere."}]},
+			"accept": {"text": "I can be unbearable.", "then": [{"text": "I've always said so.", "mood": "happy"}, {"text": "Any order you like. The green one's nearest. It's upstairs, in the linen cupboard, thinking it's safe."}, {"text": "If you lose track, ask me. I'm not going anywhere."}]},
 			"decline": {"text": "I'm a good cat.", "then": [{"text": "Are you? Well. The door's there, if you'd like to go on looking at it."}]}
 		},
 		{
@@ -65,19 +76,19 @@
 			]
 		},
 		{
-			"id": "hint_blue",
-			"during": "three_vases",
-			"when": {"none": [{"flag": "broke:mantel_vase"}]},
-			"lines": [
-				{"text": "The blue one next. The parlour's through there, on your left. Up on the mantelpiece."},
-				{"text": "Don't rush it. Look them in the eye, if there's anyone to look at."}
-			],
-			"again": [{"text": "The blue one. The parlour. The mantelpiece. Gravity does most of it."}]
-		},
-		{
 			"id": "hint_green",
 			"during": "three_vases",
-			"when": {"flag": "broke:mantel_vase", "none": [{"flag": "broke:landing_vase"}]},
+			"when": {"none": [{"flag": "broke:landing_vase"}]},
+			"lines": [
+				{"text": "The green one next. Up the shelves, to the landing. It's in the linen cupboard. The door's shut, but there's a hatch in the top."},
+				{"text": "And have a lie down in the cat bed while you're up there. Never do anything dreadful tired."}
+			],
+			"again": [{"text": "The green one. Top of the stairs, in the linen cupboard. You drop in through the hatch. I'm told it's easy, if you're not me."}]
+		},
+		{
+			"id": "hint_blue",
+			"during": "three_vases",
+			"when": {"flag": "broke:landing_vase", "none": [{"flag": "broke:blue_vase"}]},
 			"lines": [
 				{"text": "I heard that. Lovely. It went on for ages.", "mood": "happy"},
 				{"text": "\"What was that?\" they said. They always start with that. It's going very well."},
@@ -86,20 +97,20 @@
 					{"text": "How do you know so much?", "then": [{"text": "I'm old, and I lie still. People say all sorts of things over a dog."}]},
 					{"text": "What's under the blanket?", "then": [{"text": "Nothing. It's a nothing I've had for years."}, {"text": "It's a drawing. Of a park. Go and break something.", "mood": "cross"}]}
 				]},
-				{"text": "The green one next. Up the shelves, to the landing. It's in the linen cupboard. The door's shut, but there's a hatch in the top."},
-				{"text": "And have a lie down in the cat bed while you're up there. Never do anything dreadful tired."}
+				{"text": "The blue one next. It's in the nursery, along from the landing. They put it right up at the top, where the children couldn't reach."},
+				{"text": "Nobody thought of you. They never do, till afterwards."}
 			],
-			"again": [{"text": "The green one. Top of the stairs, in the linen cupboard. You drop in through the hatch. I'm told it's easy, if you're not me."}]
+			"again": [{"text": "The blue one. The nursery, along from the landing. All the way up. Gravity does the rest."}]
 		},
 		{
 			"id": "hint_urn",
 			"during": "three_vases",
-			"when": {"flag": ["broke:mantel_vase", "broke:landing_vase"], "none": [{"flag": "broke:urn"}]},
+			"when": {"flag": ["broke:blue_vase", "broke:landing_vase"], "none": [{"flag": "broke:urn"}]},
 			"lines": [
 				{"text": "Two. They've stopped saying \"What was that?\" They've started saying your name.", "mood": "happy"},
-				{"text": "That leaves the urn. The dining room. It was her grandmother's. It may be her grandmother."},
+				{"text": "That leaves the urn. It's in the long gallery, past the dining room. It was her grandmother's. It may be her grandmother."},
 				{"text": "It's far too heavy to scratch over. You'll have to pounce on it, from above, as if you meant it."},
-				{"text": "This door to it's shut, so go down through the kitchen. If there are tea chests in the way, it's the same answer."},
+				{"text": "This door's shut, so go down through the kitchen, and up through the dining room. If there are tea chests in the way, it's the same answer."},
 				{"text": "One more thing. If you should meet some cats out there. Big ones. Deep voices. Be polite to them.", "mood": "cross"},
 				{"replies": [
 					{"text": "What cats?", "then": [{"text": "Did I say cats? I'm very tired."}]},
@@ -107,7 +118,7 @@
 				]},
 				{"text": "Then come back and see me. There's one last bit, and it's my favourite."}
 			],
-			"again": [{"text": "The urn. Down through the kitchen, and up the other side. From above, remember. Land on it."}]
+			"again": [{"text": "The urn. Down through the kitchen, up to the dining room, and on. From above, remember. Land on it."}]
 		},
 		{
 			"id": "idle",

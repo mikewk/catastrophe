@@ -1,0 +1,42 @@
+# The nursery, along from the landing: toys nobody's grown up enough to throw
+# out, and the blue vase, put right at the top where the children couldn't
+# reach it.
+tileset house
+background house
+wallpaper Stars 1 1 38 29
+wallpaper Dado 1 30 38 30
+wallpaper Panelling 1 31 38 32
+ground Carpet 6 33 30 33
+platform Shelf 1 8 38 30
+wallpaper none 5 24 6 26
+SashWindow 5 26 8 8
+SunbeamShort 5 31 8 0
+wallpaper none 34 14 35 16
+SashWindow 34 16 8 8
+SunbeamShort 34 20 8 0
+Kite 24 28
+object kite 24 32 28
+RockingHorse 12 32
+object rocking_horse 12 32 48
+DollsHouse 19 32
+object dolls_house 19 32 48
+ToyChest 29 32
+object toy_chest 29 32 44
+Cot 35 32
+object cot 35 32 48
+Blocks 27 20
+object blocks 27 20 40
+Teddy 36 20
+object teddy 36 20 28
+Pendant 14 3 0 4
+Pendant 32 3 0 4
+Sconce 28 18
+Sconce 9 22
+# The blue vase, on its table.
+HallTable 27 8
+breakable blue_vase 27 8 0 -34
+Landscape 21 6
+Landscape 6 15
+StillLife 14 20
+Kite 35 9
+lesson scratch 17 1 16 8

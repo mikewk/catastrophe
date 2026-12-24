@@ -513,7 +513,7 @@ def delete(model, kind, id):
 
 ORDER = {
     "top": ["milestones", "items", "equipment", "foes", "doors", "objects", "spots", "breakables", "lessons", "quests"],
-    "quest": ["title", "draft", "about", "needs", "start", "steps", "hand_in", "rewards", "bonus"],
+    "quest": ["title", "draft", "about", "needs", "start", "thinks", "steps", "hand_in", "rewards", "bonus"],
     "step": ["id", "objectives"],
     "objective": ["id", "type", "either", "item", "creature", "rank", "foe", "spot", "breakable", "what", "room", "zone", "object", "flag", "count", "with", "npc", "text", "optional", "hint"],
     "reward": ["type", "id", "door", "flag", "room", "zone", "closed", "amount", "count", "text", "of"],
@@ -588,6 +588,8 @@ def _quest(_k, q, depth):
     def part(k, v, d):
         if k == "steps":
             return _block([step(s, d + 1) for s in v], d, "[]")
+        if k == "thinks":
+            return _keyed(v, d, lambda _k, lines, dd: _block([_line(x, dd + 1) for x in lines], dd, "[]"))
         if k in ("rewards", "bonus"):
             return _list([ordered(r, "reward") for r in v], d, _reward)
         return _in(v)
@@ -628,7 +630,9 @@ def tidy(model):
             if k in d and d[k] in ({}, [], "", None, False):
                 del d[k]
     for q in model["data"].get("quests", {}).values():
-        prune(q, ["needs", "draft", "hand_in", "bonus"])
+        for k in ("start", "done"):
+            prune(q.get("thinks") or {}, [k])
+        prune(q, ["needs", "draft", "thinks", "hand_in", "bonus"])
         for s in _dicts(q.get("steps")):
             for o in _dicts(s.get("objectives")):
                 prune(o, ["optional", "hint", "either", "room", "zone", "rank", "with"])

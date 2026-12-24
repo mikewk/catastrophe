@@ -125,6 +125,7 @@ func load_room(room_scene: PackedScene, spawn_name: StringName = &"Default") -> 
 
 ## Puts a room in place of the current one (the cat stays where it is).
 func _swap_room(room_scene: PackedScene) -> void:
+	hud.caption.clear()
 	if current_room:
 		# Out of the world at once: freed only at the end of the frame, its
 		# bodies would still be there and shove the new room's (re-entering
@@ -190,9 +191,28 @@ func _physics_process(_delta: float) -> void:
 	if _is_time_to_go():
 		_throw_out()
 		return
+	if _is_time_to_think():
+		var thought := Quests.thought()
+		_settled = 0.0
+		hud.dialogue.think(player, thought.id, thought.lines)
+		return
 	var exit := _portal_exit()
 	if not exit.is_empty():
 		_cross(exit)
+
+
+## The cat says what it thinks of a quest to itself (Quests.thought), once
+## it's stood still on the ground a moment and there's nothing else going on.
+const THINKS_AFTER := 0.7
+var _settled := 0.0
+
+
+func _is_time_to_think() -> bool:
+	if hud.quest_banner.is_busy() or not player.is_on_floor() or player.state != Player.State.NORMAL or Quests.thought().is_empty():
+		_settled = 0.0
+		return false
+	_settled += get_physics_process_delta_time()
+	return _settled >= THINKS_AFTER
 
 
 ## The introduction's end, in the story: once Biscuit's been asked what's

@@ -44,6 +44,10 @@ const ITEM_FLAG := "item:"
 const DOOR_FLAG := "door:"
 const SPOT_FLAG := "spot:"
 const BREAK_FLAG := "broke:"
+## And for things to use that have been, once (they stop shimmering).
+const USED_FLAG := "used:"
+## What the cat's thought to itself is noted as heard from ("self/<quest>_start").
+const SELF := "self"
 
 ## Quests begun: id -> {state, step, done: {objective: true}, counts:
 ## {objective: n}, rests: how often the cat had rested when it was done}.
@@ -244,6 +248,18 @@ func has_rested_since(what: String) -> bool:
 
 static func _listed(value: Variant) -> Array:
 	return value if value is Array else ([] if value == null else [value])
+
+
+## What the cat has to say to itself, if anything: {id, lines}. A quest's
+## `thinks` has what it thinks once it's begun ("start") and once it's done
+## ("done"). Each is thought once, then noted (hear, as from SELF).
+func thought() -> Dictionary:
+	for id: String in _begun:
+		var thinks: Dictionary = QuestData.quest(id).get("thinks", {})
+		var when := "done" if _begun[id].state == DONE else "start"
+		if thinks.has(when) and not has_heard(SELF, "%s_%s" % [id, when]):
+			return {"id": "%s_%s" % [id, when], "lines": thinks[when]}
+	return {}
 
 
 # --- What happens ----------------------------------------------------------------

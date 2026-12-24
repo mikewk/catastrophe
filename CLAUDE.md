@@ -67,13 +67,17 @@
   jumps. Crumbs the rat is the only thing in it that can hurt the cat, and what's
   gated there must stay out of
   a single jump's reach (`docs/design/introduction.md`).
+- What's said about a thing the cat's tried goes in the `Caption` at the top of
+  the screen (`Caption.say(node, text)`), not over the thing.
 - `WorldData.forget()` rereads the world. Don't give a class with statics a
   `reload()`: called from outside it's Godot's `Script.reload`, which resets them.
 - Quests, NPCs and what they say are data (`data/quests.json`,
   `data/npcs/*.json`); progress is the `Quests` autoload's. After changing
   them or placing an NPC, item, object or door, run
   `python3 tools/quests.py check`. Anything the cat presses up at extends
-  `Interactable`. Unfinished ones are `"draft": true`, left out of the game.
+  `Interactable`. A new WorldObject
+  goes at its decoration's middle (that's how it finds what to make shimmer).
+  Unfinished ones are `"draft": true`, left out of the game.
 - `tools/quest_sim.py` (the editor's simulator) follows `quests.gd` and
   `talks.gd`: change a rule in one, change it in the other (the smoke tests'
   `quest_sim` section compares them). A new kind of objective, reward or

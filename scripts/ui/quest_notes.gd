@@ -92,6 +92,11 @@ func _on_item(id: String) -> void:
 		for o: Dictionary in Quests.open_objectives(quest):
 			if o.type == "item" and o.item == id and int(o.get("count", 1)) > 1:
 				text += " (%d of %d)" % Quests.progress(quest, o)
+			elif o.type == "item" and o.item == id:
+				# One of a few different things: how many of them there are now.
+				var things := (Quests.current_step(quest).get("objectives", []) as Array).filter(func(other: Dictionary) -> bool: return other.type == "item")
+				if things.size() > 1:
+					text += " (%d of %d)" % [things.filter(func(other: Dictionary) -> bool: return Quests.progress(quest, other)[0] >= int(other.get("count", 1))).size(), things.size()]
 	add(text, "icons/" + QuestData.item(id).get("icon", id))
 
 

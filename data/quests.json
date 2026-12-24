@@ -1,9 +1,30 @@
 {
 	"milestones": {
+		"toys_found": "The cat's found all its toys, and it's still bored",
 		"crumbs_gone": "Crumbs the rat is out of the kitchen",
 		"thrown_out": "The cat's been thrown out of the house (the introduction's over)"
 	},
 	"items": {
+		"toy_mouse": {
+			"name": "The felt mouse",
+			"about": "It has one ear, and no idea."
+		},
+		"toy_ball": {
+			"name": "The jingle ball",
+			"about": "It jingles. It jingles best at night."
+		},
+		"toy_feather": {
+			"name": "The feather on a stick",
+			"about": "The only bird you've ever caught, some eleven hundred times."
+		},
+		"toy_yarn": {
+			"name": "The ball of wool",
+			"about": "It was a scarf. You made it into something better."
+		},
+		"toy_fish": {
+			"name": "The catnip fish",
+			"about": "You're not to have this after six o'clock."
+		},
 		"sardines": {
 			"name": "A tin of sardines",
 			"icon": "max_heart",
@@ -28,13 +49,73 @@
 	},
 	"objects": {
 		"window": {"name": "The parlour window", "prompt": "look out", "says": ["Shut. The garden's right there, doing nothing.", "A bird. It knows you can't get out.", "Still shut."]},
+		"food_bowl": {"name": "Your bowl", "prompt": "sniff", "says": ["Biscuits. The same biscuits. You had them on principle, and now you regret it.", "There's one left. You're saving it, to be disappointed by later."]},
+		"sofa": {"name": "The sofa", "prompt": "sniff", "says": ["It's yours. The scratches on the arm are your signature.", "Under the cushion: a coin, a thimble, and eleven hairpins you've been meaning to swallow.", "The dog isn't allowed on it. You've checked that he knows."]},
+		"aspidistra": {"name": "The aspidistra", "prompt": "chew", "says": ["You've bitten this before. It tastes of dust, and being told off.", "It has never once flowered. You respect that."]},
+		"fireplace": {"name": "The fireplace", "prompt": "look", "says": ["Cold. They only light it when you're somewhere else.", "Something up the chimney is cooing. It'll keep.", "Soot. You could walk in it, and then on the sofa. Not yet."]},
+		"parlour_books": {"name": "The bookcase", "prompt": "look", "says": ["\"The Care of Cats\". There's a bookmark at page two.", "\"Dogs of Distinction\", volumes one to nine. Somebody has chewed volume four.", "Behind the books there's a gap just wide enough for a cat. You've had many a good sulk in there."]},
+		"typewriter": {"name": "The desk", "prompt": "press a key", "says": ["Tak. You've written \"g\". It's a start.", "A letter, half done. \"Dear Mildred, the cat has again...\" It stops there. You sit on it.", "Tak tak tak. \"ggg\". That's your best work so far."]},
+		"globe": {"name": "The globe", "prompt": "spin", "says": ["Round it goes. The sea looks full of fish. The land looks full of dogs.", "It stops at somewhere called Peru. You dislike it.", "You spin it until you feel ill. That's travel."]},
+		"fish_bowl": {"name": "The goldfish", "prompt": "stare", "says": ["It looks at you. You look at it. It opens its mouth. You open yours.", "His name's Admiral. He was told you're a kind of furniture.", "One day, Admiral. Not today. You had biscuits."]},
+		"study_clock": {"name": "The study clock", "prompt": "listen", "says": ["Tick. Tock. It's two minutes behind the one in the hall. They've stopped speaking.", "It says ten past nine. It always says ten past nine."]},
+		"study_books": {"name": "The study bookcase", "prompt": "look", "says": ["Ledgers. Somebody's written down what everything costs. There's a page for you. It's a long page.", "\"A History of the Lead\". Biscuit speaks highly of it."]},
+		"trophy": {"name": "The stuffed trout", "prompt": "look", "says": ["A trout, on a board. You've been climbing up to it for years. It's plaster.", "\"Caught 1887.\" He looks as if he's only just heard."]},
+		"wastepaper": {"name": "The umbrella pot", "prompt": "look in", "says": ["No umbrellas. A great many crumpled letters, all beginning \"Dear Sir, regarding your dog\".", "You've been sick in this. Nobody's found it yet."]},
+		"garden_door": {"name": "The garden door", "prompt": "look", "says": ["Locked, and the key's on a hook you can't reach. You've measured.", "Grass. Real grass. You press your nose on the glass and leave a print. That's eleven."]},
+		"palm": {"name": "The palm", "prompt": "dig", "says": ["Good, deep earth. You've been asked not to. You've been asked so many times.", "A palm, from somewhere hot. It leans on the window and thinks about it."]},
+		"birdcage": {"name": "The birdcage", "prompt": "look in", "says": ["Empty. The door's open. It was like that when you got here.", "One yellow feather. You had nothing to do with it. You were at the vet's. Ask the vet."]},
+		"wicker_chair": {"name": "The wicker chair", "prompt": "scratch", "says": ["Skrrrrk. Oh, that's lovely. That's the best one in the house.", "Skrrrk. It's coming away nicely.", "Whoever sits here gets a cushion, a rug and a cat. There's a waiting list for the cat."]},
+		"watering_can": {"name": "The watering can", "prompt": "look in", "says": ["Your own face, in an inch of water. Very fine. You drink some of it.", "Rainwater. Far better than the bowl. You'll never tell them."]},
+		"seedlings": {"name": "The seedlings", "prompt": "sniff", "says": ["Four little pots, with four little labels. Three say \"parsley\". One says \"NOT FOR THE CAT\".", "You lie on them, briefly. They'll come up flatter."]},
+		"orange_tree": {"name": "The orange tree", "prompt": "bat", "says": ["An orange drops, rolls and stops. You look at it. That was exciting, for a moment.", "You hate the smell. You keep coming back to make sure."]},
+		"fern": {"name": "The fern", "prompt": "sniff", "says": ["Something lives in this fern. You both pretend otherwise.", "It tickles. You bite it. It's what the fern would have wanted."]},
+		"composer": {"name": "The composer", "prompt": "look", "says": ["Somebody great, in marble. He went deaf. You gather he lived with a cat.", "He's frowning at the piano. Everybody does, once you've been on it."]},
+		"music_piano": {"name": "The piano", "prompt": "play", "effect": "notes", "says": ["Plink. Plonk. All the way along, and back again. Your finest piece.", "Bom. The low end. That's for three in the morning.", "Plinkaplinkaplink. Somewhere downstairs, a dog sighs."]},
+		"music_stand": {"name": "The music stand", "prompt": "read", "says": ["\"Lullaby.\" Somebody's written \"NOT THE CAT\" across the top, and underlined it.", "It's mostly dots. You've put in a few of your own, with a paw."]},
+		"harp": {"name": "The harp", "prompt": "pluck", "effect": "notes", "says": ["Twang. It's strung with cat gut. You decide that must be a joke.", "Twaaang. You could get your head through there. You did, in the spring. It took three people."]},
+		"gramophone": {"name": "The gramophone", "prompt": "look in the horn", "says": ["A small voice, a long way down, singing about the moon. There's nobody in there. You've been in.", "\"His Master's Voice.\" There's a dog on the label. There would be."]},
+		"cello": {"name": "The cello", "prompt": "rub", "says": ["It hums when you lean on it. So do you. It's the nearest thing here to conversation.", "The case is the best bed in the house. It's shut. You remember it fondly."]},
 		"front_door": {"name": "The front door", "prompt": "look", "says": ["Locked. Bolted, top and bottom.", "The handle's up there. You're down here.", "You look at it. It stays shut."]},
+		"umbrellas": {"name": "The umbrella stand", "prompt": "look in", "says": ["Two umbrellas and a walking stick. The stick has teeth marks. They aren't yours.", "It smells of outside. Old rain, and other people's gates."]},
+		"coats": {"name": "The coat stand", "prompt": "sniff", "says": ["Wool, tobacco, a biscuit in the left pocket. You've left a little hair on each. It's only manners.", "You climbed this once. You both remember how that ended."]},
+		"hall_table": {"name": "The hall table", "prompt": "look", "says": ["Letters, all of them for people. Nobody ever writes to the cat.", "That's Great-Uncle Aubrey. He's very near the edge. You didn't do that. You've only noticed it."]},
+		"hall_mirror": {"name": "The hall mirror", "prompt": "look", "says": ["There's that cat again. Magnificent.", "You look away first. So does it. A draw."]},
+		"hall_clock": {"name": "The hall clock", "prompt": "listen", "says": ["Tick. Tock. A mouse ran up it, once. There's a song. The song leaves out the ending.", "Something rattles in the case when you lean on it. You lean on it."]},
+		"bedroom_door": {"name": "The bedroom door", "prompt": "scratch", "says": ["Shut. Scratching usually works. It works best at five in the morning.", "You put a paw under it, and feel about. Carpet. You knew it."]},
+		"bathroom_door": {"name": "The bathroom door", "prompt": "listen", "says": ["Dripping. You approve of the tap. Nothing else that goes on in there.", "Shut. They go in dry and come out wet, and nobody ever does anything about it."]},
+		"landing_table": {"name": "The landing table", "prompt": "look", "says": ["A ring of dust, where something used to stand. That was one of yours. They've not replaced it.", "A telephone book. Very warm in the afternoons."]},
+		"landing_clock": {"name": "The landing clock", "prompt": "listen", "says": ["It chimes thirteen. Nobody's ever up here to count.", "Tick. Tick. Tick. It's lost its tock."]},
+		"linen": {"name": "The good sheets", "prompt": "sniff", "says": ["Warm, folded, and white. You unfold a few, and turn round on them three times.", "This was your basket, before you had the good bed. It smells of being small."]},
+		"kite": {"name": "The kite", "prompt": "bat", "says": ["It's on a nail, but the string isn't. You see to the string.", "It's been outside. It's been higher than the birds. And they hung it up in here."]},
+		"rocking_horse": {"name": "The rocking horse", "prompt": "push", "says": ["Creak. Creak. It goes, and it goes, and it never gets out either.", "It has real hair. You've checked. It rolls its eye at you."]},
+		"dolls_house": {"name": "The dolls' house", "prompt": "look in", "says": ["A tiny house, with a tiny parlour, and a tiny cat by a tiny fire. It looks bored.", "There's a tiny front door. It opens. You try not to read anything into that."]},
+		"toy_chest": {"name": "The toy chest", "prompt": "look in", "says": ["Children's toys. No bells, no feathers, no catnip. What are they for?", "A jack-in-the-box. Never again."]},
+		"cot": {"name": "The cot", "prompt": "look", "says": ["It's a bed with bars. They grew up, and got out. It can be done.", "You slept in here, once. There was a great deal of screaming, and it wasn't yours."]},
+		"blocks": {"name": "The alphabet blocks", "prompt": "read", "says": ["C, A, T. Finally, something worth reading.", "You could knock these over. You look at them for a long time. No. They've spelt it right."]},
+		"teddy": {"name": "The teddy bear", "prompt": "sniff", "says": ["One eye, half an ear, and stuffing coming out at the seam. He says you should see the other fellow.", "He's been loved nearly to bits. You know how it feels. You bite him, gently."]},
+		"sink": {"name": "The sink", "prompt": "look in", "says": ["Drip. You could watch this all day. You have.", "Fish, recently. Not recently enough."]},
+		"range": {"name": "The range", "prompt": "sniff", "says": ["Something's been in it since breakfast. It smells better than biscuits. Most things do.", "Warm. If you lie just here, everybody has to step over you."]},
+		"dresser": {"name": "The dresser", "prompt": "look", "says": ["The good china. Twelve plates. There were sixteen, before you.", "You could walk along the top shelf without touching anything. You've never wanted to find out."]},
+		"dog_bowl": {"name": "The dog's bowl", "prompt": "sniff", "says": ["\"BISCUIT\". You thought for years that it was a menu.", "Licked clean, and not by him."]},
 		"back_door": {"name": "The back door", "prompt": "look", "says": ["The cat flap's been screwed shut. Someone's met you.", "It smells of bins out there. Wonderful."]},
+		"dining_table": {"name": "The dining table", "prompt": "look", "says": ["Laid for six. There's a place card for everybody. You turn over your chair. Nothing.", "You're allowed under it, not on it. You've read the rule both ways."]},
+		"dining_clock": {"name": "The dining room clock", "prompt": "listen", "says": ["It strikes one, whatever the time. It's the only clock here you trust.", "Tick. Tock. Fast, by a dinner."]},
+		"silver": {"name": "The family silver", "prompt": "look", "says": ["Spoons, behind glass. Your face is in every one of them, upside down. You're still magnificent.", "There's a gap where the fish knives were. You had nothing to do with the fish knives."]},
+		"armour": {"name": "The suit of armour", "prompt": "look in", "says": ["\"Sir Percival.\" Empty. You've been in the left leg.", "It creaks at night. That's you. You like to see who comes."]},
+		"armour_two": {"name": "The other suit of armour", "prompt": "look in", "says": ["\"Sir Percival's Brother.\" Nobody wrote down the name.", "There's a mouse living in the helmet. You've come to an arrangement."]},
+		"portrait_general": {"name": "The General", "prompt": "look", "says": ["\"General Sir Hector.\" Lost at sea. He was in the cavalry.", "The moustache follows you round the room."]},
+		"portrait_lady": {"name": "The Lady Augusta", "prompt": "look", "says": ["\"The Lady Augusta, with cat.\" There's no cat. There's a cat-shaped bit where the paint's newer.", "She looks as if she knows who did it. She won't be saying."]},
+		"portrait_hound": {"name": "A hound", "prompt": "look", "says": ["\"A Good Dog. 1791.\" Long ears. Sad eyes. A tag that says B.", "It's the same dog. It can't be the same dog. They must all look like that."]},
+		"portrait_cat": {"name": "The scratched portrait", "prompt": "look", "says": ["It was a cat. Somebody's scratched it out, face and all. The marks are much too wide to be a cat's.", "The name's gone from the plate. All that's left is \"NEVER LET IT\"."]},
+		"butterflies": {"name": "The curiosities", "prompt": "look", "says": ["A gold coin, a bone and a china egg. \"FOUND IN THE GARDEN.\" By a dog, then.", "The bone has a label of its own. \"His. Do not move.\""]},
+		"bust": {"name": "A marble gentleman", "prompt": "look", "says": ["The nose has been glued back on. Twice. You know nothing about the first time.", "You could reach it from the clock. There's no clock. It was a good plan, though."]},
+		"bust_two": {"name": "A marble lady", "prompt": "look", "says": ["She's looking the other way. Everybody here's looking away from that urn.", "Cold, and smooth, and nice to lean on. She doesn't mind."]},
+		"east_door": {"name": "The east wing", "prompt": "listen", "says": ["Shut. The dust on the handle's as thick as felt. Except for one paw print.", "The rest of the house. You've not been in for years. You don't remember why."]},
 		"alley_door": {"name": "The back door, from outside", "prompt": "look", "says": ["Shut. From this side, this time.", "You could go back in. You won't, but you could. You can't."]},
 		"yard_fence": {"name": "The yard's fence", "prompt": "listen", "says": ["Something moved, past the fence. Several somethings.", "Low voices. They stopped when you came over."]}
 	},
 	"breakables": {
-		"mantel_vase": {"name": "The blue vase", "art": "vase_blue", "early": "Tempting. But what would it get you?", "shout": "What was THAT?", "when": {"quest": {"crumbs": "done"}}},
+		"blue_vase": {"name": "The blue vase", "art": "vase_blue", "early": "Tempting. But what would it get you?", "shout": "What was THAT?", "when": {"quest": {"crumbs": "done"}}},
 		"landing_vase": {"name": "The green vase", "art": "vase_green", "early": "It isn't bothering you. Yet.", "shout": "That had better not be the green one!", "when": {"quest": {"crumbs": "done"}}},
 		"urn": {"name": "The urn", "art": "urn", "with": "pounce", "sturdy": "It rocked. It came back.", "early": "Not today. You've no reason to. Yet.", "when": {"quest": {"crumbs": "done"}}},
 		"tea_chests": {"name": "The tea chests", "art": "crates", "with": "pounce", "sturdy": "Scratched. Still in the way.", "solid": true},
@@ -44,18 +125,51 @@
 	"lessons": {
 		"walk": {"text": "{move}: move", "when": {"none": [{"room": "house_hall"}]}},
 		"jump": {"text": "{jump}: jump. Hold it to jump higher", "when": {"none": [{"room": "house_hall"}]}},
-		"scratch": {"text": "{attack}: scratch\nWith {up}: scratch upwards", "when": {"quest": {"three_vases": "active"}, "none": [{"flag": "broke:mantel_vase"}]}},
+		"scratch": {"text": "{attack}: scratch\nWith {up}: scratch upwards", "when": {"quest": {"three_vases": "active"}, "none": [{"flag": "broke:blue_vase"}, {"flag": "broke:landing_vase"}]}},
 		"fight": {"text": "{attack}: scratch\nIn the air, with {down}: scratch down, and bounce off", "when": {"none": [{"flag": "foe:crumbs"}]}},
-		"map": {"text": "{pause}: the map, and your journal", "when": {"quest": {"crumbs": "active"}}},
+		"map": {"text": "{pause}: the map, and your journal", "when": {"quest": {"toys": "active"}}},
 		"rest": {"text": "{up} at a cat bed: rest\nIt makes you well again, and saves the game", "when": {"none": [{"flag": "rested:house_landing"}]}},
 		"drop": {"text": "Hold {down} and press {jump}: drop through a hatch or a shelf", "when": {"none": [{"flag": "broke:landing_vase"}]}},
 		"pounce": {"text": "Jump, then hold {down} and press {special}: Pounce", "when": {"flag": "foe:crumbs", "none": [{"flag": "broke:tea_chests"}]}},
 		"urn": {"text": "Get above it, then Pounce: {down} and {special} in mid-air", "when": {"none": [{"flag": "broke:urn"}]}}
 	},
 	"quests": {
+		"toys": {
+			"title": "Bored",
+			"about": "You had five toys. You put them away yourself, in five very good places, and now none of them is here.",
+			"needs": {"none": [{"heard": "biscuit/offer_crumbs"}]},
+			"start": {"room": "house_parlour"},
+			"thinks": {
+				"start": [
+					{"text": "It's morning. It's been morning for hours."},
+					{"text": "I've had a wash. I've had another wash. I'm bored.", "mood": "cross"},
+					{"text": "I want my toys. All five of them. Somebody's put them away, and I think it was me."}
+				],
+				"done": [
+					{"text": "The mouse. The ball. The feather. The wool. The fish. That's everybody.", "mood": "happy"},
+					{"text": "..."},
+					{"text": "I'm still bored.", "mood": "cross"},
+					{"text": "Maybe I should go and bother the dog."}
+				]
+			},
+			"steps": [
+				{
+					"id": "find",
+					"objectives": [
+						{"id": "feather", "type": "item", "item": "toy_feather", "text": "Find the feather on a stick", "hint": "In the parlour. Somewhere it could look down on people"},
+						{"id": "mouse", "type": "item", "item": "toy_mouse", "text": "Find the felt mouse", "hint": "In the study, with the books nobody reads"},
+						{"id": "fish", "type": "item", "item": "toy_fish", "text": "Find the catnip fish", "hint": "In the conservatory, past the study, up in the sun"},
+						{"id": "wool", "type": "item", "item": "toy_yarn", "text": "Find the ball of wool", "hint": "In the music room, up over the parlour"},
+						{"id": "ball", "type": "item", "item": "toy_ball", "text": "Find the jingle ball", "hint": "In the front hall. The dog had better not have it"}
+					]
+				}
+			],
+			"rewards": [{"type": "milestone", "id": "toys_found", "text": "Five toys, and nothing to do"}]
+		},
 		"crumbs": {
 			"title": "Crumbs",
 			"about": "Biscuit knows a way out, but he can't think straight with a rat about. It eats his dinner, and it looks at him while it does it.",
+			"needs": {"any": [{"quest": {"toys": "done"}}, {"heard": "biscuit/offer_crumbs"}]},
 			"start": {"npc": "biscuit"},
 			"steps": [
 				{
@@ -77,9 +191,9 @@
 				{
 					"id": "vases",
 					"objectives": [
-						{"id": "blue", "type": "break", "breakable": "mantel_vase", "text": "Knock over the blue vase in the parlour", "hint": "On the mantelpiece. One jump up"},
 						{"id": "green", "type": "break", "breakable": "landing_vase", "text": "Knock over the green vase on the landing", "hint": "In the linen cupboard. The way in's the hatch on top"},
-						{"id": "urn", "type": "break", "breakable": "urn", "text": "Pounce on the urn in the dining room", "hint": "Through the kitchen. It's too heavy to scratch over"}
+						{"id": "blue", "type": "break", "breakable": "blue_vase", "text": "Knock over the blue vase in the nursery", "hint": "Along from the landing, and right up at the top"},
+						{"id": "urn", "type": "break", "breakable": "urn", "text": "Pounce on the urn in the long gallery", "hint": "Through the kitchen and the dining room. It's too heavy to scratch over"}
 					]
 				},
 				{

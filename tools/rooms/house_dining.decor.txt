@@ -1,4 +1,4 @@
-# The dining room: the urn, on its plinth, too heavy for a scratch.
+# The dining room, on the way to the long gallery.
 tileset house
 background house
 wallpaper Floral 1 1 38 17
@@ -10,12 +10,14 @@ SashWindow 10 14 8 8
 Sunbeam 10 23 8 0
 StillLife 28 13
 Table 20 21
+object dining_table 20 21 44
 Chair 17 21
 Chair 23 21
-Plinth 28 21 8 0
-breakable urn 28 21 8 -28
-HallTable 34 21
+DisplayCase 28 21
+object silver 28 21 48
+Chair 35 21
 GrandfatherClock 5 21
+object dining_clock 5 21 28
 Landscape 5 13
 Landscape 18 13
 Landscape 34 13
@@ -27,4 +29,3 @@ HallTable 37 4 -4 0
 # Out of anyone's reach for now (High Pounce).
 Globe 13 3
 door dining_door_in 1 18 1 4
-lesson urn 14 5 25 17

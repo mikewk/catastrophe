@@ -63,6 +63,7 @@ DONE. Quests can't be failed or missed.
 | `title`, `about` | For the journal |
 | `needs` | A condition (below); left out, it's available from the start |
 | `start` | `{"npc": id}` (one with a conversation offering it), `{"item": id}` (picking it up), `{"room": id}` (coming in) or `{"auto": true}` |
+| `thinks` | What the cat says to itself: `start` (once it's begun) and `done` (once it's done), lists of lines (`text`, `mood`). Each is said once, when the cat's next standing still |
 | `steps` | One after another. Each has an `id` and `objectives`, done in any order |
 | `hand_in` | The NPC it's finished with. Left out, it's done when its last step is |
 | `rewards`, `bonus` | Given when it's done; the bonus only with every optional objective done |
@@ -183,6 +184,12 @@ bubble when they've a part in one.
 | `enemy <creature> x y <rank> named <foe id>` | Its name shows; once beaten it never comes back. `size` in its data draws it bigger |
 
 An object can have `says`: what the cat makes of it, a line each time, in turn.
+It shows near the top of the screen, on a see-through grey box (`Caption`), as do
+a breakable's `early` and `sturdy` lines and a locked door's. Until it's been used
+once (the world flag `used:<id>`), an object shimmers (`Shimmer`): a slow sheen
+over the decoration nearest its middle, which it finds by itself, and a sparkle
+now and then. So put an object at its decoration's middle. Cat beds sparkle till
+they've been rested in.
 
 A **breakable** (`breakables`: `name`, `art` in `assets/breakables/`) goes over
 the edge when it's scratched, falls and smashes. `with` a move, only that move

@@ -198,12 +198,15 @@ extends Node
 ##
 ## House rooms: a Victorian terrace on a sunny morning. House wallpapers are
 ## Damask, Floral, Dado (the rail on top of the panelling), Panelling,
-## KitchenTiles and KitchenBorder (PortalSide / PortalSideRight, PortalFloor
+## KitchenTiles, KitchenBorder, Navy (the study's), Stars (the nursery's),
+## Crimson (the long gallery's) and Glasshouse (the conservatory's: panes the
+## gardens show through) (PortalSide / PortalSideRight, PortalFloor
 ## and PortalCeiling go behind portals by themselves); leave holes (wallpaper none) for windows,
 ## framed by SashWindow, so the back gardens show. Ground is floorboards, or
 ## Carpet or Quarry tiles with "ground" lines; platforms are bookshelves, or
 ## Shelf or Worktop with "platform" lines. Props are in
-## assets/tilesets/house/Props/ (made by tools/art/house_art.py), including
+## assets/tilesets/house/Props/ (made by tools/art/house_art.py and
+## house_rooms_art.py), including
 ## Sunbeam, SunbeamShort, Pendant, Sconce and DeskLamp/LampGlow for light,
 ## and Ladder (a library ladder) to climb. Soft blocks are cardboard boxes;
 ## floor hazards are toy bricks and wall or ceiling hazards cacti in pots.
@@ -1307,6 +1310,9 @@ const PROP_TOPS := {
 	"Sofa": [0, 2, 33],
 	"Armchair": [0, 1, 13],
 	"HallTable": [0, 0, 23],
+	"DisplayCase": [0, 0, 33],
+	"ToyChest": [6, 0, 27],
+	"PottingBench": [11, 0, 35],
 	"SashWindow": [28, 7, 22],  # the sill, between the curtains
 }
 

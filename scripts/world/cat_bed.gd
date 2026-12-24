@@ -10,6 +10,8 @@ extends Area2D
 ## The paw print on its rim is dull until the cat's rested in it, and glows
 ## while it's the last one it did.
 ##
+## Until it's been rested in once, it sparkles a little (Shimmer).
+##
 ## Placed by a room's decor file: `bed x y` (tools/bake_room.gd), one a room
 ## at most. Its origin is the middle of its foot, on the floor.
 
@@ -73,6 +75,13 @@ func _ready() -> void:
 				_cat = null)
 	ControlHints.changed.connect(_say_how)
 	_say_how()
+	if not GameState.has_world_flag("rested:" + room_id()):
+		var shimmer := Shimmer.new()
+		shimmer.area = Rect2(-24.0, -26.0, 48.0, 22.0)
+		add_child(shimmer)
+		GameState.world_flag_set.connect(func(key: String) -> void:
+				if key == "rested:" + room_id() and is_instance_valid(shimmer):
+					shimmer.stop())
 
 
 func _sprite(texture: Texture2D, at: Vector2, z: int, mat: Material = null) -> Sprite2D:

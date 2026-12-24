@@ -1,0 +1,31 @@
+# The conservatory, past the study: glass, and the garden on the other side
+# of it. The way out's shut, of course.
+tileset house
+background house
+wallpaper Glasshouse 1 1 38 17
+wallpaper Dado 1 18 38 18
+wallpaper Panelling 1 19 38 21
+ground Quarry 1 22 38 22
+platform Worktop 1 6 38 18
+BackDoorInside 3 21
+object garden_door 3 21 40
+Palm 8 21
+object palm 8 21 36
+Birdcage 12 21
+object birdcage 12 21 28
+WickerChair 16 21
+object wicker_chair 16 21 32
+WateringCan 19 21
+object watering_can 19 21 20
+PottingBench 22 21
+object seedlings 22 21 40
+OrangeTree 26 21
+object orange_tree 26 21 32
+Fern 34 21
+object fern 34 21 28
+Fern 31 17
+Fern 24 13
+Fern 24 6
+SunbeamShort 12 21
+SunbeamShort 25 21
+item toy_fish 18 10

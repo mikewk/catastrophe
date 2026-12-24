@@ -42,13 +42,13 @@ def turned(w, profile, dark, mid, light, shine):
 
 
 def vase_blue():
-    """The mantelpiece's: willow pattern, round, smug."""
+    """The nursery's: cobalt, round, smug."""
     img = turned(12, [2.5, 3.5, 2.5, 2.5, 3.5, 4.5, 5.5, 5.5, 5.5, 5.5, 5.5, 4.5, 4.5, 3.5, 3.5],
-                 P["blue2"], P["tile2"], P["china"], P["white"])
-    for x, y in ((3, 7), (4, 6), (5, 7), (6, 8), (7, 7), (8, 6), (4, 9), (6, 10), (8, 9), (5, 11), (7, 11), (6, 6), (5, 9)):
-        px(img, x, y, P["blue"])
-    hline(img, 4, 7, 4, P["blue"])
-    hline(img, 4, 7, 13, P["blue"])
+                 (22, 44, 110), (34, 72, 168), (58, 108, 212), (170, 206, 250))
+    for x, y in ((3, 8), (4, 7), (5, 8), (6, 9), (7, 8), (8, 7), (5, 10), (7, 10)):  # a white willow, over cobalt
+        px(img, x, y, P["china"])
+    hline(img, 4, 7, 4, P["gold"])
+    hline(img, 4, 7, 13, P["gold"])
     return img
 
 

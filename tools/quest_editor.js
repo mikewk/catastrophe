@@ -382,6 +382,10 @@ function drawQuests(p) {
       how && how !== "auto" ? picker(how, q.start[how], v => { q.start = { [how]: v }; changed(true); }) : null,
       how === "npc" ? talkLink(q.start.npc, "offer", id) : null, how === "item" ? placeLink("item", q.start.item) : null),
     h("h2", {}, "Requirements"), conditions(q, "needs", "None: it's available from the start of the game."),
+    h("h2", {}, "What the cat says to itself"), [["start", "Once it's begun"], ["done", "Once it's done"]].map(([k, label]) => {
+      const said = (q.thinks || {})[k];
+      return h("div", {}, h("div", { class: "cap" }, label), said ? linesEditor(said, () => { delete q.thinks[k]; if (!Object.keys(q.thinks).length) delete q.thinks; }, true)
+        : button("+ A few words", () => { q.thinks = q.thinks || {}; q.thinks[k] = [{ text: "" }]; changed(true); })); }),
     h("h2", {}, "Steps"), h("div", { class: "note" }, "One after another. A step's objectives can be done in any order."),
     q.steps.map((s, i) => drawStep(id, q, s, i)),
     button("+ Add a step", () => { const used = q.steps.map(s => s.id); let n = q.steps.length + 1; while (used.includes("step_" + n)) n++; q.steps.push({ id: "step_" + n, objectives: [] }); changed(true); }),
@@ -592,7 +596,8 @@ function pages(s) {
   put(line); return out;
 }
 const fits = s => { const p = pages(s); return [p.length > 1 ? p.length + " bubbles" : p[0].length + (p[0].length === 1 ? " line" : " lines"), false]; };
-function linesEditor(list, whenEmpty) {
+// `alone`: the cat, talking to itself: nobody else to speak, and no replies.
+function linesEditor(list, whenEmpty, alone) {
   const live = () => replay();
   return h("div", {}, list.map((l, i) => {
     const cut = () => { list.splice(i, 1); if (!list.length && whenEmpty) whenEmpty(); changed(true); };
@@ -600,10 +605,10 @@ function linesEditor(list, whenEmpty) {
       l.replies.map((r, n) => replyEditor(r, "Reply " + (n + 1), l.replies.length > 2 ? () => { l.replies.splice(n, 1); changed(true); } : null)),
       l.replies.length < 4 ? button("+ Add a reply", () => { l.replies.push({ text: "", then: [{ text: "" }] }); changed(true); }) : null);
     return h("div", { class: "line", style: "align-items:flex-start;flex-wrap:nowrap" },
-      h("div", { style: "width:112px;flex:none" }, choose(l.who || "npc", [["npc", "They say"], ["cat", "The cat says"]], v => { if (v === "cat") l.who = v; else delete l.who; changed(true); }, "Who speaks"),
+      h("div", { style: "width:112px;flex:none" }, alone ? null : choose(l.who || "npc", [["npc", "They say"], ["cat", "The cat says"]], v => { if (v === "cat") l.who = v; else delete l.who; changed(true); }, "Who speaks"),
         h("div", { style: "height:4px" }), choose(l.mood || "plain", C.lists.moods.map(m => [m, m]), v => { if (v === "plain") delete l.mood; else l.mood = v; changed(true); }, "Mood")),
       h("div", { style: "flex:1" }, text(l, "text", { long: true, count: fits, live, label: "Line" })), h("div", { style: "flex:none" }, arrows(list, i), " ", button("Remove", cut, "small plain")));
-  }), h("div", { class: "line" }, button("+ Line", () => { list.push({ text: "" }); changed(true); }), button("+ Replies to pick from", () => {
+  }), h("div", { class: "line" }, button("+ Line", () => { list.push({ text: "" }); changed(true); }), alone ? null : button("+ Replies to pick from", () => {
     list.push({ replies: [{ text: "", then: [{ text: "" }] }, { text: "", then: [{ text: "" }] }] }); changed(true); })));
 }
 function replyEditor(r, label, cut) {

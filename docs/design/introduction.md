@@ -6,23 +6,29 @@ story's: `data/quests.json`, `data/npcs/biscuit.json`, the `house_*` rooms and
 
 ## What happens
 
-The cat wants out. Biscuit, an old basset hound asleep in the hall, knows how
-it's done, but wants something first. His quests:
+The cat's bored. It says so to itself as the game opens, and that's the first
+quest; the rest are Biscuit's, an old basset hound asleep in the hall, who knows
+the way out but wants something first.
 
-1. **Crumbs** (`crumbs`): a rat (`rat_grey`, normal) in the kitchen, the first
-   fight. Moving, jumping, talking, the map and journal, climbing shelves,
-   scratching. Handed in to Biscuit. Until then the three vases can't be broken:
+1. **Bored** (`toys`): five toys, one each in the parlour, the study, the
+   conservatory, the music room and the hall, in any order. Moving, jumping, the
+   map and journal, climbing shelves. These rooms have the most to look at (30
+   and more objects with something to say). With all five, the cat's still bored,
+   and thinks of bothering the dog. Biscuit has nothing to offer till then, only
+   a word on where to look.
+2. **Crumbs** (`crumbs`): a rat (`rat_grey`, normal) in the kitchen, the first
+   fight. Talking, scratching. Handed in to Biscuit. Until then the three vases can't be broken:
    they rock, and say why not (`when` and `early` in `breakables`).
-2. **Bad Cat** (`three_vases`): the front door opens for good dogs, slowly, and
+3. **Bad Cat** (`three_vases`): the front door opens for good dogs, slowly, and
    for bad cats all at once. Three vases to break, in any order:
 
 | Vase | Where | Teaches |
 | --- | --- | --- |
-| The blue vase | The parlour's mantelpiece | Scratching things over |
-| The green vase | The landing, up the hall's shelves, in the linen cupboard | Cat beds (one's on the way), dropping through |
-| The urn | The dining room, through the kitchen | Pounce: through the tea chests in the old serving shaft, then onto the urn |
+| The green vase | The landing, up the hall's shelves, in the linen cupboard | Cat beds (one's on the way), dropping through, scratching things over |
+| The blue vase | The nursery, along from the landing's upper floor, right at the top | A longer climb |
+| The urn | The long gallery, through the kitchen and the dining room | Pounce: through the tea chests in the old serving shaft, then onto the urn |
 
-Biscuit has a hint every time he's asked, for the first of blue, green and urn
+Biscuit has a hint every time he's asked, for the first of green, blue and urn
 that's still standing (`hint_blue`, `hint_green`, `hint_urn`).
 
 With all three gone, the cat asks him what's next. "Now I tell them where you
@@ -38,6 +44,23 @@ yard replaces the card (`Game._throw_out`).
 A game saved between that and the scene goes on to the scene. It's only the
 once (`scene:thrown_out`).
 
+## The rooms
+
+```
+                 music room      landing ---- nursery
+                     |              |
+conservatory - study - parlour - hall      dining room - long gallery
+                                    |          |
+                                    +- kitchen +
+```
+
+The five on the ends (study, conservatory, music room, nursery, long gallery)
+came in v0.1.46 and doubled the house. Their furniture is drawn by
+`tools/art/house_rooms_art.py`. In the long gallery, up out of the way, there's a
+portrait of a cat with its face scratched out by something bigger than a cat, and
+one of a hound very like Biscuit, dated 1791: hints, with nothing decided behind
+them.
+
 ## Rules it keeps
 
 - Crumbs is the only enemy, and nothing else hurts. Spin's left for the alley.
@@ -52,6 +75,7 @@ Seen from the start, and for later (the House again, in Act 3):
 
 | Where | Needs |
 | --- | --- |
+| The garden door, the east wing's door, the bedrooms | The story |
 | The parlour's gallery and its door | Double Jump |
 | The landing's attic stairs, the sardines on the way | Double Jump |
 | The shelf up the dining room's bare wall | Wall Climb |
@@ -60,7 +84,8 @@ Seen from the start, and for later (the House again, in Act 3):
 | The cellar door, the dining room's side door | The story |
 
 The quest was `bad_cat` in v0.1.44, with the vases in order. A game saved in the
-middle of that starts again at Crumbs; vases already broken still count.
+middle of that starts again at Crumbs. One that's met Biscuit already skips the
+toys.
 
 The `intro` test checks a single jump doesn't reach the ledges.
 

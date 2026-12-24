@@ -3,7 +3,9 @@ extends Interactable
 ## A thing in the world the cat can use by pressing up at it (data/quests.json,
 ## "objects"): the music room's piano. Quests can ask for it (an objective of
 ## type "use"). Some only have something to be said about them ("says", a
-## line at a time: the front door's "Locked."). It goes over a decoration, which it doesn't draw itself.
+## line at a time: the front door's "Locked."), at the top of the screen
+## (Caption). It goes over a decoration, which it doesn't draw itself, but
+## which shimmers a little until it's been used once (Shimmer).
 ##
 ## Placed by a room's decor file: `object <id> x y [width in px]`.
 
@@ -18,8 +20,8 @@ var _info := {}
 var _notes: Array[Array] = []
 var _top: Node2D
 var _said := 0
-var _words: PixelText
-var _words_left := 0.0
+var _last := ""
+var _shimmer: Shimmer
 
 
 func _ready() -> void:
@@ -31,6 +33,18 @@ func _ready() -> void:
 	_top.z_index = 3
 	_top.draw.connect(_draw_notes)
 	add_child(_top)
+	if not GameState.has_world_flag(used_flag()):
+		_shimmer = Shimmer.new()
+		_shimmer.area = Rect2(-width / 2.0, -48.0, width, 48.0)
+		add_child(_shimmer)
+		var decor := room().find_child("Decor", true, false) if room() != null else null
+		if decor != null:
+			_shimmer.over(Shimmer.decoration(decor, global_position))
+
+
+## The world flag that says it's been used, once at least.
+func used_flag() -> String:
+	return Quests.USED_FLAG + object_id
 
 
 func action_name() -> String:
@@ -43,34 +57,23 @@ func use(_by: Player) -> void:
 			_notes.append([-0.16 * i, randf_range(-width, width) * 0.4, NOTE_COLOURS[i % NOTE_COLOURS.size()]])
 	var says: Array = _info.get("says", [])
 	if not says.is_empty():
-		_say(says[_said % says.size()])
+		_last = says[_said % says.size()]
+		Caption.say(self, _last)
 		_said += 1
+	if _shimmer != null:
+		_shimmer.stop()
+		_shimmer = null
+		GameState.set_world_flag(used_flag())
 	Quests.use_object(object_id)
-
-
-func _say(text: String) -> void:
-	if _words != null:
-		_words.queue_free()
-	_words = PixelText.new(text, 8, Color.WHITE)
-	_words.z_index = 5
-	add_child(_words)
-	_words_left = 2.4
-	var bounds := room().get_bounds()
-	var x := clampf(-_words.size.x / 2.0, bounds.position.x + 4.0 - global_position.x, bounds.end.x - 4.0 - _words.size.x - global_position.x)
-	_words.position = Vector2(roundf(x), -lift - 16.0)
 
 
 ## What it's saying, or "" (for tests).
 func saying() -> String:
-	return _words.text if _words != null else ""
+	var caption := get_tree().get_first_node_in_group(&"caption") as Caption
+	return _last if caption != null and caption.current() == _last else ""
 
 
 func _process(delta: float) -> void:
-	if _words_left > 0.0:
-		_words_left -= delta
-		if _words_left <= 0.0:
-			_words.queue_free()
-			_words = null
 	if _notes.is_empty():
 		return
 	for note in _notes:

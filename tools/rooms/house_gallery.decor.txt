@@ -1,0 +1,46 @@
+# The long gallery, past the dining room: the family, in oils, and the urn on
+# its plinth at the far end, too heavy for a scratch.
+tileset house
+background house
+wallpaper Crimson 1 1 58 13
+wallpaper Dado 1 14 58 14
+wallpaper Panelling 1 15 58 21
+wallpaper Crimson 1 14 35 17
+wallpaper Dado 1 18 35 18
+wallpaper Panelling 1 19 35 21
+ground Carpet 1 22 35 22
+ground Carpet 36 20 39 20
+ground Carpet 40 18 58 18
+Armour 5 21
+object armour 5 21 36
+PortraitGeneral 9 16
+object portrait_general 9 21 36
+Bust 13 21
+object bust 13 21 32
+PortraitLady 17 16
+object portrait_lady 17 21 36
+DisplayCase 22 21
+object butterflies 22 21 60
+PortraitHound 27 16
+object portrait_hound 27 21 36
+Armour 32 21
+object armour_two 32 21 36
+# High up, where nobody's meant to look at it.
+PortraitCat 29 10
+object portrait_cat 29 10 36
+Bust 42 17
+object bust_two 42 17 32
+Landscape 46 10
+StillLife 39 11
+Plinth 48 17 8 0
+breakable urn 48 17 8 -28
+InnerDoor 57 17
+object east_door 57 17 36
+Landscape 53 9
+Sconce 11 11
+Sconce 35 13
+Sconce 44 11
+Chandelier 14 3
+Chandelier 34 3
+Chandelier 50 3
+lesson urn 41 5 18 13

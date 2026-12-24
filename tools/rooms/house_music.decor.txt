@@ -1,0 +1,31 @@
+# The music room, over the parlour. Nobody's played anything in here for a
+# while but the cat, at night.
+tileset house
+background house
+wallpaper Floral 1 1 38 17
+wallpaper Dado 1 18 38 18
+wallpaper Panelling 1 19 38 21
+ground Carpet 12 22 38 22
+wallpaper none 13 12 14 14
+SashWindow 13 14 8 8
+SunbeamShort 13 20 8 0
+Bust 3 21
+object composer 3 21 32
+Piano 16 21
+object music_piano 16 21 48
+MusicStand 20 21
+object music_stand 20 21 24
+Harp 25 21
+object harp 25 21 40
+Gramophone 30 21
+object gramophone 30 21 36
+Cello 34 21
+object cello 34 21 28
+StillLife 5 13
+Landscape 14 9
+Landscape 34 14
+Sconce 10 13
+Sconce 33 9
+Pendant 9 3 0 4
+Pendant 30 3 0 4
+item toy_yarn 19 7

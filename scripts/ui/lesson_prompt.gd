@@ -11,6 +11,8 @@ const EDGE := Color("e0b24a")
 const TOP := 60.0
 
 var game: Game
+## It has the same place on the screen, and goes first.
+var caption: Caption
 var _text := ""
 var _alpha := 0.0
 
@@ -30,7 +32,7 @@ func current() -> String:
 
 func _process(delta: float) -> void:
 	var wanted := ""
-	if game != null and game.current_room != null and not game.crossing:
+	if game != null and game.current_room != null and not game.crossing and (caption == null or caption.current() == ""):
 		for node in get_tree().get_nodes_in_group(&"lessons"):
 			if (node as Lesson).fits(game.player.global_position + Vector2(0.0, -8.0)):
 				wanted = Lesson.words(QuestData.lesson((node as Lesson).lesson_id).text)

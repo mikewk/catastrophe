@@ -22,6 +22,8 @@ var notes: QuestNotes
 var quest_banner: QuestBanner
 ## The control being taught where the cat is.
 var lesson: LessonPrompt
+## What's to be said about something the cat's tried.
+var caption: Caption
 ## The end of the story so far.
 var card: ChapterCard
 
@@ -45,6 +47,10 @@ func _ready() -> void:
 	lesson = LessonPrompt.new()
 	lesson.name = "Lesson"
 	add_child(lesson)
+	caption = Caption.new()
+	caption.name = "Caption"
+	add_child(caption)
+	lesson.caption = caption
 	notes = QuestNotes.new()
 	notes.name = "QuestNotes"
 	add_child(notes)

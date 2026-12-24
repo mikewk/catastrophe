@@ -3034,6 +3034,10 @@ func _new_ability_checks() -> void:
 	var nettles: Array = game.current_room.find_children("*", "Spikes", true, false)
 	_check(nettles.all(warns), "losing it, they all hurt again")
 
+	# Rooms are baked with their tiles' places in the zone's sheet, so those
+	# mustn't move when the sheet's built again (tools/build_zone_tileset.gd).
+	var house: Dictionary = (load("res://resources/tilesets/house_tileset.tres") as TileSet).get_meta(&"tiles")
+	_check(house.get("Bookshelf_Left") == Vector2i(0, 0) and house.get("Worktop_Single") == Vector2i(6, 14), "the house's tiles are where rooms were baked with them (%s)" % str(house.get("Worktop_Single")))
 	# The light in cracked floors: a colour chosen for every zone's floors, and
 	# each floor in the game finds its own.
 	var unlit := []
@@ -3527,7 +3531,7 @@ func _quest_checks() -> void:
 	var door := game.current_room.find_children("*", "QuestDoor", true, false)[0] as QuestDoor
 	player.place_at(Vector2(4 * TILE, 22 * TILE))
 	await _hold(&"move_left", 60)
-	_check(not door.is_open and door._note.visible and game.current_room_id == HALL and player.global_position.x > TILE, "the linen room's door is locked, and says so")
+	_check(not door.is_open and (game.hud as Hud).caption.current() != "" and game.current_room_id == HALL and player.global_position.x > TILE, "the linen room's door is locked, and says so")
 	game.load_room(load("res://scenes/rooms/test_world_attic.tscn"))
 	await _frames(4)
 	_check(Quests.current_step("attic").get("id") == "duke", "in the attic, the Duke's next")
@@ -4069,7 +4073,7 @@ func _intro_checks() -> void:
 	var banner: QuestBanner = hud.quest_banner
 	banner.forget()
 	hud.notes.clear()
-	_check(WorldData.rooms().size() == 6 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
+	_check(WorldData.rooms().size() == 11 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
 	ControlHints.scheme = ControlHints.Scheme.KEYBOARD
 	ControlHints.changed.emit()
 	var foes := []
@@ -4084,41 +4088,140 @@ func _intro_checks() -> void:
 	game.load_room(game.start_room)
 	Saves.begin(1)
 	await _frames(20)
-	_check(game.current_room_id == "house_parlour" and hud.lesson.current() == "WASD / Arrows: move", "it starts in the parlour, and says how to move (%s)" % hud.lesson.current())
+	# Bored.
+	_check(game.current_room_id == "house_parlour" and Quests.state("toys") == Quests.ACTIVE, "it starts in the parlour, with a quest of the cat's own")
+	var said := await _think_through()
+	_check(said.size() >= 3 and said[-1].contains("toys") and not get_tree().paused, "the cat says it's bored, and wants its toys %s" % str(said))
+	await _frames(90)
+	_check(not hud.dialogue.showing and Quests.thought().is_empty(), "the once")
+	_check(hud.lesson.current() == "WASD / Arrows: move", "and there's how to move (%s)" % hud.lesson.current())
+	# Things to look at: they shimmer till they have been.
 	var window := game.current_room.find_child("Window", true, false) as WorldObject
+	_check(window._shimmer != null and not window._shimmer._on.is_empty(), "the window shimmers")
 	await _walk_to(6.5)
 	await _tap(&"move_up")
+	await _frames(20)
+	_check(window.saying().begins_with("Shut.") and hud.caption.box().position.y < 80.0 and hud.lesson.current() == "", "it's shut, and it says so at the top of the screen")
+	_check(window._shimmer == null and GameState.has_world_flag("used:window"), "and it doesn't shimmer any more")
+	await _frames(20)
+	await _tap(&"move_up")
 	await _frames(2)
-	_check(window.saying().begins_with("Shut."), "the window's shut, and says so")
+	_check(window.saying().begins_with("A bird."), "looked at again, there's something else to say")
+	await _until(func() -> bool: return hud.caption.current() == "", 400)
+	_check(window.saying() == "", "and it goes by itself")
+	game.load_room(game.start_room)
+	await _frames(20)
+	_check((game.current_room.find_child("Window", true, false) as WorldObject)._shimmer == null and (game.current_room.find_child("Sofa", true, false) != null), "coming back, that one's still done with")
+	var fresh: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
+	var dull := []
+	var near := 0
+	for id: String in WorldData.rooms():
+		var things: Dictionary = WorldData.room(id).get("objects", {})
+		if id in ["house_parlour", "house_study", "house_conservatory", "house_music", "house_hall"]:
+			near += things.size()
+			if things.size() < 5:
+				dull.append(id)
+		game.load_room(load(WorldData.room(id).scene))
+		await _frames(2)
+		for thing: Node in game.current_room.find_children("*", "WorldObject", true, false):
+			if not (thing as WorldObject)._info.has("says") or ((thing as WorldObject)._shimmer != null and (thing as WorldObject)._shimmer._on.is_empty() and thing.object_id != "yard_fence"):
+				dull.append(thing.object_id)
+	_check(dull.is_empty() and near >= 28, "there's plenty to look at near the start (%d), and all of it shimmers %s" % [near, str(dull)])
+	GameState.restore(fresh)
+	game.load_room(game.start_room)
+	await _frames(20)
 	await _walk_to(17.0)
 	_check(hud.lesson.current().begins_with("Space: jump"), "then how to jump")
-	_check(not GameState.has_ability(&"double_jump") and _breakable("MantelVase") != null, "there's a vase on the mantelpiece")
+	_check(not GameState.has_ability(&"double_jump"), "with no abilities yet")
 	# Not to be broken yet, by anything.
 	var firm := []
-	for v: Array in [["house_parlour", "MantelVase", Vector2(21.4, 18.7)], ["house_landing", "LandingVase", Vector2(12.6, 20.0)], ["house_dining", "Urn", Vector2(26.5, 22.0)]]:
+	for v: Array in [["house_nursery", "BlueVase", Vector2(26.0, 9.0)], ["house_landing", "LandingVase", Vector2(12.6, 20.0)], ["house_gallery", "Urn", Vector2(46.6, 18.0)]]:
 		game.load_room(load(WorldData.room(v[0]).scene))
 		player.place_at(v[2] * TILE)
 		player.facing = 1
 		await _frames(20)
-		await _tap(&"attack")
+		if v[1] == "BlueVase":
+			await _scratch_up()
+		else:
+			await _tap(&"attack")
+		await _frames(8)
+		if hud.caption.current() != QuestData.breakable(v[1].to_snake_case()).early:
+			firm.append([v[1], hud.caption.current()])
 		await _frames(50)
 		if _breakable(v[1]) == null or _breakable(v[1]).falling:
 			firm.append(v[1])
-	_check(firm.is_empty(), "the vases can't be scratched over before Crumbs is seen to %s" % str(firm))
-	player.place_at(Vector2(32.0, 18.0) * TILE)
+	_check(firm.is_empty(), "the vases can't be scratched over before Crumbs is seen to, and say why %s" % str(firm))
+	player.place_at(Vector2(52.0, 14.0) * TILE)
 	await _frames(20)
 	await _onto_the_urn()
 	await _frames(60)
 	_check(_breakable("Urn") != null and not GameState.has_world_flag("broke:urn"), "nor the urn pounced on")
+	# The toys, every one by single jumps. The parlour's, on the mantelpiece.
+	game.load_room(game.start_room)
+	await _frames(20)
+	hud.notes.clear()
+	await _walk_to(25.0)
+	await _leap_to(22.6, 0)
+	await _walk_to(23.5)
+	_check(absf(player.global_position.y - (22 * TILE - 52)) < 3.0 and Quests.items.has("toy_feather"), "the mantelpiece is a jump up, and there's the feather (%.1f)" % (player.global_position.y / TILE))
+	await _frames(4)
+	_check(hud.notes.current() == "Found: The feather on a stick (1 of 5)", "one of five (%s)" % hud.notes.current())
+	# The music room, over it.
+	var stuck := await _climb([[17.6, 15], [13.6, 11], [8.6, 7], [9.5, 3]])
+	_check(stuck.is_empty(), "the shelves up to the music room are single jumps %s" % str(stuck))
+	Input.action_press(&"jump")
+	var up := await _until_room("house_music", 90)
+	Input.action_release(&"jump")
+	await _until(player.is_on_floor, 120)
+	_check(up, "and through")
+	await _walk_to(13.4)
+	up = await _leap_to(16.4, 19) or absf(player.global_position.y - (22 * TILE - 48)) < 3.0
+	stuck = await _climb([[20.0, 15], [24.6, 11], [20.0, 8]])
+	_check(up and stuck.is_empty() and Quests.items.has("toy_yarn"), "off the piano, and up to the wool %s" % str(stuck))
+	await _walk_to(8.6)
+	_check(await _until_room("house_parlour", 200), "back down through the floor")
+	# The study, and the conservatory.
+	player.place_at(Vector2(4, 22) * TILE)
+	Input.action_press(&"move_left")
+	var study := await _until_room("house_study", 200)
+	Input.action_release(&"move_left")
+	_check(study, "the study's the other way")
+	await _frames(20)
+	_check(hud.lesson.current() == "Esc: the map, and your journal", "and there's the map to know about (%s)" % hud.lesson.current())
+	await _walk_to(9.4)
+	stuck = await _climb([[6.4, 18], [10.4, 14], [5.6, 10]])
+	_check(stuck.is_empty() and Quests.items.has("toy_mouse"), "up the bookshelves to the mouse %s" % str(stuck))
+	player.place_at(Vector2(3, 22) * TILE)
+	Input.action_press(&"move_left")
+	var glass := await _until_room("house_conservatory", 200)
+	Input.action_release(&"move_left")
+	await _walk_to(33.6)
+	stuck = await _climb([[30.6, 18], [26.0, 14], [19.6, 11]])
+	await _walk_to(18.6)
+	_check(glass and stuck.is_empty() and Quests.items.has("toy_fish"), "and past it, the fish %s" % str(stuck))
+	_check(Quests.state("toys") == Quests.ACTIVE and Quests.state("crumbs") == Quests.LOCKED, "four of five")
 	game.load_room(game.start_room)
 	await _frames(20)
 	await _walk_to(17.0)
+	# Biscuit.
 	# Biscuit.
 	Input.action_press(&"move_right")
 	var hall := await _until_room("house_hall", 400)
 	Input.action_release(&"move_right")
 	_check(hall, "the hall's next door")
 	await _walk_to(12.4)
+	_check(_npc("biscuit").mark_kind() == "" and Talks.pick("biscuit").id == "about_toys", "Biscuit has a word on where to look")
+	await _walk_to(21.6)
+	stuck = await _climb([[24.0, 18], [19.6, 14]])
+	_check(stuck.is_empty() and Quests.items.size() == 5 and Quests.state("toys") == Quests.DONE, "the last of them, up the shelves %s" % str(stuck))
+	_check(await _close_banner(), "with a banner")
+	said = await _think_through()
+	_check(said.any(func(s: String) -> bool: return s.contains("still bored")) and said[-1].contains("bother the dog"), "the cat's still bored, and thinks of the dog %s" % str(said))
+	var half: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
+	GameState.restore(half)
+	_check(Quests.thought().is_empty() and Quests.items.size() == 5, "saved and loaded, it's thought already")
+	player.place_at(Vector2(12.4, 22) * TILE)
+	await _frames(20)
 	_check(_npc("biscuit").mark_kind() == "offer" and _npc("biscuit").prompt_shows(), "Biscuit has something to say")
 	await _talk_through([0, 1])
 	_check(Quests.state("crumbs") == Quests.AVAILABLE and Quests.state("three_vases") == Quests.LOCKED, "it can be turned down")
@@ -4126,8 +4229,7 @@ func _intro_checks() -> void:
 	await _talk_through([0])
 	_check(Quests.state("crumbs") == Quests.ACTIVE, "or taken on: a rat to see to first")
 	await _frames(20)
-	_check(hud.lesson.current() == "Esc: the map, and your journal", "and there's the map to know about (%s)" % hud.lesson.current())
-	var said := await _talk_through()
+	said = await _talk_through()
 	_check(said.size() > 0 and said[0].contains("kitchen"), "he says where it is")
 	# Crumbs, down in the kitchen.
 	await _walk_to(33.0)
@@ -4163,7 +4265,7 @@ func _intro_checks() -> void:
 	_check(beaten and GameState.hearts > 0.0 and Quests.state("crumbs") == Quests.READY, "Crumbs can be beaten with scratches (%.1f hearts left)" % GameState.hearts)
 	_check(not Quests.fits(QuestData.breakable("urn").when), "the vases still wait for Biscuit to hear of it")
 	await _walk_to(14.6)
-	var stuck := await _climb([[18.0, 18], [13.0, 14], [18.0, 10], [16.6, 6], [12.5, 3]])
+	stuck = await _climb([[18.0, 18], [13.0, 14], [18.0, 10], [16.6, 6], [12.5, 3]])
 	_check(stuck.is_empty(), "back up to the hall is single jumps %s" % str(stuck))
 	await _walk_to(10.0)
 	Input.action_press(&"jump")
@@ -4183,13 +4285,13 @@ func _intro_checks() -> void:
 	# In any order, he says which is next.
 	var before: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
 	var wrong := []
-	for order: Array in [["urn", "landing_vase", "mantel_vase"], ["landing_vase", "mantel_vase", "urn"], ["mantel_vase", "urn", "landing_vase"], ["mantel_vase", "landing_vase", "urn"]]:
+	for order: Array in [["urn", "blue_vase", "landing_vase"], ["blue_vase", "landing_vase", "urn"], ["landing_vase", "urn", "blue_vase"], ["landing_vase", "blue_vase", "urn"]]:
 		GameState.restore(before)
 		for v: String in order:
-			var left := ["mantel_vase", "landing_vase", "urn"].filter(func(b: String) -> bool: return not GameState.has_world_flag("broke:" + b))
+			var left := ["landing_vase", "blue_vase", "urn"].filter(func(b: String) -> bool: return not GameState.has_world_flag("broke:" + b))
 			var talk := Talks.pick("biscuit")
 			for times in 2:
-				if talk.get("id") != {"mantel_vase": "hint_blue", "landing_vase": "hint_green", "urn": "hint_urn"}[left[0]]:
+				if talk.get("id") != {"blue_vase": "hint_blue", "landing_vase": "hint_green", "urn": "hint_urn"}[left[0]]:
 					wrong.append([order, v, talk.get("id")])
 				Quests.hear("biscuit", talk.id)
 				talk = Talks.pick("biscuit")
@@ -4203,32 +4305,7 @@ func _intro_checks() -> void:
 	game.load_room(load(WorldData.room("house_hall").scene))
 	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
 	await _frames(20)
-	# The first vase: up on the mantelpiece, and a scratch.
-	Input.action_press(&"move_left")
-	await _until_room("house_parlour", 400)
-	Input.action_release(&"move_left")
-	await _walk_to(25.0)
-	var up := await _leap_to(22.0, 0) or absf(player.global_position.y - (22 * TILE - 52)) < 3.0
-	_check(up, "the mantelpiece is a jump up (%.1f)" % (player.global_position.y / TILE))
-	_check(hud.lesson.current().begins_with("J: scratch\nWith W"), "with a word on scratching (%s)" % hud.lesson.current())
-	hud.notes.clear()
-	await _walk_to(21.6)
-	player.facing = 1
-	await _tap(&"attack")
-	await _frames(10)
-	var vase := _breakable("MantelVase")
-	_check(vase != null and vase.falling, "scratched, it goes over")
-	var broke := await _until(func() -> bool: return GameState.has_world_flag("broke:mantel_vase"), 90)
-	await _frames(4)
-	_check(broke and _breakable("MantelVase") == null and Quests.is_objective_done("three_vases", "blue"), "and smashes on the floor")
-	_check(hud.notes.current() == "\"What was THAT?\"", "somebody heard (%s)" % hud.notes.current())
-	game.load_room(load(WorldData.room("house_parlour").scene))
-	await _frames(4)
-	_check(_breakable("MantelVase") == null, "it stays broken")
-	# Report, and upstairs.
-	game.load_room(load(WorldData.room("house_hall").scene))
-	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
-	await _frames(20)
+	# Upstairs.
 	said = await _talk_through()
 	_check(said.any(func(s: String) -> bool: return s.contains("linen cupboard")), "Biscuit has a hint for the green one")
 	await _walk_to(22.5)
@@ -4263,13 +4340,40 @@ func _intro_checks() -> void:
 	await _frames(20)
 	_check(absf(player.global_position.y - 20 * TILE) < 2.0, "through it, into the cupboard (%.1f)" % (player.global_position.y / TILE))
 	await _walk_to(12.6)
+	_check(hud.lesson.current().begins_with("J: scratch\nWith W"), "with a word on scratching (%s)" % hud.lesson.current())
+	hud.notes.clear()
 	player.facing = 1
 	await _tap(&"attack")
-	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:landing_vase"), 90)
-	_check(broke and Quests.current_step("three_vases").id == "vases", "the green one goes too")
+	await _frames(10)
+	var vase := _breakable("LandingVase")
+	_check(vase != null and vase.falling, "scratched, it goes over")
+	var broke := await _until(func() -> bool: return GameState.has_world_flag("broke:landing_vase"), 90)
+	await _frames(4)
+	_check(broke and _breakable("LandingVase") == null and Quests.is_objective_done("three_vases", "green") and Quests.current_step("three_vases").id == "vases", "and smashes on the floor")
+	_check(hud.notes.current().contains("green one"), "somebody heard (%s)" % hud.notes.current())
 	await _walk_to(9.5)
 	stuck = await _climb([[10.4, 18], [11.0, 15]])
 	_check(stuck.is_empty(), "and there's a way back out %s" % str(stuck))
+	# Along to the nursery, and up to the blue one.
+	var asked: Dictionary = Talks.pick("biscuit")
+	_check(asked.id == "hint_blue", "the blue one's next")
+	game.load_room(load(WorldData.room("house_landing").scene))
+	_check(_breakable("LandingVase") == null, "the green one stays broken")
+	player.place_at(Vector2(29.0, 18.0) * TILE)
+	await _frames(20)
+	stuck = await _climb([[36.0, 15]])
+	Input.action_press(&"move_right")
+	var nursery := await _until_room("house_nursery", 200)
+	Input.action_release(&"move_right")
+	_check(stuck.is_empty() and nursery, "the nursery's along from the upper floor %s" % str(stuck))
+	await _walk_to(10.6)
+	stuck = await _climb([[13.6, 29], [19.8, 25], [22.8, 21], [20.0, 17], [14.0, 13], [18.6, 9]])
+	_check(stuck.is_empty(), "up through the nursery, a jump at a time %s" % str(stuck))
+	await _walk_to(26.0)
+	player.facing = 1
+	await _scratch_up()
+	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:blue_vase"), 90)
+	_check(broke and Quests.is_objective_done("three_vases", "blue"), "the blue one goes too")
 	# Down again, for the last of it.
 	game.load_room(load(WorldData.room("house_hall").scene))
 	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
@@ -4316,14 +4420,31 @@ func _intro_checks() -> void:
 	Input.action_release(&"jump")
 	await _until(player.is_on_floor, 120)
 	_check(dining, "and in")
+	await _walk_to(35.0)
+	Input.action_press(&"move_right")
+	var gallery := await _until_room("house_gallery", 300)
+	Input.action_release(&"move_right")
+	_check(gallery, "and on to the long gallery")
+	await _walk_to(25.8)
+	stuck = await _climb([[23.0, 19]])
+	_check(absf(player.global_position.y - (22 * TILE - 52)) < 3.0, "onto the display case (%.1f)" % (player.global_position.y / TILE))
+	stuck = await _climb([[23.0, 15], [27.0, 11]])
+	await _walk_to(29.5)
+	await _tap(&"move_up")
+	await _frames(2)
+	_check(stuck.is_empty() and hud.caption.current().contains("scratched it out"), "there's something up there to look at %s" % str(stuck))
+	await _walk_to(34.0)
+	await _until(player.is_on_floor, 120)
+	stuck = await _climb([[37.5, 20], [41.6, 18]])
+	_check(stuck.is_empty(), "up the steps %s" % str(stuck))
 	# The urn.
-	await _walk_to(26.5)
+	await _walk_to(46.6)
 	player.facing = 1
 	await _tap(&"attack")
 	await _frames(20)
 	_check(_breakable("Urn") != null and not GameState.has_world_flag("broke:urn"), "the urn only rocks when it's scratched")
-	await _walk_to(33.0)
-	stuck = await _climb([[32.0, 18]])
+	await _leap_to(51.6, 18)
+	stuck = await _climb([[53.0, 14]])
 	await _onto_the_urn()
 	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:urn"), 60)
 	_check(stuck.is_empty() and broke and Quests.current_step("three_vases").id == "next" and not Quests.milestones.has("thrown_out"), "from above, it goes, and that's all three %s" % str(stuck))
@@ -4429,12 +4550,34 @@ func _breakable(id: String) -> Breakable:
 	return thing if thing != null and not thing.is_queued_for_deletion() else null
 
 
-## From the shelf beside the dining room's urn: a jump, and a pounce on it.
+## The cat talking to itself: waits for it, and presses on through. Returns
+## what was said.
+func _think_through() -> Array:
+	var out := []
+	var box: DialogueBox = game.hud.dialogue
+	await _until(func() -> bool: return box.showing, 300)
+	for i in 400:
+		if not box.showing:
+			break
+		if box.phase == DialogueBox.Phase.SAYING and (out.is_empty() or out[-1] != box.text()):
+			out.append(box.text())
+		await _tap_action(&"jump")
+	await _frames(3)
+	return out
+
+
+func _scratch_up() -> void:
+	Input.action_press(&"move_up")
+	await _tap(&"attack")
+	Input.action_release(&"move_up")
+
+
+## From the shelf beside the long gallery's urn: a jump, and a pounce on it.
 func _onto_the_urn() -> void:
 	GameState.refill()
 	Input.action_press(&"jump")
 	Input.action_press(&"move_left")
-	await _until(func() -> bool: return player.global_position.x < 29.4 * TILE, 60)
+	await _until(func() -> bool: return player.global_position.x < 49.9 * TILE, 60)
 	Input.action_release(&"jump")
 	Input.action_release(&"move_left")
 	Input.action_press(&"move_down")

@@ -53,12 +53,26 @@ func _init() -> void:
 		quit(1)
 		return
 
-	# Pack them into one atlas, left to right, top to bottom.
-	var rows := ceili(float(names.size()) / COLUMNS)
+	# Pack them into one atlas, left to right, top to bottom. Those already in
+	# the zone's tileset keep their places (rooms are baked with them), and new
+	# ones go after.
+	var places := {}
+	var before: Dictionary = (load(out) as TileSet).get_meta(&"tiles", {}) if ResourceLoader.exists(out) else {}
+	var next := 0
+	for at: Vector2i in before.values():
+		next = maxi(next, at.y * COLUMNS + at.x + 1)
+	for tile_name in names:
+		if before.has(tile_name):
+			places[tile_name] = before[tile_name].y * COLUMNS + before[tile_name].x
+		else:
+			places[tile_name] = next
+			next += 1
+	var rows := ceili(float(next) / COLUMNS)
 	var atlas := Image.create_empty(COLUMNS * TILE.x, rows * TILE.y, false, Image.FORMAT_RGBA8)
 	var coords := {}
 	for i in names.size():
-		var at := Vector2i(i % COLUMNS, i / COLUMNS)
+		var place: int = places[names[i]]
+		var at := Vector2i(place % COLUMNS, place / COLUMNS)
 		atlas.blit_rect(images[i], Rect2i(Vector2i.ZERO, TILE), at * TILE)
 		coords[names[i]] = at
 	atlas.save_png(ProjectSettings.globalize_path("res://assets/tilesets/%s/TileAtlas.png" % zone))

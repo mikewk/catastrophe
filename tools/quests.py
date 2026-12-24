@@ -278,6 +278,12 @@ class Checker:
             self.known(id, "room", start["room"], self.context["rooms"])
         elif start and not start.get("auto"):
             self.bad(id, "nothing starts it")
+        for key, lines in (q.get("thinks") or {}).items():
+            if key not in ("start", "done"):
+                self.bad(id, "the cat thinks at the start, or once it's done, not at %r" % key)
+            self.lines(id, lines)
+            if not lines or any("replies" in line for line in dicts(lines)):
+                self.bad(id, "what the cat thinks is just lines")
         seen, step_ids = set(), set()
         for step in self.steps(id):
             if step.get("id") in step_ids or not step.get("id"):
@@ -462,15 +468,19 @@ class Checker:
 
     def circles(self):
         """Quests that need each other done, round and round."""
+        def asks(when):  # any state at all: the game looks one up to know the other
+            when = when if isinstance(when, dict) else {}
+            return list(when.get("quest", {})) + list(when.get("step", {})) + [q for k in ("any", "none") for w in dicts(when.get(k)) for q in asks(w)]
+
         def needs(q):
-            return [k for k, v in self.quests.get(q, {}).get("needs", {}).get("quest", {}).items() if v in ("done", "begun", "active", "ready")]
+            return asks(self.quests.get(q, {}).get("needs", {}))
         for q in self.quests:
             self.scope = ("quest", q, "")
             seen, todo = set(), needs(q)
             while todo:
                 n = todo.pop()
                 if n == q:
-                    self.bad(q, "can never start: what it needs needs it")
+                    self.bad(q, "what it needs needs it, so it can never start")
                     break
                 if n not in seen:
                     seen.add(n)

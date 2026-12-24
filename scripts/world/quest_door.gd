@@ -16,7 +16,6 @@ const OPEN_TIME := 0.5
 var is_open := false
 var _sprite: Sprite2D
 var _shape: CollisionShape2D
-var _note: PixelText
 var _near := 0
 
 
@@ -49,10 +48,6 @@ func _ready() -> void:
 	add_child(sense)
 	sense.body_entered.connect(func(_b: Node2D) -> void: _come_near(1))
 	sense.body_exited.connect(func(_b: Node2D) -> void: _come_near(-1))
-	_note = PixelText.new(QuestData.door(door_id).get("locked", "Locked."), 8, Color.WHITE)
-	_note.z_index = 5
-	_note.hide()
-	add_child(_note)
 	GameState.world_flag_set.connect(func(_key: String) -> void: _look())
 	_look(true)
 
@@ -61,7 +56,6 @@ func _look(at_once := false) -> void:
 	if is_open or not GameState.has_world_flag(Quests.DOOR_FLAG + door_id):
 		return
 	is_open = true
-	_note.hide()
 	_shape.set_deferred(&"disabled", true)
 	# It swings back against the wall: a sliver, in shadow.
 	if at_once:
@@ -75,14 +69,5 @@ func _look(at_once := false) -> void:
 
 func _come_near(by: int) -> void:
 	_near += by
-	_note.visible = _near > 0 and not is_open
-	if _note.visible:
-		# Inside the room, over the door.
-		var x := position.x + 8.0 - _note.size.x / 2.0
-		var room := get_parent()
-		while room != null and not room is Room:
-			room = room.get_parent()
-		if room != null:
-			var bounds := (room as Room).get_bounds()
-			x = clampf(x, 4.0, bounds.size.x - _note.size.x - 4.0)
-		_note.position = Vector2(roundf(x - position.x), -14.0)
+	if by > 0 and not is_open:
+		Caption.say(self, QuestData.door(door_id).get("locked", "Locked."))

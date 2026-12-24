@@ -1,5 +1,6 @@
-# The story starts here: the front parlour (tools/world/world.json). No
-# enemies anywhere in the introduction. Floor surface: the top of row 22.
+# The story starts here: the front parlour (tools/world/world.json), with the
+# study to the left, the music room over it and the hall to the right. Floor
+# surface: the top of row 22.
 tileset house
 background house
 wallpaper Damask 1 1 38 17
@@ -13,28 +14,32 @@ SunbeamShort 5 21 8 0
 wallpaper none 12 14 13 16
 SashWindow 12 16 8 8
 SunbeamShort 12 21 8 0
-object window 6 21 60
+object window 6 21 40
 Rug 8 21
 FoodBowl 3 21
+object food_bowl 3 21 28
 Sofa 15 21
+object sofa 15 21 40
 PlantStand 9 21 8 0
-# The first vase, on the mantelpiece: one jump up, and a scratch.
+object aspidistra 10 21 24
+# On the mantelpiece, one jump up, the first of the toys.
 Fireplace 22 21
 Mirror 22 17 0 6
 MantelClock 22 17 -14 12
-breakable mantel_vase 22 21 16 -52
+item toy_feather 23 18
+object fireplace 22 21 44
 Armchair 18 21
-Landscape 17 12
+Landscape 18 12
 StillLife 25 14
-Sconce 9 11
+Sconce 3 14
 Sconce 20 13
-Pendant 14 3 0 4
+Pendant 18 3 0 4
 Pendant 24 3 0 4
 Bookcase 30 21
+object parlour_books 30 21 40
 # The library gallery: six tiles over the shelf below (Double Jump), and its
 # door's shut anyway.
 InnerDoor 34 8
 Globe 30 8
 lesson walk 1 8 13 14
 lesson jump 14 8 7 14
-lesson scratch 15 12 13 10

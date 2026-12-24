@@ -601,6 +601,31 @@ ICONS = {
         ".KCnnnnnnnnCK...", ".KCCnCCCCnCCK...", ".KCnnnnnnnnCK...", ".KCKKCCCKKCCK...", ".KCnnnnnnnnCK...", ".KCCCCCCrrrCK...",
         ".KccccccccccK...", "..KKKKKKKKKK....", "................", "................",
     ],
+    "toy_mouse": [
+        "................", "................", "................", "................", ".....KK....KK...", "....KSSKKKKPPK..",
+        "...KSSSSSSSPPK..", "K.KSSSSSSSSSKK..", "K.KSSSSSSSSKSSK.", "KKSSSSSSSSSSSSPK", ".KSSSSSSSSSSSSK.", "..KssssssssssK..",
+        "...KKKKKKKKKK...", "................", "................", "................",
+    ],
+    "toy_ball": [
+        "................", "................", ".....KKKKKK.....", "...KKYYYYYYKK...", "..KYWWYYYYYYyK..", "..KYWYYYYYYYyK..",
+        ".KRRRRRRRRRRRRK.", ".KYYYYYYYYYYYyK.", ".KYYKKYYYYKKYyK.", ".KRRRRRRRRRRRRK.", "..KYYYYKKYYYyK..", "..KyYYYKKYYyyK..",
+        "...KKyyKKyyKK...", ".....KKKKKK.....", "................", "................",
+    ],
+    "toy_feather": [
+        "................", "..........KKKK..", "........KKBBBK..", ".......KBBWBBK..", "......KBBWBBK...", ".....KPPWBBK....",
+        ".....KPWPPK.....", ".....KWPPK......", "....KnKKK.......", "....KnK.........", "...KNK..........", "...KNK..........",
+        "..KNK...........", ".KNK............", ".KK.............", "................",
+    ],
+    "toy_yarn": [
+        "................", "................", "....KKKKKKK.....", "...KRPRRRPRK....", "..KRRPRRPRRRK...", ".KRPRRPPRRPRRK..",
+        ".KRRPRRRRPRRrK..", ".KPRRPRRPRRRrK..", ".KRPRRPPRRRPrK..", ".KRRPRRRRRPrrK..", "..KRRPRRRPrrK...", "...KrrPPrrrKKK..",
+        "....KKKKKKK..RK.", "..........KRRK..", "...........KK...", "................",
+    ],
+    "toy_fish": [
+        "................", "................", "................", "......KKKKK.....", "KK..KKGGGGGKK...", "KGKKGGGGgGGGGK..",
+        "KGGGGgGGGGGKWGK.", ".KGGGGgGGGGKKGK.", ".KGGGGgGGGGGGGGK", "KGGGGgGGGGGKKKK.", "KGKKGGGGgGGGGK..", "KK..KKgggggKK...",
+        "......KKKKK.....", "................", "................", "................",
+    ],
     "cream": [
         "................", "................", "................", "................", "................", "................",
         "...KKKKKKKKK....", "..KWWWWWWWWWK...", ".KWCCCCCCCCWWK..", "KBKWWWWWWWWWKBK.", "KBBKKKKKKKKKBBK.", ".KBBBBBBBBBBBK..",

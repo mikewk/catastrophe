@@ -10,13 +10,20 @@ ground Carpet 36 22 38 22
 FrontDoor 6 21
 object front_door 6 21 48
 UmbrellaStand 3 21
+object umbrellas 3 21 20
 Barometer 10 16
 CoatStand 9 21
+object coats 9 21 28
 npc biscuit 13 21
 Landscape 13 13
 HallTable 19 21
 breakable portrait 19 21 10 -34
+object hall_table 19 21 36
 GrandfatherClock 29 21
+object hall_clock 29 21 28
+Mirror 24 16
+object hall_mirror 24 21 36
+item toy_ball 19 13
 StillLife 32 14
 Landscape 35 15
 Sconce 16 12

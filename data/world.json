@@ -19,8 +19,8 @@
    },
    "portals": {},
    "pos": [
-    17,
-    7
+    27,
+    9
    ],
    "scene": "res://scenes/rooms/alley_yard.tscn",
    "size": [
@@ -33,26 +33,137 @@
    ],
    "zone": "alley"
   },
+  "house_conservatory": {
+   "name": "Conservatory",
+   "objects": {
+    "birdcage": [
+     12,
+     21
+    ],
+    "fern": [
+     34,
+     21
+    ],
+    "garden_door": [
+     3,
+     21
+    ],
+    "orange_tree": [
+     26,
+     21
+    ],
+    "palm": [
+     8,
+     21
+    ],
+    "seedlings": [
+     22,
+     21
+    ],
+    "watering_can": [
+     19,
+     21
+    ],
+    "wicker_chair": [
+     16,
+     21
+    ]
+   },
+   "portals": {
+    "E18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       4.0,
+       7.5
+      ],
+      [
+       5.0,
+       7.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "E",
+     "start": 18,
+     "to": [
+      "house_study",
+      "W18"
+     ],
+     "world": [
+      1,
+      2
+     ]
+    }
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "scene": "res://scenes/rooms/house_conservatory.tscn",
+   "size": [
+    4,
+    2
+   ],
+   "tiles": [
+    40,
+    23
+   ],
+   "zone": "house"
+  },
   "house_dining": {
-   "breakables": {
-    "urn": [
+   "name": "Dining room",
+   "objects": {
+    "dining_clock": [
+     5,
+     21
+    ],
+    "dining_table": [
+     20,
+     21
+    ],
+    "silver": [
      28,
      21
     ]
    },
-   "name": "Dining room",
    "portals": {
+    "E18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       26.0,
+       7.5
+      ],
+      [
+       27.0,
+       7.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "E",
+     "start": 18,
+     "to": [
+      "house_gallery",
+      "W18"
+     ],
+     "world": [
+      1,
+      2
+     ]
+    },
     "S8": {
      "length": 6,
      "link": "auto",
      "route": [
       [
-       13.0,
-       6.0
+       23.0,
+       8.0
       ],
       [
-       13.0,
-       7.0
+       23.0,
+       9.0
       ]
      ],
      "route_direct": false,
@@ -69,8 +180,8 @@
     }
    },
    "pos": [
-    12,
-    4
+    22,
+    6
    ],
    "scene": "res://scenes/rooms/house_dining.tscn",
    "size": [
@@ -79,6 +190,98 @@
    ],
    "tiles": [
     40,
+    23
+   ],
+   "zone": "house"
+  },
+  "house_gallery": {
+   "breakables": {
+    "urn": [
+     48,
+     17
+    ]
+   },
+   "name": "Long gallery",
+   "objects": {
+    "armour": [
+     5,
+     21
+    ],
+    "armour_two": [
+     32,
+     21
+    ],
+    "bust": [
+     13,
+     21
+    ],
+    "bust_two": [
+     42,
+     17
+    ],
+    "butterflies": [
+     22,
+     21
+    ],
+    "east_door": [
+     57,
+     17
+    ],
+    "portrait_cat": [
+     29,
+     10
+    ],
+    "portrait_general": [
+     9,
+     21
+    ],
+    "portrait_hound": [
+     27,
+     21
+    ],
+    "portrait_lady": [
+     17,
+     21
+    ]
+   },
+   "portals": {
+    "W18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       27.0,
+       7.5
+      ],
+      [
+       26.0,
+       7.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "W",
+     "start": 18,
+     "to": [
+      "house_dining",
+      "E18"
+     ],
+     "world": [
+      1,
+      2
+     ]
+    }
+   },
+   "pos": [
+    27,
+    6
+   ],
+   "scene": "res://scenes/rooms/house_gallery.tscn",
+   "size": [
+    6,
+    2
+   ],
+   "tiles": [
+    60,
     23
    ],
    "zone": "house"
@@ -98,8 +301,28 @@
     ]
    },
    "objects": {
+    "coats": [
+     9,
+     21
+    ],
     "front_door": [
      6,
+     21
+    ],
+    "hall_clock": [
+     29,
+     21
+    ],
+    "hall_mirror": [
+     24,
+     21
+    ],
+    "hall_table": [
+     19,
+     21
+    ],
+    "umbrellas": [
+     3,
      21
     ]
    },
@@ -109,12 +332,12 @@
      "link": "auto",
      "route": [
       [
-       7.5,
-       4.0
+       17.5,
+       6.0
       ],
       [
-       7.5,
-       3.0
+       17.5,
+       5.0
       ]
      ],
      "route_direct": false,
@@ -134,20 +357,20 @@
      "link": "auto",
      "route": [
       [
-       8.5,
-       6.0
+       18.5,
+       8.0
       ],
       [
-       8.5,
-       6.5
+       18.5,
+       8.5
       ],
       [
-       9.0,
-       6.5
+       19.0,
+       8.5
       ],
       [
-       9.0,
-       7.0
+       19.0,
+       9.0
       ]
      ],
      "route_direct": false,
@@ -167,12 +390,12 @@
      "link": "auto",
      "route": [
       [
-       5.0,
-       5.5
+       15.0,
+       7.5
       ],
       [
-       4.0,
-       5.5
+       14.0,
+       7.5
       ]
      ],
      "route_direct": false,
@@ -189,8 +412,8 @@
     }
    },
    "pos": [
-    5,
-    4
+    15,
+    6
    ],
    "scene": "res://scenes/rooms/house_hall.tscn",
    "size": [
@@ -225,6 +448,22 @@
     "back_door": [
      55,
      21
+    ],
+    "dog_bowl": [
+     51,
+     21
+    ],
+    "dresser": [
+     39,
+     21
+    ],
+    "range": [
+     34,
+     21
+    ],
+    "sink": [
+     11,
+     21
     ]
    },
    "portals": {
@@ -233,12 +472,12 @@
      "link": "auto",
      "route": [
       [
-       13.0,
-       7.0
+       23.0,
+       9.0
       ],
       [
-       13.0,
-       6.0
+       23.0,
+       8.0
       ]
      ],
      "route_direct": false,
@@ -258,20 +497,20 @@
      "link": "auto",
      "route": [
       [
-       9.0,
-       7.0
+       19.0,
+       9.0
       ],
       [
-       9.0,
-       6.5
+       19.0,
+       8.5
       ],
       [
-       8.5,
-       6.5
+       18.5,
+       8.5
       ],
       [
-       8.5,
-       6.0
+       18.5,
+       8.0
       ]
      ],
      "route_direct": false,
@@ -288,8 +527,8 @@
     }
    },
    "pos": [
-    8,
-    7
+    18,
+    9
    ],
    "scene": "res://scenes/rooms/house_kitchen.tscn",
    "size": [
@@ -314,18 +553,73 @@
     ]
    },
    "name": "Landing",
+   "objects": {
+    "bathroom_door": [
+     12,
+     32
+    ],
+    "bedroom_door": [
+     4,
+     32
+    ],
+    "landing_clock": [
+     22,
+     14
+    ],
+    "landing_table": [
+     36,
+     32
+    ],
+    "linen": [
+     8,
+     19
+    ]
+   },
    "portals": {
+    "E11": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       19.0,
+       3.0
+      ],
+      [
+       19.5,
+       3.0
+      ],
+      [
+       19.5,
+       3.5
+      ],
+      [
+       20.0,
+       3.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "E",
+     "start": 11,
+     "to": [
+      "house_nursery",
+      "W29"
+     ],
+     "world": [
+      0,
+      2
+     ]
+    },
     "S24": {
      "length": 4,
      "link": "auto",
      "route": [
       [
-       7.5,
-       3.0
+       17.5,
+       5.0
       ],
       [
-       7.5,
-       4.0
+       17.5,
+       6.0
       ]
      ],
      "route_direct": false,
@@ -342,8 +636,8 @@
     }
    },
    "pos": [
-    5,
-    0
+    15,
+    2
    ],
    "scene": "res://scenes/rooms/house_landing.tscn",
    "size": [
@@ -356,15 +650,187 @@
    ],
    "zone": "house"
   },
-  "house_parlour": {
-   "breakables": {
-    "mantel_vase": [
-     22,
+  "house_music": {
+   "name": "Music room",
+   "objects": {
+    "cello": [
+     34,
+     21
+    ],
+    "composer": [
+     3,
+     21
+    ],
+    "gramophone": [
+     30,
+     21
+    ],
+    "harp": [
+     25,
+     21
+    ],
+    "music_piano": [
+     16,
+     21
+    ],
+    "music_stand": [
+     20,
      21
     ]
    },
+   "portals": {
+    "S7": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       11.0,
+       5.0
+      ],
+      [
+       11.0,
+       6.0
+      ]
+     ],
+     "route_direct": false,
+     "side": "S",
+     "start": 7,
+     "to": [
+      "house_parlour",
+      "N7"
+     ],
+     "world": [
+      0,
+      2
+     ]
+    }
+   },
+   "pos": [
+    10,
+    3
+   ],
+   "scene": "res://scenes/rooms/house_music.tscn",
+   "size": [
+    4,
+    2
+   ],
+   "tiles": [
+    40,
+    23
+   ],
+   "zone": "house"
+  },
+  "house_nursery": {
+   "breakables": {
+    "blue_vase": [
+     27,
+     8
+    ]
+   },
+   "name": "Nursery",
+   "objects": {
+    "blocks": [
+     27,
+     20
+    ],
+    "cot": [
+     35,
+     32
+    ],
+    "dolls_house": [
+     19,
+     32
+    ],
+    "kite": [
+     24,
+     32
+    ],
+    "rocking_horse": [
+     12,
+     32
+    ],
+    "teddy": [
+     36,
+     20
+    ],
+    "toy_chest": [
+     29,
+     32
+    ]
+   },
+   "portals": {
+    "W29": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       20.0,
+       3.5
+      ],
+      [
+       19.5,
+       3.5
+      ],
+      [
+       19.5,
+       3.0
+      ],
+      [
+       19.0,
+       3.0
+      ]
+     ],
+     "route_direct": false,
+     "side": "W",
+     "start": 29,
+     "to": [
+      "house_landing",
+      "E11"
+     ],
+     "world": [
+      2,
+      3
+     ]
+    }
+   },
+   "pos": [
+    20,
+    1
+   ],
+   "scene": "res://scenes/rooms/house_nursery.tscn",
+   "size": [
+    4,
+    3
+   ],
+   "tiles": [
+    40,
+    34
+   ],
+   "zone": "house"
+  },
+  "house_parlour": {
    "name": "Front parlour",
    "objects": {
+    "aspidistra": [
+     10,
+     21
+    ],
+    "fireplace": [
+     22,
+     21
+    ],
+    "food_bowl": [
+     3,
+     21
+    ],
+    "parlour_books": [
+     30,
+     21
+    ],
+    "sofa": [
+     15,
+     21
+    ],
     "window": [
      6,
      21
@@ -376,12 +842,12 @@
      "link": "auto",
      "route": [
       [
-       4.0,
-       5.5
+       14.0,
+       7.5
       ],
       [
-       5.0,
-       5.5
+       15.0,
+       7.5
       ]
      ],
      "route_direct": false,
@@ -395,13 +861,162 @@
       1,
       2
      ]
+    },
+    "N7": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       11.0,
+       6.0
+      ],
+      [
+       11.0,
+       5.0
+      ]
+     ],
+     "route_direct": false,
+     "side": "N",
+     "start": 7,
+     "to": [
+      "house_music",
+      "S7"
+     ],
+     "world": [
+      0,
+      2
+     ]
+    },
+    "W18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       10.0,
+       7.5
+      ],
+      [
+       9.0,
+       7.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "W",
+     "start": 18,
+     "to": [
+      "house_study",
+      "E18"
+     ],
+     "world": [
+      1,
+      2
+     ]
     }
    },
    "pos": [
-    0,
-    4
+    10,
+    6
    ],
    "scene": "res://scenes/rooms/house_parlour.tscn",
+   "size": [
+    4,
+    2
+   ],
+   "tiles": [
+    40,
+    23
+   ],
+   "zone": "house"
+  },
+  "house_study": {
+   "name": "Study",
+   "objects": {
+    "fish_bowl": [
+     31,
+     21
+    ],
+    "globe": [
+     26,
+     21
+    ],
+    "study_books": [
+     11,
+     21
+    ],
+    "study_clock": [
+     35,
+     21
+    ],
+    "trophy": [
+     16,
+     21
+    ],
+    "typewriter": [
+     19,
+     21
+    ],
+    "wastepaper": [
+     7,
+     21
+    ]
+   },
+   "portals": {
+    "E18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       9.0,
+       7.5
+      ],
+      [
+       10.0,
+       7.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "E",
+     "start": 18,
+     "to": [
+      "house_parlour",
+      "W18"
+     ],
+     "world": [
+      1,
+      2
+     ]
+    },
+    "W18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       5.0,
+       7.5
+      ],
+      [
+       4.0,
+       7.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "W",
+     "start": 18,
+     "to": [
+      "house_conservatory",
+      "E18"
+     ],
+     "world": [
+      1,
+      2
+     ]
+    }
+   },
+   "pos": [
+    5,
+    6
+   ],
+   "scene": "res://scenes/rooms/house_study.tscn",
    "size": [
     4,
     2

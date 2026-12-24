@@ -195,6 +195,7 @@ from a palette and style settings at the top of the file:
 | Script | Zone look |
 |---|---|
 | `tools/art/house_art.py` | Victorian terrace on a sunny morning: a brick-and-plaster cut-away with floorboard, carpet and quarry-tile floors, bookshelves, wall shelves and worktops, damask / floral / oak panelling / kitchen tile walls with windows onto the back gardens, cardboard boxes, toy bricks and potted cacti, living room (fireplace, chesterfield, piano), hall and study (grandfather clock, coat stand, desk, globe, glazed bookcase, library ladder) and kitchen (range, dresser, butler sink, table) props, a cat basket, the backs of the next terrace and gardens with washing lines |
+| `tools/art/house_rooms_art.py` | The further rooms' furniture, in the house's palette: conservatory (palm, ferns, orange tree, birdcage, wicker chair), study (goldfish, typewriter, stuffed trout), music room (harp, gramophone, cello), nursery (rocking horse, dolls' house, toy chest, cot, blocks, teddy, kite) and long gallery (armour, busts, portraits, chandeliers) |
 | `tools/art/alley_art.py` | Overcast alley: brick and concrete kerbs, fire-escape grates, cardboard boxes, rusty nails in pit traps and broken glass elsewhere, sky and city skyline |
 | `tools/art/basement_art.py` | Dim, dusty basement under bare bulbs: concrete, wooden shelves, cinder block / brick / wood panelling, cardboard boxes, broken jars on floors and glass on walls and ceilings, the pulley crate and cobwebs, dark storage depths |
 | `tools/art/barn_art.py` | Working farm at golden hour: timber floors with straw, rafters, red and honey plank walls with open doors onto sunlit fields, cardboard boxes, barbed wire, hay bales and hoists, stalls and animals, tools and feed, hayloft clutter, sunbeams and lanterns |
@@ -212,7 +213,8 @@ godot --headless --script res://tools/build_zone_tileset.gd -- basement
 godot --headless res://tools/bake_room.tscn -- test_basement
 ```
 
-`build_zone_tileset.gd` packs a zone's tiles into one atlas
+`build_zone_tileset.gd` packs a zone's tiles into one atlas (tiles keep their
+places in it, and new ones go at the end, since rooms are baked with them)
 (`assets/tilesets/<zone>/TileAtlas.png`, embedded in the tileset), so a
 room's tiles draw in a few batches instead of a draw call per change of
 tile; rooms still ask for tiles by name.
@@ -344,7 +346,7 @@ test` (or `CAT_WORLD=test`). Room maps are all in `tools/rooms/`.
 Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
 one to finish, a speech bubble for a part in one. The **Journal** on the pause
 screen has the quests and what the cat's carrying, and the map marks where to
-go next in rooms it shows. The story has two so far, both Biscuit's: Crumbs, and Bad Cat. The test world has five: from Barnaby (the hub), then
+go next in rooms it shows. The story has three so far: Bored, the cat's own, then Biscuit's Crumbs and Bad Cat. The test world has five: from Barnaby (the hub), then
 Pip (the pantry), Mrs. Tulk (the kitchen) and Barnaby again (The Rounds, which
 tries out exploring, a spot to reach, either-or objectives and a choice of
 reward), and one that starts with half a sheet of music in the music room. The linen room, off the hall, is

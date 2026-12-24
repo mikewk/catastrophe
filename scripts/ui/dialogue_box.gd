@@ -7,6 +7,8 @@ extends Control
 ## bubble of its own, the NPC's line kept above it. A quest's offer ends with
 ## a choice of taking it or "not now".
 ##
+## The cat can talk to itself too (`think`), with nobody else there.
+##
 ## Someone who doesn't understand the cat ("understands": false, people)
 ## hears a meow: the reply says what the cat means, and they answer what
 ## they think it said.
@@ -83,16 +85,28 @@ func _ready() -> void:
 
 func open(with: Npc, player: Player, conversation: Dictionary) -> void:
 	npc = with
-	cat = player
 	talk = conversation
 	_face = load(Npc.HEADS % QuestData.look(npc.npc_id))
 	_queue = Talks.lines(npc.npc_id, talk).duplicate()
 	if Talks.kind(talk) == "offer":
 		_queue.append({"offer": true})
+	npc.set_talking(true)
+	_begin(player)
+
+
+## The cat says `lines` to itself; `id` is what they're noted as (Quests.thought).
+func think(player: Player, id: String, lines: Array) -> void:
+	npc = null
+	talk = {"id": id}
+	_queue = lines.map(func(line: Dictionary) -> Dictionary: return line.merged({"who": "cat"}))
+	_begin(player)
+
+
+func _begin(player: Player) -> void:
+	cat = player
 	showing = true
 	visible = true
 	get_tree().paused = true
-	npc.set_talking(true)
 	_coat.texture = load(Npc.HEADS % ["sam", "rosie"][GameState.coat])
 	_coat.material = GameState.coat_materials[GameState.coat]
 	_asked = []
@@ -212,14 +226,19 @@ func text() -> String:
 func _start_closing() -> void:
 	phase = Phase.CLOSING
 	_wait = CLOSE
-	npc.set_speaking(false)
+	if npc != null:
+		npc.set_speaking(false)
 
 
 func _finish() -> void:
 	showing = false
 	visible = false
-	npc.set_talking(false)
 	get_tree().paused = false
+	if npc == null:
+		Quests.hear(Quests.SELF, talk.id)
+		finished.emit()
+		return
+	npc.set_talking(false)
 	var kind := Talks.kind(talk)
 	Quests.hear(npc.npc_id, talk.id)
 	if kind == "objective":
@@ -243,7 +262,7 @@ func _process(delta: float) -> void:
 				_typed = minf(_typed + SPEED * delta, _letters())
 				if int(_typed) > was and not is_typed():
 					_hold = DWELL.get(_letter(int(_typed) - 1), 0)
-			if speaker == "npc":
+			if speaker == "npc" and npc != null:
 				npc.set_speaking(not is_typed() and _hold <= 0.0)
 		Phase.CHOOSING:
 			if _wait > 0.0:
@@ -306,7 +325,7 @@ func _head_of(who: String) -> Vector2:
 func _bubble(who: String, h: float, bottom := INF) -> Rect2:
 	var w := PAD * 3.0 + HEAD * HEAD_SCALE + TEXT
 	var at := _head_of(who)
-	if who == "cat":
+	if who == "cat" and npc != null:
 		# Over both their heads: the cat's bubble mustn't hide a tall face.
 		at.y = minf(at.y, _head_of("npc").y)
 	var y := at.y - 12.0 - h if bottom == INF else bottom - h

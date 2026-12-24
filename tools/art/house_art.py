@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Generates the House zone's art: a Victorian terrace on a sunny morning.
 Ground tiles in three finishes (floorboards, carpet, quarry tiles), bookshelf,
-wall shelf and worktop platforms, damask, floral, oak-panelled and tiled walls,
+wall shelf and worktop platforms, damask, floral, oak-panelled and tiled walls
+(and the study's Navy, the nursery's Stars, the long gallery's Crimson and the
+conservatory's Glasshouse, which can be seen through),
 cardboard soft blocks, toy brick and cactus hazards, living room, hall,
 study and kitchen props, and the parallax back gardens seen through the
 windows.
@@ -386,6 +388,36 @@ def wallpaper(name, variant):
         px(img, 4, 2, P["green3"])
         hline(img, 0, 7, 7, P["tile2"])
         return img
+    if name == "Navy":  # the study's: broad stripes, very serious
+        rect(img, 0, 0, 8, 8, (64, 76, 104))
+        rect(img, 0, 0, 3, 8, (72, 86, 116))
+        vline(img, 3, 0, 7, (120, 112, 92))
+        px(img, 5, 2 + variant, (92, 106, 138))
+        px(img, 6, 3 + variant, (52, 62, 88))
+        return img
+    if name == "Stars":  # the nursery's: a pale morning with the stars left on
+        ground = (168, 194, 214)
+        rect(img, 0, 0, 8, 8, ground)
+        speckle(img, rng, 3, [shade(ground, 5)])
+        for x, y in (((1, 1),), ((5, 4),), ((3, 6), (6, 1)))[variant]:
+            px(img, x, y, (248, 238, 196))
+            if variant < 2:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    px(img, x + dx, y + dy, (214, 218, 206))
+        return img
+    if name == "Crimson":  # the long gallery's: damask, for hanging ancestors on
+        rect(img, 0, 0, 8, 8, (112, 38, 46))
+        grid_paint(img, 0, 0, DAMASK, {"a": (126, 48, 54), "b": (142, 62, 62), "c": (126, 48, 54)})
+        speckle(img, rng, 2, [(104, 34, 42)])
+        return img
+    if name == "Glasshouse":  # the conservatory's: panes, and the garden through them
+        rect(img, 0, 0, 8, 8, P["glass3"] + (60,))
+        if variant == 0:
+            for i in range(3):  # a gleam
+                px(img, 2 + i, 5 - i, P["glass3"] + (130,))
+        vline(img, 0, 0, 7, P["sash"] + (150,))
+        hline(img, 0, 7, 0, P["sash"] + (150,))
+        return img
     if name.startswith("Portal"):
         return portal_paper(name, variant, rng)
     raise ValueError(name)
@@ -442,7 +474,7 @@ def portal_paper(name, variant, rng):
     raise ValueError(name)
 
 
-WALLPAPERS = ("Damask", "Floral", "Dado", "Panelling", "KitchenTiles", "KitchenBorder")
+WALLPAPERS = ("Damask", "Floral", "Dado", "Panelling", "KitchenTiles", "KitchenBorder", "Navy", "Stars", "Crimson", "Glasshouse")
 
 
 def make_tiles():

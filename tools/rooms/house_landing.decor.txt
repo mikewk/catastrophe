@@ -11,27 +11,34 @@ ground Carpet 28 33 38 33
 ground Carpet 1 15 8 15
 ground Carpet 13 15 25 15
 InnerDoor 4 32
+object bedroom_door 4 32 40
 InnerDoor 12 32
+object bathroom_door 12 32 40
 Landscape 8 27
 StillLife 16 27
 bed 19 32
 PlantStand 22 32
 Sconce 8 24
-Sconce 20 25
+Sconce 18 24
+ground Carpet 34 15 39 15
+PortraitLady 34 26
 # The window over the stairs.
-wallpaper none 33 13 34 15
-SashWindow 33 15 8 8
-Sunbeam 33 24 8 0
+wallpaper none 21 24 22 26
+SashWindow 21 26 8 8
+SunbeamShort 21 31 8 0
 HallTable 37 32 -4 0
+object landing_table 36 32 36
 Pendant 20 3 0 4
 Pendant 29 3 0 4
 GrandfatherClock 22 14
+object landing_clock 22 14 28
 CoatStand 18 14
 Sconce 14 9
 Landscape 19 7
 # In the linen cupboard.
 breakable landing_vase 14 19
-CatBasket 7 19
+CatBasket 8 19
+object linen 8 19 28
 # The attic stairs start six tiles up (Double Jump), with a treat on the way;
 # the skylight shelf's further than that by far (High Pounce, one day).
 InnerDoor 2 8
@@ -39,3 +46,4 @@ item sardines 6 8
 Globe 34 3
 lesson rest 14 24 10 9
 lesson drop 6 10 12 5
+lesson scratch 6 16 11 4
