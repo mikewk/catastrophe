@@ -1079,6 +1079,133 @@ def food_bowl():
     return img
 
 
+def door_frame(img, w, h):
+    """A painted architrave round a doorway that reaches the floor."""
+    bx(img, 0, 0, w, 4, P["p3"], P["p4"], P["p2"])
+    for x in (0, w - 3):
+        rect(img, x, 4, 3, h - 4, P["p3"])
+        vline(img, x, 4, h - 1, P["p4"] if x == 0 else P["p2"])
+        vline(img, x + (2 if x == 0 else 0), 4, h - 1, OUT)
+
+
+def panels(img, spots, dark, mid, light):
+    for x, y, w, h in spots:
+        rect(img, x, y, w, h, dark)
+        rect(img, x + 1, y + 1, w - 1, h - 1, mid)
+        hline(img, x + 1, x + w - 1, y + h - 1, light)
+        vline(img, x + w - 1, y + 1, y + h - 1, light)
+
+
+def front_door():
+    """The front door, from inside: tall, bolted top and bottom, a stained
+    glass sun over it, its handle far out of a cat's reach."""
+    w, h = 30, 62
+    img = new(w, h)
+    door_frame(img, w, h)
+    rect(img, 3, 4, 24, 12, P["glass2"])  # the fanlight
+    cx, cy = 14.5, 16
+    for y in range(4, 16):
+        for x in range(3, 27):
+            a, d = math.atan2(cy - y, x - cx), math.hypot(x - cx, cy - y)
+            if d < 4:
+                c = P["brass3"]
+            else:
+                c = [P["glass3"], P["f3"], P["glass1"], P["green3"]][int(a / math.pi * 8) % 4]
+            px(img, x, y, c)
+            if abs(a / math.pi * 8 - round(a / math.pi * 8)) < 0.09 and d >= 4:
+                px(img, x, y, P["iron2"])
+    hline(img, 3, 26, 16, OUT)
+    rect(img, 3, 17, 24, h - 17, P["green1"])
+    vline(img, 3, 17, h - 1, P["green2"])
+    panels(img, [(6, 21, 8, 14), (16, 21, 8, 14), (6, 41, 8, 16), (16, 41, 8, 16)], OUT, P["green2"], P["green3"])
+    rect(img, 11, 37, 8, 2, P["brass2"])  # the letterbox
+    hline(img, 11, 18, 37, P["brass3"])
+    ellipse(img, 22, 34, 4, 4, P["brass2"], OUT)
+    for y in (19, 58):  # bolts
+        rect(img, 22, y, 5, 2, P["brass1"])
+        px(img, 23, y, P["brass3"])
+    return img
+
+
+def inner_door():
+    """A panelled door to a room there's no going into yet."""
+    w, h = 28, 58
+    img = new(w, h)
+    door_frame(img, w, h)
+    rect(img, 3, 4, 22, h - 4, P["w3"])
+    vline(img, 3, 4, h - 1, P["w4"])
+    panels(img, [(6, 8, 7, 18), (15, 8, 7, 18), (6, 34, 7, 18), (15, 34, 7, 18)], P["w1"], P["w2"], P["w4"])
+    ellipse(img, 20, 28, 4, 4, P["brass2"], OUT)
+    px(img, 21, 29, P["brass3"])
+    hline(img, 3, 24, h - 1, OUT)  # nothing but dark under it
+    return img
+
+
+def back_door():
+    """The kitchen's back door: glazed, with a cat flap, screwed shut."""
+    w, h = 28, 58
+    img = new(w, h)
+    door_frame(img, w, h)
+    rect(img, 3, 4, 22, h - 4, P["d2"])
+    vline(img, 3, 4, h - 1, P["d4"])
+    for x in (6, 15):
+        for y in (8, 17):
+            rect(img, x, y, 7, 7, P["glass1"])
+            line(img, x + 1, y + 5, x + 5, y + 1, P["glass3"])
+            for a, b in (((x - 1, y - 1), (x + 7, y - 1)), ((x - 1, y + 7), (x + 7, y + 7)), ((x - 1, y - 1), (x - 1, y + 7)), ((x + 7, y - 1), (x + 7, y + 7))):
+                line(img, a[0], a[1], b[0], b[1], P["d1"])
+    ellipse(img, 21, 29, 4, 4, P["brass2"], OUT)
+    rect(img, 4, 27, 16, 4, P["iron2"])  # the bolt, shot
+    hline(img, 4, 19, 27, P["iron3"])
+    # The flap: two boards across it, and a screw at each end.
+    bx(img, 8, 41, 12, 13, P["d1"], P["d3"], P["d1"])
+    rect(img, 10, 44, 8, 8, P["iron1"])
+    for y in (45, 49):
+        bx(img, 6, y, 16, 3, P["o4"], P["o5"], P["o3"])
+        for x in (7, 20):
+            px(img, x, y + 1, P["iron1"])
+    return img
+
+
+def hall_table():
+    img = new(24, 17)
+    bx(img, 0, 0, 24, 3, P["w3"], P["w4"], P["w2"])
+    rect(img, 2, 3, 20, 4, P["w2"])
+    hline(img, 2, 21, 6, OUT)
+    px(img, 12, 4, P["brass3"])
+    for x in (2, 19):
+        rect(img, x, 7, 3, 9, P["w3"])
+        vline(img, x + 2, 7, 15, P["w1"])
+    hline(img, 1, 5, 16, OUT)
+    hline(img, 18, 22, 16, OUT)
+    return img
+
+
+def plinth():
+    """What something too precious to touch is stood on."""
+    img = new(20, 14)
+    bx(img, 0, 0, 20, 3, P["p4"], P["white"], P["p2"])
+    rect(img, 3, 3, 14, 8, P["p3"])
+    for x in (5, 9, 13):
+        vline(img, x, 4, 10, P["p2"])
+        vline(img, x + 1, 4, 10, P["p4"])
+    vline(img, 3, 3, 10, OUT)
+    vline(img, 16, 3, 10, OUT)
+    bx(img, 1, 10, 18, 4, P["p3"], P["p4"], P["p1"])
+    return img
+
+
+def rug():
+    img = new(48, 2)
+    rect(img, 0, 0, 48, 2, P["blue"])
+    for x in range(2, 46, 4):
+        px(img, x, 0, P["gold"])
+    hline(img, 0, 47, 1, P["c2"])
+    for x in (0, 47):
+        vline(img, x, 0, 1, P["p4"])
+    return img
+
+
 def make_props():
     props = {
         # Windows and light
@@ -1120,6 +1247,13 @@ def make_props():
         "WallClock": wall_clock(),
         "CatBasket": cat_basket(),
         "FoodBowl": food_bowl(),
+        # The introduction's rooms
+        "FrontDoor": front_door(),
+        "InnerDoor": inner_door(),
+        "BackDoorInside": back_door(),
+        "HallTable": hall_table(),
+        "Plinth": plinth(),
+        "Rug": rug(),
     }
     for name, img in props.items():
         save(img, PROPS, name)

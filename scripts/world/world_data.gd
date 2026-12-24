@@ -1,12 +1,17 @@
 class_name WorldData
 extends RefCounted
 ## The world as the game sees it: data/world.json, written by tools/world.py
-## from tools/world/world.json and the room maps (see that script). Every
-## room's scene, zone, cat bed (if it has one), box on the world grid (position and size in world
-## cells, the map's grid) and size in tiles, and every portal (an opening in
-## a room's edge) with its opening in the room's tiles, its span on the
-## box's edge in cells (`world`), where it leads and the way its link runs
-## on the map (`route`).
+## from tools/world/world.json and the room maps (see that script).
+##
+## There are two, quite apart: the "story", and the "test" world (the title
+## menu's Test World), whose rooms, quests and NPCs are in data/test/. One's
+## loaded at a time (use), and a saved game says which it's in.
+##
+## Every room's scene, zone, cat bed (if it has one), box on the world grid
+## (position and size in world cells, the map's grid) and size in tiles, and
+## every portal (an opening in a room's edge) with its opening in the room's
+## tiles, its span on the box's edge in cells (`world`), where it leads and
+## the way its link runs on the map (`route`).
 ##
 ## World cells and a room's tiles aren't in step: a room's box needn't be
 ## true to its size, so world coordinates only ever place rooms and their
@@ -15,7 +20,15 @@ extends RefCounted
 ## A portal is named by its side and where its run starts: N<col> (top),
 ## S<col> (bottom), W<row> (left), E<row> (right); e.g. "E12".
 
-const PATH := "res://data/world.json"
+const STORY := "story"
+const TEST := "test"
+## Where a new game starts in each.
+const START := {
+	STORY: "res://scenes/rooms/house_parlour.tscn",
+	TEST: "res://scenes/rooms/test_world_hub.tscn",
+}
+## Which one's loaded.
+static var world := STORY
 ## A tile in px (inside rooms).
 const TILE := 16.0
 
@@ -23,15 +36,28 @@ static var _rooms := {}
 static var _loaded := false
 
 
+## Where a world's files are.
+static func folder() -> String:
+	return "res://data/" if world == STORY else "res://data/test/"
+
+
+## Loads the other world (and its quests), if it isn't the one that's loaded.
+static func use(name: String) -> void:
+	if name != world and START.has(name):
+		world = name
+		forget()
+		QuestData.use()
+
+
 static func rooms() -> Dictionary:
 	if not _loaded:
 		_loaded = true
-		var text := FileAccess.get_file_as_string(PATH)
+		var text := FileAccess.get_file_as_string(folder() + "world.json")
 		var data: Variant = JSON.parse_string(text) if text != "" else null
 		if data is Dictionary:
 			_rooms = data.get("rooms", {})
 		else:
-			push_warning("No world data at %s (run python3 tools/world.py build)" % PATH)
+			push_warning("No world data in %s (run python3 tools/world.py build)" % folder())
 	return _rooms
 
 
@@ -49,7 +75,7 @@ static func room_name(id: String) -> String:
 	return r.get("name", String(r.get("zone", "")).capitalize())
 
 
-## Whether it's one of the test world's rooms.
+## Whether it's one of the test world's rooms (whichever's loaded).
 static func in_test_world(id: String) -> bool:
 	return id.begins_with("test_world_")
 
@@ -162,7 +188,9 @@ static func target(id: String, portal_id: String) -> Array:
 	return to if to is Array else []
 
 
-## For tests: forget what was loaded, so the next call reads the file again.
-static func reload() -> void:
+## Forgets what was loaded, so the next call reads the file again. (Not
+## called "reload": from outside, WorldData.reload() is the script's own
+## Script.reload, which puts every static back as it was, `world` too.)
+static func forget() -> void:
 	_loaded = false
 	_rooms = {}

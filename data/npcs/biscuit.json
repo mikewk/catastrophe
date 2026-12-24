@@ -1,0 +1,97 @@
+{
+	"name": "Biscuit",
+	"kind": "dog",
+	"sprite": {"cell": [68, 40], "scale": 1, "idle": [8, 4], "talk": [4, 7], "react": [4, 8]},
+	"places": [{"room": "house_hall"}],
+	"scratched": ["Ow. Thank you.", "Left a bit.", "That's my good ear."],
+	"talks": [
+		{
+			"id": "offer",
+			"offer": "bad_cat",
+			"lines": [
+				{"text": "You're looking at that door again."},
+				{"text": "I've been looking at it for nine years. It doesn't open for looking."},
+				{"replies": [
+					{"text": "How does it open?", "then": [{"text": "For good dogs. Slowly. With a lead on."}]},
+					{"text": "I want to be out.", "then": [{"text": "Of course you do. You're a cat. If you were out, you'd want to be in."}]}
+				]},
+				{"text": "There's a quicker way. They only throw out what they can't stand."},
+				{"text": "Three vases ought to do it. I've given it some thought. No reason.", "mood": "happy"}
+			],
+			"again": [{"text": "Three vases, and you're out. I'd do it myself, but I'm comfortable."}],
+			"accept": {"text": "I can be unbearable.", "then": [{"text": "I've always said so.", "mood": "happy"}, {"text": "Start with the blue one. It's on the parlour mantelpiece, looking pleased with itself."}]},
+			"decline": {"text": "I'm a good cat.", "then": [{"text": "Are you? Well. The door's there, if you'd like to go on looking at it."}]}
+		},
+		{
+			"id": "one_down",
+			"objective": "bad_cat/tell",
+			"lines": [
+				{"text": "I heard that. Lovely. It went on for ages.", "mood": "happy"},
+				{"text": "\"What was that?\" they said. That's the first stage. It's going very well."},
+				{"replies": [
+					{"text": "You've planned this.", "then": [{"text": "Me? I'm asleep most of the day. Ask anyone."}]},
+					{"text": "How do you know so much?", "then": [{"text": "I'm old, and I lie still. People say all sorts of things over a dog."}]}
+				]},
+				{"text": "The green one next. Top of the stairs, in the linen cupboard. The door's shut, but there's a hatch in the top."},
+				{"text": "And have a lie down in the cat bed while you're up there. Never do anything dreadful tired."}
+			]
+		},
+		{
+			"id": "two_down",
+			"objective": "bad_cat/tell_again",
+			"lines": [
+				{"text": "Two. They've stopped saying \"What was that?\" They've started saying your name.", "mood": "happy"},
+				{"text": "That leaves the urn. The dining room. It was her grandmother's. It may be her grandmother."},
+				{"text": "It's far too heavy to scratch over. You'll have to pounce on it, from above, as if you meant it."},
+				{"text": "This door to it's shut, so go down through the kitchen. If there are tea chests in the way, it's the same answer."},
+				{"text": "One more thing. If you should meet some cats out there. Big ones. Deep voices. Be polite to them.", "mood": "cross"},
+				{"replies": [
+					{"text": "What cats?", "then": [{"text": "Did I say cats? I'm very tired."}]},
+					{"text": "You know them?", "then": [{"text": "I don't know anyone. I'm a house dog."}]}
+				]},
+				{"text": "Off you go. It's been nice, having you in."}
+			]
+		},
+		{
+			"id": "hint_blue",
+			"during": "bad_cat",
+			"when": {"step": {"bad_cat": "first"}},
+			"lines": [
+				{"text": "The blue one. The parlour's through there, on your left. Up on the mantelpiece."},
+				{"text": "Don't rush it. Look them in the eye, if there's anyone to look at."}
+			],
+			"again": [{"text": "The parlour. The mantelpiece. Gravity does most of it."}]
+		},
+		{
+			"id": "hint_green",
+			"during": "bad_cat",
+			"when": {"step": {"bad_cat": "second"}},
+			"lines": [{"text": "Up the shelves, and then up again. It's green. It has feathers in it. I never trusted it."}],
+			"again": [{"text": "The hatch is in the top of the cupboard. You drop through. I'm told it's easy, if you're not me."}]
+		},
+		{
+			"id": "blanket",
+			"when": {"step": {"bad_cat": "second"}},
+			"lines": [
+				{"text": "What's under my blanket? Nothing. It's a nothing I've had for years."},
+				{"text": "It's a drawing. Of a park. Go and break something.", "mood": "cross"}
+			],
+			"again": [{"text": "I sleep on it so I don't lose it. The nothing."}]
+		},
+		{
+			"id": "hint_urn",
+			"during": "bad_cat",
+			"when": {"step": {"bad_cat": "third"}},
+			"lines": [
+				{"text": "Down the stairs, through the kitchen, and up the other side."},
+				{"text": "You'll know the urn. You'll wish you didn't."}
+			],
+			"again": [{"text": "From above, remember. Land on it."}]
+		},
+		{
+			"id": "idle",
+			"lines": [{"text": "Mm? Oh. Still in, are we?"}],
+			"again": [{"text": "Mind the draught. It comes from under that door. It's lovely."}]
+		}
+	]
+}

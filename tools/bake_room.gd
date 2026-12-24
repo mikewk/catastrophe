@@ -178,7 +178,15 @@ extends Node
 ##                                       decoration, `width` px wide
 ##   door <id> x y w h                   a locked door filling those cells
 ##                                       (QuestDoor, "doors"), that a quest
-##                                       opens. For all of these, run
+##                                       opens
+##   spot <id> x y w h                   somewhere quests can ask the cat to
+##                                       reach (QuestSpot, "spots")
+##   breakable <id> x y [dx dy]          something to break (Breakable,
+##                                       "breakables"), standing on the bottom
+##                                       of cell (x, y), nudged like a
+##                                       decoration (to stand on furniture)
+##   lesson <id> x y w h                 where a control's shown (Lesson,
+##                                       "lessons"). For all of these, run
 ##                                       tools/world.py build and
 ##                                       tools/quests.py check after
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
@@ -277,6 +285,8 @@ var _scenes := {
 	"object": preload("res://scenes/world/world_object.tscn"),
 	"door": preload("res://scenes/world/quest_door.tscn"),
 	"spot": preload("res://scenes/world/quest_spot.tscn"),
+	"breakable": preload("res://scenes/world/breakable.tscn"),
+	"lesson": preload("res://scenes/world/lesson.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -745,7 +755,7 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
 				shrine.name = "%sShrine" % parts[1].to_pascal_case()
 				shrine.set("ability", parts[1])
-			"npc", "item", "object", "door", "spot":
+			"npc", "item", "object", "door", "spot", "breakable", "lesson":
 				_place_quest_thing(root, parts)
 			"sun":
 				suns.append(Vector2i(int(parts[1]), int(parts[2])))
@@ -1296,6 +1306,7 @@ const PROP_TOPS := {
 	"Sink": [5, 1, 20],
 	"Sofa": [0, 2, 33],
 	"Armchair": [0, 1, 13],
+	"HallTable": [0, 0, 23],
 	"SashWindow": [28, 7, 22],  # the sill, between the curtains
 }
 
@@ -1824,13 +1835,13 @@ func _place_enemy(root: Node, parts: PackedStringArray) -> void:
 		enemy.name = parts[6].to_pascal_case()
 
 
-## An NPC, item, usable object, locked door or spot to reach ("npc", "item",
-## "object", "door" and "spot" lines).
+## An NPC, item, usable object, locked door, spot to reach, thing to break or
+## lesson ("npc", "item", "object", "door", "spot", "breakable" and "lesson").
 func _place_quest_thing(root: Node, parts: PackedStringArray) -> void:
 	var kind := parts[0]
 	var cell := Vector2i(int(parts[2]), int(parts[3]))
 	var at := Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE)
-	if kind in ["door", "spot"]:
+	if kind in ["door", "spot", "lesson"]:
 		at = Vector2(cell * TILE)
 	var thing := _spawn(root, root.get_node("Entities"), _scenes[kind], at)
 	thing.set(kind + "_id", parts[1])
@@ -1850,6 +1861,13 @@ func _place_quest_thing(root: Node, parts: PackedStringArray) -> void:
 		"spot":
 			thing.name = parts[1].to_pascal_case() + "Spot"
 			thing.set("size_cells", Vector2i(int(parts[4]), int(parts[5])))
+		"lesson":
+			thing.name = parts[1].to_pascal_case() + "Lesson"
+			thing.set("size_cells", Vector2i(int(parts[4]), int(parts[5])))
+		"breakable":
+			thing.name = parts[1].to_pascal_case()
+			if parts.size() > 5:
+				thing.position += Vector2(float(parts[4]), float(parts[5]))
 
 
 func _spawn_creature(root: Node, parent: Node, id: String, feet: Vector2) -> void:

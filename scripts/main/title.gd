@@ -8,9 +8,11 @@ extends Control
 ## - Continue (once there's a saved game): picks one to go on with (SlotMenu,
 ##   the last played first), starting in the last cat bed rested in.
 ## - New Game: straight into slot 1 while there are no saved games, or else
-##   picks a slot to start in (SlotMenu); then the test world (rooms linked by portals), starting in its hub
-##   with no abilities. The debug controls work as ever, but LB / RB and F4
-##   don't switch test rooms: the world isn't one of them.
+##   picks a slot to start in (SlotMenu); then the story's introduction. The
+##   debug controls work as ever, but LB / RB and F4 don't switch test rooms:
+##   the world isn't one of them.
+## - Test World: the same, in the test world (WorldData.TEST), starting in
+##   its hub with no abilities.
 ## - Test Rooms: the AI arena with every ability, the test rooms a press of
 ##   F4 / RB away.
 
@@ -18,7 +20,6 @@ extends Control
 signal started(room_path: String)
 
 const GAME := "res://scenes/main/game.tscn"
-const NEW_GAME_ROOM := "res://scenes/rooms/test_world_hub.tscn"
 const TEST_ROOM := "res://scenes/rooms/test_arena.tscn"
 const SHOTS := [
 	preload("res://assets/ui/title/bg_alley.png"),
@@ -34,9 +35,9 @@ const LOGO_TOP := 34.0
 const SHOT_TIME := 7.0
 const FADE_TIME := 1.5
 const MENU_TOP := 214.0
-const MENU_GAP := 34.0
+const MENU_GAP := 28.0
 ## Closer together, with Continue there too.
-const MENU_GAP_FULL := 28.0
+const MENU_GAP_FULL := 22.0
 
 ## Off (for tests), picking an option only emits `started`.
 @export var change_scene := true
@@ -44,7 +45,7 @@ const MENU_GAP_FULL := 28.0
 var menu: MenuList
 ## The menu's entries; Difficulty shows the setting ("Difficulty: Easy") and
 ## picking it (or left / right on it) steps to the next.
-var entries: Array[String] = ["New Game", "Test Rooms", "Difficulty", "Options"]
+var entries: Array[String] = ["New Game", "Test World", "Test Rooms", "Difficulty", "Options"]
 var slots := SlotMenu.new()
 var options := OptionsMenu.new()
 ## The version number under the logo's right end ("v0.1.00": the project's
@@ -52,6 +53,8 @@ var options := OptionsMenu.new()
 var version_label: PixelText
 ## True once an option's been picked and the screen is fading out.
 var leaving := false
+## The world a new game's to be in.
+var _world := WorldData.STORY
 var _shots: Array[TextureRect] = []
 var _shot := 0
 var _shot_clock := 0.0
@@ -63,6 +66,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	WorldData.use(WorldData.STORY)  # (it may have been left in the test world)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# The shots, in a layer of their own under everything else.
 	var shots := Control.new()
@@ -102,11 +106,11 @@ func _ready() -> void:
 	# The menu.
 	if not Saves.used_slots().is_empty():
 		entries.push_front("Continue")
-	menu = MenuList.new(entries, 16, MENU_GAP if entries.size() < 5 else MENU_GAP_FULL)
+	menu = MenuList.new(entries, 16, MENU_GAP if entries.size() < 6 else MENU_GAP_FULL)
 	add_child(menu)
 	add_child(options)
 	add_child(slots)
-	slots.picked.connect(func(slot: int, resume: bool) -> void: _start(NEW_GAME_ROOM, false, slot, resume))
+	slots.picked.connect(func(slot: int, resume: bool) -> void: _start(WorldData.START[_world], false, slot, resume))
 	menu.position = Vector2(roundf((size_or_viewport().x - menu.size.x) / 2.0), MENU_TOP)
 	menu.chosen.connect(func(_i: int) -> void: choose())
 	_show_difficulty()
@@ -163,9 +167,10 @@ func choose() -> void:
 	match entries[menu.selected]:
 		"Continue":
 			slots.open(menu, true)
-		"New Game":
+		"New Game", "Test World":
+			_world = WorldData.TEST if entries[menu.selected] == "Test World" else WorldData.STORY
 			if Saves.all_empty():
-				_start(NEW_GAME_ROOM, false, 1)
+				_start(WorldData.START[_world], false, 1)
 			else:
 				slots.open(menu, false)
 		"Test Rooms":
@@ -214,6 +219,7 @@ func _start(room_path: String, test_rooms: bool, slot := 0, resume := false) -> 
 		return
 	var game: Game = (load(GAME) as PackedScene).instantiate()
 	game.start_room = load(room_path)
+	game.world = _world
 	game.test_rooms = test_rooms
 	game.save_slot = slot
 	game.resume = resume

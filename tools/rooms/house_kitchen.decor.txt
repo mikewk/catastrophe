@@ -1,0 +1,33 @@
+# The kitchen, below stairs. Tea chests jammed in the old serving shaft are
+# the first thing only a Pounce gets through.
+tileset house
+background house
+wallpaper KitchenTiles 1 1 58 14
+wallpaper KitchenBorder 1 15 58 15
+wallpaper Panelling 1 16 58 21
+ground Quarry 1 22 58 22
+platform Worktop 9 14 20 18
+platform Worktop 40 14 52 18
+# The coal hole, packed with boxes (Dig), and something behind them.
+Chair 4 21
+item cream 2 21
+Sink 11 21
+WallClock 11 9
+Pendant 5 3 0 4
+Pendant 18 3 0 4
+breakable tea_chests 25 10 8 0
+Range 34 21
+CopperPans 34 14
+Kettle 33 17 0 4
+WallClock 38 8
+Dresser 39 21
+Table 45 21
+breakable teapot 44 21 0 -26
+Chair 48 21
+Pendant 34 3 0 4
+Pendant 57 3 0 4
+FoodBowl 51 21
+BackDoorInside 55 21
+object back_door 55 21 44
+door cellar_door 58 18 1 4
+lesson pounce 15 2 14 8

@@ -1,0 +1,28 @@
+# The front hall: Biscuit by the front door, stairs up to the landing and
+# down to the kitchen.
+tileset house
+background house
+wallpaper Damask 1 1 38 17
+wallpaper Dado 1 18 38 18
+wallpaper Panelling 1 19 38 21
+ground Carpet 1 22 30 22
+ground Carpet 36 22 38 22
+FrontDoor 6 21
+object front_door 6 21 48
+UmbrellaStand 3 21
+Barometer 10 16
+CoatStand 9 21
+npc biscuit 13 21
+Landscape 13 13
+HallTable 19 21
+breakable portrait 19 21 10 -34
+GrandfatherClock 29 21
+StillLife 32 14
+Landscape 35 15
+Sconce 16 12
+Sconce 33 9
+Pendant 10 3 0 4
+Pendant 35 3 0 4
+# To the dining room, straight on; shut, so it's round by the kitchen.
+door dining_door 38 18 1 4
+lesson map 1 12 22 10

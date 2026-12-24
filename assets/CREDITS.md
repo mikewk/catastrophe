@@ -11,3 +11,4 @@ Add one row per pack used. This list feeds the in-game credits screen.
 | Press Start 2P (menu font) | CodeMan38 (The Press Start 2P Project Authors), via Fontsource | https://fonts.google.com/specimen/Press+Start+2P | SIL Open Font License 1.1 (fonts/PressStart2P-OFL.txt) | fonts |
 | Title logo and background shots | Generated for this project by tools/art/title_art.py and tools/title_shots.tscn | (this repo) | Project-owned | ui/title |
 | NPCs, their heads, quest icons and the door | Generated for this project by tools/art/npc_art.py; Barnaby's body and the cat's heads are recoloured from xzany's Cat 2D Pixel Art | (this repo) | Project-owned, and as Cat 2D Pixel Art above | npcs |
+| Vases, the urn and other things to break; the owner and the doorway | Generated for this project by tools/art/breakable_art.py | (this repo) | Project-owned | breakables, story |

@@ -1,0 +1,30 @@
+# The dining room: the urn, on its plinth, too heavy for a scratch.
+tileset house
+background house
+wallpaper Floral 1 1 38 17
+wallpaper Dado 1 18 38 18
+wallpaper Panelling 1 19 38 21
+ground Carpet 14 22 38 22
+wallpaper none 10 12 11 14
+SashWindow 10 14 8 8
+Sunbeam 10 23 8 0
+StillLife 28 13
+Table 20 21
+Chair 17 21
+Chair 23 21
+Plinth 28 21 8 0
+breakable urn 28 21 8 -28
+HallTable 34 21
+GrandfatherClock 5 21
+Landscape 5 13
+Landscape 18 13
+Landscape 34 13
+Sconce 15 9
+Sconce 24 10
+Pendant 20 3 0 4
+# Up the bare wall, and then some (Wall Climb).
+HallTable 37 4 -4 0
+# Out of anyone's reach for now (High Pounce).
+Globe 13 3
+door dining_door_in 1 18 1 4
+lesson urn 14 5 25 17

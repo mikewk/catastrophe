@@ -220,6 +220,8 @@ class Sim:
             return o.get("room") in self.s["rooms"]
         if kind == "spot":
             return "spot:%s" % o.get("spot") in self.s["flags"]
+        if kind == "break":
+            return "broke:%s" % o.get("breakable") in self.s["flags"]
         return kind == "use" and bool(o.get("flag")) and o["flag"] in self.s["flags"]
 
     def _move_on(self, q):
@@ -334,6 +336,8 @@ class Sim:
                 self.s["rooms"][o["room"]] = True
             elif kind == "spot":
                 self.s["flags"]["spot:%s" % o["spot"]] = True
+            elif kind == "break":
+                self.s["flags"]["broke:%s" % o["breakable"]] = True
             elif kind == "explore":
                 for r, info in self.rooms.items():
                     if len(self.found(o)) < need and (not o.get("zone") or info["zone"] == o["zone"]) and (o["what"] == "rooms" or info["bed"]):

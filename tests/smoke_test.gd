@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim", "intro"]
 
 
 func _ready() -> void:
@@ -28,6 +28,8 @@ func _ready() -> void:
 		_failures.append("unknown section")
 	game = load("res://scenes/main/game.tscn").instantiate()
 	game.start_room = load("res://scenes/rooms/test_room.tscn")  # Not the AI arena.
+	game.world = WorldData.TEST  # the story's has a section of its own, "intro"
+	OS.set_environment("CAT_WORLD", "test")  # and so the tools run from here
 	add_child(game)
 	player = game.player
 	var checks := {
@@ -47,6 +49,7 @@ func _ready() -> void:
 		"quests": _quest_checks,
 		"quest_types": _quest_type_checks,
 		"quest_sim": _quest_sim_checks,
+		"intro": _intro_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1341,14 +1344,14 @@ func _title_checks() -> void:
 			and label.position.x + label.size.x < logo_right and label.position.y < TitleScreen.MENU_TOP,
 			"the version (%s) is under the title, on the right" % label.text)
 	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["New Game", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
+	_check(names == ["New Game", "Test World", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
 			"it offers New Game, Test Rooms and Difficulty (Easy), New Game selected %s" % str(names))
 	var picks := []
 	for action: StringName in [&"nav_down", &"nav_down", &"nav_down", &"nav_up", &"nav_down", &"nav_up"]:
 		await _tap_action(action)
 		picks.append(title.menu.selected)
 	_check(picks == [1, 2, 3, 2, 3, 2], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
-	title.menu.select(3)
+	title.menu.select(4)
 	await _tap_action(&"nav_ok")
 	_check(title.options.visible and title.options.section == 0, "Options opens on Appearance")
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
@@ -1438,30 +1441,37 @@ func _title_checks() -> void:
 	_check(title.menu.options[1].selected and not title.menu.options[0].selected, "only the selected option glows")
 	# Difficulty: picking it, or left / right on it, steps the setting
 	# (Easy, Normal, Hard, round); it starts nothing.
-	title.menu.select(2)
+	title.menu.select(3)
 	var steps := []
 	for action: StringName in [&"nav_ok", &"nav_right", &"nav_right", &"nav_left", &"nav_left"]:
 		await _tap_action(action)
-		steps.append(title.menu.options[2].text.get_slice(": ", 1))
+		steps.append(title.menu.options[3].text.get_slice(": ", 1))
 	_check(steps == ["Normal", "Hard", "Easy", "Hard", "Normal"] and GameState.difficulty == GameState.Difficulty.NORMAL
 			and started.is_empty(), "Difficulty steps through Easy, Normal and Hard %s" % str(steps))
 	await _tap_action(&"nav_left")
 	_check(GameState.difficulty == GameState.Difficulty.EASY and GameState.resets_room_on_death() == false,
 			"back to Easy (the default), where dying doesn't reset the room")
-	# New Game starts the test world; Test Rooms, the AI arena.
+	# New Game starts the story; Test World and Test Rooms, those.
 	title.menu.select(0)
 	await _tap_action(&"nav_ok")
 	await _frames(30)
-	_check(started == [TitleScreen.NEW_GAME_ROOM] and TitleScreen.NEW_GAME_ROOM.ends_with("test_world_hub.tscn"),
-			"New Game starts the test world, in its hub")
+	_check(started == [WorldData.START[WorldData.STORY]] and started[0].ends_with("house_parlour.tscn") and title._world == WorldData.STORY,
+			"New Game starts the story, in the parlour")
 	title.leaving = false
 	title.menu.enabled = true
 	title._fade.color.a = 0.0
-	title.menu.options[1].hovered.emit()
-	_check(title.menu.selected == 1, "the mouse selects an option it's over")
+	title.menu.select(1)
 	await _tap_action(&"nav_ok")
 	await _frames(30)
-	_check(started == [TitleScreen.NEW_GAME_ROOM, TitleScreen.TEST_ROOM] and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
+	_check(started.size() == 2 and started[1] == WorldData.START[WorldData.TEST] and title._world == WorldData.TEST, "Test World, the test world, in its hub")
+	title.leaving = false
+	title.menu.enabled = true
+	title._fade.color.a = 0.0
+	title.menu.options[2].hovered.emit()
+	_check(title.menu.selected == 2, "the mouse selects an option it's over")
+	await _tap_action(&"nav_ok")
+	await _frames(30)
+	_check(started.size() == 3 and started[2] == TitleScreen.TEST_ROOM and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
 			"Test Rooms starts in the AI arena, as it did")
 	# Picking an option that takes the menu away at once (Exit on the pause
 	# map leaves the scene) mustn't trip over the menu being gone.
@@ -1484,6 +1494,7 @@ func _title_checks() -> void:
 	_check(next == 1 and is_equal_approx(title._shots[1].modulate.a, 1.0) and title._shots[0].modulate.a == 0.0,
 			"the background shots take turns, fading from one to the next")
 	layer.queue_free()
+	WorldData.use(WorldData.TEST)
 	await _frames(2)
 
 
@@ -1522,7 +1533,7 @@ var _entry := {}
 func _world_checks() -> void:
 	game.entered_through.connect(func(_id: String, _p: String) -> void:
 			_entry = {"pos": player.global_position, "vel": player.velocity})
-	WorldData.reload()
+	WorldData.forget()
 	var ids := WorldData.rooms().keys()
 	_check(ids.size() >= 6 and WorldData.has_room("test_world_hub"), "the world's rooms load (%d)" % ids.size())
 	# Every world room's scene matches the world data: its size, and an
@@ -1809,7 +1820,7 @@ const WORLD_ROOMS := ["hub", "up", "down", "west", "east_a", "east_b", "stairwel
 ## that need it.
 func _test_world_checks() -> void:
 	GameState.clear_abilities()
-	WorldData.reload()
+	WorldData.forget()
 	# Enemies: none in the hub; in every other room, of the house's types,
 	# mostly normal, some elite and ultra. Hazards in some rooms.
 	var empty := []
@@ -2499,7 +2510,7 @@ func _living() -> int:
 ## Cat beds, saved games, dying on Hard and the map's bed marks.
 func _save_checks() -> void:
 	_check(Saves.path(1).begins_with(Saves.TEST_DIR) and Saves.all_empty(), "the tests keep to saves of their own, and start with none")
-	WorldData.reload()
+	WorldData.forget()
 	var with_beds := WorldData.rooms().keys().filter(WorldData.has_bed)
 	_check(with_beds == ["test_world_attic", CELLAR, GARDEN, "test_world_hub", PANTRY, WEST], "beds in six rooms, one next door to the Double Jump shrine %s" % str(with_beds))
 	GameState.new_game()
@@ -2592,7 +2603,7 @@ func _save_checks() -> void:
 	GameState.difficulty = GameState.Difficulty.HARD
 	Saves.play_time = 3900.0
 	Saves.end()
-	_check(Saves.slot == 0 and Saves.describe(1) == "1  House  Hard  1:05", "a slot says where it is, how hard and how long (%s)" % Saves.describe(1))
+	_check(Saves.slot == 0 and Saves.describe(1) == "1  Test World  Hard  1:05", "a slot says where it is, how hard and how long (%s)" % Saves.describe(1))
 	GameState.new_game()
 	GameState.difficulty = GameState.Difficulty.EASY
 	game.load_room(load(HUB))
@@ -2685,7 +2696,7 @@ func _asleep_in(id: String) -> void:
 ## Fast travel: a bed's menu, the map to choose from, yes or no, and off; and
 ## the story's switches.
 func _travel_checks() -> void:
-	WorldData.reload()
+	WorldData.forget()
 	GameState.new_game()
 	GameState.difficulty = GameState.Difficulty.HARD
 	var menu: BedMenu = game.hud.bed_menu
@@ -2827,7 +2838,7 @@ func _travel_checks() -> void:
 
 ## Healing beams: standing still in one gives hearts back, slowly.
 func _sun_checks() -> void:
-	WorldData.reload()
+	WorldData.forget()
 	GameState.new_game()
 	GameState.difficulty = GameState.Difficulty.EASY
 	var odd := []
@@ -2941,7 +2952,7 @@ func _cracks() -> Array[Node]:
 
 ## Pounce Slam and Thick Coat, and the rooms only they open.
 func _new_ability_checks() -> void:
-	WorldData.reload()
+	WorldData.forget()
 	GameState.new_game()
 	GameState.difficulty = GameState.Difficulty.EASY
 	# Zones with prickly plants have other hazards for floors and for walls
@@ -3159,10 +3170,10 @@ func _slot_checks() -> void:
 	var texts := func(menu: MenuList) -> Array: return menu.options.map(func(o: TitleOption) -> String: return o.text)
 	var last := title.menu.options[-1]
 	_check(texts.call(title.menu)[0] == "Continue" and title.menu.selected == 0 and title.menu.position.y + last.position.y + last.size.y <= title.size.y,
-			"with a saved game, the title offers Continue first %s" % str(texts.call(title.menu)))
+			"with a saved game, the title offers Continue first %s" % str([texts.call(title.menu), title.menu.position.y + last.position.y + last.size.y, title.size.y]))
 	await _tap_action(&"nav_ok")
 	var rows: Array = texts.call(title.slots.list)
-	_check(title.slots.visible and not title.menu.visible and rows == ["3  House  Normal  0:00", "1  House  Normal  0:00", "Back"], "it lists the saved games %s" % str(rows))
+	_check(title.slots.visible and not title.menu.visible and rows == ["3  Test World  Normal  0:00", "1  Test World  Normal  0:00", "Back"], "it lists the saved games %s" % str(rows))
 	await _tap_action(&"nav_back")
 	_check(not title.slots.visible and title.menu.visible and title.menu.enabled and picks.is_empty(), "Back leaves it")
 	title.menu.select(1)
@@ -3180,8 +3191,9 @@ func _slot_checks() -> void:
 	_check(title.slots.list.selected == 1, "an empty slot is selected if there is one")
 	await _tap_action(&"nav_ok")
 	await _frames(30)
-	_check(picks == [[2, false]] and started == [TitleScreen.NEW_GAME_ROOM], "and picking it starts there %s" % str(picks))
+	_check(picks == [[2, false]] and started == [WorldData.START[WorldData.STORY]], "and picking it starts there %s" % str(picks))
 	layer.queue_free()
+	WorldData.use(WorldData.TEST)
 	for i in Saves.SLOTS:
 		Saves.erase(i + 1)
 	await _frames(2)
@@ -3368,7 +3380,7 @@ func _jumps_to(room: String, x: int, from: int, to: int, way := &"") -> bool:
 
 
 func _quest_checks() -> void:
-	WorldData.reload()
+	WorldData.forget()
 	GameState.new_game()
 	GameState.difficulty = GameState.Difficulty.EASY
 	Saves.begin(1)
@@ -3697,7 +3709,10 @@ func _simulator_agrees(count: int, seed_: int, model: String) -> bool:
 		flags.append("foe:" + id)
 	for id: String in QuestData._all().get("spots", {}):
 		flags.append("spot:" + id)
+	for id: String in QuestData._all().get("breakables", {}):
+		flags.append("broke:" + id)
 	flags.append("cracked:test_world_kitchen:7,16")
+	flags.append("rested:test_world_hub")
 	var cases := []
 	for i in count:
 		var begun := {}
@@ -3989,3 +4004,333 @@ func _objective(quest: String, id: String) -> Dictionary:
 			if o.id == id:
 				return o
 	return {}
+
+
+## Walks to `col` (in tiles) on the level.
+func _walk_to(col: float, frames := 300) -> bool:
+	var x := col * TILE
+	for i in frames:
+		var off := x - player.global_position.x
+		if absf(off) < 4.0:
+			break
+		var way: StringName = &"move_right" if off > 0.0 else &"move_left"
+		Input.action_press(way)
+		await _frames(1)
+		Input.action_release(way)
+	await _frames(12)
+	return absf(player.global_position.x - x) < 12.0
+
+
+## A single jump to `col`, steered on the way. True if it lands on `row`.
+func _leap_to(col: float, row: int) -> bool:
+	var x := col * TILE
+	Input.action_press(&"jump")
+	for i in 90:
+		var off := x - player.global_position.x
+		var way: StringName = &"" if absf(off) < 4.0 else &"move_right" if off > 0.0 else &"move_left"
+		if way != &"":
+			Input.action_press(way)
+		await _frames(1)
+		if way != &"":
+			Input.action_release(way)
+		if i == 24:
+			Input.action_release(&"jump")
+		if i > 8 and player.is_on_floor():
+			break
+	Input.action_release(&"jump")
+	await _frames(6)
+	return player.is_on_floor() and absf(player.global_position.y - row * TILE) < 2.0
+
+
+## Up, a shelf at a time: [[column, row], ...]. The first it can't get to, or [].
+func _climb(steps: Array) -> Array:
+	for s: Array in steps:
+		if not await _leap_to(s[0], s[1]):
+			return s + [player.global_position / TILE]
+	return []
+
+
+func _until(what: Callable, frames: int) -> bool:
+	for i in frames:
+		if what.call():
+			return true
+		await _frames(1)
+	return false
+
+
+## The introduction, played from the start as a player would, by the buttons
+## alone: Biscuit's three vases, the lessons on the way, and out.
+func _intro_checks() -> void:
+	WorldData.use(WorldData.STORY)
+	QuestData.use()
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	var hud: Hud = game.hud
+	var banner: QuestBanner = hud.quest_banner
+	banner.forget()
+	hud.notes.clear()
+	_check(WorldData.rooms().size() == 6 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
+	ControlHints.scheme = ControlHints.Scheme.KEYBOARD
+	ControlHints.changed.emit()
+	var foes := 0
+	for id: String in WorldData.rooms():
+		var room: Node = load(WorldData.room(id).scene).instantiate()
+		foes += room.find_children("*", "Enemy", true, false).size() + room.find_children("*", "Spikes", true, false).size()
+		room.free()
+	_check(foes == 0, "nothing in the introduction can hurt the cat")
+	# The parlour.
+	game.start_room = load(WorldData.START[WorldData.STORY])
+	game.load_room(game.start_room)
+	Saves.begin(1)
+	await _frames(20)
+	_check(game.current_room_id == "house_parlour" and hud.lesson.current() == "WASD / Arrows: move", "it starts in the parlour, and says how to move (%s)" % hud.lesson.current())
+	var window := game.current_room.find_child("Window", true, false) as WorldObject
+	await _walk_to(6.5)
+	await _tap(&"move_up")
+	await _frames(2)
+	_check(window.saying().begins_with("Shut."), "the window's shut, and says so")
+	await _walk_to(17.0)
+	_check(hud.lesson.current().begins_with("Space: jump"), "then how to jump")
+	_check(not GameState.has_ability(&"double_jump") and _breakable("MantelVase") != null, "there's a vase on the mantelpiece")
+	# Biscuit.
+	Input.action_press(&"move_right")
+	var hall := await _until_room("house_hall", 400)
+	Input.action_release(&"move_right")
+	_check(hall, "the hall's next door")
+	await _walk_to(12.4)
+	_check(_npc("biscuit").mark_kind() == "offer" and _npc("biscuit").prompt_shows(), "Biscuit has something to say")
+	await _talk_through([0, 1])
+	_check(Quests.state("bad_cat") == Quests.AVAILABLE, "it can be turned down")
+	await _frames(20)
+	await _talk_through([0])
+	_check(Quests.state("bad_cat") == Quests.ACTIVE and Quests.current_step("bad_cat").id == "first", "or taken on: Bad Cat")
+	# The first vase: up on the mantelpiece, and a scratch.
+	Input.action_press(&"move_left")
+	await _until_room("house_parlour", 400)
+	Input.action_release(&"move_left")
+	await _walk_to(25.0)
+	var up := await _leap_to(22.0, 0) or absf(player.global_position.y - (22 * TILE - 52)) < 3.0
+	_check(up, "the mantelpiece is a jump up (%.1f)" % (player.global_position.y / TILE))
+	_check(hud.lesson.current().begins_with("J: scratch\nWith W"), "with a word on scratching (%s)" % hud.lesson.current())
+	hud.notes.clear()
+	await _walk_to(21.6)
+	player.facing = 1
+	await _tap(&"attack")
+	await _frames(10)
+	var vase := _breakable("MantelVase")
+	_check(vase != null and vase.falling, "scratched, it goes over")
+	var broke := await _until(func() -> bool: return GameState.has_world_flag("broke:mantel_vase"), 90)
+	await _frames(4)
+	_check(broke and _breakable("MantelVase") == null and Quests.current_step("bad_cat").id == "report", "and smashes on the floor")
+	_check(hud.notes.current() == "\"What was THAT?\"", "somebody heard (%s)" % hud.notes.current())
+	game.load_room(load(WorldData.room("house_parlour").scene))
+	await _frames(4)
+	_check(_breakable("MantelVase") == null, "it stays broken")
+	# Report, and upstairs.
+	game.load_room(load(WorldData.room("house_hall").scene))
+	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	await _frames(20)
+	_check(_npc("biscuit").mark_kind() == "part", "Biscuit wants to hear about it")
+	await _talk_through()
+	_check(Quests.current_step("bad_cat").id == "second" and Quests.open_objectives("bad_cat").size() == 2, "a rest and another vase next")
+	await _frames(20)
+	_check(hud.lesson.current() == "Esc: the map, and your journal", "and there's the map to know about (%s)" % hud.lesson.current())
+	await _walk_to(22.5)
+	var stuck := await _climb([[25.0, 18], [20.0, 14], [25.0, 10], [20.0, 6], [26.0, 3]])
+	_check(stuck.is_empty(), "the shelves up to the landing are single jumps %s" % str(stuck))
+	await _walk_to(25.6)
+	Input.action_press(&"jump")
+	var landing := await _until_room("house_landing", 90)
+	Input.action_release(&"jump")
+	await _until(player.is_on_floor, 120)
+	_check(landing and game.current_room_id == "house_landing", "and through to the landing")
+	# The bed.
+	await _walk_to(20.5)
+	_check(hud.lesson.current().begins_with("W at a cat bed: rest"), "the bed's explained (%s)" % hud.lesson.current())
+	await _walk_to(19.5)
+	await _tap(&"move_up")
+	await _until(func() -> bool: return player.is_asleep() and not game.crossing, 300)
+	_check(player.is_asleep() and Quests.is_objective_done("bad_cat", "rest") and GameState.current_bed == "house_landing", "resting in it counts")
+	await _frames(40)
+	await _tap(&"move_right")
+	await _until(func() -> bool: return player.state == Player.State.NORMAL, 200)
+	# The linen cupboard, through the hatch.
+	await _walk_to(22.6)
+	stuck = await _climb([[29.5, 33], [32.5, 29], [28.0, 25], [32.5, 21], [29.0, 18], [24.5, 15]])
+	_check(stuck.is_empty(), "single jumps to the upper floor %s" % str(stuck))
+	await _walk_to(12.2)
+	_check(hud.lesson.current().begins_with("Hold S and press Space: drop"), "how to drop through a hatch (%s)" % hud.lesson.current())
+	Input.action_press(&"move_down")
+	await _tap(&"jump")
+	Input.action_release(&"move_down")
+	await _until(player.is_on_floor, 90)
+	await _frames(20)
+	_check(absf(player.global_position.y - 20 * TILE) < 2.0, "through it, into the cupboard (%.1f)" % (player.global_position.y / TILE))
+	await _walk_to(12.6)
+	player.facing = 1
+	await _tap(&"attack")
+	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:landing_vase"), 90)
+	_check(broke and Quests.current_step("bad_cat").id == "report_again", "the green one goes too")
+	await _walk_to(9.5)
+	stuck = await _climb([[10.4, 18], [11.0, 15]])
+	_check(stuck.is_empty(), "and there's a way back out %s" % str(stuck))
+	# Down again, for the last of it.
+	game.load_room(load(WorldData.room("house_hall").scene))
+	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	await _frames(20)
+	var said := await _talk_through()
+	_check(Quests.current_step("bad_cat").id == "third" and said.any(func(s: String) -> bool: return s.contains("Deep voices")), "the urn's left, and an odd thing to say")
+	await _walk_to(33.0)
+	var kitchen := await _until_room("house_kitchen", 120)
+	await _until(player.is_on_floor, 120)
+	_check(kitchen, "the stairs go down to the kitchen")
+	# The tea chests: a scratch won't, a pounce will.
+	await _walk_to(17.0)
+	await _until(player.is_on_floor, 60)
+	if player.global_position.y < 9.0 * TILE:
+		Input.action_press(&"move_down")
+		await _tap(&"jump")
+		Input.action_release(&"move_down")
+		await _frames(30)
+	await _walk_to(20.0)
+	stuck = await _climb([[22.8, 9]])
+	await _walk_to(26.0)
+	var chests := _breakable("TeaChests")
+	_check(stuck.is_empty() and absf(player.global_position.y - 9 * TILE) < 2.0 and hud.lesson.current() == "Jump, then hold S and press K: Pounce", "onto the tea chests, and how to pounce (%s) %s" % [hud.lesson.current(), str(stuck)])
+	Input.action_press(&"move_down")
+	await _tap(&"attack")
+	Input.action_release(&"move_down")
+	await _frames(20)
+	_check(is_instance_valid(chests) and not chests.is_broken, "a scratch does nothing to them")
+	await _pounce()
+	await _until(func() -> bool: return GameState.has_world_flag("broke:tea_chests"), 60)
+	await _frames(60)
+	_check(GameState.has_world_flag("broke:tea_chests") and player.global_position.y > 11.0 * TILE, "a pounce goes through (%.1f)" % (player.global_position.y / TILE))
+	player.place_at(Vector2(26.5 * TILE, 22 * TILE))
+	await _frames(6)
+	stuck = await _climb([[25.0, 18], [27.0, 14], [25.0, 12], [22.8, 9]])
+	_check(stuck.is_empty(), "the shaft can be climbed back up %s" % str(stuck))
+	player.place_at(Vector2(26.5 * TILE, 22 * TILE))
+	await _walk_to(53.0)
+	stuck = await _climb([[50.0, 18], [44.5, 14], [48.5, 10], [44.5, 6], [50.0, 3]])
+	_check(stuck.is_empty(), "up to the dining room, a jump at a time %s" % str(stuck))
+	await _walk_to(51.0)
+	Input.action_press(&"jump")
+	var dining := await _until_room("house_dining", 90)
+	Input.action_release(&"jump")
+	await _until(player.is_on_floor, 120)
+	_check(dining, "and in")
+	# The urn.
+	await _walk_to(26.5)
+	player.facing = 1
+	await _tap(&"attack")
+	await _frames(20)
+	_check(_breakable("Urn") != null and not GameState.has_world_flag("broke:urn"), "the urn only rocks when it's scratched")
+	await _walk_to(33.0)
+	stuck = await _climb([[32.0, 18]])
+	GameState.refill()
+	Input.action_press(&"jump")
+	Input.action_press(&"move_left")
+	await _until(func() -> bool: return player.global_position.x < 29.4 * TILE, 60)
+	Input.action_release(&"jump")
+	Input.action_release(&"move_left")
+	Input.action_press(&"move_down")
+	await _tap(&"special")
+	Input.action_release(&"move_down")
+	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:urn"), 60)
+	_check(stuck.is_empty() and broke and Quests.state("bad_cat") == Quests.DONE and Quests.milestones.has("thrown_out"), "from above, it goes, and that's the quest done %s" % str(stuck))
+	# A game left just then picks up where it was: about to be caught.
+	var between: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
+	_check(await _close_banner(), "with a banner")
+	await _until(func() -> bool: return game.crossing, 200)
+	await _frames(4)
+	var scene := _thrown_out()
+	_check(scene != null and get_tree().paused, "and then the cat's caught")
+	await _tap_action(&"pause")
+	_check(scene.t < 1.0 and not hud.map_screen.visible, "a press in its first moment doesn't skip it")
+	await _until(func() -> bool: return game.current_room_id == "alley_yard", 900)
+	_check(scene.t >= ThrownOut.BLACK and scene.t > 9.0, "carried off, and thrown out")
+	await _until(func() -> bool: return hud.card.showing, 200)
+	_check(hud.card.showing and get_tree().paused and GameState.current_bed == "alley_yard" and Saves.read(1).run.bed == "alley_yard", "to be continued, saved in the yard")
+	await _tap_action(&"nav_ok")
+	_check(hud.card.showing, "a press straight away doesn't choose")
+	await _frames(60)
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_ok")
+	await _frames(6)
+	_check(not hud.card.showing and not get_tree().paused and player.state == Player.State.NORMAL, "the cat can stay for a look round")
+	await _walk_to(33.0)
+	await _tap(&"move_up")
+	await _frames(2)
+	_check((game.current_room.find_child("YardFence", true, false) as WorldObject).saying().begins_with("Something moved"), "there's something past the fence")
+	await _frames(60)
+	_check(not game.crossing and game.current_room_id == "alley_yard", "and it's only the once")
+	# Loaded.
+	Saves.resume(1)
+	game.go_to_bed()
+	await _frames(4)
+	_check(WorldData.world == WorldData.STORY and game.current_room_id == "alley_yard" and player.is_asleep(), "a loaded game wakes in the yard")
+	_check(Saves.describe(1).contains("Alley"), "and says so in the menu (%s)" % Saves.describe(1))
+	GameState.restore(between)
+	game.go_to_bed()
+	await _frames(20)
+	await _tap(&"move_right")
+	await _until(func() -> bool: return game.crossing, 300)
+	await _frames(40)
+	await _tap_action(&"jump")
+	await _until(func() -> bool: return hud.card.showing, 200)
+	_check(hud.card.showing and game.current_room_id == "alley_yard", "one saved before the scene goes on to it, and a press skips it")
+	var exits := []
+	game.exit_to_title_scene = false
+	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
+	await _frames(60)
+	await _tap_action(&"nav_ok")
+	await _frames(6)
+	_check(exits.size() == 1 and not get_tree().paused, "or it's back to the title")
+	# What's not to be got at yet, with the cat as it is.
+	GameState.new_game()
+	var early := []
+	for g: Array in [["house_parlour", 35.0, 15, 9], ["house_landing", 8.5, 15, 9], ["house_landing", 33.0, 15, 4], ["house_dining", 22.0, 14, 4], ["house_dining", 33.0, 18, 5]]:
+		game.load_room(load(WorldData.room(g[0]).scene))
+		player.place_at(Vector2(g[1] * TILE, g[2] * TILE))
+		await _frames(6)
+		var low := player.global_position.y
+		var peak := low - await _jump_peak(false)
+		if peak <= g[3] * TILE:
+			early.append(g)
+	_check(early.is_empty(), "the gallery, the attic stairs and the high shelves are out of a single jump's reach %s" % str(early))
+	# The editor's simulator, by the story's own quests.
+	if OS.execute("python3", ["--version"]) == 0:
+		OS.set_environment("CAT_WORLD", "story")
+		_check(_simulator_agrees(200, 4, ""), "the simulator agrees about the story's quests")
+		OS.set_environment("CAT_WORLD", "test")
+		GameState.new_game()
+		GameState.coat = 0
+	# Every line of a lesson, whatever's being played with.
+	var scheme := ControlHints.scheme
+	var wide := []
+	for s: int in ControlHints.Scheme.values():
+		ControlHints.scheme = s as ControlHints.Scheme
+		for id: String in ["walk", "jump", "scratch", "map", "rest", "drop", "pounce", "urn"]:
+			for line in Lesson.words(QuestData.lesson(id).text).split("\n"):
+				if line.length() > 74 or line.contains("{"):
+					wide.append(line)
+	ControlHints.scheme = scheme
+	_check(wide.is_empty(), "lessons fit the screen on keyboard, gamepad and touch %s" % str(wide))
+	Saves.end()
+	Saves.erase(1)
+	banner.forget()
+	hud.notes.clear()
+	WorldData.use(WorldData.TEST)
+	QuestData.use()
+	GameState.new_game()
+
+
+func _breakable(id: String) -> Breakable:
+	var thing := game.current_room.find_child(id, true, false) as Breakable
+	return thing if thing != null and not thing.is_queued_for_deletion() else null
+
+
+func _thrown_out() -> ThrownOut:
+	var found := game.find_children("*", "ThrownOut", true, false)
+	return found[0] as ThrownOut if not found.is_empty() else null

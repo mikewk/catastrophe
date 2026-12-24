@@ -1,174 +1,92 @@
 {
 	"milestones": {
-		"house_welcome": "The house has taken the cat in",
-		"attic_quiet": "The attic is quiet again",
-		"song_finished": "Miss Ottoline's song is finished"
+		"thrown_out": "The cat's been thrown out of the house (the introduction's over)"
 	},
 	"items": {
-		"cheese": {
-			"name": "Piece of cheese",
-			"about": "Hard, orange and slightly dusty. Pip says that's the good kind."
-		},
-		"song_top": {
-			"name": "Torn music, top half",
-			"about": "The start of a tune, in brown ink. It stops in the middle of a bar."
-		},
-		"song_bottom": {
-			"name": "Torn music, bottom half",
-			"about": "The end of a tune. Someone has written 'slower here, you oaf' in the margin."
+		"sardines": {
+			"name": "A tin of sardines",
+			"icon": "max_heart",
+			"about": "Open, unguarded, and entirely your own idea.",
+			"gives": [{"type": "max_heart"}]
 		},
 		"cream": {
-			"name": "Saucer of cream",
-			"about": "Gone before anyone could ask whose it was.",
-			"gives": [{"type": "max_stamina", "amount": 5}]
+			"name": "The good cream",
+			"icon": "max_energy",
+			"about": "Somebody was saving this.",
+			"gives": [{"type": "max_energy", "amount": 25}]
 		}
 	},
-	"equipment": {
-		"bell_collar": {
-			"name": "Mouser's collar",
-			"slot": "collar",
-			"about": "Red leather and a brass bell with no clapper. It does nothing until equipment is built."
-		}
-	},
-	"foes": {
-		"attic_duke": {"name": "The Duke of the Attic", "creature": "rat_grey", "size": 2}
-	},
+	"equipment": {},
+	"foes": {},
 	"doors": {
-		"linen_room": {"locked": "Locked. It smells of lavender."}
+		"dining_door": {"locked": "Shut. It smells of silver polish."},
+		"dining_door_in": {"locked": "Shut, from the other side."},
+		"cellar_door": {"locked": "Shut. Something's dripping, a long way down."}
 	},
 	"objects": {
-		"music_piano": {"name": "The piano", "prompt": "play", "effect": "notes"}
+		"window": {"name": "The parlour window", "prompt": "look out", "says": ["Shut. The garden's right there, doing nothing.", "A bird. It knows you can't get out.", "Still shut."]},
+		"front_door": {"name": "The front door", "prompt": "look", "says": ["Locked. Bolted, top and bottom.", "The handle's up there. You're down here.", "You look at it. It stays shut."]},
+		"back_door": {"name": "The back door", "prompt": "look", "says": ["The cat flap's been screwed shut. Someone's met you.", "It smells of bins out there. Wonderful."]},
+		"alley_door": {"name": "The back door, from outside", "prompt": "look", "says": ["Shut. From this side, this time.", "You could go back in. You won't, but you could. You can't."]},
+		"yard_fence": {"name": "The yard's fence", "prompt": "listen", "says": ["Something moved, past the fence. Several somethings.", "Low voices. They stopped when you came over."]}
 	},
-	"spots": {
-		"hall_top": {"name": "The top of the hall"}
+	"breakables": {
+		"mantel_vase": {"name": "The blue vase", "art": "vase_blue", "shout": "What was THAT?"},
+		"landing_vase": {"name": "The green vase", "art": "vase_green", "shout": "That had better not be the green one!"},
+		"urn": {"name": "The urn", "art": "urn", "with": "pounce", "sturdy": "It rocked. It came back."},
+		"tea_chests": {"name": "The tea chests", "art": "crates", "with": "pounce", "sturdy": "Scratched. Still in the way.", "solid": true},
+		"teapot": {"name": "The teapot", "art": "teapot", "shout": "Was that the TEAPOT?"},
+		"portrait": {"name": "Great-Uncle Aubrey", "art": "portrait", "shout": "Aubrey?"}
+	},
+	"lessons": {
+		"walk": {"text": "{move}: move", "when": {"none": [{"room": "house_hall"}]}},
+		"jump": {"text": "{jump}: jump. Hold it to jump higher", "when": {"none": [{"room": "house_hall"}]}},
+		"scratch": {"text": "{attack}: scratch\nWith {up}: scratch upwards", "when": {"step": {"bad_cat": "first"}}},
+		"map": {"text": "{pause}: the map, and your journal", "when": {"step": {"bad_cat": "second"}}},
+		"rest": {"text": "{up} at a cat bed: rest\nIt makes you well again, and saves the game", "when": {"none": [{"flag": "rested:house_landing"}]}},
+		"drop": {"text": "Hold {down} and press {jump}: drop through a hatch or a shelf", "when": {"none": [{"flag": "broke:landing_vase"}]}},
+		"pounce": {"text": "Jump, then hold {down} and press {special}: Pounce", "when": {"none": [{"flag": "broke:tea_chests"}]}},
+		"urn": {"text": "Get above it, then Pounce: {down} and {special} in mid-air", "when": {"none": [{"flag": "broke:urn"}]}}
 	},
 	"quests": {
-		"introduction": {
-			"title": "A Proper Introduction",
-			"about": "Barnaby says nobody new counts until Pip has met them. Pip lives in the pantry.",
-			"start": {"npc": "barnaby"},
+		"bad_cat": {
+			"title": "Bad Cat",
+			"about": "Biscuit says the front door opens for good dogs, slowly, and for bad cats, all at once. You haven't the patience to be a good dog.",
+			"start": {"npc": "biscuit"},
 			"steps": [
 				{
-					"id": "meet",
+					"id": "first",
 					"objectives": [
-						{"id": "pantry", "type": "room", "room": "test_world_pantry", "text": "Find the pantry", "hint": "Down to the hall, then through the kitchen"},
-						{"id": "pip", "type": "talk", "npc": "pip", "text": "Talk to Pip"}
+						{"id": "blue", "type": "break", "breakable": "mantel_vase", "text": "Knock over the blue vase in the parlour", "hint": "On the mantelpiece. One jump up"}
+					]
+				},
+				{
+					"id": "report",
+					"objectives": [
+						{"id": "tell", "type": "talk", "npc": "biscuit", "text": "Tell Biscuit"}
+					]
+				},
+				{
+					"id": "second",
+					"objectives": [
+						{"id": "rest", "type": "use", "flag": "rested:house_landing", "text": "Rest in the cat bed upstairs", "hint": "Up the shelves in the hall"},
+						{"id": "green", "type": "break", "breakable": "landing_vase", "text": "Knock over the green vase on the landing", "hint": "In the linen cupboard. The way in's the hatch on top"}
+					]
+				},
+				{
+					"id": "report_again",
+					"objectives": [
+						{"id": "tell_again", "type": "talk", "npc": "biscuit", "text": "Tell Biscuit"}
+					]
+				},
+				{
+					"id": "third",
+					"objectives": [
+						{"id": "urn", "type": "break", "breakable": "urn", "text": "Pounce on the urn in the dining room", "hint": "Down through the kitchen. It's too heavy to scratch over"}
 					]
 				}
 			],
-			"rewards": [{"type": "milestone", "id": "house_welcome", "text": "The house knows you now"}]
-		},
-		"crumbs": {
-			"title": "Crumbs",
-			"about": "Pip dropped three pieces of cheese while being chased. Pip would like them back, and would not like to discuss the chase.",
-			"needs": {"quest": {"introduction": "done"}},
-			"start": {"npc": "pip"},
-			"steps": [
-				{
-					"id": "gather",
-					"objectives": [
-						{"id": "cheese", "type": "item", "item": "cheese", "count": 3, "text": "Find Pip's cheese", "hint": "The pantry, the kitchen and the hall, up where rats can't be bothered to climb"},
-						{"id": "rats", "type": "defeat", "creature": "rat", "count": 5, "text": "Defeat rats", "optional": true}
-					]
-				},
-				{
-					"id": "return",
-					"objectives": [
-						{"id": "bring", "type": "deliver", "item": "cheese", "count": 3, "npc": "pip", "text": "Take the cheese to Pip"}
-					]
-				}
-			],
-			"rewards": [{"type": "max_energy", "amount": 25}],
-			"bonus": [{"type": "max_stamina", "amount": 5}]
-		},
-		"attic": {
-			"title": "The Thing in the Attic",
-			"about": "Something large lives in the attic. Mrs. Tulk would like it to live somewhere else.",
-			"needs": {"quest": {"introduction": "done"}},
-			"start": {"npc": "mrs_tulk"},
-			"steps": [
-				{
-					"id": "climb",
-					"objectives": [
-						{"id": "reach", "type": "room", "room": "test_world_attic", "text": "Reach the attic", "hint": "Up the back stairs, or past the study. Both need a second jump"}
-					]
-				},
-				{
-					"id": "duke",
-					"objectives": [
-						{"id": "duke", "type": "foe", "foe": "attic_duke", "text": "Defeat the Duke of the Attic", "hint": "He holds court on the high shelf"}
-					]
-				}
-			],
-			"hand_in": "mrs_tulk",
-			"rewards": [
-				{"type": "equipment", "id": "bell_collar"},
-				{"type": "open", "door": "linen_room", "text": "The linen room door is open, in the hall"},
-				{"type": "milestone", "id": "attic_quiet"}
-			]
-		},
-		"song": {
-			"title": "Unfinished Song",
-			"about": "Half a sheet of music, torn across. The piano in the music room has been waiting for the rest.",
-			"start": {"item": "song_top"},
-			"steps": [
-				{
-					"id": "halves",
-					"objectives": [
-						{"id": "bottom", "type": "item", "item": "song_bottom", "text": "Find the other half", "hint": "Paper blows about. The back stairs are draughty"}
-					]
-				},
-				{
-					"id": "play",
-					"objectives": [
-						{"id": "piano", "type": "use", "object": "music_piano", "text": "Play the piano"}
-					]
-				},
-				{
-					"id": "listen",
-					"objectives": [
-						{"id": "ghost", "type": "talk", "npc": "ottoline", "text": "Talk to whoever that is"}
-					]
-				}
-			],
-			"rewards": [{"type": "max_heart"}, {"type": "milestone", "id": "song_finished"}]
-		},
-		"rounds": {
-			"title": "The Rounds",
-			"about": "Barnaby used to walk the whole house every night. He has decided that this still happens, and that you do it.",
-			"needs": {"quest": {"introduction": "done"}},
-			"start": {"npc": "barnaby"},
-			"steps": [
-				{
-					"id": "walk",
-					"objectives": [
-						{"id": "rooms", "type": "explore", "what": "rooms", "zone": "house", "count": 8, "text": "Look into rooms of the house", "hint": "Up, down and sideways. The attic counts"},
-						{"id": "beds", "type": "explore", "what": "beds", "count": 2, "text": "Find cat beds", "optional": true}
-					]
-				},
-				{
-					"id": "look",
-					"objectives": [
-						{"id": "top", "type": "spot", "spot": "hall_top", "text": "Climb to the top of the hall", "hint": "The shelf above the last shelf"}
-					]
-				},
-				{
-					"id": "tidy",
-					"objectives": [
-						{"id": "rats", "type": "defeat", "either": "tidy", "creature": "rat", "count": 2, "with": "pounce", "text": "Pounce on rats", "hint": "In the air, down and special"},
-						{"id": "spiders", "type": "defeat", "either": "tidy", "creature": "spider", "zone": "house", "count": 3, "text": "Defeat spiders in the house", "hint": "However you like"}
-					]
-				}
-			],
-			"hand_in": "barnaby",
-			"rewards": [
-				{"type": "choice", "of": [
-					{"type": "stamina_regen", "amount": 25},
-					{"type": "stamina_cost", "amount": 10},
-					{"type": "max_energy", "amount": 25}
-				]}
-			],
-			"bonus": [{"type": "reveal", "zone": "basement", "text": "Barnaby's map of the cellar"}]
+			"rewards": [{"type": "milestone", "id": "thrown_out", "text": "Everyone's attention"}]
 		}
 	}
 }

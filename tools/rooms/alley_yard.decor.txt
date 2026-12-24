@@ -1,0 +1,27 @@
+# Out. The yard behind the house, where the introduction ends.
+tileset alley
+background alley
+wallpaper BrickBack 3 6 13 21
+wallpaper BrickStained 14 12 22 21
+BackDoor 6 21
+object alley_door 6 21 36
+WindowBarred 10 12
+AirCon 4 9
+DrainPipe 13 13
+DrainPipe 13 21
+DumpsterOpen 11 21 4 0
+TrashBags 16 21
+TrashBags 14 21 6 0
+FishBones 18 21
+Newspaper 20 21
+bed 22 21
+BoxStack 25 21
+Puddle 28 21
+Fence 30 21
+Fence 33 21
+TrashCanTipped 32 21
+Tyres 35 21 -8 0
+Poster 18 16
+StreetLamp 27 21
+Bottle 24 21
+object yard_fence 33 21 60

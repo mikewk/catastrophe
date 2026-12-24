@@ -14,6 +14,9 @@ signal room_changed(room_id: String)
 signal entered_through(room_id: String, portal_id: String)
 
 @export var start_room: PackedScene
+## The world it's in (WorldData.use). A game gone on with (`resume`) is in
+## whichever it was saved in.
+@export_enum("story", "test") var world := WorldData.STORY
 ## With the test tools on, F4 (and LB / RB with the debug controls on) go
 ## through the test rooms. Off for a game started with New Game: its world
 ## isn't one of them (the other debug controls still work).
@@ -90,18 +93,22 @@ func _ready() -> void:
 	hud.map_screen.game = self
 	hud.travel_map.game = self
 	hud.quest_banner.game = self
+	hud.lesson.game = self
+	hud.card.left.connect(exit_to_title)
 	hud.bed_menu.closed.connect(close_bed_menu)
 	hud.bed_menu.travel_chosen.connect(_open_travel_map)
 	hud.travel_map.closed.connect(_close_travel_map)
 	hud.travel_map.travel_confirmed.connect(travel)
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
+	WorldData.use(world)
 	GameState.new_game()
 	hud.notes.clear()
 	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
 		GameState.unlock_all_abilities()
 	Saves.slot = 0
 	if save_slot > 0 and resume and Saves.resume(save_slot):
+		start_room = load(WorldData.START[WorldData.world])
 		go_to_bed()
 		return
 	load_room(start_room)
@@ -180,9 +187,59 @@ func _physics_process(_delta: float) -> void:
 		return
 	if player.is_out_of_play():
 		return
+	if _is_time_to_go():
+		_throw_out()
+		return
 	var exit := _portal_exit()
 	if not exit.is_empty():
 		_cross(exit)
+
+
+## The introduction's end, in the story: once the last vase is broken
+## (milestone THROWN_OUT) and there's nothing more to be said about it, the
+## cat's caught, and put out in the yard. It's noted as done by a world flag,
+## so a game saved in between goes on to it when it's loaded.
+const THROWN_OUT := "thrown_out"
+const THROWN_FLAG := "scene:thrown_out"
+const YARD := "alley_yard"
+var _aftermath := 0.0
+
+
+func _is_time_to_go() -> bool:
+	if not Quests.milestones.has(THROWN_OUT) or GameState.has_world_flag(THROWN_FLAG) or not WorldData.has_room(YARD):
+		_aftermath = 0.0
+		return false
+	if hud.quest_banner.is_busy():
+		return false
+	_aftermath += get_physics_process_delta_time()
+	return _aftermath >= 0.6 and player.is_on_floor()
+
+
+func _throw_out() -> void:
+	crossing = true
+	get_tree().paused = true
+	hud.notes.clear()
+	var layer := CanvasLayer.new()
+	layer.layer = 80
+	add_child(layer)
+	var scene := ThrownOut.new()
+	layer.add_child(scene)
+	await scene.covered
+	# It's outside from now on, saved game and all: the box in the yard's
+	# where it wakes.
+	GameState.set_world_flag(THROWN_FLAG)
+	GameState.find_bed(YARD)
+	GameState.current_bed = YARD
+	GameState.refill()
+	load_room(load(WorldData.room(YARD).scene))
+	Saves.save_now()
+	await get_tree().process_frame
+	scene.lift()
+	await scene.finished
+	layer.queue_free()
+	get_tree().paused = false
+	crossing = false
+	hud.card.open("TO BE CONTINUED", "Out at last. Something's moving, past the fence.")
 
 
 ## The portal the cat's passing out through, if any: {side, portal, along}
@@ -482,7 +539,7 @@ func _on_respawned() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if crossing or hud.banner.showing or hud.quest_banner.showing or hud.dialogue.showing or in_bed_menu():
+	if crossing or hud.banner.showing or hud.quest_banner.showing or hud.dialogue.showing or hud.card.showing or in_bed_menu():
 		return
 	if GameState.test_tools_enabled() and not get_tree().paused and _quest_debug(event):
 		get_viewport().set_input_as_handled()

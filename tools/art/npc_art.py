@@ -682,6 +682,145 @@ def door():
     return img
 
 
+# --- Biscuit -----------------------------------------------------------------------
+
+DOG = {
+    "tan": rgb("c07c42"), "tan_l": rgb("dba065"), "tan_d": rgb("8f5630"), "ear": rgb("8a4d2a"), "ear_d": rgb("693820"), "ear_l": rgb("a76238"),
+    "black": rgb("4a3634"), "black_d": rgb("33262a"), "white": rgb("f5ebda"), "white_d": rgb("d3c2ae"), "nose": rgb("241a20"), "nose_l": rgb("5c4a54"),
+    "eye": rgb("2c1a18"), "lid": rgb("c8625a"), "wick": rgb("c08c54"), "wick_d": rgb("8f6238"), "wick_l": rgb("dcb27c"),
+    "quilt": rgb("54709c"), "quilt_l": rgb("7c9ac4"), "tag": rgb("ecc25c"), "band": rgb("a83c40"),
+}
+
+
+def biscuit_body(breath=0, tail=0, mouth=0, blink=False, up=0):
+    """An old basset hound, spilling out of a basket that fitted him once.
+    `up`: his head lifted, this many pixels."""
+    c = DOG
+    w, h = 68, 40
+    img = new(w, h)
+    # The tail, over the basket's far end.
+    tip = [(63, 8), (65, 11), (61, 6)][tail]
+    line = ImageDraw.Draw(img)
+    line.line([(55, 20), (60, 15), tip], fill=c["black"], width=3)
+    put(img, [tip, (tip[0], tip[1] + 1), (tip[0] - 1, tip[1])], c["white"])
+    # The long back, his haunch, and a tan flank under the saddle.
+    y0 = 13 - breath
+    oval(img, 18, y0, 60, 36, c["tan"])
+    poly(img, [(20, y0 + 6), (28, y0 + 1), (46, y0), (56, y0 + 4), (59, y0 + 11), (48, y0 + 12), (30, y0 + 11), (20, y0 + 12)], c["black"])
+    put(img, [(x, y0 + 1) for x in range(32, 46)], rgb("6a504a"))
+    oval(img, 45, 18, 60, 36, c["tan"])
+    put(img, [(46, 23), (46, 24), (45, 25), (45, 26), (46, 21), (47, 20), (48, 19)], c["tan_d"])
+    img = outlined(img)
+    # The basket's front, and the quilt hanging out of it.
+    b = new(w, h)
+    poly(b, [(12, 27), (66, 27), (62, 39), (16, 39)], c["wick"])
+    for y in range(28, 40):
+        for x in range(w):
+            if b.getpixel((x, y))[3]:
+                if (x // 3 + (y // 2)) % 2 == 0:
+                    b.putpixel((x, y), c["wick_l"] if y < 32 else c["wick"])
+                elif (x + y) % 3 == 0:
+                    b.putpixel((x, y), c["wick_d"])
+    box(b, 11, 26, 66, 28, c["wick_l"])
+    put(b, [(x, 28) for x in range(11, 67)] + [(x, 26) for x in range(13, 66, 4)], c["wick_d"])
+    poly(b, [(34, 26), (47, 26), (48, 35), (44, 33), (40, 36), (36, 33), (33, 35)], c["quilt"])
+    for x, y in ((36, 28), (40, 30), (44, 28), (37, 32), (43, 32)):
+        put(b, [(x, y), (x + 1, y)], c["quilt_l"])
+    img.alpha_composite(outlined(b))
+    # The front paws, hanging over the edge.
+    for x in (13, 21):
+        p = new(w, h)
+        oval(p, x, 24, x + 8, 31, c["white"])
+        put(p, [(x + 2, 30), (x + 5, 30), (x + 2, 29), (x + 5, 29)], c["white_d"])
+        img.alpha_composite(outlined(p))
+    # The head, resting on them.
+    f = new(w, h)
+    oval(f, 8, 6, 28, 24, c["tan"])
+    oval(f, 12, 5, 27, 15, c["tan_l"])
+    poly(f, [(14, 5), (18, 5), (15, 14), (12, 14)], c["white"])  # the blaze
+    oval(f, 1, 13, 18, 25, c["white"])
+    put(f, [(4, 17), (6, 19), (5, 21), (8, 17), (9, 20)], c["white_d"])
+    if mouth:
+        box(f, 4, 25, 14, 25 + mouth, c["white_d"])
+        box(f, 5, 24, 13, 24 + mouth, MOUTH)
+        if mouth > 1:
+            box(f, 6, 25, 11, 26, TONGUE)
+    oval(f, 1, 19, 17, 25, c["white"])  # the jowl, over it
+    put(f, [(x, 25) for x in range(5, 14)] + [(15, 24), (16, 23), (3, 24)], c["white_d"])
+    oval(f, 0, 12, 6, 17, c["nose"])
+    put(f, [(2, 13), (3, 13)], c["nose_l"])
+    f = outlined(f)
+    if blink:
+        put(f, [(11, 12), (12, 13), (13, 13), (14, 12)], c["eye"])
+    else:
+        box(f, 11, 11, 13, 13, c["eye"])
+        put(f, [(11, 11)], c["white"])
+        put(f, [(10, 10), (11, 9), (12, 9), (13, 9), (14, 10)], c["tan_d"])
+        put(f, [(11, 14), (12, 14), (13, 14)], c["lid"])
+    put(f, [(15, 7), (16, 7), (17, 8)], c["tan_d"])  # a worried brow
+    # An ear like a sock.
+    e = new(w, h)
+    poly(e, [(20, 7), (27, 8), (31, 16), (32, 27), (28, 32), (22, 31), (20, 24), (21, 15)], c["ear"])
+    poly(e, [(27, 9), (31, 16), (32, 27), (28, 32), (27, 24)], c["ear_d"])
+    put(e, [(21, 9), (22, 10), (22, 12), (23, 14), (22, 16), (22, 18)], c["ear_l"])
+    f.alpha_composite(outlined(e))
+    img.alpha_composite(shifted(f, 0, -up) if up else f)
+    return img
+
+
+def biscuit():
+    w, h = 68, 40
+    idle = [biscuit_body(), biscuit_body(), biscuit_body(1), biscuit_body(1, 1), biscuit_body(0, 0), biscuit_body(0, 2), biscuit_body(1, blink=True), biscuit_body(1)]
+    talk = [biscuit_body(), biscuit_body(mouth=1), biscuit_body(mouth=2, tail=1), biscuit_body(mouth=1, tail=2)]
+    react = [biscuit_body(up=3, tail=1), biscuit_body(up=4, mouth=1, tail=2), biscuit_body(up=2, tail=1), biscuit_body()]
+    save(sheet([idle, talk, react], w, h), "biscuit")
+
+    def head(mood, kind):
+        c = DOG
+        img = new(HEAD, HEAD)
+        # Both ears behind, the skull, and a collar with a biscuit on it.
+        box(img, 8, 20, 21, 23, c["tan"])
+        oval(img, 5, 1, 19, 16, c["tan"])
+        oval(img, 7, 1, 18, 9, c["tan_l"])
+        poly(img, [(10, 1), (13, 1), (11, 9), (8, 9)], c["white"])
+        oval(img, 1, 9, 16, 20, c["white"])
+        if kind == 3:
+            box(img, 4, 19, 13, 22, MOUTH)
+            box(img, 6, 21, 11, 22, TONGUE)
+        elif kind == 2:
+            box(img, 4, 19, 12, 20, MOUTH)
+        oval(img, 1, 13, 15, 19, c["white"])
+        img = outlined(img)
+        put(img, [(4, 13), (6, 15), (5, 17), (9, 13), (10, 16)], c["white_d"])
+        oval(img, 1, 8, 7, 13, c["nose"])
+        put(img, [(3, 9), (4, 9)], c["nose_l"])
+        put(img, [(4, 14), (4, 15), (4, 16)], c["white_d"])
+        # The near ear.
+        e = new(HEAD, HEAD)
+        poly(e, [(16, 3), (20, 5), (22, 12), (22, 20), (19, 22), (16, 20), (15, 12)], c["ear"])
+        poly(e, [(20, 6), (22, 12), (22, 20), (19, 22), (19, 14)], c["ear_d"])
+        put(e, [(16, 6), (17, 8), (16, 10), (17, 12)], c["ear_l"])
+        img.alpha_composite(outlined(e))
+        box(img, 9, 21, 15, 22, c["band"])
+        put(img, [(11, 23), (12, 23), (12, 22)], c["tag"])
+        # The eye: heavy, hopeful.
+        if mood == "happy":
+            put(img, [(9, 7), (10, 6), (11, 6), (12, 7)], c["eye"])
+        elif kind == 1:
+            put(img, [(9, 6), (10, 7), (11, 7), (12, 6)], c["eye"])
+        else:
+            box(img, 9, 5, 11, 7, c["eye"])
+            put(img, [(9, 5)], c["white"])
+            put(img, [(9, 8), (10, 8), (11, 8)], c["lid"])
+        if mood == "cross":  # as near as he gets: grave
+            put(img, [(8, 4), (9, 4), (10, 3), (11, 3), (12, 3)], c["tan_d"])
+        else:
+            put(img, [(9, 3), (10, 2), (11, 2), (12, 3)], c["tan_d"])
+        return img
+
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "biscuit_head")
+
+
 def main():
     idles = {name: Image.open(os.path.join(CATS, folder, "IDLE.png")).convert("RGBA") for name, folder in (("sam", ""), ("rosie", "tuxedo"))}
     for name, idle in idles.items():
@@ -690,6 +829,7 @@ def main():
     pip()
     tulk()
     ottoline()
+    biscuit()
     for name, rows in MARKS.items():
         save(grid(rows, PAL), "mark_" + name)
     save(door(), "door")

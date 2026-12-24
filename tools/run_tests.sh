@@ -13,7 +13,8 @@
 # A full run (and any smoke run) first checks the world with
 # `python3 tools/world.py check`: no problems in tools/world/world.json, and
 # data/world.json up to date with it and the room maps; and the quests with
-# `python3 tools/quests.py check`.
+# `python3 tools/quests.py check`, for the story and the test world
+# (`--world test`).
 #
 # For a small change (one enemy type, one mechanic), run just its section;
 # run everything when a change reaches into shared code or several files.
@@ -86,8 +87,11 @@ world() {
 		echo "  (python3 not found: world not checked)"
 		return 0
 	fi
-	python3 tools/world.py check; local w=$?
-	python3 tools/quests.py check || w=1
+	local w=0 which
+	for which in story test; do
+		python3 tools/world.py check --world "$which" || w=1
+		python3 tools/quests.py check --world "$which" || w=1
+	done
 	return $w
 }
 

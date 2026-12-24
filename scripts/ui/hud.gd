@@ -20,6 +20,10 @@ var banner: AbilityBanner
 var dialogue: DialogueBox
 var notes: QuestNotes
 var quest_banner: QuestBanner
+## The control being taught where the cat is.
+var lesson: LessonPrompt
+## The end of the story so far.
+var card: ChapterCard
 
 
 var _hint_text := ""
@@ -38,6 +42,9 @@ func _ready() -> void:
 	travel_map = TravelMap.new()
 	travel_map.name = "TravelMap"
 	add_child(travel_map)
+	lesson = LessonPrompt.new()
+	lesson.name = "Lesson"
+	add_child(lesson)
 	notes = QuestNotes.new()
 	notes.name = "QuestNotes"
 	add_child(notes)
@@ -50,6 +57,9 @@ func _ready() -> void:
 	banner = AbilityBanner.new()
 	banner.name = "AbilityBanner"
 	add_child(banner)
+	card = ChapterCard.new()
+	card.name = "ChapterCard"
+	add_child(card)
 	_toggles = Label.new()
 	_toggles.name = "DebugToggles"
 	# Under the hearts and energy, clear of the room's help text.

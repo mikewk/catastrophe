@@ -1,0 +1,41 @@
+# Upstairs: a cat bed (the first one), shut bedrooms, and a linen cupboard
+# with a hatch in its top, where the second vase is.
+tileset house
+background house
+wallpaper Floral 1 1 38 29
+wallpaper Dado 1 30 38 30
+wallpaper Panelling 1 31 38 32
+wallpaper Panelling 6 16 16 19
+ground Carpet 1 33 23 33
+ground Carpet 28 33 38 33
+ground Carpet 1 15 8 15
+ground Carpet 13 15 25 15
+InnerDoor 4 32
+InnerDoor 12 32
+Landscape 8 27
+StillLife 16 27
+bed 19 32
+PlantStand 22 32
+Sconce 8 24
+Sconce 20 25
+# The window over the stairs.
+wallpaper none 33 13 34 15
+SashWindow 33 15 8 8
+Sunbeam 33 24 8 0
+HallTable 37 32 -4 0
+Pendant 20 3 0 4
+Pendant 29 3 0 4
+GrandfatherClock 22 14
+CoatStand 18 14
+Sconce 14 9
+Landscape 19 7
+# In the linen cupboard.
+breakable landing_vase 14 19
+CatBasket 7 19
+# The attic stairs start six tiles up (Double Jump), with a treat on the way;
+# the skylight shelf's further than that by far (High Pounce, one day).
+InnerDoor 2 8
+item sardines 6 8
+Globe 34 3
+lesson rest 14 24 10 9
+lesson drop 6 10 12 5

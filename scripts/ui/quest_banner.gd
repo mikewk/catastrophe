@@ -119,6 +119,11 @@ func _clear() -> void:
 	list = null
 
 
+## Whether it's showing, or about to.
+func is_busy() -> bool:
+	return showing or not _waiting.is_empty() or not Quests.owed.is_empty()
+
+
 func _show() -> void:
 	_time = 0.0
 	_closing = 0.0
