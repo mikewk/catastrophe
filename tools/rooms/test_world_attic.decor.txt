@@ -31,3 +31,6 @@ enemy imp_ember 25 8
 enemy ghost_pale 40 10
 # On the left, clear of the enemies.
 bed 8 21
+# The Duke of the Attic, on the high shelf: the house's named enemy, until
+# there are bosses.
+enemy rat_grey 18 8 ultra named attic_duke

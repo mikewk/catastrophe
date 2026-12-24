@@ -23,8 +23,8 @@ extends Control
 ## of - / + nudges it, easing in). On a touchscreen,
 ## one finger drags it and two pinch to zoom (only touches begun on the map:
 ## a thumb still on the joystick from before doesn't move it). At the bottom, a
-## small menu (a MenuList, the title screen's controls): Continue, or Exit
-## to the title screen.
+## small menu (a MenuList, the title screen's controls): Continue, the
+## Journal, Options, or Exit to the title screen.
 
 signal continue_chosen
 signal exit_chosen
@@ -61,6 +61,8 @@ const LINK := Color(0.95, 0.92, 0.85, 0.75)
 const BED := preload("res://assets/ui/map_bed.png")
 const BED_GOLD := preload("res://assets/ui/map_bed_gold.png")
 const GOLD := Color(1.0, 0.84, 0.36)
+## Where a quest goes next, and where one can be handed in.
+const QUEST_MARKS := {"part": preload("res://assets/npcs/mark_part.png"), "ready": preload("res://assets/npcs/mark_ready.png")}
 ## The marks are drawn at 2x from this far zoomed in.
 const BED_BIG_FROM := 20.0
 
@@ -73,6 +75,7 @@ var zoom_target := START_SCALE
 var center := Vector2.ZERO
 var menu: MenuList
 var options: OptionsMenu
+var journal: Journal
 var _time := 0.0
 
 var _dragging := false
@@ -95,14 +98,18 @@ func _ready() -> void:
 
 
 func _make_menu() -> void:
-	menu = MenuList.new(["Continue", "Options", "Exit"], 8, 16.0)
+	menu = MenuList.new(["Continue", "Journal", "Options", "Exit"], 8, 16.0)
 	add_child(menu)
 	options = OptionsMenu.new()
 	add_child(options)
+	journal = Journal.new()
+	add_child(journal)
 	menu.chosen.connect(func(i: int) -> void:
 			if i == 0:
 				continue_chosen.emit()
 			elif i == 1:
+				journal.open(menu)
+			elif i == 2:
 				options.open(menu)
 			else:
 				exit_chosen.emit())
@@ -134,15 +141,18 @@ func open() -> void:
 
 
 func close() -> void:
-	if _options_open():
+	if options != null and options.visible:
 		options.close()
+	if journal != null and journal.visible:
+		journal.close()
 	visible = false
 	_dragging = false
 	_touches.clear()
 
 
+## Whether the options or the journal are up over it.
 func _options_open() -> bool:
-	return options != null and options.visible
+	return (options != null and options.visible) or (journal != null and journal.visible)
 
 
 ## Where the cat is on the world grid (in cells), or null if its room isn't
@@ -323,6 +333,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKDROP)
 	draw_rooms()
 	_draw_beds()
+	_draw_quests()
 	_draw_cat()
 	_draw_heading()
 
@@ -386,6 +397,31 @@ func draw_rooms() -> void:
 func _draw_beds() -> void:
 	for id: String in bed_marks():
 		_draw_bed(id)
+
+
+## Where the quests under way have the cat go next, in rooms it's been in:
+## [[mark, where on the screen], ...]. A quest that's ready to hand in marks
+## who it's for.
+func quest_marks() -> Array:
+	var out := []
+	var taken := {}
+	for id: String in Quests.begun([Quests.READY, Quests.ACTIVE]):
+		for m: Array in Quests.marked_rooms(id):
+			if not GameState.visited_rooms.has(m[0]) or not WorldData.has_room(m[0]) or taken.has(m):
+				continue
+			taken[m] = true
+			var kind := "part"
+			if Quests.state(id) == Quests.READY or (m[1] == "npcs" and Talks.mark(m[2]) == "ready"):
+				kind = "ready"
+			out.append([kind, to_screen(WorldData.thing_point(m[0], m[1], m[2]))])
+	return out
+
+
+func _draw_quests() -> void:
+	for m: Array in quest_marks():
+		var mark: Texture2D = QUEST_MARKS[m[0]]
+		var bob := roundf(sin(_time * 4.0))
+		draw_texture(mark, (m[1] - Vector2(mark.get_width() / 2.0, mark.get_height() + bob)).round())
 
 
 ## The cat, blinking.

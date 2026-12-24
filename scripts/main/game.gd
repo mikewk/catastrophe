@@ -89,6 +89,7 @@ func _ready() -> void:
 	player.bed_menu_wanted.connect(open_bed_menu)
 	hud.map_screen.game = self
 	hud.travel_map.game = self
+	hud.quest_banner.game = self
 	hud.bed_menu.closed.connect(close_bed_menu)
 	hud.bed_menu.travel_chosen.connect(_open_travel_map)
 	hud.travel_map.closed.connect(_close_travel_map)
@@ -96,6 +97,7 @@ func _ready() -> void:
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
 	GameState.new_game()
+	hud.notes.clear()
 	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
 		GameState.unlock_all_abilities()
 	Saves.slot = 0
@@ -133,8 +135,11 @@ func _swap_room(room_scene: PackedScene) -> void:
 	player.set_camera_limits(current_room.get_bounds())
 	for bed in current_room.find_children("*", "CatBed", true, false):
 		(bed as CatBed).rest_wanted.connect(rest)
+	for npc in current_room.find_children("*", "Npc", true, false):
+		(npc as Npc).talk_wanted.connect(talk)
 	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
 	GameState.visit_room(current_room_id)
+	Quests.enter_room(current_room_id)
 	room_changed.emit(current_room_id)
 
 
@@ -149,10 +154,24 @@ func _leave_out_beaten() -> void:
 	var id := current_room_id
 	for enemy: Enemy in current_room.find_children("*", "Enemy", true, false):
 		var enemy_name := String(current_room.get_path_to(enemy))
-		if GameState.is_enemy_beaten(id, enemy_name):
+		var foe: String = (enemy as BestiaryEnemy).foe_id if enemy is BestiaryEnemy else ""
+		if GameState.is_enemy_beaten(id, enemy_name) or (foe != "" and GameState.has_world_flag(Quests.FOE_FLAG + foe)):
 			enemy.free()  # it's not in the tree yet
 		else:
 			enemy.defeated.connect(GameState.beat_enemy.bind(id, enemy_name))
+			if enemy is BestiaryEnemy:
+				enemy.defeated.connect(Quests.beat.bind((enemy as BestiaryEnemy).creature_id, foe))
+
+
+## A conversation with an NPC, the game held still (the DialogueBox).
+func talk(npc: Npc) -> void:
+	if crossing or get_tree().paused:
+		return
+	var what := Talks.pick(npc.npc_id)
+	if what.is_empty():
+		npc.pop("...")
+		return
+	hud.dialogue.open(npc, player, what)
 
 
 func _physics_process(_delta: float) -> void:
@@ -462,7 +481,10 @@ func _on_respawned() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if crossing or hud.banner.showing or in_bed_menu():
+	if crossing or hud.banner.showing or hud.quest_banner.showing or hud.dialogue.showing or in_bed_menu():
+		return
+	if GameState.test_tools_enabled() and not get_tree().paused and _quest_debug(event):
+		get_viewport().set_input_as_handled()
 		return
 	if GameState.test_tools_enabled() and not get_tree().paused:
 		var step := _test_room_step(event) if test_rooms else 0
@@ -532,6 +554,32 @@ static func _test_room_step(event: InputEvent) -> int:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F4:
 		return -1 if event.shift_pressed else 1
 	return 0
+
+
+## Quests' debug controls, in the world's rooms: F6 / Shift+F6 (or, with the
+## debug controls on, D-pad right / left) picks the next / previous quest, F5
+## (D-pad up) starts it, does what its step asks or hands it in, and F7
+## (D-pad down) forgets it. (The AI arena has other uses for them.)
+func _quest_debug(event: InputEvent) -> bool:
+	if current_room_id == "":
+		return false
+	var what := ""
+	if GameState.debug_controls and event is InputEventJoypadButton and event.pressed:
+		what = {JOY_BUTTON_DPAD_UP: "step", JOY_BUTTON_DPAD_DOWN: "reset", JOY_BUTTON_DPAD_RIGHT: "next", JOY_BUTTON_DPAD_LEFT: "previous"}.get(event.button_index, "")
+	elif event is InputEventKey and event.pressed and not event.echo:
+		what = {KEY_F5: "step", KEY_F6: "previous" if event.shift_pressed else "next", KEY_F7: "reset"}.get(event.physical_keycode, "")
+	match what:
+		"":
+			return false
+		"step":
+			Quests.debug_step()
+		"reset":
+			Quests.debug_reset()
+		"next", "previous":
+			Quests.debug_pick(1 if what == "next" else -1)
+	hud.notes.clear()
+	hud.say(Quests.debug_text())
+	return true
 
 
 ## Defeats every enemy in the room (even ones that can't be hurt).

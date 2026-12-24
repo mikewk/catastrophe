@@ -96,6 +96,18 @@
         2
       ]
     },
+    "test_world_linen": {
+      "name": "Linen room",
+      "zone": "house",
+      "pos": [
+        -3,
+        5
+      ],
+      "size": [
+        2,
+        1
+      ]
+    },
     "test_world_pantry": {
       "name": "Pantry",
       "zone": "house",

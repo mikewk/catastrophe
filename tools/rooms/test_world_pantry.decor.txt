@@ -15,3 +15,6 @@ Chair 10 10
 WallClock 16 5
 enemy slime_green 16 10
 enemy imp_ember 14 4
+# Pip, and one of the pieces of cheese.
+npc pip 7 10
+item cheese 5 3

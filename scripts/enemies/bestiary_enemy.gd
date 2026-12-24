@@ -58,6 +58,9 @@ const ART_SCALE := {
 ## Drawn (and sized) this much bigger or smaller than usual: a jelly_venom's
 ## smaller splits.
 @export var size_scale := 1.0
+## A named enemy's id (data/quests.json, "foes"): its name shows over it, and
+## once beaten it never comes back.
+@export var foe_id := ""
 
 ## Opaque area of each creature's first idle frame, shared between instances.
 static var _bounds_cache: Dictionary[String, Rect2] = {}
@@ -115,6 +118,8 @@ func _ready() -> void:
 	_home = global_position
 	_bob_time = randf() * TAU
 	facing = -1 if randf() < 0.5 else 1
+	if foe_id != "":
+		size_scale = float(QuestData.foe(foe_id).get("size", 1.0))
 
 	var frames := Bestiary.load_frames(creature_id)
 	if frames == null:
@@ -146,6 +151,13 @@ func _ready() -> void:
 	_set_box($ContactHitbox/CollisionShape2D, art_size * 0.6, false, art_size.y)
 
 	super._ready()
+	if foe_id != "":
+		# Its name, over its health bar.
+		var label := PixelText.new(QuestData.foe(foe_id).get("name", ""), 8, Color("ffcf6a"))
+		label.position = Vector2(-roundf(label.size.x / 2.0), -art_size.y - 24.0)
+		label.z_index = 4
+		add_child(label)
+		defeated.connect(label.hide)
 	var type := creature_id.get_slice("_", 0)
 	if AI_SCRIPTS.has(type):
 		ai = load(AI_SCRIPTS[type]).new()

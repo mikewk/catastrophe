@@ -27,3 +27,6 @@ enemy rat_grey 30 15
 enemy rat_grey 36 15
 enemy slime_green 26 15
 enemy spider_venom 35 11
+# The housekeeper, at her range; and one of Pip's pieces of cheese.
+npc mrs_tulk 16 15
+item cheese 31 11

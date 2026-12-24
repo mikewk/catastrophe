@@ -27,6 +27,7 @@ func _set_general() -> void:
 	ProjectSettings.set_setting("autoload/ControlHints", "*res://scripts/autoload/control_hints.gd")
 	ProjectSettings.set_setting("autoload/Bindings", "*res://scripts/autoload/bindings.gd")
 	ProjectSettings.set_setting("autoload/Saves", "*res://scripts/autoload/saves.gd")
+	ProjectSettings.set_setting("autoload/Quests", "*res://scripts/autoload/quests.gd")
 
 
 func _set_display() -> void:

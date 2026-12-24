@@ -58,6 +58,12 @@
 - Cat beds (`bed x y` in a decor file) are save points, one a room; after
   adding or moving one, rebake the room and rebuild the world as above.
 
+- Quests, NPCs and what they say are data (`data/quests.json`,
+  `data/npcs/*.json`); progress is the `Quests` autoload's. After changing
+  them or placing an NPC, item, object or door, run
+  `python3 tools/quests.py check`. Anything the cat presses up at extends
+  `Interactable`.
+
 ## Design notes
 
 | For | Read |
@@ -70,4 +76,5 @@
 | Cat beds, their menu, fast travel, saved games, dying | `docs/design/save-points.md` |
 | Healing beams (sunlight that gives hearts back) | `docs/design/healing-beams.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
+| NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
 | Small things to check | `TODO.md` |

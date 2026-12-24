@@ -128,7 +128,12 @@ func ability(id: StringName) -> String:
 
 ## How to lie down in a cat bed: up, whichever way that is.
 func rest() -> String:
-	return pick(binding(&"move_up", true), stick(false) + " up", TOUCH_LABELS.move_up) + ": rest"
+	return up_to("rest")
+
+
+## What pressing up does here ("W: talk").
+func up_to(what: String) -> String:
+	return "%s: %s" % [pick(binding(&"move_up", true), stick(false) + " up", TOUCH_LABELS.move_up), what]
 
 
 ## How to open a cat bed's menu, asleep in it.

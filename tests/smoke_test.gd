@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests"]
 
 
 func _ready() -> void:
@@ -44,6 +44,7 @@ func _ready() -> void:
 		"abilities": _new_ability_checks,
 		"travel": _travel_checks,
 		"sun": _sun_checks,
+		"quests": _quest_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1738,13 +1739,14 @@ func _world_checks() -> void:
 	map.zoom_to(MapScreen.START_SCALE, map.size / 2.0)
 	# Its menu: Continue and Exit, worked like the title screen's.
 	var names := map.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["Continue", "Options", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),
-			"at the bottom, a menu: Continue and Exit, Continue selected")
+	_check(names == ["Continue", "Journal", "Options", "Exit"] and map.menu.selected == 0 and map.menu.is_visible_in_tree(),
+			"at the bottom, a menu: Continue, Journal, Options and Exit, Continue selected")
 	await _tap_action(&"nav_ok")
 	_check(not get_tree().paused and not map.visible, "Continue goes back to the game")
 	await _tap_action(&"pause")
 	await _stick(0.9)
 	await _stick(0.0, 2)
+	await _tap_action(&"nav_down")
 	await _tap_action(&"nav_ok")
 	_check(map.options.visible and get_tree().paused, "pause Options holds gameplay")
 	await _tap_action(&"nav_back")
@@ -1755,7 +1757,7 @@ func _world_checks() -> void:
 	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
 	var on_exit := map.menu.selected
 	await _tap_action(&"nav_ok")
-	_check(on_exit == 2 and exits.size() == 1 and not get_tree().paused, "Exit (chosen with the stick and A) goes back to the title screen")
+	_check(on_exit == 3 and exits.size() == 1 and not get_tree().paused, "Exit (chosen with the stick and A) goes back to the title screen")
 	await _tap_action(&"pause")
 	await _tap_action(&"pause")
 	_check(not get_tree().paused and not map.visible, "and Start closes the map too")
@@ -1820,13 +1822,14 @@ func _test_world_checks() -> void:
 		for e: BestiaryEnemy in enemies:
 			if not ZonePools.POOLS[WorldData.room("test_world_" + r).zone].has(e.creature_id):
 				foreign.append(e.creature_id)
-			ranks[e.rank] = ranks.get(e.rank, 0) + 1
+			if e.foe_id == "":
+				ranks[e.rank] = ranks.get(e.rank, 0) + 1
 		if room.find_children("*", "Spikes", true, false).size() > 0:
 			hazards += 1
 		room.free()
 	_check(empty.is_empty() and foreign.is_empty(), "enemies in every test world room but the hub, all of their zone's types %s %s" % [str(empty), str(foreign)])
 	_check(hazards >= 5, "hazards in some of the rooms (%d)" % hazards)
-	_check(ranks.keys() == [Enemy.Rank.NORMAL], "all at normal rank, for now %s" % str(ranks))
+	_check(ranks.keys() == [Enemy.Rank.NORMAL], "all at normal rank, for now, but the named ones %s" % str(ranks))
 	# A spawn point by every portal, on safe ground: standing on something,
 	# well inside the room, nothing hazardous within 3 tiles; and no enemy
 	# placed nearer one than SpawnRules allows.
@@ -3286,3 +3289,352 @@ func _binding_checks() -> void:
 	await _tap_action("nav_ok")
 	_check(not options.visible and get_tree().paused and Bindings.current == saved, "discard returns to map with live bindings intact")
 	game.set_paused(false)
+
+
+# --- NPCs and quests --------------------------------------------------------------
+
+const HALL := "test_world_down"
+const LINEN := "test_world_linen"
+
+
+func _npc(id: String) -> Npc:
+	return game.current_room.find_child("Npc" + id.to_pascal_case(), true, false) as Npc
+
+
+## Into the test world's `room`, its enemies gone, the cat beside `beside`
+## (an NPC or a thing).
+func _visit(room: String, beside := "") -> void:
+	game.load_room(load("res://scenes/rooms/test_world_%s.tscn" % room))
+	game.clear_enemies()
+	await _frames(4)
+	if beside != "":
+		var thing := game.current_room.find_child(beside, true, false) as Node2D
+		player.place_at(thing.global_position + Vector2(-18, 0))
+	await _frames(20)
+
+
+## Presses on through a conversation, taking the last reply or the `picks`
+## first (by their place), and the banner after it. Returns what was said.
+func _talk_through(picks: Array = []) -> Array:
+	var said := []
+	var box: DialogueBox = game.hud.dialogue
+	await _tap(&"move_up")
+	for i in 400:
+		if not box.showing:
+			break
+		if box.phase == DialogueBox.Phase.SAYING:
+			if said.is_empty() or said[-1] != box.text():
+				said.append(box.text())
+			await _tap_action(&"jump")
+		elif box.phase == DialogueBox.Phase.CHOOSING and box.list.enabled:
+			box.list.select(picks.pop_front() if not picks.is_empty() else 0)
+			await _tap_action(&"nav_ok")
+		else:
+			await _frames(1)
+	await _frames(3)
+	return said
+
+
+func _close_banner() -> bool:
+	var banner: QuestBanner = game.hud.quest_banner
+	await _frames(4)
+	var shown := banner.showing and get_tree().paused
+	await _frames(roundi(QuestBanner.MIN_TIME * 60.0) + 2)
+	await _tap_action(&"jump")
+	await _frames(20)
+	return shown and not banner.showing and not get_tree().paused
+
+
+## Whether a single jump from (x, floor row `from`), straight up or going
+## `way`, lands on the platform whose top is row `to`.
+func _jumps_to(room: String, x: int, from: int, to: int, way := &"") -> bool:
+	await _visit(room)
+	GameState.clear_abilities()
+	player.place_at(Vector2(x * TILE + 8, from * TILE))
+	await _frames(10)
+	Input.action_press(&"jump")
+	if way != &"":
+		Input.action_press(way)
+	await _frames(26)
+	if way != &"":
+		Input.action_release(way)
+	await _frames(4)
+	Input.action_release(&"jump")
+	await _frames(30)
+	return absf(player.global_position.y - to * TILE) < 2.0
+
+
+func _quest_checks() -> void:
+	WorldData.reload()
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	Saves.begin(1)
+	var box: DialogueBox = game.hud.dialogue
+	var banner: QuestBanner = game.hud.quest_banner
+	banner.forget()
+	# Where everyone is, and what's over their heads.
+	await _visit("hub")
+	_check(_npc("barnaby").visible and _npc("barnaby").mark_kind() == "offer" and not _npc("pip").visible,
+			"Barnaby's by the fire with a quest to give; Pip isn't there yet")
+	_check(not _npc("barnaby").prompt_shows(), "no prompt from across the room")
+	await _visit("hub", "NpcBarnaby")
+	await _hint_key()
+	_check(_npc("barnaby").prompt_shows() and _npc("barnaby")._prompt.text == "W: talk", "up close, it says how to talk (%s)" % _npc("barnaby")._prompt.text)
+	# Scratching: a word, no harm, and nothing to bounce off.
+	var energy := GameState.energy
+	player.facing = 1
+	await _tap(&"attack")
+	await _frames(12)
+	_check(_npc("barnaby").is_popping() and _npc("barnaby")._anim == "react" and _npc("barnaby").visible and GameState.energy == energy, "scratched, he only grumbles")
+	player.global_position = _npc("barnaby").global_position + Vector2(0, -52)
+	Input.action_press(&"move_down")
+	await _tap(&"attack")
+	var rose := false
+	for i in 20:
+		await _frames(1)
+		rose = rose or player.velocity.y < -50.0
+	Input.action_release(&"move_down")
+	_check(not rose, "the cat can't pogo off him")
+	# A conversation: the game held, each press a step; "not now" leaves the
+	# offer open, and he's brief about it next time.
+	await _visit("hub", "NpcBarnaby")
+	await _frames(80)
+	var at := player.global_position
+	await _tap(&"move_up")
+	_check(box.showing and get_tree().paused and box.phase == DialogueBox.Phase.SAYING and player.facing == 1, "up starts a conversation, the game held still, the cat facing him")
+	await _frames(20)
+	var part := int(box._typed)
+	await _tap_action(&"jump")
+	_check(part > 3 and part < box._letters() and box.is_typed() and box.text().begins_with("Oh. A cat."), "it's typed out; a press finishes the line")
+	await _tap_action(&"pause")
+	_check(box.showing and not game.hud.map_screen.visible and box.text().begins_with("I'm Barnaby"), "pause goes on too, rather than opening the map")
+	var rects := [box.line_rect()]
+	while box.phase == DialogueBox.Phase.SAYING:
+		await _tap_action(&"jump")
+	rects.append_array([box.line_rect(), box.choices_rect()])
+	var on_screen := rects.all(func(r: Rect2) -> bool: return Rect2(Vector2.ZERO, box.size).encloses(r))
+	_check(on_screen and not (rects[1] as Rect2).intersects(rects[2]), "the bubbles stay on the screen, clear of each other %s" % str(rects))
+	await _tap_action(&"nav_ok")
+	_check(box.phase == DialogueBox.Phase.CHOOSING, "a press straight away doesn't pick a reply")
+	await _frames(20)
+	await _tap_action(&"nav_down")
+	_check(box.list.selected == 1 and box.list.options.size() == 3, "replies are chosen like a menu's")
+	await _tap_action(&"nav_ok")
+	_check(box.phase == DialogueBox.Phase.SAYING and box.text() == "There was.", "and he answers the one picked (%s)" % box.text())
+	for i in 200:
+		if box.phase == DialogueBox.Phase.CHOOSING and box.list.enabled:
+			break
+		if box.phase == DialogueBox.Phase.SAYING:
+			await _tap_action(&"jump")
+		else:
+			await _frames(1)
+	await _tap_action(&"nav_back")
+	while box.showing:
+		await _tap_action(&"jump")
+		await _frames(2)
+	await _frames(5)
+	_check(not get_tree().paused and Quests.is_available("introduction") and _npc("barnaby").mark_kind() == "offer"
+			and player.global_position.distance_to(at) < 2.0 and player.is_on_floor(), "back is \"not now\": the offer stays open, and the cat hasn't jumped")
+	_check(Talks.lines("barnaby", Talks.pick("barnaby")).size() == 1, "asked again, he's brief")
+	await _frames(15)
+	await _talk_through([0])
+	_check(Quests.state("introduction") == Quests.ACTIVE and game.hud.notes.current() == "New quest: A Proper Introduction", "taken, the quest's begun, and a notice says so (%s)" % game.hud.notes.current())
+	_check(_npc("barnaby").mark_kind() == "" and Talks.pick("barnaby").id == "going", "nothing over his head now; he has a word on the way there")
+	# Room for one press at a time: held up doesn't talk again.
+	await _frames(20)
+	Input.action_press(&"move_up")
+	await _frames(40)
+	_check(box.showing, "up talks to him again")
+	box._start_closing()
+	await _frames(30)
+	_check(not box.showing, "but held on, up doesn't start another")
+	Input.action_release(&"move_up")
+	# Pip: the room and the talk, and the quest ends there.
+	await _visit("pantry", "NpcPip")
+	_check(Quests.is_objective_done("introduction", "pantry") and _npc("pip").mark_kind() == "ready", "in the pantry, that part's done, and Pip can finish it")
+	var marks: Array = Quests.marked_rooms("introduction")
+	_check(marks == [["test_world_pantry", "npcs", "pip"]] and game.hud.map_screen.quest_marks().size() == 1, "the map marks who's next, in a room it's been to")
+	await _talk_through()
+	_check(Quests.state("introduction") == Quests.DONE and Quests.milestones.has("house_welcome"), "talking to Pip finishes it, and the story moves on")
+	await _frames(3)
+	var inside := banner.content_rects().all(func(r: Rect2) -> bool: return banner.band_rect().grow(1.0).encloses(r))
+	_check(banner.showing and inside, "a banner says what it gave, all of it inside the band")
+	_check(await _close_banner(), "a press puts it away and the game goes on")
+	# Someone who's never been introduced: another run's Pip won't talk.
+	_check(Quests.state("crumbs") == Quests.AVAILABLE and Quests.state("attic") == Quests.AVAILABLE, "two more quests open up")
+	# Cheese: one already picked up counts.
+	var energy_was := GameState.max_energy
+	await _visit("kitchen")
+	var cheese := game.current_room.find_children("*", "QuestItem", true, false)[0] as QuestItem
+	player.place_at(cheese.global_position)
+	await _frames(20)
+	_check(Quests.items.get("cheese") == 1 and game.current_room.find_children("*", "QuestItem", true, false).is_empty(), "touching the cheese picks it up")
+	await _visit("kitchen")
+	_check(game.current_room.find_children("*", "QuestItem", true, false).is_empty(), "and it's gone for good")
+	await _visit("pantry", "NpcPip")
+	await _talk_through([0, 0])
+	_check(Quests.state("crumbs") == Quests.ACTIVE and Quests.progress("crumbs", QuestData.steps("crumbs")[0].objectives[0]) == [1, 3], "the piece found before counts toward the three")
+	# Rats: the optional part counts from now, in the rooms' own enemies.
+	GameState.revive_enemies()
+	var beaten := 0
+	for round in 6:
+		if Quests.is_objective_done("crumbs", "rats"):
+			break
+		GameState.revive_enemies()
+		game.load_room(load("res://scenes/rooms/test_world_kitchen.tscn"))
+		await _frames(3)
+		beaten += game.current_room.find_children("RatGrey*", "BestiaryEnemy", true, false).size()
+		game.clear_enemies()
+		await _frames(3)
+	_check(Quests.is_objective_done("crumbs", "rats") and beaten >= 5 and beaten <= 6, "five rats beaten does the extra (%d)" % beaten)
+	for room: String in ["pantry", "down"]:
+		await _visit(room)
+		player.place_at((game.current_room.find_children("*", "QuestItem", true, false)[0] as Node2D).global_position)
+		await _frames(20)
+	_check(Quests.current_step("crumbs").get("id") == "return" and not Quests.items.has("nothing"), "with all three, on to the next step")
+	await _visit("pantry", "NpcPip")
+	var stamina_was := GameState.max_stamina
+	await _talk_through()
+	_check(Quests.state("crumbs") == Quests.DONE and not Quests.items.has("cheese") and GameState.max_energy == energy_was + 25.0
+			and GameState.max_stamina == stamina_was + 5.0, "Pip takes the cheese: more energy, and stamina for the extra")
+	_check(_npc("pip").visible, "Pip stays till the cat's gone")
+	await _close_banner()
+	await _visit("pantry")
+	var gone := not _npc("pip").visible
+	await _visit("hub")
+	_check(gone and _npc("pip").visible, "then lives by Barnaby's sofa")
+	# Mrs. Tulk hears a meow.
+	await _visit("kitchen", "NpcMrsTulk")
+	var said := await _talk_through([0, 0])
+	_check(said.has("Mrow!") and Quests.state("attic") == Quests.ACTIVE, "Mrs. Tulk hears a meow, and the cat takes the job %s" % str(said.slice(2, 6)))
+	# The door's shut till it's done; the Duke, once beaten, stays beaten.
+	await _visit("down")
+	var door := game.current_room.find_children("*", "QuestDoor", true, false)[0] as QuestDoor
+	player.place_at(Vector2(4 * TILE, 22 * TILE))
+	await _hold(&"move_left", 60)
+	_check(not door.is_open and door._note.visible and game.current_room_id == HALL and player.global_position.x > TILE, "the linen room's door is locked, and says so")
+	game.load_room(load("res://scenes/rooms/test_world_attic.tscn"))
+	await _frames(4)
+	_check(Quests.current_step("attic").get("id") == "duke", "in the attic, the Duke's next")
+	var duke := game.current_room.find_child("AtticDuke", true, false) as BestiaryEnemy
+	_check(duke != null and duke.rank == Enemy.Rank.ULTRA and duke.size_scale == 2.0 and duke.max_health == 6, "he's an ultra rat, twice the size")
+	_check(game.hud.map_screen.quest_marks().size() == 1, "and marked on the map now the attic's been found")
+	GameState.god_mode = true
+	player.place_at(Vector2(16 * TILE, 9 * TILE))
+	var from := duke.global_position
+	await _frames(120)
+	_check(is_instance_valid(duke) and duke.global_position.distance_to(from) > 8.0 and duke.global_position.y < 23 * TILE, "he goes for the cat, and stays in the room")
+	GameState.god_mode = false
+	duke._die()
+	await _frames(90)
+	GameState.revive_enemies()
+	await _visit("attic")
+	_check(Quests.state("attic") == Quests.READY and game.current_room.find_child("AtticDuke", true, false) == null, "beaten, he never comes back, though the others do")
+	await _visit("kitchen", "NpcMrsTulk")
+	_check(_npc("mrs_tulk").mark_kind() == "ready", "Mrs. Tulk's waiting to hear")
+	await _talk_through()
+	_check(Quests.gear.has("bell_collar") and GameState.has_world_flag("door:linen_room"), "a collar, and the door's unlocked")
+	await _close_banner()
+	await _visit("down")
+	player.place_at(Vector2(3 * TILE, 22 * TILE))
+	Input.action_press(&"move_left")
+	var through := await _until_room(LINEN, 120)
+	Input.action_release(&"move_left")
+	_check(through, "and the cat can walk through it into the linen room")
+	await _frames(20)
+	stamina_was = GameState.max_stamina
+	player.place_at((game.current_room.find_children("*", "QuestItem", true, false)[0] as Node2D).global_position)
+	await _frames(8)
+	_check(GameState.max_stamina == stamina_was + 5.0 and banner.showing and not Quests.items.has("cream"), "the cream there is an upgrade, taken at once")
+	await _close_banner()
+	# Unfinished Song: started by an item, no NPC till the piano's played.
+	var hearts_was := GameState.max_hearts
+	await _visit("west")
+	_check(not _npc("ottoline").visible, "nobody's at the piano")
+	player.place_at((game.current_room.find_children("*", "QuestItem", true, false)[0] as Node2D).global_position)
+	await _frames(10)
+	_check(Quests.state("song") == Quests.ACTIVE, "finding half a tune starts a quest")
+	await _visit("stairwell")
+	player.place_at((game.current_room.find_children("*", "QuestItem", true, false)[0] as Node2D).global_position)
+	await _frames(10)
+	# Half way through: saved and loaded, it's all as it was.
+	await _frames(3)
+	var before := Quests.snapshot()
+	Saves.save_now()
+	GameState.new_game()
+	_check(Quests.begun([Quests.DONE]).is_empty() and Quests.items.is_empty(), "a new game has none of it")
+	Saves.resume(1)
+	_check(JSON.stringify(Quests.snapshot(), "", true) == JSON.stringify(before, "", true) and Quests.current_step("song").get("id") == "play", "a saved game has it all back")
+	await _visit("west", "MusicPiano")
+	await _tap(&"move_up")
+	await _frames(70)
+	_check(_npc("ottoline").visible and _npc("ottoline").modulate.a > 0.9 and Quests.current_step("song").get("id") == "listen", "played, Miss Ottoline appears")
+	await _visit("west", "NpcOttoline")
+	await _talk_through()
+	_check(Quests.state("song") == Quests.DONE and GameState.max_hearts == hearts_was + 1, "and gives the cat a heart")
+	await _close_banner()
+	# The journal.
+	await _tap_action(&"pause")
+	var map: MapScreen = game.hud.map_screen
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_ok")
+	_check(map.journal.visible and map.journal.ids.size() == 4 and not map.menu.visible, "the journal has every quest")
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_next")
+	_check(map.journal.page == 1 and map.journal.ids == ["song_top", "song_bottom", "bell_collar"], "and what's in the bag %s" % str(map.journal.ids))
+	await _tap_action(&"nav_back")
+	_check(not map.journal.visible and map.visible and map.menu.is_visible_in_tree() and get_tree().paused, "back goes to the map")
+	await _tap_action(&"pause")
+	# Done first, asked after: it all counts.
+	GameState.new_game()
+	banner.forget()
+	GameState.set_world_flag("foe:attic_duke")
+	GameState.visit_room("test_world_attic")
+	GameState.visit_room(PANTRY)
+	Quests._begin("attic")
+	Quests._begin("introduction")
+	Quests._touch()
+	_check(Quests.state("attic") == Quests.READY and Quests.is_objective_done("introduction", "pantry") and not Quests.is_objective_done("introduction", "pip"),
+			"what was done before a quest began counts, but for talking")
+	# An older save, and a damaged one.
+	var old := GameState.snapshot()
+	old.erase("quests")
+	GameState.restore(old)
+	var clean := Quests.begun([Quests.ACTIVE, Quests.READY, Quests.DONE]).is_empty()
+	old["quests"] = {"begun": {"gone": {"state": "done"}, "crumbs": {"state": "active", "step": 99, "done": 3}, "song": 7}, "items": {"cheese": -2, "gold": 5}, "gear": "x", "milestones": [4]}
+	GameState.restore(old)
+	_check(clean and Quests.begun([Quests.ACTIVE]) == ["crumbs"] and Quests.step_index("crumbs") == 1 and Quests.items.is_empty() and Quests.gear.is_empty(),
+			"saves from before quests load, and what makes no sense is left out")
+	# The debug controls.
+	GameState.new_game()
+	await _visit("hub")
+	Quests.debug_quest = "crumbs"
+	for i in 3:
+		await _press_key(KEY_F5)
+	await _frames(2)
+	var stepped := Quests.state("crumbs") == Quests.DONE
+	await _close_banner()
+	await _press_key(KEY_F7)
+	_check(stepped and Quests.state("crumbs") == Quests.LOCKED, "F5 steps a quest through to its end, F7 forgets it")
+	await _press_key(KEY_F6)
+	_check(Quests.debug_quest == "attic", "F6 goes to the next")
+	# On a touchscreen: a tap goes on, once; a tap on a reply picks it.
+	await _visit("hub", "NpcBarnaby")
+	await _tap(&"move_up")
+	await _frames(5)
+	await _touch(0, Vector2(500, 300), true)
+	await _touch(0, Vector2(500, 300), false)
+	_check(box.showing and box.is_typed() and box.text().begins_with("Oh. A cat."), "a tap finishes the line, and only that")
+	box._start_closing()
+	await _frames(20)
+	# Everything can be reached with a plain jump.
+	var reach := []
+	for r: Array in [["down", 29, 22, 18], ["kitchen", 31, 16, 12], ["pantry", 12, 11, 8], ["west", 13, 22, 18], ["linen", 7, 11, 7], ["stairwell", 4, 20, 24, &"move_right"]]:
+		if not await _jumps_to(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else &""):
+			reach.append(r)
+	_check(reach.is_empty(), "each item is a single jump away %s" % str(reach))
+	game.hud.notes.clear()
+	banner.forget()
+	Saves.end()
+	Saves.erase(1)
+	GameState.new_game()

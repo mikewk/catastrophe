@@ -6,6 +6,12 @@
     8,
     21
    ],
+   "foes": {
+    "attic_duke": [
+     18,
+     8
+    ]
+   },
    "name": "Attic",
    "portals": {
     "S36": {
@@ -239,6 +245,31 @@
       3,
       4
      ]
+    },
+    "W18": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       0.0,
+       5.5
+      ],
+      [
+       -1.0,
+       5.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "W",
+     "start": 18,
+     "to": [
+      "test_world_linen",
+      "E7"
+     ],
+     "world": [
+      2,
+      3
+     ]
     }
    },
    "pos": [
@@ -448,6 +479,16 @@
     21
    ],
    "name": "Living room",
+   "npcs": {
+    "barnaby": [
+     18,
+     21
+    ],
+    "pip": [
+     14,
+     21
+    ]
+   },
    "portals": {
     "E18": {
      "length": 4,
@@ -617,6 +658,12 @@
   },
   "test_world_kitchen": {
    "name": "Kitchen",
+   "npcs": {
+    "mrs_tulk": [
+     16,
+     15
+    ]
+   },
    "portals": {
     "E6": {
      "length": 10,
@@ -725,12 +772,62 @@
    ],
    "zone": "house"
   },
+  "test_world_linen": {
+   "name": "Linen room",
+   "portals": {
+    "E7": {
+     "length": 4,
+     "link": "auto",
+     "route": [
+      [
+       -1.0,
+       5.5
+      ],
+      [
+       0.0,
+       5.5
+      ]
+     ],
+     "route_direct": false,
+     "side": "E",
+     "start": 7,
+     "to": [
+      "test_world_down",
+      "W18"
+     ],
+     "world": [
+      0,
+      1
+     ]
+    }
+   },
+   "pos": [
+    -3,
+    5
+   ],
+   "scene": "res://scenes/rooms/test_world_linen.tscn",
+   "size": [
+    2,
+    1
+   ],
+   "tiles": [
+    20,
+    12
+   ],
+   "zone": "house"
+  },
   "test_world_pantry": {
    "bed": [
     3,
     10
    ],
    "name": "Pantry",
+   "npcs": {
+    "pip": [
+     7,
+     10
+    ]
+   },
    "portals": {
     "N4": {
      "length": 5,
@@ -1032,6 +1129,18 @@
     21
    ],
    "name": "Music room",
+   "npcs": {
+    "ottoline": [
+     19,
+     21
+    ]
+   },
+   "objects": {
+    "music_piano": [
+     15,
+     21
+    ]
+   },
    "portals": {
     "E18": {
      "length": 4,

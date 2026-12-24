@@ -26,3 +26,7 @@ enemy slime_green 21 21
 enemy slime_green 26 17
 enemy spider_venom 28 9
 enemy rat_grey 23 21
+# The linen room's door: locked until Mrs. Tulk is rid of the Thing in the
+# attic. One of Pip's pieces of cheese.
+door linen_room 0 18 1 4
+item cheese 36 13

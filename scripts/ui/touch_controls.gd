@@ -269,7 +269,9 @@ func _send(action: StringName, pressed: bool) -> void:
 # --- Drawing -----------------------------------------------------------------------
 
 func _draw() -> void:
-	_draw_pause()
+	# (In a conversation, a tap anywhere goes on: no pause button then.)
+	if not (game != null and game.hud != null and game.hud.dialogue.showing):
+		_draw_pause()
 	if _suspended:
 		return
 	# The joystick: bright under the thumb, faint where it last was.

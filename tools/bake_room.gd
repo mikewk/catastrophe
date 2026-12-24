@@ -126,12 +126,14 @@ extends Node
 ##                                       round and round (loop) or there and
 ##                                       back (pingpong). The beetle_iron
 ##                                       nearest the first point follows it
-##   enemy <creature id> x y [normal|elite|ultra]
+##   enemy <creature id> x y [normal|elite|ultra] [named <foe id>]
 ##                                       an enemy (any BESTIARY creature) of
 ##                                       that rank (normal if left out)
 ##                                       standing on the bottom of cell
 ##                                       (x, y); a flyer hovers above it, a
 ##                                       fungus grows on the nearest surface.
+##                                       A named one (data/quests.json,
+##                                       "foes") never comes back once beaten.
 ##                                       Once beaten, it's gone until the cat
 ##                                       rests. Never within its attack
 ##                                       distance of a cat bed (SpawnRules):
@@ -164,6 +166,21 @@ extends Node
 ##                                       near. Enemies keep off it as they do
 ##                                       a bed. Keep the floor clear of
 ##                                       hazards 2 tiles either side
+##   npc <id> x y                        an NPC (Npc, data/npcs/<id>.json)
+##                                       standing on the bottom of cell (x,
+##                                       y). One may have a place in several
+##                                       rooms: its data says which it's in.
+##                                       Enemies keep off it as they do a bed
+##   item <id> x y                       a quest item or upgrade (QuestItem,
+##                                       data/quests.json "items")
+##   object <id> x y [width]             something to use by pressing up
+##                                       (WorldObject, "objects"), over a
+##                                       decoration, `width` px wide
+##   door <id> x y w h                   a locked door filling those cells
+##                                       (QuestDoor, "doors"), that a quest
+##                                       opens. For all of these, run
+##                                       tools/world.py build and
+##                                       tools/quests.py check after
 ##   <Asset> x y [dx dy]                 a decoration (drawn at 2x) from the
 ##                                       zone's art folders, standing on the
 ##                                       bottom of cell (x, y), nudged by
@@ -255,6 +272,10 @@ var _scenes := {
 	"shrine": preload("res://scenes/world/ability_shrine.tscn"),
 	"bed": preload("res://scenes/world/cat_bed.tscn"),
 	"sun": preload("res://scenes/world/healing_beam.tscn"),
+	"npc": preload("res://scenes/world/npc.tscn"),
+	"item": preload("res://scenes/world/quest_item.tscn"),
+	"object": preload("res://scenes/world/world_object.tscn"),
+	"door": preload("res://scenes/world/quest_door.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -723,6 +744,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
 				shrine.name = "%sShrine" % parts[1].to_pascal_case()
 				shrine.set("ability", parts[1])
+			"npc", "item", "object", "door":
+				_place_quest_thing(root, parts)
 			"sun":
 				suns.append(Vector2i(int(parts[1]), int(parts[2])))
 			"bed":
@@ -1795,6 +1818,34 @@ func _place_enemy(root: Node, parts: PackedStringArray) -> void:
 	enemy.set("creature_id", id)
 	enemy.set("movement", movement)
 	enemy.set("rank", ranks[rank_name])
+	if parts.size() > 6 and parts[5] == "named":
+		enemy.set("foe_id", parts[6])
+		enemy.name = parts[6].to_pascal_case()
+
+
+## An NPC, item, usable object or locked door ("npc", "item", "object" and
+## "door" lines).
+func _place_quest_thing(root: Node, parts: PackedStringArray) -> void:
+	var kind := parts[0]
+	var cell := Vector2i(int(parts[2]), int(parts[3]))
+	var at := Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE)
+	if kind == "door":
+		at = Vector2(cell * TILE)
+	var thing := _spawn(root, root.get_node("Entities"), _scenes[kind], at)
+	thing.set(kind + "_id", parts[1])
+	match kind:
+		"npc":
+			thing.name = "Npc" + parts[1].to_pascal_case()
+		"item":
+			# Its name's part of what's saved when it's picked up: where it is.
+			thing.name = "Item%s_%d_%d" % [parts[1].to_pascal_case(), cell.x, cell.y]
+		"object":
+			thing.name = parts[1].to_pascal_case()
+			if parts.size() > 4:
+				thing.set("width", float(parts[4]))
+		"door":
+			thing.name = parts[1].to_pascal_case() + "Door"
+			thing.set("size_cells", Vector2i(int(parts[4]), int(parts[5])))
 
 
 func _spawn_creature(root: Node, parent: Node, id: String, feet: Vector2) -> void:

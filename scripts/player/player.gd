@@ -986,6 +986,14 @@ func _ledge_hop(wall_dir: int) -> void:
 	_jump_cuttable = false
 
 
+## Turns the cat to face -1 (left) or 1 (right): toward whoever it's
+## talking to.
+func face(dir: float) -> void:
+	_set_facing(int(dir))
+	_sprinting = false
+	velocity.x = 0.0
+
+
 func _set_facing(dir: int) -> void:
 	if dir != 0:
 		facing = dir

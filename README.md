@@ -31,7 +31,7 @@ far end).
 | Special (25 energy) | Y | K / C |
 | Sprint (needs Dash) | B / RT (hold) | Shift / L |
 | Look around | Right stick | Numpad 8 / 4 / 2 / 6 |
-| Rest (at a cat bed) | Up | Up |
+| Rest (at a cat bed), talk, use | Up | Up |
 | Bed menu (asleep in one) | Y | K / C |
 | Pause (shows the map) | Start | Esc |
 
@@ -155,7 +155,8 @@ shaders/         attack effects (claw slash, energy specials, impacts) and enemy
 scripts/
   autoload/      GameState: abilities, hearts, energy, stamina, the cat's coat
                  and eyes; Bindings: the player's controls; ControlHints:
-                 prompts for the device in use; Saves: saved games
+                 prompts for the device in use; Saves: saved games;
+                 Quests: how far each quest's got
   combat/        Hitbox / Hurtbox
   player/        cat controller and sprite animation
   enemies/       Enemy base class and BestiaryEnemy (any BESTIARY creature)
@@ -319,6 +320,20 @@ browser's own storage). A game also saves by itself as it goes on (an ability
 found, a new room), but always starts again in the last bed. New Game asks
 which slot once there are saved games, and before replacing one. The test
 rooms aren't saved. See [save points](docs/design/save-points.md).
+
+### NPCs and quests
+
+Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
+one to finish, a speech bubble for a part in one. The **Journal** on the pause
+screen has the quests and what the cat's carrying, and the map marks where to
+go next in rooms already visited. The test world has four: from Barnaby (the
+hub), then Pip (the pantry) and Mrs. Tulk (the kitchen), and one that starts
+with half a sheet of music in the music room. The linen room, off the hall, is
+locked until Mrs. Tulk's is done. In the world's rooms F6 picks a quest, F5
+steps it on and F7 resets it (D-pad right / left, up and down with the debug
+controls on). They're data files: see
+[NPCs and quests](docs/design/npcs-and-quests.md), and check them with
+`python3 tools/quests.py check`.
 
 Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
 file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **F4**

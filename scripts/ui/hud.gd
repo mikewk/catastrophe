@@ -16,6 +16,10 @@ var bed_menu: BedMenu
 var travel_map: TravelMap
 ## Says what a newly found ability does (an AbilityShrine shows it).
 var banner: AbilityBanner
+## Conversations with NPCs; quests' notices; what a finished one's given.
+var dialogue: DialogueBox
+var notes: QuestNotes
+var quest_banner: QuestBanner
 
 
 var _hint_text := ""
@@ -34,6 +38,15 @@ func _ready() -> void:
 	travel_map = TravelMap.new()
 	travel_map.name = "TravelMap"
 	add_child(travel_map)
+	notes = QuestNotes.new()
+	notes.name = "QuestNotes"
+	add_child(notes)
+	dialogue = DialogueBox.new()
+	dialogue.name = "Dialogue"
+	add_child(dialogue)
+	quest_banner = QuestBanner.new()
+	quest_banner.name = "QuestBanner"
+	add_child(quest_banner)
 	banner = AbilityBanner.new()
 	banner.name = "AbilityBanner"
 	add_child(banner)

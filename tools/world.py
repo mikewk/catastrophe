@@ -31,7 +31,8 @@ room has a facing portal lined up with it on the grid; nothing otherwise.
 they're in.
 
 From it, `build` writes data/world.json, which the game reads: every room's
-scene, zone, box, size in tiles and cat bed, and every portal's opening (in the
+scene, zone, box, size in tiles, cat bed and what quests are about there
+(NPCs, things to use, named enemies), and every portal's opening (in the
 room's tiles), its span on the box's edge, its target, and the route the
 map draws its link along (`route`, see route_links). Don't edit that file;
 rebuild it.
@@ -85,6 +86,23 @@ def find_beds(room_id):
     with open(path) as f:
         lines = [line.split() for line in f]
     return [[int(p[1]), int(p[2])] for p in lines if len(p) >= 3 and p[0] == "bed"]
+
+
+def find_things(room_id):
+    """What quests are about in the room, from its decor file, each at its
+    cell: {"npcs": {id: [x, y]}, "objects": ..., "foes": (named enemies) ...},
+    leaving out any there are none of."""
+    path = os.path.join(ROOMS_DIR, room_id + ".decor.txt")
+    out = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            for line in f:
+                p = line.split("#")[0].split()
+                if len(p) >= 4 and p[0] in ("npc", "object"):
+                    out.setdefault(p[0] + "s", {})[p[1]] = [int(p[2]), int(p[3])]
+                elif len(p) >= 7 and p[0] == "enemy" and p[5] == "named":
+                    out.setdefault("foes", {})[p[6]] = [int(p[2]), int(p[3])]
+    return out
 
 
 def find_portals(rows):
@@ -222,6 +240,9 @@ def resolve(source, maps=None):
         beds = find_beds(rid) if maps is None else []
         if beds:
             rooms[rid]["bed"] = beds[0]
+        # What the map marks for quests.
+        if maps is None:
+            rooms[rid].update(find_things(rid))
         if len(beds) > 1:
             problems.append("%s: more than one bed" % rid)
         # Two openings on one side squeezed into the same cells of the box.

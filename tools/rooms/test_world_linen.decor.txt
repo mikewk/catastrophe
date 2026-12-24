@@ -1,0 +1,17 @@
+# Part of the test world (tools/world/world.json): rooms linked by portals.
+tileset house
+background house
+# The linen room, off the hall, behind a door only "The Thing in the Attic"
+# opens. No enemies: warm light to heal in, and a saucer of cream (max
+# stamina) on the shelf.
+wallpaper Floral 1 1 18 7
+wallpaper Dado 1 8 18 8
+wallpaper Panelling 1 9 18 10
+ground Carpet 1 11 18 11
+platform Shelf 3 7 8 7
+item cream 5 6
+Armchair 3 10
+CatBasket 7 10
+sun 11 10
+Sconce 15 5
+Pendant 10 1 0 4

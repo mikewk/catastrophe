@@ -90,6 +90,23 @@ static func bed_point(id: String) -> Vector2:
 	return Vector2(r.position) + (Vector2(bed(id)) + Vector2.ONE * 0.5) / Vector2(tiles(id)) * Vector2(r.size)
 
 
+## Where something the baker's placed is: its room's id, or "" if it's in none.
+## `kind` is what it is: "npcs" (which may be in several: the first),
+## "objects" or "foes" (named enemies).
+static func room_with(kind: String, id: String) -> String:
+	for r: String in rooms():
+		if room(r).get(kind, {}).has(id):
+			return r
+	return ""
+
+
+## Where it is on the world grid (in cells), as bed_point.
+static func thing_point(r: String, kind: String, id: String) -> Vector2:
+	var at: Array = room(r).get(kind, {}).get(id, [0, 0])
+	var box := rect(r)
+	return Vector2(box.position) + (Vector2(float(at[0]), float(at[1])) + Vector2.ONE * 0.5) / Vector2(tiles(r)) * Vector2(box.size)
+
+
 ## The portal on `side` of the room whose opening takes in the cell `along`
 ## that edge (a row for W / E, a column for N / S), or "" if none does.
 ## `slack` cells either side count too, for a cat partly past the opening.

@@ -10,3 +10,4 @@ Add one row per pack used. This list feeds the in-game credits screen.
 | Alley tiles, props, soft blocks and backgrounds | Generated for this project by tools/art/alley_art.py | (this repo) | Project-owned | tilesets/alley, backgrounds/alley |
 | Press Start 2P (menu font) | CodeMan38 (The Press Start 2P Project Authors), via Fontsource | https://fonts.google.com/specimen/Press+Start+2P | SIL Open Font License 1.1 (fonts/PressStart2P-OFL.txt) | fonts |
 | Title logo and background shots | Generated for this project by tools/art/title_art.py and tools/title_shots.tscn | (this repo) | Project-owned | ui/title |
+| NPCs, their heads, quest icons and the door | Generated for this project by tools/art/npc_art.py; Barnaby's body and the cat's heads are recoloured from xzany's Cat 2D Pixel Art | (this repo) | Project-owned, and as Cat 2D Pixel Art above | npcs |

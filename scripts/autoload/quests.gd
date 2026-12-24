@@ -1,0 +1,554 @@
+extends Node
+## The run's quests, autoloaded as `Quests`: how far each has got, the quest
+## items the cat's carrying, the equipment it owns, and the story's
+## milestones. Saved with the run (GameState.snapshot). What the quests are
+## is QuestData's.
+##
+## A quest is LOCKED until what it `needs` is so, then AVAILABLE; it starts
+## by talking to an NPC, picking up an item, coming into a room, or by
+## itself. While it's ACTIVE its steps go one after another, a step's
+## objectives in any order. With every step done it's READY to hand in to an
+## NPC, or, with nobody to hand it in to, DONE at once. Quests can't be
+## failed or missed.
+##
+## Things already done count when a quest starts: named enemies beaten, rooms
+## visited, items held, world flags. Talking, using things and beating so many
+## of a kind of enemy count only from then on.
+
+## Anything here has changed (NPCs, their icons, doors and the journal look
+## again).
+signal changed
+signal started(id: String)
+## An objective's got further, or is done.
+signal progressed(id: String, objective: Dictionary)
+## On to the next step (or, with them all done, ready to hand in).
+signal stepped(id: String)
+## Done, and the cat's been given `gains` (rewards, as in data/quests.json).
+signal completed(id: String, gains: Array)
+signal item_gained(id: String)
+
+const LOCKED := "locked"
+const AVAILABLE := "available"
+const ACTIVE := "active"
+const READY := "ready"
+const DONE := "done"
+
+## What GameState's world flags for named enemies, picked-up items and doors
+## start with.
+const FOE_FLAG := "foe:"
+const ITEM_FLAG := "item:"
+const DOOR_FLAG := "door:"
+
+## Quests begun: id -> {state, step, done: {objective: true}, counts:
+## {objective: n}}.
+var _begun := {}
+## Quest items held: id -> how many.
+var items := {}
+## Equipment owned (it does nothing until equipment's built): id -> true.
+var gear := {}
+## The story's milestones reached: id -> true.
+var milestones := {}
+## Conversations had ("<npc>/<conversation>"): the next time, they're brief.
+var heard := {}
+## The quest the debug controls work on.
+var debug_quest := ""
+
+var _settling := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameState.progress_changed.connect(_settle)
+
+
+## A new game's: none begun.
+func reset() -> void:
+	_begun.clear()
+	items.clear()
+	gear.clear()
+	milestones.clear()
+	heard.clear()
+	changed.emit()
+
+
+# --- How things stand -----------------------------------------------------------
+
+func state(id: String) -> String:
+	if _begun.has(id):
+		return _begun[id].state
+	return AVAILABLE if QuestData.quests().has(id) and fits(QuestData.quest(id).get("needs", {})) else LOCKED
+
+
+func is_available(id: String) -> bool:
+	return state(id) == AVAILABLE
+
+
+## Quests begun, those in `states`, in the order data/quests.json has them.
+func begun(states: Array) -> Array:
+	return QuestData.quests().keys().filter(func(id: String) -> bool: return _begun.has(id) and _begun[id].state in states)
+
+
+## The step an active quest's on, {} otherwise.
+func current_step(id: String) -> Dictionary:
+	if state(id) != ACTIVE:
+		return {}
+	var all := QuestData.steps(id)
+	return all[mini(int(_begun[id].step), all.size() - 1)]
+
+
+## The step's number, from 0 (past the last once they're all done).
+func step_index(id: String) -> int:
+	return int(_begun[id].step) if _begun.has(id) else 0
+
+
+func is_objective_done(id: String, objective: String) -> bool:
+	return _begun.has(id) and _begun[id].done.has(objective)
+
+
+## Objectives of the step it's on, and any optional ones from steps before.
+func open_objectives(id: String) -> Array:
+	if not _begun.has(id) or _begun[id].state not in [ACTIVE, READY]:
+		return []
+	var out := []
+	var all := QuestData.steps(id)
+	for i in mini(step_index(id) + 1, all.size()):
+		for o: Dictionary in all[i].objectives:
+			if i == step_index(id) or o.get("optional", false):
+				out.append(o)
+	return out
+
+
+## How far an objective's got: [so many, of how many].
+func progress(id: String, o: Dictionary) -> Array:
+	var need := int(o.get("count", 1))
+	if is_objective_done(id, o.id):
+		return [need, need]
+	match o.type:
+		"item", "deliver":
+			return [mini(items.get(o.item, 0), need), need]
+		"defeat":
+			return [mini(int(_begun[id].counts.get(o.id, 0)), need), need]
+	return [0, need]
+
+
+## Whether everything in `when` is so. Its keys (all optional):
+##   quest         {quest: state, ...}; also "begun" (active, ready or done),
+##                 "not_begun" and "not_done"
+##   step          {quest: the id of the step it's on, ...}
+##   milestone     one reached, or a list; no_milestone: not reached
+##   ability       one found, or a list
+##   item          {item: how many held, ...}
+##   room          one visited, or a list
+##   flag          a world flag that's set, or a list
+func fits(when: Dictionary) -> bool:
+	for id: String in when.get("quest", {}):
+		var now := state(id)
+		var want: String = when.quest[id]
+		var ok := now == want
+		match want:
+			"begun": ok = _begun.has(id)
+			"not_begun": ok = not _begun.has(id)
+			"not_done": ok = now != DONE
+		if not ok:
+			return false
+	for id: String in when.get("step", {}):
+		if current_step(id).get("id", "") != when.step[id]:
+			return false
+	for id: String in _listed(when.get("milestone")):
+		if not milestones.has(id):
+			return false
+	for id: String in _listed(when.get("no_milestone")):
+		if milestones.has(id):
+			return false
+	for id: String in _listed(when.get("ability")):
+		if not GameState.has_ability(StringName(id)):
+			return false
+	for id: String in when.get("item", {}):
+		if items.get(id, 0) < int(when.item[id]):
+			return false
+	for id: String in _listed(when.get("room")):
+		if not GameState.visited_rooms.has(id):
+			return false
+	for id: String in _listed(when.get("flag")):
+		if not GameState.has_world_flag(id):
+			return false
+	return true
+
+
+static func _listed(value: Variant) -> Array:
+	return value if value is Array else ([] if value == null else [value])
+
+
+# --- What happens ----------------------------------------------------------------
+
+## Starts a quest, if it's there to be started.
+func start(id: String) -> bool:
+	if not is_available(id):
+		return false
+	_begin(id)
+	_touch()
+	return true
+
+
+func _begin(id: String) -> void:
+	_begun[id] = {"state": ACTIVE, "step": 0, "done": {}, "counts": {}}
+	started.emit(id)
+
+
+## Hands in a quest that's ready.
+func hand_in(id: String) -> void:
+	if state(id) == READY:
+		_complete(id)
+		_touch()
+
+
+## An objective done by talking to its NPC (or bringing them something, which
+## goes).
+func finish_objective(id: String, objective: String) -> void:
+	for o: Dictionary in current_step(id).get("objectives", []):
+		if o.id != objective or is_objective_done(id, objective) or not can_finish(id, o):
+			continue
+		if o.type == "deliver":
+			take_item(o.item, int(o.get("count", 1)))
+		_mark_done(id, o)
+		_touch()
+		return
+
+
+## Whether talking now would do it (there's enough to deliver).
+func can_finish(id: String, o: Dictionary) -> bool:
+	return not is_objective_done(id, o.id) and (o.type != "deliver" or items.get(o.item, 0) >= int(o.get("count", 1)))
+
+
+func add_item(id: String, count := 1) -> void:
+	items[id] = int(items.get(id, 0)) + count
+	item_gained.emit(id)
+	_touch()
+
+
+func take_item(id: String, count := 1) -> void:
+	items[id] = int(items.get(id, 0)) - count
+	if items[id] <= 0:
+		items.erase(id)
+
+
+## Something in the world's been used (a WorldObject).
+func use_object(object: String) -> void:
+	_for_open(func(id: String, o: Dictionary) -> void:
+			if o.type == "use" and o.get("object", "") == object:
+				_mark_done(id, o))
+	_touch()
+
+
+## The cat's beaten an enemy placed in a room of the world.
+func beat(creature_id: String, foe_id := "") -> void:
+	_for_open(func(id: String, o: Dictionary) -> void:
+			if o.type == "defeat" and creature_id.begins_with(o.creature):
+				_begun[id].counts[o.id] = int(_begun[id].counts.get(o.id, 0)) + 1
+				if progress(id, o)[0] < int(o.count):
+					progressed.emit(id, o))
+	if foe_id != "":
+		GameState.set_world_flag(FOE_FLAG + foe_id)
+	_touch()
+
+
+## Every open objective not yet done, of every quest under way.
+func _for_open(what: Callable) -> void:
+	for id: String in _begun.keys():
+		for o: Dictionary in open_objectives(id):
+			if not is_objective_done(id, o.id):
+				what.call(id, o)
+
+
+## The cat's come into a room: quests that start there do.
+func enter_room(room: String) -> void:
+	for id: String in QuestData.quests():
+		if room != "" and QuestData.quest(id).get("start", {}).get("room", "") == room and is_available(id):
+			_begin(id)
+			_touch()
+
+
+func reach_milestone(id: String) -> void:
+	milestones[id] = true
+
+
+func hear(npc: String, conversation: String) -> void:
+	heard["%s/%s" % [npc, conversation]] = true
+	GameState.progress_changed.emit()
+
+
+func has_heard(npc: String, conversation: String) -> bool:
+	return heard.has("%s/%s" % [npc, conversation])
+
+
+## Something here's changed: see what follows, tell everyone, save.
+func _touch() -> void:
+	if not _settling:
+		_settle()
+		changed.emit()
+		GameState.progress_changed.emit()
+
+
+## Moves every quest on as far as it'll go.
+func _settle() -> void:
+	if _settling:
+		return
+	_settling = true
+	var moved := false
+	var again := true
+	while again:
+		again = false
+		for id: String in _begun.keys():
+			again = _move_on(id) or again
+		for id: String in QuestData.quests():
+			var how: Dictionary = QuestData.quest(id).get("start", {})
+			if (how.get("auto", false) or items.has(how.get("item", ""))) and is_available(id):
+				_begin(id)
+				again = true
+		moved = moved or again
+	_settling = false
+	if moved:
+		changed.emit()
+		GameState.progress_changed.emit()
+
+
+func _move_on(id: String) -> bool:
+	var q: Dictionary = _begun[id]
+	if q.state not in [ACTIVE, READY]:
+		return false
+	var moved := false
+	for o: Dictionary in open_objectives(id):
+		if not q.done.has(o.id) and _is_met(id, o):
+			_mark_done(id, o)
+			moved = true
+	if q.state == READY:
+		return moved
+	for o: Dictionary in current_step(id).objectives:
+		if not q.done.has(o.id) and not o.get("optional", false):
+			return moved
+	q.step = int(q.step) + 1
+	if q.step < QuestData.steps(id).size():
+		stepped.emit(id)
+	elif QuestData.quest(id).has("hand_in"):
+		q.state = READY
+		stepped.emit(id)
+	else:
+		_complete(id)
+	return true
+
+
+## Whether an objective's met by how things are (those done by doing
+## something are marked as it's done).
+func _is_met(id: String, o: Dictionary) -> bool:
+	match o.type:
+		"item", "defeat":
+			var p := progress(id, o)
+			return p[0] >= p[1]
+		"foe":
+			return GameState.has_world_flag(FOE_FLAG + o.foe)
+		"room":
+			return GameState.visited_rooms.has(o.room)
+		"use":
+			return o.has("flag") and GameState.has_world_flag(o.flag)
+	return false
+
+
+func _mark_done(id: String, o: Dictionary) -> void:
+	_begun[id].done[o.id] = true
+	progressed.emit(id, o)
+
+
+func _complete(id: String) -> void:
+	_begun[id].state = DONE
+	var gains: Array = QuestData.quest(id).get("rewards", []).duplicate()
+	if has_done_extras(id):
+		gains.append_array(QuestData.quest(id).get("bonus", []))
+	for r: Dictionary in gains:
+		give(r)
+	completed.emit(id, gains)
+
+
+## Whether every optional objective's done (and there were some).
+func has_done_extras(id: String) -> bool:
+	var extras := 0
+	for s: Dictionary in QuestData.steps(id):
+		for o: Dictionary in s.objectives:
+			if o.get("optional", false):
+				extras += 1
+				if not is_objective_done(id, o.id):
+					return false
+	return extras > 0
+
+
+## Gives the cat one reward (from a quest, or an item that's one itself).
+func give(reward: Dictionary) -> void:
+	match reward.type:
+		"max_heart":
+			GameState.add_max_heart()
+		"max_energy":
+			GameState.add_max_energy(float(reward.get("amount", 25)))
+		"max_stamina":
+			GameState.add_max_stamina(float(reward.get("amount", 5)))
+		"ability":
+			GameState.unlock_ability(StringName(str(reward.id)))
+		"equipment":
+			gear[reward.id] = true
+		"item":
+			items[reward.id] = int(items.get(reward.id, 0)) + int(reward.get("count", 1))
+		"milestone":
+			reach_milestone(reward.id)
+		"open":
+			GameState.set_world_flag(DOOR_FLAG + reward.door)
+		"fast_travel":
+			GameState.set_fast_travel(true)
+
+
+# --- NPCs -------------------------------------------------------------------------
+
+## The room an NPC's in now ("" for nowhere): the first of its places whose
+## `when` is so.
+func npc_room(id: String) -> String:
+	for place: Dictionary in QuestData.npc(id).get("places", []):
+		if fits(place.get("when", {})):
+			return place.room
+	return ""
+
+
+## The rooms the map marks for a quest: where the NPC, thing or named enemy
+## an objective's about is. (The map shows only the ones already visited.)
+func marked_rooms(id: String) -> Array:
+	var out := []
+	if state(id) == READY:
+		out.append([npc_room(QuestData.quest(id).hand_in), "npcs", QuestData.quest(id).hand_in])
+	elif state(id) == ACTIVE:
+		for o: Dictionary in current_step(id).objectives:
+			if is_objective_done(id, o.id):
+				continue
+			match o.type:
+				"talk", "deliver":
+					out.append([npc_room(o.npc), "npcs", o.npc])
+				"use":
+					if o.has("object"):
+						out.append([WorldData.room_with("objects", o.object), "objects", o.object])
+				"foe":
+					out.append([WorldData.room_with("foes", o.foe), "foes", o.foe])
+	return out.filter(func(m: Array) -> bool: return m[0] != "")
+
+
+# --- Saving -----------------------------------------------------------------------
+
+func snapshot() -> Dictionary:
+	return {
+		"begun": _begun.duplicate(true),
+		"items": items.duplicate(),
+		"gear": gear.keys(),
+		"milestones": milestones.keys(),
+		"heard": heard.keys(),
+	}
+
+
+## Puts back what snapshot gave (a run saved before there were quests has
+## none). What's no longer in the game is left out, and a quest whose steps
+## have changed since carries on from the step it was on.
+func restore(run: Variant) -> void:
+	reset()
+	if not run is Dictionary:
+		return
+	var saved: Variant = run.get("begun")
+	if saved is Dictionary:
+		for id: Variant in saved:
+			var q: Variant = saved[id]
+			if not QuestData.quests().has(id) or not q is Dictionary or q.get("state") not in [ACTIVE, READY, DONE]:
+				continue
+			var last := QuestData.steps(id).size()
+			var entry := {"state": q.state, "step": clampi(_whole(q.get("step")), 0, last), "done": {}, "counts": {}}
+			if entry.state == READY and not QuestData.quest(id).has("hand_in"):
+				entry.state = ACTIVE
+			if entry.state == ACTIVE:
+				entry.step = mini(entry.step, last - 1)
+			if q.get("done") is Dictionary:
+				for o: Variant in q.done:
+					entry.done[str(o)] = true
+			if q.get("counts") is Dictionary:
+				for o: Variant in q.counts:
+					entry.counts[str(o)] = maxi(_whole(q.counts[o]), 0)
+			_begun[id] = entry
+	saved = run.get("items")
+	if saved is Dictionary:
+		for id: Variant in saved:
+			if QuestData.has_item(str(id)) and _whole(saved[id]) > 0:
+				items[str(id)] = _whole(saved[id])
+	for id: Variant in _listed(run.get("gear")):
+		if QuestData.has_equipment(str(id)):
+			gear[str(id)] = true
+	for id: Variant in _listed(run.get("milestones")):
+		if QuestData.milestones().has(id):
+			milestones[id] = true
+	for id: Variant in _listed(run.get("heard")):
+		heard[str(id)] = true
+	_settle()
+	changed.emit()
+
+
+static func _whole(value: Variant) -> int:
+	return int(value) if (value is float or value is int) and is_finite(value) else 0
+
+
+# --- Debug controls -----------------------------------------------------------------
+
+## The quest the debug controls are on, and how it stands, in a line.
+func debug_text() -> String:
+	var id := debug_choice()
+	var line := "%s: %s" % [QuestData.quest(id).get("title", id), state(id)]
+	if state(id) == ACTIVE:
+		line += " (step %d of %d)" % [step_index(id) + 1, QuestData.steps(id).size()]
+	return line
+
+
+func debug_choice() -> String:
+	if not QuestData.quests().has(debug_quest):
+		debug_quest = QuestData.quests().keys()[0]
+	return debug_quest
+
+
+func debug_pick(by: int) -> void:
+	var all := QuestData.quests().keys()
+	debug_quest = all[wrapi(all.find(debug_choice()) + by, 0, all.size())]
+
+
+## Starts it (whatever it needs), does everything its step asks for, or
+## hands it in.
+func debug_step() -> void:
+	var id := debug_choice()
+	match state(id):
+		LOCKED, AVAILABLE:
+			_begin(id)
+		ACTIVE:
+			for o: Dictionary in current_step(id).objectives:
+				if not is_objective_done(id, o.id) and not o.get("optional", false):
+					_mark_done(id, o)
+		READY:
+			_complete(id)
+	_touch()
+
+
+## Forgets the quest, and what it's about: its items, its named enemies, what
+## its NPCs have said. (What it gave stays given.)
+func debug_reset() -> void:
+	var id := debug_choice()
+	_begun.erase(id)
+	var about: Array = [QuestData.quest(id).get("start", {}).get("item", "")]
+	for s: Dictionary in QuestData.steps(id):
+		for o: Dictionary in s.objectives:
+			if o.type == "foe":
+				GameState.clear_world_flags(FOE_FLAG + o.foe)
+			about.append(o.get("item", ""))
+	for item: String in about:
+		if item != "":
+			items.erase(item)
+			GameState.clear_world_flags(ITEM_FLAG + item + ":")
+	for npc: String in QuestData.npcs():
+		for talk: Dictionary in QuestData.npc(npc).get("talks", []):
+			if Talks.quest_of(talk) == id:
+				heard.erase("%s/%s" % [npc, talk.id])
+	_touch()

@@ -22,9 +22,14 @@ Sconce 11 14
 Sconce 24 15
 Pendant 10 3 0 4
 Pendant 28 3 0 4
-enemy spider_venom 13 21
+enemy spider_venom 30 13
 enemy slime_green 30 21
 enemy ghost_pale 22 6
 enemy imp_ember 28 7
 # By the window.
 bed 23 21
+# The piano can be played; half a sheet of music starts "Unfinished Song",
+# and Miss Ottoline turns up once it's been played.
+object music_piano 15 21 52
+npc ottoline 19 21
+item song_top 12 17

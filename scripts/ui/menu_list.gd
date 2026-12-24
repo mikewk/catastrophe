@@ -46,7 +46,7 @@ func _init(labels: Array = [], size_px := 16, spacing := 34.0) -> void:
 
 func add_option(label: String) -> void:
 	var i := options.size()
-	var option := TitleOption.new(label, font_size)
+	var option := _make_option(label)
 	add_child(option)
 	option.hovered.connect(func() -> void:
 			if enabled:
@@ -58,6 +58,11 @@ func add_option(label: String) -> void:
 	options.append(option)
 	_lay_out()
 	select(selected)
+
+
+## The control for an option (ReplyList's are drawn its own way).
+func _make_option(label: String) -> TitleOption:
+	return TitleOption.new(label, font_size)
 
 
 ## Changes option `i`'s text, keeping the options centred.

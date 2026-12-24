@@ -263,6 +263,7 @@ func new_game() -> void:
 	_beam_modifiers.clear()
 	_abilities.clear()
 	_world_flags.clear()
+	Quests.reset()
 	abilities_reset.emit()
 	refill()
 
@@ -284,6 +285,7 @@ func snapshot() -> Dictionary:
 		"bonus_stamina": bonus_stamina,
 		"stamina_regen": stamina_regen_multiplier,
 		"stamina_cost": stamina_cost_multiplier,
+		"quests": Quests.snapshot(),
 	}
 
 
@@ -321,6 +323,7 @@ func restore(run: Dictionary) -> void:
 	bonus_stamina = maxf(_number(run.get("bonus_stamina"), 0.0), 0.0)
 	stamina_regen_multiplier = maxf(_number(run.get("stamina_regen"), 1.0), 0.0)
 	stamina_cost_multiplier = maxf(_number(run.get("stamina_cost"), 1.0), 0.0)
+	Quests.restore(run.get("quests"))
 	abilities_reset.emit()
 	refill()
 
@@ -347,6 +350,14 @@ func set_world_flag(key: String, value := true) -> void:
 
 func has_world_flag(key: String) -> bool:
 	return _world_flags.get(key, false)
+
+
+## Forgets every world flag starting with `prefix` (the debug controls'
+## quest reset).
+func clear_world_flags(prefix: String) -> void:
+	for key: String in _world_flags.keys():
+		if key.begins_with(prefix):
+			_world_flags.erase(key)
 
 
 # --- Abilities ---------------------------------------------------------------

@@ -12,7 +12,8 @@
 # gallery (every creature in the house test room loads, animates and dies).
 # A full run (and any smoke run) first checks the world with
 # `python3 tools/world.py check`: no problems in tools/world/world.json, and
-# data/world.json up to date with it and the room maps.
+# data/world.json up to date with it and the room maps; and the quests with
+# `python3 tools/quests.py check`.
 #
 # For a small change (one enemy type, one mechanic), run just its section;
 # run everything when a change reaches into shared code or several files.
@@ -85,7 +86,9 @@ world() {
 		echo "  (python3 not found: world not checked)"
 		return 0
 	fi
-	python3 tools/world.py check
+	python3 tools/world.py check; local w=$?
+	python3 tools/quests.py check || w=1
+	return $w
 }
 
 if [ $# -eq 0 ]; then

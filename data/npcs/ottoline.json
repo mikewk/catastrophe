@@ -1,0 +1,37 @@
+{
+	"name": "Miss Ottoline",
+	"kind": "spirit",
+	"sprite": {"cell": [26, 46], "scale": 2, "idle": [8, 4], "talk": [4, 4], "react": [4, 6]},
+	"places": [
+		{"when": {"step": {"song": "listen"}}, "room": "test_world_west"},
+		{"when": {"quest": {"song": "done"}}, "room": "test_world_west"}
+	],
+	"scratched": ["Straight through, dear.", "I felt a draught.", "Do try harder."],
+	"talks": [
+		{
+			"id": "found",
+			"objective": "song/ghost",
+			"lines": [
+				{"text": "Too fast in the middle, and you played most of it with your tail."},
+				{"text": "It was the loveliest thing I've heard since I died.", "mood": "happy"},
+				{"replies": [
+					{"text": "Who are you?", "then": [{"text": "Miss Ottoline. I taught piano here. Then I haunted it. There's less difference than you'd think."}]},
+					{"text": "Why was it torn?", "then": [{"text": "I tore it. I wrote the ending, and something under the floor began to sing along.", "mood": "cross"}]},
+					{"text": "I walked on the keys.", "then": [{"text": "So did most of my pupils, dear.", "mood": "happy"}]}
+				]},
+				{"text": "A song wants finishing, whoever's listening. Take this, with my compliments. I've no use for a heart."}
+			]
+		},
+		{
+			"id": "below",
+			"lines": [
+				{"text": "Shall I tell you what's below the cellar?"},
+				{"replies": [
+					{"text": "Yes, please.", "then": [{"text": "So would I. I've been down through every floor. After the last one, there's no last one.", "mood": "cross"}]},
+					{"text": "I'd rather you didn't.", "then": [{"text": "Sensible. Cats usually are, up to a point.", "mood": "happy"}]}
+				]}
+			],
+			"again": [{"text": "Play it again some time. Slower, you oaf. I say that with love.", "mood": "happy"}]
+		}
+	]
+}

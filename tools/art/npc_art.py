@@ -1,0 +1,677 @@
+"""The NPCs (Npc, scripts/world/npc.gd), their heads for the talk bubble
+(DialogueBox), quest item and reward icons, the marks over NPCs and on the
+map, and the locked door.
+
+Writes, to assets/npcs/:
+  <npc>.png        the character: a row for each animation (idle, talk,
+                   react), cells as its file in data/npcs/ says ("sprite").
+                   Facing left, standing on the cell's bottom, in its middle.
+                   Cats and mice are at 1x, like the cat; people and spirits
+                   at half size (shown at 2x), like the furniture they stand by
+  <npc>_head.png   its head: 24x24 cells (shown at 2x), a column each for
+                   still, blinking and two of talking, a row for each mood
+                   (plain, happy, cross)
+  sam_head.png, rosie_head.png    the same for the cat, from each coat's IDLE
+                   sheet (the eye keys #0069AA / #0098DC kept, so any eye
+                   colour works)
+  mark_<kind>.png  offer, ready and part: over an NPC, and on the map
+  door.png         a locked door, half size, 8x32
+  icons/<id>.png   16x16
+
+Barnaby is Sam's IDLE sheet in grey, with a torn ear and amber eyes.
+
+Run: python3 tools/art/npc_art.py, then godot --headless --import
+"""
+import os
+
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+OUT = os.path.join(ROOT, "assets", "npcs")
+CATS = os.path.join(ROOT, "assets", "sprites", "player")
+CLEAR = (0, 0, 0, 0)
+INK = (38, 28, 40, 255)
+MOUTH, TONGUE = (92, 24, 40, 255), (226, 92, 104, 255)
+HEAD = 24
+MOODS = ["plain", "happy", "cross"]
+
+
+def rgb(h, a=255):
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+
+def new(w, h):
+    return Image.new("RGBA", (w, h), CLEAR)
+
+
+def put(img, pts, c):
+    for x, y in pts:
+        if 0 <= x < img.width and 0 <= y < img.height:
+            img.putpixel((x, y), c)
+
+
+def oval(img, x0, y0, x1, y1, c):
+    ImageDraw.Draw(img).ellipse([x0, y0, x1, y1], fill=c)
+
+
+def poly(img, pts, c):
+    ImageDraw.Draw(img).polygon(pts, fill=c)
+
+
+def box(img, x0, y0, x1, y1, c):
+    ImageDraw.Draw(img).rectangle([x0, y0, x1, y1], fill=c)
+
+
+def outlined(img, c=INK):
+    """The same with a one-pixel line round everything drawn."""
+    out = img.copy()
+    for y in range(img.height):
+        for x in range(img.width):
+            if img.getpixel((x, y))[3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if 0 <= x + dx < img.width and 0 <= y + dy < img.height and img.getpixel((x + dx, y + dy))[3]:
+                    out.putpixel((x, y), c)
+                    break
+    return out
+
+
+def grid(rows, colours):
+    img = new(max(len(r) for r in rows), len(rows))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in colours:
+                img.putpixel((x, y), colours[ch])
+    return img
+
+
+def shifted(img, dx, dy, area=None):
+    """`area` (a box) of the picture moved, the rest left where it is."""
+    if area is None:
+        area = (0, 0, img.width, img.height)
+    out = img.copy()
+    part = img.crop(area)
+    out.paste(CLEAR, area)
+    out.alpha_composite(part, (max(area[0] + dx, 0), max(area[1] + dy, 0)),
+                        (max(-(area[0] + dx), 0), max(-(area[1] + dy), 0)))
+    return out
+
+
+def sheet(rows, w, h):
+    out = new(w * max(len(r) for r in rows), h * len(rows))
+    for y, row in enumerate(rows):
+        for x, cell in enumerate(row):
+            out.paste(cell, (x * w, y * h))
+    return out
+
+
+def save(img, name):
+    path = os.path.join(OUT, name + ".png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path)
+
+
+# --- Cats: Sam's and Rosie's heads, and Barnaby -----------------------------------
+
+GREY = {
+    "e69c69": "7d8290", "f6ca9f": "a9adb8", "bf6f4a": "5a5e70", "ffffff": "eceae4", "c7cfdd": "c3c3c8",
+    "92a1b9": "8e909e", "f5555d": "c98088", "891e2b": "4a3444", "0069aa": "9a6414", "f68187": "dca0a4",
+    "0098dc": "f0b63c", "8a4836": "3c3e50",
+}
+FUR = {"sam": ("e69c69", "f6ca9f", "8a4836"), "rosie": ("222637", "383e51", "0b0d16"), "barnaby": ("7d8290", "a9adb8", "3c3e50")}
+
+
+def recoloured(img, table):
+    out = img.copy()
+    for y in range(img.height):
+        for x in range(img.width):
+            p = img.getpixel((x, y))
+            key = "%02x%02x%02x" % p[:3]
+            if p[3] and key in table:
+                out.putpixel((x, y), rgb(table[key]))
+    return out
+
+
+def torn_ear(img, x, y):
+    """A nick out of the near ear, whose tip's at (x, y)."""
+    put(img, [(x, y), (x + 1, y), (x + 1, y + 1)], CLEAR)
+
+
+def cat_head(cell, coat):
+    """The four cells of each mood, from an IDLE cell: the head and chest."""
+    fur, light, dark = (rgb(c) for c in FUR[coat])
+    base = cell.crop((24, 18, 24 + HEAD, 18 + HEAD))
+    for y in range(HEAD):  # the tail
+        for x in range(21, HEAD):
+            if y > 15 or x > 21:
+                base.putpixel((x, y), CLEAR)
+    far, near = (4, 5, 6), (9, 10, 11, 12, 13)
+
+    def lids(img, shut):
+        """Closed eyes: curved down asleep-like, or up, pleased."""
+        for xs in (far, near):
+            for y in (9, 10, 11):
+                for x in xs:
+                    if img.getpixel((x, y))[3]:
+                        img.putpixel((x, y), fur if y > 9 else light)
+        if shut:
+            put(img, [(4, 10), (5, 11), (6, 11), (9, 11), (10, 11), (11, 11), (12, 10)], dark)
+        else:
+            put(img, [(4, 11), (5, 10), (6, 11), (9, 11), (10, 10), (11, 10), (12, 11)], dark)
+
+    rows = []
+    for mood in MOODS:
+        cells = []
+        for kind in range(4):
+            img = base.copy()
+            if kind == 1 or mood == "happy":
+                lids(img, mood != "happy")
+            elif mood == "cross":
+                put(img, [(4, 8), (5, 9), (6, 9), (9, 9), (10, 9), (11, 8), (12, 8)], dark)
+            if kind == 2:
+                put(img, [(6, 14), (7, 14)], MOUTH)
+            elif kind == 3:
+                put(img, [(5, 14), (6, 14), (7, 14), (6, 15), (7, 15)], MOUTH)
+                put(img, [(6, 15)], TONGUE)
+            cells.append(img)
+        rows.append(cells)
+    return sheet(rows, HEAD, HEAD)
+
+
+def barnaby(idle):
+    cells = []
+    for i in range(8):
+        cell = recoloured(idle.crop((i * 80, 0, i * 80 + 80, 64)), GREY)
+        # The near ear's tip, wherever this frame has it.
+        for y in range(18, 26):
+            xs = [x for x in range(37, 44) if cell.getpixel((x, y))[3]]
+            if xs:
+                torn_ear(cell, xs[0], y)
+                break
+        cells.append(cell)
+    w, h = 40, 32
+    cut = [c.crop((21, 16, 61, 48)) for c in cells]
+    talk = []
+    for i, k in enumerate((0, 2, 0, 3)):
+        img = cut[0].copy()
+        if k:
+            top = 14  # the mouth's row in this crop
+            put(img, [(9, top + 2), (10, top + 2)] + ([(9, top + 3)] if k == 3 else []), MOUTH)
+        talk.append(img)
+    # Scratched: ears back, a hop.
+    react = [shifted(cut[0], 0, -1), shifted(cut[0], 1, -2), shifted(cut[0], 1, -1), cut[0]]
+    save(sheet([cut, talk, react], w, h), "barnaby")
+    save(cat_head(cells[0], "barnaby"), "barnaby_head")
+
+
+# --- Pip ---------------------------------------------------------------------------
+
+MOUSE = {
+    "K": INK, "G": rgb("9c8478"), "g": rgb("75605c"), "L": rgb("dccab6"), "l": rgb("bba592"), "p": rgb("eba0a0"),
+    "q": rgb("c07880"), "R": rgb("d2483e"), "r": rgb("98303c"), "E": rgb("1c1422"), "w": rgb("ffffff"), "T": rgb("d89090"),
+}
+PIP = [
+    "....................",
+    "....KKK....KKKK.....",
+    "...KppGK..KpppGK....",
+    "...KppGK..KpppGK....",
+    "...KqpGKKKKqppGK....",
+    "....KGGGGGGGGGK.....",
+    "...KGGGGGGGGGgK.....",
+    "..KGGwEGGwEGGgK.....",
+    ".KLLGEEGGEEGGgK.....",
+    "KpLLLLGGGGGGgK......",
+    ".KKLLLLGGGGgK.......",
+    "...KRRRRRRRRRK......",
+    "...KrRRRRRRrRRK.....",
+    "...KLLLKKKGGGRK..KK.",
+    "..KGLLLLGGGGGgK.KTK.",
+    "..KpLLLLGGGGGGgKTK..",
+    "...KLLLlGGGGGGgKTK..",
+    "...KKlllGGGGGgKTK...",
+    "...KppKKKKppKKKK....",
+    "...KKKK..KKKK.......",
+]
+
+
+def pip():
+    base = grid(PIP, MOUSE)
+    w, h = 20, 20
+    blink = base.copy()
+    for xs in ((5, 6), (9, 10)):
+        put(blink, [(x, 7) for x in xs], MOUSE["G"])
+        put(blink, [(x, 8) for x in xs], MOUSE["E"])
+    breathe = shifted(base, 0, 1, (0, 0, w, 11))
+    put(breathe, [(x, 0) for x in range(w)], CLEAR)
+    twitch = base.copy()
+    put(twitch, [(0, 9)], CLEAR)
+    put(twitch, [(0, 8)], MOUSE["p"])
+    talk1, talk2 = base.copy(), base.copy()
+    put(talk1, [(3, 10), (4, 10)], MOUTH)
+    put(talk2, [(3, 10), (4, 10), (5, 10), (4, 11)], MOUTH)
+    # Scratched: straight up in the air, eyes wide.
+    leap = base.copy()
+    put(leap, [(5, 7), (6, 7), (9, 7), (10, 7), (4, 7), (8, 7)], MOUSE["w"])
+    put(leap, [(4, 10), (3, 10), (4, 11)], MOUTH)
+    save(sheet([
+        [base, base, breathe, breathe, base, twitch, base, blink],
+        [base, talk1, talk2, talk1],
+        [shifted(leap, 0, -1), leap, leap, base],
+    ], w, h), "pip")
+
+    def head(mood, kind):
+        img = new(HEAD, HEAD)
+        G, g, L, l, p, q = (MOUSE[k] for k in "GgLlpq")
+        # Ears, the far one first.
+        oval(img, 3, 1, 9, 8, G)
+        oval(img, 4, 2, 8, 7, p)
+        oval(img, 12, 0, 21, 9, G)
+        oval(img, 13, 1, 19, 8, p)
+        put(img, [(18, 7), (17, 8), (19, 6), (8, 6)], q)
+        # The head, its muzzle to the left.
+        oval(img, 4, 5, 19, 17, G)
+        oval(img, 1, 10, 11, 17, L)
+        oval(img, 3, 7, 17, 14, G)
+        put(img, [(x, 16) for x in range(5, 11)], l)
+        put(img, [(18, 9), (18, 10), (19, 11), (18, 12), (18, 13), (17, 14), (16, 15), (15, 16)], g)
+        # A scarf, and the shoulders.
+        poly(img, [(6, 18), (17, 17), (20, 23), (4, 23)], G)
+        box(img, 5, 17, 17, 19, MOUSE["R"])
+        put(img, [(x, 19) for x in range(5, 18)] + [(9, 17), (13, 18)], MOUSE["r"])
+        poly(img, [(14, 19), (17, 19), (18, 23), (15, 23)], MOUSE["R"])
+        img = outlined(img)
+        box(img, 0, 11, 1, 12, p)
+        put(img, [(0, 13), (2, 11), (0, 10), (1, 10)], INK)
+        # Whiskers and teeth.
+        put(img, [(12, 14), (13, 14), (14, 13), (12, 16), (13, 16), (14, 17)], L)
+        E, W = MOUSE["E"], MOUSE["w"]
+        for x in (5, 12):
+            if mood == "happy":
+                put(img, [(x, 11), (x + 1, 10), (x + 2, 10), (x + 3, 11)], E)
+            elif kind == 1:
+                put(img, [(x, 10), (x + 1, 11), (x + 2, 11), (x + 3, 10)], E)
+            else:
+                box(img, x, 8, x + 2, 11, E)
+                put(img, [(x, 8), (x + 1, 9)], W)
+                if mood == "cross":  # worried, really: brows up in the middle
+                    put(img, [(x, 6), (x + 1, 6), (x + 2, 7)] if x == 12 else [(x, 7), (x + 1, 6), (x + 2, 6)], INK)
+        if kind == 2:
+            put(img, [(4, 15), (5, 15), (6, 15)], MOUTH)
+            put(img, [(4, 14), (5, 14)], W)
+        elif kind == 3:
+            box(img, 4, 15, 7, 16, MOUTH)
+            put(img, [(4, 14), (5, 14)], W)
+            put(img, [(5, 16), (6, 16)], TONGUE)
+        else:
+            put(img, [(4, 15), (5, 15), (6, 14)] if mood != "happy" else [(3, 14), (4, 15), (5, 15), (6, 15), (7, 14)], INK)
+        return img
+
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "pip_head")
+
+
+# --- Mrs. Tulk ---------------------------------------------------------------------
+
+TULK = {
+    "skin": rgb("eab792"), "skin_d": rgb("c98a6c"), "blush": rgb("e08a78"), "hair": rgb("9a8f8c"), "hair_d": rgb("6e6468"),
+    "dress": rgb("5a4668"), "dress_d": rgb("413250"), "dress_l": rgb("7a6488"), "white": rgb("f4efe4"), "white_d": rgb("cfc6bd"),
+    "brass": rgb("dcae4a"),
+}
+
+
+def tulk_body(arm=0, mouth=0, blink=False, lean=0, brows=False):
+    """`arm`: 0 folded, 1 out, palm up, 2 thrown up."""
+    c = TULK
+    img = new(28, 50)
+    # The dress: a wide skirt to the floor, a buttoned bodice.
+    poly(img, [(10, 25), (18, 25), (24, 48), (4, 48)], c["dress"])
+    poly(img, [(16, 26), (18, 26), (24, 48), (19, 48)], c["dress_d"])
+    put(img, [(x, 47) for x in range(5, 24, 3)] + [(x, 48) for x in range(4, 25, 1)], c["dress_d"])
+    put(img, [(21, 40), (21, 41), (21, 42), (22, 43), (22, 44), (22, 45)], c["dress_l"])
+    oval(img, 9, 13, 19, 27, c["dress"])
+    # The apron.
+    poly(img, [(9, 26), (15, 26), (17, 44), (5, 44)], c["white"])
+    poly(img, [(14, 26), (15, 26), (17, 44), (15, 44)], c["white_d"])
+    put(img, [(x, 43) for x in range(5, 17, 2)] + [(x, 44) for x in range(5, 18)], c["white_d"])
+    box(img, 10, 17, 14, 25, c["white"])
+    put(img, [(9, 25), (15, 25), (16, 25), (17, 25), (18, 26)], c["white_d"])
+    box(img, 10, 12, 16, 13, c["white"])  # her collar
+    # Keys at the waist.
+    put(img, [(17, 27), (17, 28), (16, 29), (18, 29), (17, 30), (18, 31), (16, 31)], c["brass"])
+    # The head: a mob cap over a grey bun.
+    lx = lean
+    oval(img, 8 + lx, 3, 18 + lx, 13, c["skin"])
+    put(img, [(17 + lx, 8), (17 + lx, 9), (16 + lx, 11), (15 + lx, 12)], c["skin_d"])
+    oval(img, 14 + lx, 4, 19 + lx, 10, c["hair"])
+    put(img, [(18 + lx, 8), (17 + lx, 9), (18 + lx, 7)], c["hair_d"])
+    oval(img, 8 + lx, 0, 20 + lx, 7, c["white"])
+    put(img, [(x + lx, 6) for x in range(8, 20, 2)] + [(17 + lx, 2), (18 + lx, 3), (19 + lx, 4)], c["white_d"])
+    put(img, [(7 + lx, 9), (7 + lx, 10)], c["skin"])  # her nose
+    # Arms.
+    if arm == 0:
+        poly(img, [(15, 15), (19, 16), (20, 23), (12, 25), (10, 22)], c["dress"])
+        put(img, [(19, 19), (19, 20), (19, 21), (18, 22), (17, 23), (16, 23), (15, 24)], c["dress_d"])
+        box(img, 9, 22, 11, 24, c["skin"])
+    elif arm == 1:
+        poly(img, [(15, 15), (19, 16), (17, 23), (8, 22), (8, 19), (14, 20)], c["dress"])
+        put(img, [(18, 18), (18, 19), (17, 21), (16, 22), (15, 22), (12, 22), (11, 22)], c["dress_d"])
+        box(img, 4, 18, 7, 20, c["skin"])
+        put(img, [(4, 17), (5, 17)], c["skin"])
+    else:
+        poly(img, [(15, 14), (19, 16), (22, 10), (20, 7), (17, 12)], c["dress"])
+        poly(img, [(10, 14), (8, 17), (4, 11), (6, 8)], c["dress"])
+        box(img, 20, 4, 22, 7, c["skin"])
+        box(img, 4, 5, 6, 8, c["skin"])
+    img = outlined(img)
+    e = INK
+    if blink:
+        put(img, [(9 + lx, 9), (10 + lx, 9), (13 + lx, 9), (14 + lx, 9)], c["skin_d"])
+    else:
+        put(img, [(10 + lx, 8), (10 + lx, 9), (13 + lx, 8), (13 + lx, 9)], e)
+    if brows:
+        put(img, [(9 + lx, 6), (10 + lx, 7), (13 + lx, 7), (14 + lx, 6)], c["hair_d"])
+    put(img, [(14 + lx, 10), (15 + lx, 10)], c["blush"])
+    if mouth:
+        put(img, [(10 + lx, 11), (11 + lx, 11)] + ([(10 + lx, 12), (11 + lx, 12)] if mouth == 2 else []), MOUTH)
+    else:
+        put(img, [(10 + lx, 11), (11 + lx, 11)], c["skin_d"])
+    put(img, [(13, 15), (13, 16)], c["brass"])
+    return img
+
+
+def tulk():
+    base = tulk_body()
+    down = shifted(base, 0, 1, (0, 0, 28, 25))
+    save(sheet([
+        [base, base, base, down, down, down, base, tulk_body(blink=True)],
+        [tulk_body(1), tulk_body(1, 1), tulk_body(0, 2), tulk_body(0, 1)],
+        [tulk_body(2, 2, brows=True), tulk_body(2, 2, lean=1, brows=True), tulk_body(2, 1, brows=True), tulk_body(1, 1, brows=True)],
+    ], 28, 50), "mrs_tulk")
+
+    def head(mood, kind):
+        c = TULK
+        img = new(HEAD, HEAD)
+        # Shoulders and collar.
+        poly(img, [(4, 23), (7, 19), (17, 19), (21, 23)], c["dress"])
+        poly(img, [(8, 21), (10, 18), (15, 18), (17, 21), (12, 23)], c["white"])
+        put(img, [(12, 20), (12, 21)], c["brass"])
+        # The bun, the face.
+        oval(img, 15, 6, 22, 15, c["hair"])
+        put(img, [(20, 13), (19, 14), (21, 12), (18, 14), (19, 10), (20, 10)], c["hair_d"])
+        oval(img, 4, 5, 18, 20, c["skin"])
+        put(img, [(17, 14), (17, 15), (16, 16), (16, 17), (15, 18), (14, 19), (13, 19), (12, 19)], c["skin_d"])
+        # The cap, its frill.
+        oval(img, 4, -4, 20, 7, c["white"])
+        box(img, 3, 5, 20, 7, c["white"])
+        put(img, [(x, 7) for x in range(3, 21, 2)] + [(x, 5) for x in range(5, 20, 3)] + [(17, 1), (18, 2), (19, 3), (19, 4)], c["white_d"])
+        put(img, [(15, 9), (16, 9), (16, 10), (17, 10), (17, 11), (15, 8), (16, 8), (17, 8), (17, 9)], c["hair"])
+        box(img, 2, 12, 4, 13, c["skin"])  # her nose
+        img = outlined(img)
+        put(img, [(4, 14), (5, 14)], c["skin_d"])
+        put(img, [(13, 14), (14, 14), (15, 14), (14, 15)], c["blush"])
+        for x in (6, 11):
+            if mood == "happy":
+                put(img, [(x, 12), (x + 1, 11), (x + 2, 11), (x + 3, 12)], INK)
+            elif kind == 1:
+                put(img, [(x, 12), (x + 1, 12), (x + 2, 12)], INK)
+            else:
+                box(img, x, 11, x + 1, 12, INK)
+                put(img, [(x + 2, 11)], c["white"])
+                put(img, [(x, 11)], (110, 96, 120, 255))
+        brows = {"plain": [(6, 9), (7, 9), (8, 9), (11, 9), (12, 9), (13, 9)], "happy": [(6, 9), (7, 8), (8, 8), (11, 8), (12, 8), (13, 9)],
+                 "cross": [(6, 9), (7, 9), (8, 10), (11, 10), (12, 9), (13, 9), (5, 8), (14, 8)]}[mood]
+        put(img, brows, c["hair_d"])
+        if kind == 2:
+            box(img, 7, 16, 10, 16, MOUTH)
+        elif kind == 3:
+            box(img, 7, 16, 10, 18, MOUTH)
+            put(img, [(8, 18), (9, 18)], TONGUE)
+        else:
+            put(img, {"plain": [(7, 16), (8, 16), (9, 16), (10, 16)], "happy": [(6, 15), (7, 16), (8, 16), (9, 16), (10, 16), (11, 15)],
+                      "cross": [(7, 17), (8, 16), (9, 16), (10, 16), (11, 17)]}[mood], rgb("8c4a44"))
+        return img
+
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "mrs_tulk_head")
+
+
+# --- Miss Ottoline -------------------------------------------------------------------
+
+GHOST = {
+    "face": rgb("e2f6f4"), "face_d": rgb("a9d6dc"), "hair": rgb("b4d4e4"), "hair_d": rgb("7ba6c4"), "dress": rgb("8cc4d4"),
+    "dress_d": rgb("5a92b0"), "dress_l": rgb("bfe6ea"), "line": rgb("3e6488"), "eye": rgb("28406a"), "gold": rgb("f2e6a8"),
+}
+
+
+def ottoline_body(sway=0, mouth=0, hands=0, blink=False):
+    c = GHOST
+    img = new(26, 46)
+    # The skirt trails off to a wisp that sways.
+    for y in range(22, 46):
+        t = (y - 22) / 23.0
+        half = 5.0 + 3.0 * min(t * 2.2, 1.0) - 7.0 * max(t - 0.45, 0.0) / 0.55
+        mid = 13 + sway * t * t * 3.0 + (2.0 * t * t)
+        for x in range(round(mid - half), round(mid + half) + 1):
+            put(img, [(x, y)], c["dress"] if x < mid + half * 0.45 else c["dress_d"])
+        if y % 5 < 3:
+            put(img, [(round(mid - half * 0.4), y)], c["dress_l"])
+    poly(img, [(9, 14), (16, 14), (18, 17), (16, 23), (10, 23), (8, 17)], c["dress"])
+    put(img, [(17, 17), (17, 18), (16, 19), (16, 21), (16, 22), (15, 23)], c["dress_d"])
+    put(img, [(x, 23) for x in range(9, 17)], c["dress_l"])  # her sash
+    box(img, 10, 12, 15, 14, c["dress_l"])  # a high lace collar
+    # The head, hair piled up in a bun.
+    oval(img, 12, 0, 17, 4, c["hair"])
+    oval(img, 9, 2, 18, 8, c["hair"])
+    oval(img, 8, 3, 17, 13, c["face"])
+    put(img, [(16, 8), (16, 9), (15, 11), (14, 12)], c["face_d"])
+    poly(img, [(8, 5), (11, 2), (18, 3), (18, 9), (16, 9), (15, 5), (10, 5)], c["hair"])
+    put(img, [(12, 3), (13, 3), (14, 3), (15, 3), (16, 3), (17, 5), (17, 6), (17, 7), (15, 5), (16, 6), (16, 7)], c["hair_d"])
+    if hands == 0:  # clasped
+        poly(img, [(15, 15), (18, 17), (18, 21), (11, 23), (9, 21), (14, 20)], c["dress"])
+        put(img, [(18, 20), (17, 21), (15, 22), (13, 22), (18, 18)], c["dress_d"])
+        box(img, 8, 20, 10, 22, c["face"])
+    else:  # one raised, conducting
+        poly(img, [(14, 15), (18, 17), (15, 21), (7, 17), (7, 14), (13, 17)], c["dress"])
+        put(img, [(17, 18), (16, 19), (15, 20), (13, 19), (11, 18)], c["dress_d"])
+        box(img, 4, 11 + hands, 6, 13 + hands, c["face"])
+    img = outlined(img, c["line"])
+    if blink:
+        put(img, [(9, 8), (10, 8), (13, 8), (14, 8)], c["line"])
+    else:
+        put(img, [(10, 7), (10, 8), (13, 7), (13, 8)], c["eye"])
+    put(img, [(8, 9), (9, 9), (11, 9), (12, 9), (14, 9), (11, 7), (12, 7)], c["gold"])  # spectacles
+    put(img, [(10, 11), (11, 11)] + ([(10, 12)] if mouth == 2 else []), c["eye"] if mouth else c["line"])
+    put(img, [(12, 14)], c["gold"])
+    # See-through, thinning out toward the bottom.
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = img.getpixel((x, y))
+            if a:
+                t = max(0.0, (y - 24) / 21.0)
+                img.putpixel((x, y), (r, g, b, int(222 * (1.0 - t) ** 0.8)))
+    return img
+
+
+def ottoline():
+    sways = [0, 0.5, 1, 1, 0.5, 0, -0.5, -0.5]
+    save(sheet([
+        [ottoline_body(s, blink=i == 5) for i, s in enumerate(sways)],
+        [ottoline_body(0, 1, 1), ottoline_body(0.5, 2, 2), ottoline_body(1, 1, 1), ottoline_body(0.5, 0, 0)],
+        [ottoline_body(1.5, 1, 1), ottoline_body(-1, 1, 1), ottoline_body(1, 0, 0), ottoline_body(0)],
+    ], 26, 46), "ottoline")
+
+    def head(mood, kind):
+        c = GHOST
+        img = new(HEAD, HEAD)
+        poly(img, [(4, 23), (8, 19), (16, 19), (20, 23)], c["dress"])
+        box(img, 9, 17, 15, 21, c["dress_l"])
+        put(img, [(x, 19) for x in range(9, 16, 2)] + [(x, 21) for x in range(10, 16, 2)], c["dress_d"])
+        oval(img, 6, 2, 20, 12, c["hair"])
+        oval(img, 11, 0, 18, 4, c["hair"])
+        oval(img, 4, 4, 17, 19, c["face"])
+        poly(img, [(4, 8), (7, 4), (14, 3), (20, 6), (19, 13), (17, 14), (16, 8), (10, 6)], c["hair"])
+        put(img, [(16, 14), (16, 15), (15, 16), (15, 17), (14, 18), (13, 18)], c["face_d"])
+        # Under the bun, and the way it's swept back.
+        put(img, [(x, 4) for x in range(11, 18)] + [(8, 5), (9, 5), (13, 6), (14, 6), (15, 6), (16, 7), (17, 8), (17, 9), (18, 10), (18, 11),
+                  (17, 6), (18, 7), (19, 8), (13, 2), (14, 1), (15, 1), (18, 13)], c["hair_d"])
+        put(img, [(2, 12), (3, 12), (3, 11), (3, 13)], c["face"])
+        img = outlined(img, c["line"])
+        for x in (5, 11):
+            # Round spectacles.
+            put(img, [(x, 9), (x + 1, 8), (x + 2, 8), (x + 3, 8), (x + 4, 9), (x + 4, 10), (x + 4, 11), (x + 3, 13), (x + 2, 13), (x + 1, 13),
+                      (x, 12), (x, 11), (x, 10), (x + 4, 12)], c["gold"])
+            if mood == "happy":
+                put(img, [(x + 1, 11), (x + 2, 10), (x + 3, 11)], c["eye"])
+            elif kind == 1:
+                put(img, [(x + 1, 11), (x + 2, 11), (x + 3, 11)], c["eye"])
+            else:
+                box(img, x + 1, 10, x + 2, 11, c["eye"])
+        put(img, [(10, 10)], c["gold"])
+        if mood == "cross":
+            put(img, [(5, 6), (6, 7), (7, 7), (11, 7), (12, 7), (13, 6)], c["line"])
+        if kind in (2, 3):
+            box(img, 7, 16, 9, 16 + (kind - 2), c["eye"])
+        else:
+            put(img, {"happy": [(6, 15), (7, 16), (8, 16), (9, 16), (10, 15)]}.get(mood, [(7, 16), (8, 16), (9, 16)]), c["line"])
+        put(img, [(12, 21)], c["gold"])
+        return img
+
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "ottoline_head")
+
+
+# --- Marks, the door, icons --------------------------------------------------------------
+
+PAL = {
+    "K": INK, "Y": rgb("ffd84a"), "y": rgb("d8942a"), "W": rgb("fffbe6"), "B": rgb("8fd8f0"), "b": rgb("4a90b8"),
+    "R": rgb("e8434e"), "r": rgb("a0283c"), "P": rgb("ff9aa0"), "O": rgb("f2a63c"), "o": rgb("c8742c"), "C": rgb("fff6d8"),
+    "c": rgb("e0c89c"), "S": rgb("d8d4d0"), "s": rgb("9c98a4"), "N": rgb("6a4630"), "n": rgb("46302a"), "G": rgb("7cd45c"), "g": rgb("3e9440"),
+}
+MARKS = {
+    "offer": [
+        ".KKKK.",
+        "KYYYYK",
+        "KYYYYK",
+        "KYYYYK",
+        ".KYYK.",
+        ".KYYK.",
+        ".KyyK.",
+        "..KK..",
+        ".KYYK.",
+        ".KyyK.",
+        "..KK..",
+    ],
+    "ready": [
+        "..KKKK..",
+        ".KYYYYK.",
+        "KYYKKYYK",
+        "KYYKKYYK",
+        ".KKKYYYK",
+        "..KYYYK.",
+        "..KYYK..",
+        "...KK...",
+        "..KYYK..",
+        "..KyyK..",
+        "...KK...",
+    ],
+    "part": [
+        ".KKKKKKKKK.",
+        "KBBBBBBBBBK",
+        "KBBBBBBBBBK",
+        "KBKKBKKBKKK",
+        "KBKKBKKBKKK",
+        "KBBBBBBBBBK",
+        "KbbbbbbbbbK",
+        ".KKKbKKKKK.",
+        "...KbK.....",
+        "...KK......",
+    ],
+}
+ICONS = {
+    "cheese": [
+        "................", "................", "..........KKK...", ".......KKKOOOK..", "....KKKYYYOOOK..", ".KKKYYYYYYYYOOK.",
+        "KYYYYYYYYYYYYYK.", "KyyyyyyyyyyyyyK.", "KOOOyyOOOOOOOOK.", "KOOyKKyOOOyyOOK.", "KOOyKKyOOyKKyOK.", "KOOOyyOOOOyyOOK.",
+        "KooooooooooooK..", ".KKKKKKKKKKKK...", "................", "................",
+    ],
+    "song_top": [
+        "................", "..KKKKKKKKKK....", ".KCCCCCCCCCCK...", ".KCnnnnnnnnCK...", ".KCCCCCCnCCCK...", ".KCnnnnnnnnCK...",
+        ".KCCCCnCnCCCK...", ".KCnnnKKnnnCK...", ".KCCCKKCCCCCK...", ".KCcCCcCCcCCK...", ".KKCKCKCCKCKK...", "..K.K.KCK.K.....",
+        ".......K........", "................", "................", "................",
+    ],
+    "song_bottom": [
+        "................", "................", "................", "....K..K..K.....", "..KKCKKCKKCKK...", ".KCCCCCCCCCCK...",
+        ".KCnnnnnnnnCK...", ".KCCnCCCCnCCK...", ".KCnnnnnnnnCK...", ".KCKKCCCKKCCK...", ".KCnnnnnnnnCK...", ".KCCCCCCrrrCK...",
+        ".KccccccccccK...", "..KKKKKKKKKK....", "................", "................",
+    ],
+    "cream": [
+        "................", "................", "................", "................", "................", "................",
+        "...KKKKKKKKK....", "..KWWWWWWWWWK...", ".KWCCCCCCCCWWK..", "KBKWWWWWWWWWKBK.", "KBBKKKKKKKKKBBK.", ".KBBBBBBBBBBBK..",
+        "..KbbbbbbbbbK...", "...KKKKKKKKK....", "................", "................",
+    ],
+    "bell_collar": [
+        "................", "................", "....KKKKKKK.....", "..KKRRRRRRRKK...", ".KRRKKKKKKKRRK..", "KRRK.......KRRK.",
+        "KRK.........KRK.", "KRRK.......KRRK.", ".KrRKKKKKKKRrK..", "..KKrrRRRrrKK...", "....KKKYKKK.....", ".....KYYYK......",
+        "....KYWYYyK.....", "....KYYYYyK.....", "....KKKKKKK.....", "......KyK.......",
+    ],
+    "max_heart": [
+        "................", "................", "..KKK...KKK.....", ".KRRRK.KRRRK....", "KRPPRRKRRRRRK...", "KRPRRRRRRRRRK...",
+        "KRRRRRRRRRRRK...", "KRRRRRRRRRRrK...", ".KRRRRRRRRrK....", "..KRRRRRRrK.....", "...KRRRRrK......", "....KRRrK.......",
+        ".....KrK........", "......K.........", "................", "................",
+    ],
+    "max_energy": [
+        "................", "......KKKK......", ".....KBBBK......", "....KBWBK.......", "....KBBK........", "...KBWBK........",
+        "...KBBBKKKK.....", "..KBWBBBBBK.....", "..KKKKBBBK......", ".....KBBK.......", "....KBBK........", "....KBK.........",
+        "...KbK..........", "...KK...........", "................", "................",
+    ],
+    "max_stamina": [
+        "................", "......KKK.......", "..KKKKYYYK......", ".KYYYKYYYKKK....", ".KYYYKYYYKYYK...", ".KYYYKKKKYYYK...",
+        "..KKKYYYYKYYK...", "...KYYYYYYKK....", "..KYYYYYYYYK....", "..KYYYYYYYYK....", "..KyYYYYYYyK....", "...KyyKKyyK.....",
+        "....KK..KK......", "................", "................", "................",
+    ],
+    "open": [
+        "................", "................", "...KKKK.........", "..KYYYYK........", ".KYYKKYYK.......", ".KYK..KYKKKKKKK.",
+        ".KYK..KYYYYYYYYK", ".KyyKKyyyyyyyyyK", "..KyyyyKKKyKKyK.", "...KKKK..KyKKyK.", "..........K..K..", "................",
+        "................", "................", "................", "................",
+    ],
+    "milestone": [
+        "................", "......KK........", ".....KYYK.......", ".....KYYK.......", "..KKKKYYKKKK....", ".KYYYYYYYYYYK...",
+        "..KYYYWWYYYK....", "...KYYYYYYK.....", "...KYYYYYYK.....", "..KYYYYYYYYK....", "..KYYyKKyYYK....", ".KyyKK..KKyyK...",
+        ".KKK......KKK...", "................", "................", "................",
+    ],
+}
+ICONS["ability"] = ICONS["milestone"]
+
+
+def door():
+    """A panelled door seen edge-on in its frame: 8x32, shown at 2x."""
+    img = new(8, 32)
+    box(img, 0, 0, 7, 31, INK)
+    box(img, 1, 0, 6, 31, rgb("7a4a30"))
+    box(img, 1, 0, 1, 31, rgb("a06a42"))
+    box(img, 6, 0, 6, 31, rgb("54322a"))
+    for y0, y1 in ((3, 12), (19, 28)):
+        box(img, 3, y0, 5, y1, rgb("5e3828"))
+        box(img, 3, y0, 3, y1, rgb("46302a"))
+        put(img, [(4, y1), (5, y1)], rgb("a06a42"))
+    box(img, 2, 14, 5, 17, INK)
+    box(img, 3, 14, 4, 16, rgb("dcae4a"))
+    put(img, [(3, 16), (4, 16)], INK)
+    return img
+
+
+def main():
+    idles = {name: Image.open(os.path.join(CATS, folder, "IDLE.png")).convert("RGBA") for name, folder in (("sam", ""), ("rosie", "tuxedo"))}
+    for name, idle in idles.items():
+        save(cat_head(idle.crop((0, 0, 80, 64)), name), name + "_head")
+    barnaby(idles["sam"])
+    pip()
+    tulk()
+    ottoline()
+    for name, rows in MARKS.items():
+        save(grid(rows, PAL), "mark_" + name)
+    save(door(), "door")
+    for name, rows in ICONS.items():
+        save(grid(rows, PAL), "icons/" + name)
+    print("Wrote the NPCs, their heads, icons and marks")
+
+
+if __name__ == "__main__":
+    main()

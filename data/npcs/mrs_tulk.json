@@ -1,0 +1,77 @@
+{
+	"name": "Mrs. Tulk",
+	"kind": "human",
+	"understands": false,
+	"sprite": {"cell": [28, 50], "scale": 2, "idle": [8, 4], "talk": [4, 5], "react": [4, 8]},
+	"places": [{"room": "test_world_kitchen"}],
+	"scratched": ["Oi! Stockings!", "I'll have the broom to you!", "Down! Shoo!"],
+	"talks": [
+		{
+			"id": "stray",
+			"when": {"quest": {"introduction": "not_done"}},
+			"lines": [
+				{"text": "And where did you come from? I've already got one cat not doing anything."},
+				{"replies": [
+					{"text": "Which way's the pantry?", "then": [{"text": "Hungry, are you? You've just had breakfast. No, that was the other one."}]},
+					{"text": "There's a slime in here.", "then": [{"text": "Yes, yes, lovely kitty.", "mood": "happy"}]}
+				]},
+				{"text": "Go on. If old Barnaby lets you stay, we'll see about you."}
+			],
+			"again": [{"text": "Mind my floor. It was clean in 1887."}]
+		},
+		{
+			"id": "offer",
+			"offer": "attic",
+			"lines": [
+				{"text": "Still here? Then you can earn your keep. There's a Thing in the attic."},
+				{"text": "It's had the good curtains. It's had the bad curtains. Last night it had the ladder.", "mood": "cross"},
+				{"replies": [
+					{"text": "It's a rat. The Duke.", "then": [{"text": "You want a fish? You'll get a fish when there's no Thing."}]},
+					{"text": "Why not ask Barnaby?", "then": [{"text": "I know, poppet. Barnaby did try. He got as far as the stairs.", "mood": "happy"}]}
+				]},
+				{"text": "I can't pay you, seeing as you're a cat. But there's a collar, and a warm room I keep locked."}
+			],
+			"again": [{"text": "It's still up there. I can hear it chewing. That's a load-bearing sound.", "mood": "cross"}],
+			"accept": {"text": "I'll deal with it.", "then": [{"text": "Well, it's walked off with its tail up. That's a yes, or it's a cat.", "mood": "happy"}]},
+			"decline": {"text": "Not now.", "then": [{"text": "No, you have a wash. I'll just listen to my ceiling."}]}
+		},
+		{
+			"id": "waiting",
+			"during": "attic",
+			"lines": [
+				{"text": "Up the back stairs. The top shelf's a stretch, so take a second jump at it."},
+				{"replies": [
+					{"text": "I can't jump twice.", "then": [{"text": "Don't you sniff at that feather, it's an antique. It's just by the pantry door."}]},
+					{"text": "I'm working on it.", "then": [{"text": "Fish. I know. After.", "mood": "happy"}]}
+				]}
+			],
+			"again": [{"text": "Any luck? No? Is that a no? It's very hard to tell with you."}]
+		},
+		{
+			"id": "thanks",
+			"hand_in": "attic",
+			"lines": [
+				{"text": "Listen to that. Nothing! Not a gnaw!", "mood": "happy"},
+				{"replies": [
+					{"text": "He went down fighting.", "then": [{"text": "And not a scratch on you. Must have been a small one."}]},
+					{"text": "You're welcome.", "then": [{"text": "Oh, you want your fish. There isn't a fish. I got carried away.", "mood": "cross"}]}
+				]},
+				{"text": "Here's the collar. The bell's had its tongue out since the old master's day. Quieter that way."},
+				{"text": "And I've unlocked the linen room, off the hall. Don't shed on anything white.", "mood": "happy"}
+			]
+		},
+		{
+			"id": "after",
+			"when": {"milestone": "attic_quiet"},
+			"lines": [
+				{"text": "I went up to sweep after that Thing. There's a crack in the attic wall. It's cold, and it's a funny colour."},
+				{"text": "I've put a dresser in front of it. That's my whole plan.", "mood": "cross"}
+			],
+			"again": [{"text": "I moved that dresser back twice today. I only put it there once.", "mood": "cross"}]
+		},
+		{
+			"id": "idle",
+			"lines": [{"text": "There's my good mouser. Off the worktop.", "mood": "happy"}]
+		}
+	]
+}

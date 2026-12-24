@@ -33,3 +33,5 @@ enemy rat_grey 17 28
 enemy ghost_pale 25 33
 enemy wisp_arcane 30 20
 enemy imp_ember 32 18
+# The other half of the music, blown in by the draught.
+item song_bottom 9 23

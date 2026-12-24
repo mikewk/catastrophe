@@ -1,0 +1,78 @@
+{
+	"name": "Barnaby",
+	"kind": "cat",
+	"sprite": {"cell": [40, 32], "scale": 1, "idle": [8, 7], "talk": [4, 8], "react": [4, 10]},
+	"places": [{"room": "test_world_hub"}],
+	"scratched": ["Rude.", "I was asleep.", "In my day we knocked."],
+	"talks": [
+		{
+			"id": "offer",
+			"offer": "introduction",
+			"lines": [
+				{"text": "Oh. A cat. I thought we'd finished with those."},
+				{"text": "I'm Barnaby. I run this hearth. It mostly involves lying on it."},
+				{"replies": [
+					{"text": "Nice to meet you.", "then": [{"text": "Yes, it is, isn't it.", "mood": "happy"}]},
+					{"text": "Is there any food?", "then": [{"text": "There was.", "mood": "happy"}]},
+					{"text": "What's wrong with it here?", "then": [{"text": "Nothing. Don't look at the cellar too long. It's got deeper.", "mood": "cross"}]}
+				]},
+				{"text": "Nobody new counts until Pip's met them. Pip's in the pantry. Try not to eat Pip."}
+			],
+			"again": [{"text": "Still here, and still not introduced. Pip. Pantry. It isn't far."}],
+			"accept": {"text": "I'll go and say hello.", "then": [{"text": "Down the hole, through the kitchen. Mind the bricks. Mrs. Tulk doesn't.", "mood": "happy"}]},
+			"decline": {"text": "Not now.", "then": [{"text": "A cat after my own heart. I'll be here."}]}
+		},
+		{
+			"id": "going",
+			"during": "introduction",
+			"lines": [
+				{"text": "The pantry is past the kitchen. You'll know it by the smell of mouse."},
+				{"text": "Friendly mouse. I can't stress that enough.", "mood": "cross"}
+			],
+			"again": [{"text": "Hall, kitchen, pantry. I'd show you, but I'd have to stand up."}]
+		},
+		{
+			"id": "counted",
+			"when": {"quest": {"introduction": "done"}, "no_milestone": "attic_quiet"},
+			"lines": [
+				{"text": "Pip approves of you. That's the paperwork done, then."},
+				{"replies": [
+					{"text": "Do I get a chair?", "then": [{"text": "You get to look at the chair.", "mood": "happy"}]},
+					{"text": "What's making that noise?", "then": [{"text": "The Duke. A rat, with opinions. Mrs. Tulk will tell you. At length."}]}
+				]}
+			],
+			"again": [{"text": "Mrs. Tulk's in the kitchen, if you're looking for work. I never am."}]
+		},
+		{
+			"id": "pip_moved",
+			"when": {"quest": {"crumbs": "done"}},
+			"lines": [
+				{"text": "There's a mouse living by my sofa.", "mood": "cross"},
+				{"text": "I've decided I thought of it."}
+			],
+			"again": [{"text": "He snores, you know. For something that size."}]
+		},
+		{
+			"id": "quiet",
+			"when": {"milestone": "attic_quiet"},
+			"lines": [
+				{"text": "It's gone quiet up there. I slept nineteen hours.", "mood": "happy"},
+				{"text": "Then I heard the cellar. It hums, now that nothing's covering it up."}
+			],
+			"again": [{"text": "If it stops humming, come and tell me. No. Don't."}]
+		},
+		{
+			"id": "song",
+			"when": {"milestone": "song_finished"},
+			"lines": [
+				{"text": "Someone finished that tune. I'd waited eleven years to hear how it ended."},
+				{"text": "I'd rather hoped for something louder.", "mood": "happy"}
+			],
+			"again": [{"text": "Hm hm hmm. Hm. I'm not humming. Go away."}]
+		},
+		{
+			"id": "idle",
+			"lines": [{"text": "It's a good fire. I have nothing to add."}]
+		}
+	]
+}

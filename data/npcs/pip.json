@@ -1,0 +1,90 @@
+{
+	"name": "Pip",
+	"kind": "mouse",
+	"sprite": {"cell": [20, 20], "scale": 1, "idle": [8, 5], "talk": [4, 9], "react": [4, 9]},
+	"places": [
+		{"when": {"quest": {"crumbs": "done"}}, "room": "test_world_hub"},
+		{"room": "test_world_pantry"}
+	],
+	"scratched": ["EEK!", "We talked about this!", "I bruise!"],
+	"talks": [
+		{
+			"id": "hello",
+			"objective": "introduction/pip",
+			"lines": [
+				{"text": "CAT! Cat. All right. Hello, cat.", "mood": "cross"},
+				{"replies": [
+					{"text": "Barnaby sent me.", "then": [{"text": "Oh! Then you're the friendly sort. Or he's stopped liking me."}]},
+					{"text": "I'm not hungry. Much.", "then": [{"text": "That second word did a lot of work there.", "mood": "cross"}]}
+				]},
+				{"text": "I'm Pip. That's you met. I'll tell the others. There aren't any others.", "mood": "happy"}
+			]
+		},
+		{
+			"id": "stranger",
+			"when": {"quest": {"introduction": "not_begun"}},
+			"lines": [
+				{"text": "I don't talk to cats I haven't been introduced to. It's how I've lasted.", "mood": "cross"},
+				{"text": "Barnaby does introductions. He's by the fire. He's always by the fire."}
+			],
+			"again": [{"text": "Introductions. Barnaby. Fire.", "mood": "cross"}]
+		},
+		{
+			"id": "offer",
+			"offer": "crumbs",
+			"lines": [
+				{"text": "Since you're here, and not eating me, could I ask a favour?"},
+				{"text": "I was carrying three pieces of cheese. Then there were rats. Now I'm carrying none."},
+				{"replies": [
+					{"text": "Were they big rats?", "then": [{"text": "Everything's big. I'm four inches long."}]},
+					{"text": "You could buy more.", "then": [{"text": "With what? I'm a mouse. I don't have pockets.", "mood": "cross"}]}
+				]},
+				{"text": "One's in here. One's in the kitchen. One's in the hall. All up high, where I threw them."}
+			],
+			"again": [{"text": "Three pieces of cheese. High shelves. I'd go myself, but you've seen my legs."}],
+			"accept": {"text": "I'll find your cheese.", "then": [{"text": "You're a very good cat. If you meet the rats, be a slightly worse one.", "mood": "happy"}]},
+			"decline": {"text": "Not now.", "then": [{"text": "Of course. It's only all my cheese."}]}
+		},
+		{
+			"id": "looking",
+			"during": "crumbs",
+			"when": {"step": {"crumbs": "gather"}},
+			"lines": [
+				{"text": "Pantry, kitchen, hall. Look up. I've a good throwing arm for my size."},
+				{"text": "And if five rats happened to have a bad day, I'd find you something extra.", "mood": "happy"}
+			],
+			"again": [{"text": "Look up! Everyone forgets there's an up."}]
+		},
+		{
+			"id": "thanks",
+			"objective": "crumbs/bring",
+			"lines": [
+				{"text": "All three! You didn't even lick them.", "mood": "happy"},
+				{"replies": [
+					{"text": "I licked one.", "then": [{"text": "I'll have that one last."}]},
+					{"text": "I'd never.", "then": [{"text": "You've got a crumb on your whiskers. We'll say no more.", "mood": "happy"}]}
+				]},
+				{"text": "I'm moving in by the fire. Barnaby said I could. He said it by not saying anything."}
+			]
+		},
+		{
+			"id": "neighbour",
+			"when": {"quest": {"crumbs": "done"}},
+			"lines": [
+				{"text": "I live here now! There's a draught, a carpet and a cat who pretends I'm not here.", "mood": "happy"},
+				{"text": "Better than the pantry. There was scratching under the pantry. It wasn't rats. I know rats."}
+			],
+			"again": [{"text": "Shh. He's pretending to be asleep. It's his favourite.", "mood": "happy"}]
+		},
+		{
+			"id": "quiet",
+			"when": {"milestone": "attic_quiet"},
+			"lines": [{"text": "You beat the Duke? The actual Duke? He once sat on my cousin.", "mood": "happy"}],
+			"again": [{"text": "He was only a rat, really. A great deal of rat."}]
+		},
+		{
+			"id": "idle",
+			"lines": [{"text": "Hello! Still not hungry? Good. Good.", "mood": "happy"}]
+		}
+	]
+}

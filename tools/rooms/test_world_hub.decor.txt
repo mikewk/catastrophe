@@ -27,3 +27,6 @@ Sconce 10 15
 Sconce 31 15
 Pendant 8 3 0 4
 Pendant 32 3 0 4
+# Barnaby has the hearth; Pip moves in by the sofa once "Crumbs" is done.
+npc barnaby 18 21
+npc pip 14 21
