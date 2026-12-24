@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim", "intro"]
 
 
 func _ready() -> void:
@@ -47,6 +47,7 @@ func _ready() -> void:
 		"quests": _quest_checks,
 		"quest_types": _quest_type_checks,
 		"quest_sim": _quest_sim_checks,
+		"intro": _intro_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -1448,12 +1449,14 @@ func _title_checks() -> void:
 	await _tap_action(&"nav_left")
 	_check(GameState.difficulty == GameState.Difficulty.EASY and GameState.resets_room_on_death() == false,
 			"back to Easy (the default), where dying doesn't reset the room")
-	# New Game starts the test world; Test Rooms, the AI arena.
+	# New Game starts the house; Test Rooms, the AI arena.
 	title.menu.select(0)
 	await _tap_action(&"nav_ok")
+	_check(title.options.new_slot == 1 and started.is_empty(), "choose the cat before starting")
+	await _tap_action(&"nav_ok")
 	await _frames(30)
-	_check(started == [TitleScreen.NEW_GAME_ROOM] and TitleScreen.NEW_GAME_ROOM.ends_with("test_world_hub.tscn"),
-			"New Game starts the test world, in its hub")
+	_check(started == [TitleScreen.NEW_GAME_ROOM] and TitleScreen.NEW_GAME_ROOM.ends_with("intro_lounge.tscn"),
+			"New Game starts in the living room")
 	title.leaving = false
 	title.menu.enabled = true
 	title._fade.color.a = 0.0
@@ -3179,6 +3182,7 @@ func _slot_checks() -> void:
 	await _tap_action(&"nav_ok")
 	_check(title.slots.list.selected == 1, "an empty slot is selected if there is one")
 	await _tap_action(&"nav_ok")
+	await _tap_action(&"nav_ok")
 	await _frames(30)
 	_check(picks == [[2, false]] and started == [TitleScreen.NEW_GAME_ROOM], "and picking it starts there %s" % str(picks))
 	layer.queue_free()
@@ -3989,3 +3993,88 @@ func _objective(quest: String, id: String) -> Dictionary:
 			if o.id == id:
 				return o
 	return {}
+
+
+func _intro_checks() -> void:
+	WorldData.select_campaign(true)
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	Saves.begin(1)
+	game.hud.quest_banner.forget()
+	game.load_room(load(TitleScreen.NEW_GAME_ROOM))
+	await _frames(15)
+	_check(game.current_room_id == "intro_lounge" and not WorldData.has_room("test_world_hub") and QuestData.quests().keys() == ["outside"], "campaign only, starting by the hearth")
+	player.place_at(_npc("biscuit").global_position - Vector2(26, 0))
+	await _frames(22)
+	await _talk_through([0])
+	_check(Quests.state("outside") == Quests.ACTIVE, "Biscuit offers the way outside")
+	game.load_room(load(WorldData.room("intro_kitchen").scene))
+	await _frames(5)
+	var rat := game.current_room.find_child("Crumbs", true, false) as Enemy
+	for i in 5:
+		if not is_instance_valid(rat) or GameState.has_world_flag("foe:crumbs"):
+			break
+		player.place_at(rat.global_position - Vector2(40, 0))
+		player.face(1)
+		await _frames(2)
+		await _tap(&"attack")
+		await _frames(28)
+	_check(Quests.step_index("outside") == 1, "scratching Crumbs advances to the vases")
+	game.load_room(load(WorldData.room("intro_hall").scene))
+	_check(await _intro_jump(18, 22, &"") == 22, "a basic jump cannot reach the upstairs route")
+	var routes := {
+		"kitchen": [41, 39, 32, 25, 16],
+		"dining": [8, 10, 18, 27, 36],
+		"utility": [12, 15, 23, 28, 21, 13],
+	}
+	for pair in [["kitchen","blue_vase"], ["dining","rose_vase"], ["utility","jade_vase"]]:
+		game.load_room(load(WorldData.room("intro_" + pair[0]).scene))
+		await _frames(5)
+		var route: Array = routes[pair[0]]
+		for i in route.size():
+			var way := &""
+			if i > 0:
+				way = &"move_right" if pair[0] == "dining" or (pair[0] == "utility" and i < 3) else &"move_left"
+			var row := await _intro_jump(route[i], 22 - i * 3, way)
+			_check(row == 19 - i * 3, "%s jump %d reaches shelf (row %d)" % [pair[0], i + 1, row])
+		var vase := game.current_room.find_child(pair[1].to_pascal_case(), true, false) as Area2D
+		player.place_at(vase.global_position - Vector2(23, 0))
+		player.face(1)
+		await _frames(22)
+		await _tap(&"move_up")
+		_check(not Quests.is_objective_done("outside", pair[1]), "Up leaves %s alone" % pair[1])
+		await _tap(&"attack")
+		await _frames(18)
+		_check(Quests.is_objective_done("outside", pair[1]), "a scratch tips %s" % pair[1])
+		if pair[0] == "kitchen":
+			Saves.save_now()
+			GameState.new_game()
+			Saves.resume(1)
+			game.load_room(load(WorldData.room("intro_kitchen").scene))
+			await _frames(10)
+			_check(game.current_room.find_child("BlueVase", true, false).broken and not game.current_room.find_child("Crumbs", true, false), "broken china and beaten rat survive reload")
+	_check(Quests.state("outside") == Quests.DONE, "all three vases complete the quest")
+	if game.hud.quest_banner.showing:
+		await _close_banner()
+	await _frames(240)
+	_check(game.current_room_id == "intro_landing" and not game.crossing and player.is_on_floor(), "land in the playable alley")
+	_check(Saves.read(1).run.bed == "intro_landing", "Continue starts outside")
+	Saves.slot = 0
+	Saves.erase(1)
+	WorldData.select_campaign(false)
+	GameState.new_game()
+
+
+## Actual input from each launch point, without movement upgrades.
+func _intro_jump(x: int, floor_row: int, direction: StringName) -> int:
+	player.place_at(Vector2(x * TILE + 8, floor_row * TILE))
+	await _frames(8)
+	Input.action_press(&"jump")
+	if direction != &"":
+		Input.action_press(direction)
+	await _frames(27)
+	if direction != &"":
+		Input.action_release(direction)
+	Input.action_release(&"jump")
+	await _frames(33)
+	return roundi(player.position.y / TILE)

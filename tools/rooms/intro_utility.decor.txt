@@ -1,0 +1,19 @@
+tileset house
+background house
+wallpaper KitchenTiles 1 1 52 21
+wallpaper KitchenBorder 1 15 52 15
+ground Quarry 1 22 52 22
+platform Shelf 10 19 16 19
+platform Shelf 19 16 24 16
+platform Shelf 27 13 34 13
+platform Shelf 20 10 25 10
+platform Shelf 12 7 18 7
+platform Shelf 4 4 10 4
+Sink 42 21
+Dresser 32 21
+WallClock 44 11
+Kettle 22 15
+Pendant 38 3
+CopperPans 7 14
+FoodBowl 25 21
+object jade_vase 7 3

@@ -682,7 +682,59 @@ def door():
     return img
 
 
+def biscuit():
+    """A seated beagle with a white blaze, flopping ears and a wagging tail."""
+    tan, brown, cream = map(rgb, ("d98943", "83412e", "fff0ce"))
+    sheet, faces = new(144, 96), new(96, 72)
+    for row in range(3):
+        for frame in range(4):
+            cell = new(36, 32)
+            draw = ImageDraw.Draw(cell)
+            wag = [0, -3, 0, 3][frame]
+            tail = [(24, 27), (30, 25), (33, 21+wag)]
+            draw.line(tail, INK, 5)
+            draw.line(tail, tan, 3)
+            draw.line([(32, 22+wag), tail[-1]], cream, 3)
+            draw.ellipse((9, 12, 28, 31), tan, INK)
+            draw.ellipse((14, 14, 26, 25), rgb("50343a"))
+            draw.ellipse((17, 21, 28, 31), tan, INK)
+            draw.rectangle((8, 15, 16, 29), cream, INK)
+            for x in (6, 12, 19):
+                draw.rounded_rectangle((x, 28, x+6, 31), 1, cream, INK)
+            draw.rectangle((8, 15, 20, 18), rgb("ad3649"), INK)
+            draw.rectangle((10, 18, 12, 20), rgb("ffce59"))
+            for portrait in (False, True):
+                head = new(24, 24)
+                d = ImageDraw.Draw(head)
+                d.ellipse((3, 2, 20, 19), tan, INK)
+                d.ellipse((14, 5, 21, 19), brown, INK)
+                d.line([(16, 7), (16, 13), (18, 16)], rgb("ac5831"))
+                d.polygon([(7, 3), (9, 3), (8, 12), (4, 12)], cream)
+                blink = frame == 1 if portrait else row == 0 and frame == 3
+                d.rectangle((9, 8, 11, 8 if blink else 11), INK)
+                if not blink:
+                    d.point((10, 8), cream)
+                if row == 2:
+                    d.line((8, 7, 12, 5), INK)
+                if (frame >= 2 if portrait else row == 1 and frame % 2):
+                    d.ellipse((4, 13, 12, 20), MOUTH, INK)
+                    d.rectangle((6, 17, 9, 19), TONGUE)
+                d.rounded_rectangle((0, 11, 12, 16), 2, cream, INK)
+                d.rectangle((0, 11, 3, 13), INK)
+                d.point((1, 11), cream)
+                if row == 1:
+                    d.line((10, 16, 13, 13), INK)
+                if portrait:
+                    faces.paste(head, (24*frame, 24*row))
+                else:
+                    cell.paste(head, (1, -2 + int(frame == 2)), head)
+            sheet.paste(cell, (36*frame, 32*row))
+    save(sheet, "biscuit")
+    save(faces, "biscuit_head")
+
+
 def main():
+    biscuit()
     idles = {name: Image.open(os.path.join(CATS, folder, "IDLE.png")).convert("RGBA") for name, folder in (("sam", ""), ("rosie", "tuxedo"))}
     for name, idle in idles.items():
         save(cat_head(idle.crop((0, 0, 80, 64)), name), name + "_head")

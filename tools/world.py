@@ -49,8 +49,9 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 ROOMS_DIR = os.path.join(ROOT, "tools", "rooms")
-SOURCE = os.path.join(ROOT, "tools", "world", "world.json")
-OUTPUT = os.path.join(ROOT, "data", "world.json")
+CAMPAIGN = os.environ.get("CAT_CAMPAIGN") == "1"
+SOURCE = os.path.join(ROOT, "tools", "world", "campaign.json" if CAMPAIGN else "world.json")
+OUTPUT = os.path.join(ROOT, "data", "campaign" if CAMPAIGN else "", "world.json")
 
 # Cells that close an edge: solid ground, soft blocks and cracked floor. Anything else on
 # the border (open air, platforms, water...) is an opening.
@@ -66,7 +67,7 @@ CELL_TILES = (10.0, 11.5)
 def map_ids():
     """Every room with a text map."""
     return sorted(f[:-4] for f in os.listdir(ROOMS_DIR)
-                  if f.endswith(".txt") and not f.endswith((".hint.txt", ".decor.txt")))
+                  if f.startswith("intro_") == CAMPAIGN and f.endswith(".txt") and not f.endswith((".hint.txt", ".decor.txt")))
 
 
 def load_map(room_id):

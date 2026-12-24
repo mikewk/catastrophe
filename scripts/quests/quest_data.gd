@@ -9,8 +9,6 @@ extends RefCounted
 ## Anything marked `"draft": true` (a quest, an NPC, one conversation) is
 ## unfinished, and isn't in the game: it's dropped here, as it's read.
 
-const PATH := "res://data/quests.json"
-const NPC_DIR := "res://data/npcs/"
 const ICONS := "res://assets/npcs/icons/%s.png"
 
 static var _data := {}
@@ -19,11 +17,11 @@ static var _npcs := {}
 
 static func _all() -> Dictionary:
 	if _data.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(WorldData.data_path("quests.json")))
 		if parsed is Dictionary:
 			_data = without_drafts(parsed, {}).data
 		else:
-			push_error("No quest data at %s" % PATH)
+			push_error("No quest data at %s" % WorldData.data_path("quests.json"))
 			_data = {"quests": {}}
 	return _data
 
@@ -92,13 +90,14 @@ static func revealed(reward: Dictionary) -> Array:
 
 static func npcs() -> Dictionary:
 	if _npcs.is_empty():
-		for file in DirAccess.get_files_at(NPC_DIR):
+		var directory := WorldData.data_path("npcs/")
+		for file in DirAccess.get_files_at(directory):
 			if file.ends_with(".json"):
-				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(NPC_DIR + file))
+				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(directory + file))
 				if parsed is Dictionary:
 					_npcs[file.get_basename()] = parsed
 				else:
-					push_error("Can't read %s%s" % [NPC_DIR, file])
+					push_error("Can't read %s%s" % [directory, file])
 		_npcs = without_drafts({}, _npcs).npcs
 	return _npcs
 

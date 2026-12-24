@@ -15,9 +15,24 @@ extends RefCounted
 ## A portal is named by its side and where its run starts: N<col> (top),
 ## S<col> (bottom), W<row> (left), E<row> (right); e.g. "E12".
 
-const PATH := "res://data/world.json"
 ## A tile in px (inside rooms).
 const TILE := 16.0
+
+static var campaign := false
+
+
+static func select_campaign(enabled: bool) -> void:
+	if campaign == enabled:
+		return
+	campaign = enabled
+	_loaded = false
+	_rooms = {}
+	QuestData.use()
+
+
+static func data_path(file: String) -> String:
+	return ("res://data/campaign/" if campaign else "res://data/") + file
+
 
 static var _rooms := {}
 static var _loaded := false
@@ -26,12 +41,12 @@ static var _loaded := false
 static func rooms() -> Dictionary:
 	if not _loaded:
 		_loaded = true
-		var text := FileAccess.get_file_as_string(PATH)
+		var text := FileAccess.get_file_as_string(data_path("world.json"))
 		var data: Variant = JSON.parse_string(text) if text != "" else null
 		if data is Dictionary:
 			_rooms = data.get("rooms", {})
 		else:
-			push_warning("No world data at %s (run python3 tools/world.py build)" % PATH)
+			push_warning("No world data at %s (run python3 tools/world.py build)" % data_path("world.json"))
 	return _rooms
 
 

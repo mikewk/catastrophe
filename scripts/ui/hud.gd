@@ -23,6 +23,7 @@ var quest_banner: QuestBanner
 
 
 var _hint_text := ""
+var _hint_room := ""
 ## Which debug toggles are on (freeze, god mode, hitboxes), shown whether or
 ## not the debug controls are.
 var _toggles: Label
@@ -63,6 +64,7 @@ func _ready() -> void:
 	GameState.debug_toggles_changed.connect(_show_toggles)
 	GameState.ability_unlocked.connect(_on_ability_unlocked)
 	ControlHints.changed.connect(_refresh_hints)
+	Quests.changed.connect(_show_hint)
 	toast.visible = false
 	paused_label.visible = false
 
@@ -75,7 +77,8 @@ func _process(delta: float) -> void:
 
 
 ## The room's control help (test rooms): shown only with the debug controls on.
-func set_hint(text: String) -> void:
+func set_hint(text: String, room := "") -> void:
+	_hint_room = room
 	_hint_text = text
 	_show_hint()
 
@@ -86,8 +89,13 @@ func _show_toggles() -> void:
 
 
 func _show_hint() -> void:
-	hint.text = ControlHints.room(_hint_text) if GameState.debug_controls else ""
-	hint.visible = GameState.debug_controls and not _hint_text.is_empty()
+	if GameState.debug_controls:
+		hint.text = ControlHints.room(_hint_text)
+	elif _hint_room.begins_with("intro_"):
+		hint.text = preload("res://scripts/main/intro.gd").hint(_hint_room)
+	else:
+		hint.text = ""
+	hint.visible = not hint.text.is_empty()
 
 
 ## Paused, the map shows (centred on the cat); unpaused, it goes.

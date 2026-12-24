@@ -1,6 +1,6 @@
 extends Node
 ## Saved games, autoloaded as `Saves`: one file for each of three slots
-## (user://saves/slot_<n>.json), holding a run's progress (what
+## (user://campaign_saves/slot_<n>.json), holding a run's progress (what
 ## GameState.snapshot gives), its play time and when it was last saved.
 ## What's the player's rather than a run's (coat, eyes, controls) is saved
 ## apart, by GameState and Bindings.
@@ -15,7 +15,7 @@ extends Node
 const SLOTS := 3
 ## The save format; one from a newer version of the game isn't touched.
 const VERSION := 1
-const DIR := "user://saves"
+const DIR := "user://campaign_saves"
 const TEST_DIR := "user://test_saves"
 
 ## The slot being played (1-3), or 0 for a game that isn't saved.

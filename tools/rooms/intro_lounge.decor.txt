@@ -1,0 +1,28 @@
+tileset house
+background house
+wallpaper Floral 1 1 54 21
+wallpaper Dado 1 17 54 17
+wallpaper Panelling 1 18 54 21
+ground Carpet 1 22 54 22
+platform Shelf 4 14 10 14
+platform Shelf 12 11 17 11
+platform Shelf 20 8 25 8
+wallpaper none 7 15 8 17
+SashWindow 7 17 8 8
+SunbeamShort 7 21 8 0
+bed 6 21
+FoodBowl 10 21
+Sofa 15 21
+Fireplace 29 21
+Mirror 29 17 0 10
+Armchair 36 21
+PlantStand 50 21
+Landscape 43 13
+Sconce 38 14
+Sconce 48 14
+Pendant 31 4
+MantelClock 22 7
+StillLife 16 6
+Sconce 2 11
+Landscape 29 10
+npc biscuit 23 21

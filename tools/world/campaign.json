@@ -1,0 +1,101 @@
+{
+  "rooms": {
+    "intro_kitchen": {
+      "name": "Kitchen",
+      "zone": "house",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_dining": {
+      "name": "Dining room",
+      "zone": "house",
+      "pos": [
+        6,
+        0
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_lounge": {
+      "name": "Living room",
+      "zone": "house",
+      "pos": [
+        12,
+        0
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_hall": {
+      "name": "Back hall",
+      "zone": "house",
+      "pos": [
+        18,
+        0
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_utility": {
+      "name": "Utility room",
+      "zone": "house",
+      "pos": [
+        24,
+        0
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_landing": {
+      "name": "Back alley",
+      "zone": "alley",
+      "pos": [
+        30,
+        4
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_loft": {
+      "name": "Upstairs landing",
+      "zone": "house",
+      "pos": [
+        18,
+        -3
+      ],
+      "size": [
+        6,
+        2
+      ]
+    },
+    "intro_cellar": {
+      "name": "Cellar stairs",
+      "zone": "basement",
+      "pos": [
+        0,
+        3
+      ],
+      "size": [
+        6,
+        2
+      ]
+    }
+  },
+  "links": []
+}

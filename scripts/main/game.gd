@@ -96,6 +96,7 @@ func _ready() -> void:
 	hud.travel_map.travel_confirmed.connect(travel)
 	hud.map_screen.continue_chosen.connect(func() -> void: set_paused(false))
 	hud.map_screen.exit_chosen.connect(exit_to_title)
+	WorldData.select_campaign(start_room != null and start_room.resource_path == TitleScreen.NEW_GAME_ROOM)
 	GameState.new_game()
 	hud.notes.clear()
 	if start_room and start_room.resource_path == ARENA and GameState.test_tools_enabled():
@@ -137,7 +138,7 @@ func _swap_room(room_scene: PackedScene) -> void:
 		(bed as CatBed).rest_wanted.connect(rest)
 	for npc in current_room.find_children("*", "Npc", true, false):
 		(npc as Npc).talk_wanted.connect(talk)
-	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
+	hud.set_hint(current_room.hud_hint, current_room_id)  # shown with the debug controls on
 	GameState.visit_room(current_room_id)
 	Quests.enter_room(current_room_id)
 	room_changed.emit(current_room_id)
@@ -177,6 +178,9 @@ func talk(npc: Npc) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if crossing or get_tree().paused or current_room == null or current_room_id == "":
+		return
+	if current_room_id.begins_with("intro_") and current_room_id != "intro_landing" and Quests.state("outside") == Quests.DONE:
+		_send_outside()
 		return
 	if player.is_out_of_play():
 		return
@@ -599,3 +603,35 @@ func _cycle_test_room(step: int) -> void:
 		if ResourceLoader.exists(next):
 			load_room(load(next))
 			return
+
+
+## A completed quest can also be restored from a save made before the fade.
+func _send_outside() -> void:
+	crossing = true
+	get_tree().paused = true
+	var hand := preload("res://scripts/main/intro.gd").new()
+	hand.z_index = 10
+	current_room.add_child(hand)
+	var grip := player.position + Vector2(0, -18)
+	hand.global_position = grip - Vector2(0, 400)
+	hud.say("That's it! Outside!")
+	var lift := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	lift.tween_interval(0.55)
+	lift.tween_property(hand, "global_position", grip, 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	lift.tween_interval(0.25)
+	lift.tween_property(hand, "position:y", -420.0, 0.68).as_relative().set_trans(Tween.TRANS_QUAD)
+	lift.parallel().tween_property(player, "position:y", -420.0, 0.68).as_relative().set_trans(Tween.TRANS_QUAD)
+	await lift.finished
+	await _fade_to(1.0, 0.25)
+	load_room(load(WorldData.room("intro_landing").scene))
+	GameState.use_bed(current_room_id)
+	GameState.refill()
+	GameState.revive_enemies()
+	var saved := Saves.save_now()
+	player.position += Vector2(-60, -78)
+	player.velocity = Vector2(210, -110)
+	player.face(1)
+	hud.say("Back alley  -  Game saved" if saved else "Back alley  -  Couldn't save")
+	await _fade_to(0.0, 0.35)
+	get_tree().paused = false
+	crossing = false

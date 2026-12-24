@@ -26,8 +26,8 @@ import subprocess
 import world
 
 ROOT = world.ROOT
-QUESTS = os.path.join(ROOT, "data", "quests.json")
-NPCS = os.path.join(ROOT, "data", "npcs")
+QUESTS = os.path.join(ROOT, "data", "campaign" if world.CAMPAIGN else "", "quests.json")
+NPCS = os.path.join(ROOT, "data", "campaign" if world.CAMPAIGN else "", "npcs")
 ART = os.path.join(ROOT, "assets", "npcs")
 SCENES = os.path.join(ROOT, "scenes", "rooms")
 SECTIONS = {"item": "items", "equipment": "equipment", "foe": "foes", "door": "doors", "object": "objects", "spot": "spots", "milestone": "milestones",

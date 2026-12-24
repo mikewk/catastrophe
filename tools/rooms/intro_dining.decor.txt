@@ -1,0 +1,22 @@
+tileset house
+background house
+wallpaper Floral 1 1 50 21
+wallpaper Dado 1 17 50 17
+wallpaper Panelling 1 18 50 21
+ground Carpet 1 22 50 22
+platform Shelf 6 19 11 19
+platform Shelf 13 16 19 16
+platform Shelf 22 13 28 13
+platform Shelf 31 10 37 10
+platform Shelf 39 7 46 7
+Chair 19 21
+Table 25 21
+Chair 31 21
+Landscape 9 12
+StillLife 42 15
+PlantStand 46 21
+Sconce 5 10
+Sconce 16 10
+Pendant 25 4
+MantelClock 35 9
+object rose_vase 44 6

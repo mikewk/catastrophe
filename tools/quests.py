@@ -42,7 +42,7 @@ REWARDS = {"max_heart": [], "max_energy": [], "max_stamina": [], "stamina_regen"
 MOODS = ["plain", "happy", "cross"]
 REPLY_LETTERS = 26
 SLOTS = ["hat", "collar", "boots"]
-NPC_KINDS = ["cat", "mouse", "human", "spirit"]
+NPC_KINDS = ["cat", "dog", "mouse", "human", "spirit"]
 ID = re.compile(r"^[a-z][a-z0-9_]*$")
 
 

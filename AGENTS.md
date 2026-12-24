@@ -15,3 +15,6 @@ and commit project.godot with web/. Documentation-only changes need no build.
 For deployment verification, confirm the GitHub Actions deploy workflow for
 the pushed commit completed successfully. Do not fetch or verify the deployed
 web copy. Local export testing is fine.
+
+Read docs/design/campaign.md for story and pacing. Set CAT_CAMPAIGN=1 when
+editing and building the playable world. Unset it for the test world.

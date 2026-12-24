@@ -88,6 +88,8 @@ world() {
 	fi
 	python3 tools/world.py check; local w=$?
 	python3 tools/quests.py check || w=1
+	CAT_CAMPAIGN=1 python3 tools/world.py check || w=1
+	CAT_CAMPAIGN=1 python3 tools/quests.py check || w=1
 	return $w
 }
 

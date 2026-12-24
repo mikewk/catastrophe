@@ -24,7 +24,7 @@ const TALKS = { "": "Small talk", offer: "Offers a quest", hand_in: "Takes a que
 const CONDITIONS = { quest: "A quest", step: "On a quest's step", milestone: "Milestone reached", no_milestone: "Milestone not reached",
   ability: "Ability found", item: "Holding", room: "Place visited", flag: "Changed in the world",
   equipment: "Equipment owned", quests_done: "Quests done, at least", heard: "Conversation had", rested: "Rested since", cat: "Playing as", any: "Any of these", none: "None of these" };
-const TILE = 16, HEAD_BACK = { cat: "#e6d2b0", mouse: "#d9dcb8", human: "#e0c4c8", spirit: "#4a6c92" };
+const TILE = 16, HEAD_BACK = { dog: "#bdd5d8", cat: "#e6d2b0", mouse: "#d9dcb8", human: "#e0c4c8", spirit: "#4a6c92" };
 
 let M = null;            // the model being edited
 let C = null;            // what the server says around it: rooms, lists, problems...

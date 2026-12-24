@@ -8,6 +8,10 @@ const MUTED := Color("a5b5d4")
 const SECTIONS := ["Appearance", "Controls"]
 const NAMES := ["Sam", "Rosie"]
 const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"wall_slide", &"ladder_climb", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt", &"curl", &"sleep"]
+signal begin_adventure(slot: int)
+
+var new_slot := 0
+const START := Rect2(402, 303, 148, 38)
 const BACK := Rect2(250, 303, 140, 38)
 var editor := preload("res://scripts/ui/binding_editor.gd").new()
 var _leave_section := false
@@ -60,7 +64,14 @@ func open(menu: MenuList) -> void:
 	queue_redraw()
 
 
+func _begin() -> void:
+	var slot := new_slot
+	close()
+	begin_adventure.emit(slot)
+
+
 func close() -> void:
+	new_slot = 0
 	hide()
 	_menu.enabled = true
 	_menu.show()
@@ -151,7 +162,9 @@ func _input(event: InputEvent) -> void:
 			_step(1 if Bindings.pressed(event,"nav_next") else -1)
 		return
 	elif Bindings.pressed(event,"nav_ok"):
-		if section == 0:
+		if section == 0 and new_slot > 0:
+			_begin()
+		elif section == 0:
 			_move(1 if _eyes_row or GameState.coat == 0 else -1)
 		else:
 			var confirming := editor.confirm
@@ -190,6 +203,8 @@ func _gui_input(event: InputEvent) -> void:
 				_finish()
 			elif confirming and not editor.confirm:
 				_leave_section = false
+		elif section == 0 and new_slot > 0 and START.has_point(at):
+			_begin()
 		elif section == 0 and BACK.has_point(at):
 			close()
 		elif at.y >= 45 and at.y < 88:
@@ -220,7 +235,7 @@ func _text(label: String, x: int, y: int, color := PALE, px := 8) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("111629"))
 	draw_set_transform(_offset())
-	_text("OPTIONS", 320, 34, PALE, 16)
+	_text("CHOOSE YOUR CAT" if new_slot else "OPTIONS", 320, 34, PALE, 16)
 	for i in SECTIONS.size():
 		var tab := Rect2(92 + 228 * i, 49, 228, 34)
 		draw_rect(tab, Color("303d5b") if section == i else Color("1d263f"))
@@ -247,6 +262,9 @@ func _draw() -> void:
 				draw_rect(box.grow(1), Color("111629"), false, 1)
 			j += 1
 		_text(ControlHints.pick("%s / %s: row    %s / %s: change" % [ControlHints.binding("nav_up",true),ControlHints.binding("nav_down",true),ControlHints.binding("nav_left",true),ControlHints.binding("nav_right",true)], ControlHints.stick(true) + ": choose row and change", "Tap a cat or eye color"), 320, 296, MUTED)
+		if new_slot:
+			draw_rect(START, Color("275653"))
+			_text((ControlHints.binding("nav_ok", true) + "  Start").strip_edges(), 476, 328, GOLD)
 		draw_rect(BACK, Color("303d5b"))
 		_text((ControlHints.binding("nav_back", true) + "  Back").strip_edges(), 320, 328, GOLD)
 	else:

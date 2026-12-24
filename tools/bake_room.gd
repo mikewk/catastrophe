@@ -274,6 +274,7 @@ var _scenes := {
 	"sun": preload("res://scenes/world/healing_beam.tscn"),
 	"npc": preload("res://scenes/world/npc.tscn"),
 	"item": preload("res://scenes/world/quest_item.tscn"),
+	"vase": preload("res://scenes/world/vase.tscn"),
 	"object": preload("res://scenes/world/world_object.tscn"),
 	"door": preload("res://scenes/world/quest_door.tscn"),
 	"spot": preload("res://scenes/world/quest_spot.tscn"),
@@ -1832,7 +1833,8 @@ func _place_quest_thing(root: Node, parts: PackedStringArray) -> void:
 	var at := Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE)
 	if kind in ["door", "spot"]:
 		at = Vector2(cell * TILE)
-	var thing := _spawn(root, root.get_node("Entities"), _scenes[kind], at)
+	var scene_key := "vase" if kind == "object" and parts[1].ends_with("_vase") else kind
+	var thing := _spawn(root, root.get_node("Entities"), _scenes[scene_key], at)
 	thing.set(kind + "_id", parts[1])
 	match kind:
 		"npc":

@@ -1,0 +1,14 @@
+tileset house
+background house
+wallpaper Floral 1 1 46 21
+wallpaper Dado 1 17 46 17
+wallpaper Panelling 1 18 46 21
+ground Carpet 1 22 35 22
+ground Carpet 40 22 46 22
+Bookcase 5 21
+Armchair 16 21
+Landscape 16 14
+PlantStand 25 21
+Sconce 10 14
+Sconce 22 14
+SashWindow 31 16 8 8

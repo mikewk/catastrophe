@@ -1,0 +1,110 @@
+{
+  "name": "Biscuit",
+  "kind": "dog",
+  "sprite": {
+    "cell": [
+      36,
+      32
+    ],
+    "scale": 2,
+    "idle": [
+      4,
+      5
+    ],
+    "talk": [
+      4,
+      8
+    ],
+    "react": [
+      4,
+      7
+    ]
+  },
+  "places": [
+    {
+      "room": "intro_lounge"
+    }
+  ],
+  "scratched": [
+    "Other way, whiskers!",
+    "I said porcelain."
+  ],
+  "talks": [
+    {
+      "id": "plan",
+      "offer": "outside",
+      "lines": [
+        {
+          "who": "cat",
+          "text": "I want out."
+        },
+        {
+          "text": "Have you tried asking?"
+        },
+        {
+          "who": "cat",
+          "text": "Since dawn."
+        },
+        {
+          "text": "Try something louder. Three vases. Kitchen, dining room, utility room."
+        },
+        {
+          "who": "cat",
+          "text": "And that opens the door?"
+        },
+        {
+          "text": "Every time. First, chase Crumbs out of the kitchen. He bites.",
+          "mood": "happy"
+        }
+      ],
+      "again": [
+        {
+          "text": "Still want that door open?"
+        }
+      ],
+      "accept": {
+        "text": "Show me how.",
+        "then": [
+          {
+            "text": "One good swipe. Practise on Crumbs, then go for the vases. I'll keep watch."
+          }
+        ]
+      },
+      "decline": {
+        "text": "I can wait.",
+        "then": [
+          {
+            "text": "Of course. You're famously patient."
+          }
+        ]
+      }
+    },
+    {
+      "id": "reminder",
+      "during": "outside",
+      "lines": [
+        {
+          "text": "Kitchen and dining room to the left. Utility room past the hall to the right. Look up!"
+        }
+      ],
+      "again": [
+        {
+          "text": "Try the high shelves."
+        }
+      ]
+    },
+    {
+      "id": "quiet",
+      "lines": [
+        {
+          "text": "Was that the door?"
+        }
+      ],
+      "again": [
+        {
+          "text": "Shh!"
+        }
+      ]
+    }
+  ]
+}

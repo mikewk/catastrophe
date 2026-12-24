@@ -8,7 +8,7 @@ extends Control
 ## - Continue (once there's a saved game): picks one to go on with (SlotMenu,
 ##   the last played first), starting in the last cat bed rested in.
 ## - New Game: straight into slot 1 while there are no saved games, or else
-##   picks a slot to start in (SlotMenu); then the test world (rooms linked by portals), starting in its hub
+##   picks a slot to start in (SlotMenu); then appearance selection and the house
 ##   with no abilities. The debug controls work as ever, but LB / RB and F4
 ##   don't switch test rooms: the world isn't one of them.
 ## - Test Rooms: the AI arena with every ability, the test rooms a press of
@@ -18,7 +18,7 @@ extends Control
 signal started(room_path: String)
 
 const GAME := "res://scenes/main/game.tscn"
-const NEW_GAME_ROOM := "res://scenes/rooms/test_world_hub.tscn"
+const NEW_GAME_ROOM := "res://scenes/rooms/intro_lounge.tscn"
 const TEST_ROOM := "res://scenes/rooms/test_arena.tscn"
 const SHOTS := [
 	preload("res://assets/ui/title/bg_alley.png"),
@@ -63,6 +63,8 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	if change_scene:
+		WorldData.select_campaign(true)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# The shots, in a layer of their own under everything else.
 	var shots := Control.new()
@@ -106,7 +108,8 @@ func _ready() -> void:
 	add_child(menu)
 	add_child(options)
 	add_child(slots)
-	slots.picked.connect(func(slot: int, resume: bool) -> void: _start(NEW_GAME_ROOM, false, slot, resume))
+	slots.picked.connect(_choose_slot)
+	options.begin_adventure.connect(func(slot: int) -> void: _start(NEW_GAME_ROOM, false, slot))
 	menu.position = Vector2(roundf((size_or_viewport().x - menu.size.x) / 2.0), MENU_TOP)
 	menu.chosen.connect(func(_i: int) -> void: choose())
 	_show_difficulty()
@@ -165,7 +168,7 @@ func choose() -> void:
 			slots.open(menu, true)
 		"New Game":
 			if Saves.all_empty():
-				_start(NEW_GAME_ROOM, false, 1)
+				_choose_slot(1, false)
 			else:
 				slots.open(menu, false)
 		"Test Rooms":
@@ -198,6 +201,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if step != 0:
 		get_viewport().set_input_as_handled()
 		step_difficulty(step)
+
+
+func _choose_slot(slot: int, resume: bool) -> void:
+	if resume:
+		_start(NEW_GAME_ROOM, false, slot, true)
+		return
+	if slots.visible:
+		slots.close()
+	options.new_slot = slot
+	options.open(menu)
 
 
 ## Fades out, then starts the game in `room_path` (with the test rooms a

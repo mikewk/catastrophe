@@ -14,9 +14,9 @@ neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
 selected one glows yellow; Difficulty sets how hard a new game is
 (see Spawn points, dying and difficulty). **Continue**, there once a game's been saved, goes on
-with one (see Cat beds and saved games). **New Game** starts the test world (rooms linked
-by portals) in its hub, with no abilities: the debug controls work as ever,
-but F4 / LB / RB don't switch test rooms, since the world isn't one of them.
+with one (see Cat beds and saved games). **New Game** lets you choose Sam or Rosie and eye color, then starts
+the [house introduction](docs/design/campaign.md) with no abilities. Talk to
+Biscuit by the fireplace. F4 / LB / RB do not switch rooms during the campaign.
 **Test Rooms** starts in the AI arena with every ability, the test rooms a
 press of F4 / RB away. The test room with every mechanic has its
 controls in its on-screen hint; through the door on the right is a gallery
@@ -315,7 +315,7 @@ picks out in gold the one dying goes back to. The test world always has fast
 travel; elsewhere the story switches it on and off
 (`GameState.set_fast_travel`, `set_bed_closed`).
 
-Games are saved in three slots (`Saves`, `user://saves/`; in a browser, that
+Games are saved in three slots (`Saves`, `user://campaign_saves/`; in a browser, that
 browser's own storage). A game also saves by itself as it goes on (an ability
 found, a new room), but always starts again in the last bed. New Game asks
 which slot once there are saved games, and before replacing one. The test
@@ -535,10 +535,10 @@ and the park have side shadows, and the basement a ceiling. Other zones will get
 "portals" in the baker: the paper for each side and how far in it reaches;
 the art in `PORTAL_DEPTHS` in the zone's art script).
 
-In New Game, the ladder just right of spawn beside the sofa leads to the
+In the test world, the ladder just right of spawn beside the sofa leads to the
 first platform. Hold up to climb, release to hang, and step right at the top.
 
-The test world (`test_world_*`, New Game on the title screen) has a hub
+The test world (`test_world_*`, developer fixture) has a hub
 with two openings on the left (both to the west room, to two different
 portals), two on the right (to two different rooms), one up through the
 ceiling and one down through a pit, plus a link set by hand from the bottom
