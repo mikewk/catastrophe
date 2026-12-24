@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_sim"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim"]
 
 
 func _ready() -> void:
@@ -45,6 +45,7 @@ func _ready() -> void:
 		"travel": _travel_checks,
 		"sun": _sun_checks,
 		"quests": _quest_checks,
+		"quest_types": _quest_type_checks,
 		"quest_sim": _quest_sim_checks,
 	}
 	for section: String in pick.run:
@@ -2302,6 +2303,7 @@ func _touch_checks() -> void:
 func _stick_checks() -> void:
 	GameState.clear_abilities()
 	game.load_room(load("res://scenes/rooms/test_room.tscn"))
+	game.clear_enemies()  # one wandering by would knock the cat back
 	var speeds := {}
 	var anims := {}
 	for v: float in [0.1, 0.25, 0.35, 0.5, 1.0]:
@@ -3659,8 +3661,32 @@ func _quest_sim_checks() -> void:
 	if OS.execute("python3", ["--version"]) != 0:
 		print("  (python3 not found: the simulator not compared)")
 		return
+	# The game's own quests, and then some with every kind of objective,
+	# reward and condition there is.
+	_check(_simulator_agrees(300, 9, ""), "the editor's simulator agrees with the game")
+	var every := _every_type()
+	QuestData.use(every.data, every.npcs)
+	_check(_simulator_agrees(600, 10, EVERY_TYPE), "and about every kind of objective, reward and condition")
+	GameState.new_game()
+	QuestData.use()
+	GameState.coat = 0
+	game.hud.quest_banner.forget()
+	game.hud.notes.clear()
+	GameState.new_game()
+
+
+const EVERY_TYPE := "res://tests/quest_types.json"
+
+
+func _every_type() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(EVERY_TYPE))
+
+
+## Puts the game in `count` made-up states and has the simulator say how each
+## stands, by the quests in `model` (or the game's).
+func _simulator_agrees(count: int, seed_: int, model: String) -> bool:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
+	rng.seed = seed_
 	var heard := []
 	for npc: String in QuestData.npcs():
 		for talk: Dictionary in QuestData.npc(npc).talks:
@@ -3669,9 +3695,13 @@ func _quest_sim_checks() -> void:
 	var flags := []
 	for id: String in QuestData._all().get("foes", {}):
 		flags.append("foe:" + id)
+	for id: String in QuestData._all().get("spots", {}):
+		flags.append("spot:" + id)
+	flags.append("cracked:test_world_kitchen:7,16")
 	var cases := []
-	for i in 300:
+	for i in count:
 		var begun := {}
+		var rests := rng.randi() % 3
 		for id: String in QuestData.quests():
 			var quest_state: String = ["", Quests.ACTIVE, Quests.ACTIVE, Quests.READY, Quests.DONE][rng.randi() % 5]
 			if quest_state == Quests.READY and not QuestData.quest(id).has("hand_in"):
@@ -3681,11 +3711,16 @@ func _quest_sim_checks() -> void:
 			var steps := QuestData.steps(id)
 			var step := rng.randi() % steps.size() if quest_state == Quests.ACTIVE else steps.size()
 			var done := {}
+			var counts := {}
 			for n in mini(step + 1, steps.size()):
 				for o: Dictionary in steps[n].objectives:
 					if n < step or rng.randf() < 0.3:
 						done[o.id] = true
-			begun[id] = {"state": quest_state, "step": step, "done": done, "counts": {}}
+					elif o.type == "defeat":
+						counts[o.id] = rng.randi() % int(o.count)
+			begun[id] = {"state": quest_state, "step": step, "done": done, "counts": counts}
+			if quest_state == Quests.DONE:
+				begun[id].rests = rng.randi() % (rests + 1)
 		var items := {}
 		for id: String in some.call(QuestData.item_ids(), 0.4):
 			items[id] = 1 + rng.randi() % 3
@@ -3693,8 +3728,16 @@ func _quest_sim_checks() -> void:
 		var rooms: Array = some.call(WorldData.rooms().keys(), 0.4)
 		var abilities: Array = some.call(GameState.ALL_ABILITIES, 0.4)
 		var set_flags: Array = some.call(flags, 0.4)
-		var was_heard: Array = some.call(heard, 0.4)
+		var beds: Array = some.call(WorldData.rooms().keys().filter(WorldData.has_bed), 0.4)
+		var gear: Array = some.call(QuestData._all().get("equipment", {}).keys(), 0.3)
+		var was_heard := {}
+		for what: String in some.call(heard, 0.4):
+			was_heard[what] = rng.randi() % (rests + 1)
 		GameState.new_game()
+		GameState.rests = rests
+		GameState.coat = rng.randi() % 2
+		for id: String in beds:
+			GameState.found_beds[id] = true
 		for id: String in rooms:
 			GameState.visited_rooms[id] = true
 		for id: StringName in abilities:
@@ -3707,13 +3750,17 @@ func _quest_sim_checks() -> void:
 				out[String(x)] = true
 			return out
 		var start := {"begun": begun, "items": items, "milestones": as_set.call(stones), "abilities": as_set.call(abilities),
-				"rooms": as_set.call(rooms), "flags": as_set.call(set_flags), "heard": as_set.call(was_heard), "gear": {}}
+				"rooms": as_set.call(rooms), "flags": as_set.call(set_flags), "heard": was_heard, "gear": as_set.call(gear),
+				"beds": as_set.call(beds), "rests": rests, "cat": Quests.CATS[GameState.coat], "owed": []}
 		start = start.duplicate(true)
-		Quests.restore({"begun": begun, "items": items, "gear": [], "milestones": stones, "heard": was_heard})
-		var stand := {"quests": {}, "npcs": {}, "milestones": Quests.milestones.keys()}
-		(stand.milestones as Array).sort()
+		Quests.restore({"begun": begun, "items": items, "gear": gear, "milestones": stones, "heard": was_heard})
+		var stand := {"quests": {}, "npcs": {}, "open": {}, "milestones": Quests.milestones.keys(), "gear": Quests.gear.keys(),
+				"flags": GameState._world_flags.keys(), "owed": Quests.owed.duplicate(true), "options": Quests.options().size()}
+		for list: String in ["milestones", "gear", "flags"]:
+			(stand[list] as Array).sort()
 		for id: String in QuestData.quests():
 			stand.quests[id] = [Quests.state(id), Quests.step_index(id)]
+			stand.open[id] = Quests.open_objectives(id).map(func(o: Dictionary) -> Array: return [o.id] + Quests.progress(id, o))
 		for npc: String in QuestData.npcs():
 			stand.npcs[npc] = [Quests.npc_room(npc), Talks.mark(npc), Talks.pick(npc).get("id", "")]
 		cases.append({"state": start, "game": stand})
@@ -3722,9 +3769,223 @@ func _quest_sim_checks() -> void:
 	file.store_string(JSON.stringify(cases, "", false))
 	file.close()
 	var said := []
-	var code := OS.execute("python3", [ProjectSettings.globalize_path("res://tools/quest_sim.py"), "compare", path], said, true)
+	var code := OS.execute("python3", [ProjectSettings.globalize_path("res://tools/quest_sim.py"), "compare", path] + ([ProjectSettings.globalize_path(model)] if model else []), said, true)
 	DirAccess.remove_absolute(path)
-	_check(code == 0, "the editor's simulator agrees with the game: %s" % "".join(said).strip_edges())
-	game.hud.quest_banner.forget()
-	game.hud.notes.clear()
+	print("  ", "".join(said).strip_edges())
+	return code == 0
+
+
+## Objectives, rewards and conditions beyond the plain ones: "The Rounds" in
+## the test world, done as a player would, and the rest by what they change.
+func _quest_type_checks() -> void:
 	GameState.new_game()
+	Saves.begin(1)
+	var banner: QuestBanner = game.hud.quest_banner
+	var notes: QuestNotes = game.hud.notes
+	var coat := GameState.coat
+	banner.forget()
+	notes.clear()
+	Quests._begin("introduction")
+	Quests._complete("introduction")
+	Quests._touch()
+	banner.forget()
+	await _visit("hub", "NpcBarnaby")
+	_check(_npc("barnaby").mark_kind() == "offer", "introduced, Barnaby has another quest")
+	await _talk_through([0])
+	_check(Quests.state("rounds") == Quests.ACTIVE and Quests.progress("rounds", _objective("rounds", "rooms")) == [1, 8], "rooms already seen count (%s)" % str(Quests.progress("rounds", _objective("rounds", "rooms"))))
+	# Exploring: rooms of the house, but not the cellar; beds anywhere.
+	GameState.visit_room("test_world_cellar")
+	var not_house: int = Quests.progress("rounds", _objective("rounds", "rooms"))[0]
+	notes.clear()
+	await _frames(3)
+	GameState.visit_room("test_world_kitchen")
+	await _frames(3)
+	_check(not_house == 1 and notes.current() == "Look into rooms of the house: 2 of 8", "each new one's counted, in that zone only (%s)" % notes.current())
+	for room: String in ["pantry", "east_a", "east_b", "up", "west"]:
+		GameState.visit_room("test_world_" + room)
+	GameState.find_bed("test_world_attic")
+	GameState.find_bed("test_world_attic")
+	_check(Quests.current_step("rounds").id == "walk" and Quests.progress("rounds", _objective("rounds", "beds")) == [1, 2], "a bed counts once")
+	GameState.visit_room("test_world_attic")
+	_check(Quests.current_step("rounds").id == "look" and Quests.open_objectives("rounds").size() == 2, "eight rooms, and on: the extra can still be done")
+	GameState.find_bed("test_world_hub")
+	_check(Quests.is_objective_done("rounds", "beds"), "and is")
+	# A spot: each shelf of the hall's a jump from the last, and only the top
+	# one does it.
+	var reach := []
+	for c: Array in [[26, 22, 18, &""], [28, 18, 14, &"move_right"], [31, 14, 10, &""], [30, 10, 6, &""]]:
+		if not await _jumps_to("down", c[0], c[1], c[2], c[3]):
+			reach.append(c)
+	_check(reach.is_empty() and Quests.current_step("rounds").id == "look", "the hall can be climbed with single jumps, and no shelf but the top's enough %s" % str(reach))
+	var marks: Array = Quests.marked_rooms("rounds")
+	_check(marks == [[HALL, "spots", "hall_top"]] and game.hud.map_screen.quest_marks().size() == 1, "the map marks the spot")
+	_check(await _jumps_to("down", 31, 6, 3) and Quests.current_step("rounds").id == "tidy", "at the top, that's it")
+	# Any one of these: the journal has them together, and the notice both.
+	var journal := Journal.lines("rounds", Quests.current_step("rounds").objectives)
+	_check(journal.size() == 3 and journal[0][0].is_empty() and journal[1][1] > 0.0, "the journal has \"any one of these\" over both ways")
+	_check(QuestNotes.ways(_objective("rounds", "rats"), Quests.current_step("rounds").objectives) == "Pounce on rats, or Defeat spiders in the house", "and the notice names both")
+	# How an enemy's beaten: a scratch isn't a pounce.
+	GameState.god_mode = true
+	GameState.revive_enemies()
+	for move: String in ["scratch", "pounce", "pounce"]:
+		game.load_room(load("res://scenes/rooms/test_world_kitchen.tscn"))
+		await _frames(3)
+		var rat := game.current_room.find_child("RatGrey1", true, false) as BestiaryEnemy
+		for enemy in game.current_room.find_children("*", "BestiaryEnemy", true, false):
+			if enemy != rat:
+				enemy.free()
+		rat.health = 1
+		rat.global_position.x = 40.0 * TILE  # clear of the shelf over it
+		GameState.enemies_frozen = true
+		rat.apply_freeze()
+		GameState.refill()
+		if move == "pounce":
+			player.place_at(rat.global_position + Vector2(0, -64))
+			await _frames(1)
+			Input.action_press(&"move_down")
+			await _tap(&"special")
+			await _frames(30)
+			Input.action_release(&"move_down")
+		else:
+			player.place_at(rat.global_position + Vector2(-34, 0))
+			player.facing = 1
+			await _frames(6)
+			await _tap(&"attack")
+			await _frames(12)
+		_check(not is_instance_valid(rat) or (rat.dead and rat.struck_by == StringName(move)), "the rat's beaten with a %s" % move)
+		if move == "scratch":
+			_check(Quests.progress("rounds", _objective("rounds", "rats")) == [0, 2], "which doesn't count: it has to be pounced on")
+		GameState.enemies_frozen = false
+		GameState.revive_enemies()
+	GameState.god_mode = false
+	_check(Quests.state("rounds") == Quests.READY and not Quests.is_objective_done("rounds", "spiders"), "two pounces do it, without the spiders")
+	_check(Journal.lines("rounds", QuestData.steps("rounds")[2].objectives) == [[_objective("rounds", "rats"), 0.0]], "and the journal drops the other way")
+	# A reward to choose: asked after the banner, and still after a reload.
+	await _visit("hub", "NpcBarnaby")
+	await _talk_through()
+	_check(Quests.state("rounds") == Quests.DONE and Quests.options().size() == 3 and GameState.stamina_regen_multiplier == 1.0, "handed in, there's a reward to choose")
+	var undecided: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
+	await _close_banner()
+	await _frames(4)
+	var inside := banner.content_rects().all(func(r: Rect2) -> bool: return banner.band_rect().grow(1.0).encloses(r))
+	_check(banner.showing and banner.list != null and banner.list.options.size() == 3 and (banner.list.options[1] as ReplyList.Line).on_dark and get_tree().paused and inside, "it's asked about, all of it inside the band")
+	await _tap_action(&"nav_ok")
+	_check(banner.showing and Quests.options().size() == 3, "a press straight away doesn't pick one")
+	await _frames(40)
+	await _tap_action(&"nav_back")
+	await _tap_action(&"pause")
+	_check(banner.showing and Quests.options().size() == 3 and not game.hud.map_screen.visible, "nor is there any going back")
+	await _tap_action(&"nav_down")
+	await _tap_action(&"jump")
+	await _frames(20)
+	_check(not banner.showing and not get_tree().paused and is_equal_approx(GameState.stamina_cost_multiplier, 0.9) and GameState.stamina_regen_multiplier == 1.0
+			and Quests.owed.is_empty(), "down and a press takes the second, and only that")
+	GameState.restore(undecided)
+	await _frames(4)
+	_check(banner.showing and banner.list != null and GameState.stamina_cost_multiplier == 1.0, "a game saved with it still to choose asks again")
+	await _frames(40)
+	var option := banner.list.options[0]
+	await _touch(0, option.get_global_rect().get_center(), true)
+	await _touch(0, option.get_global_rect().get_center(), false)
+	await _frames(20)
+	_check(not banner.showing and GameState.stamina_regen_multiplier == 1.25, "and a tap takes the one tapped")
+	# The bonus: a map of the cellar's zone, fainter than where it's been.
+	GameState.visited_rooms.erase("test_world_cellar")
+	_check(game.hud.map_screen.shown_rooms().has("test_world_cellar") and not game.hud.map_screen.shown_rooms().has("test_world_garden")
+			and MapScreen.strength("test_world_cellar") < 1.0 and not Quests.fits({"room": "test_world_cellar"}), "the cellar's on the map, fainter, though it's not been visited")
+	# Rested since, and which cat.
+	var before := Quests.fits({"rested": "rounds"})
+	GameState.use_bed("test_world_hub")
+	_check(not before and Quests.fits({"rested": "rounds"}) and not Quests.fits({"rested": "crumbs"}), "after a rest, it's been rested since")
+	Quests.hear("barnaby", "counted")
+	_check(Talks.pick("barnaby").id == "slept" and not Quests.fits({"rested": "barnaby/counted"}), "and Barnaby has something new to say")
+	Quests.hear("barnaby", "slept")
+	GameState.select_coat(0)
+	var to_sam: String = Talks.pick("barnaby").id
+	GameState.select_coat(1)
+	_check(to_sam == "ginger" and Talks.pick("barnaby").id == "tuxedo", "with a word for each cat")
+	GameState.select_coat(coat)
+	var saved := GameState.snapshot()
+	GameState.restore(JSON.parse_string(JSON.stringify(saved)))
+	_check(GameState.rests == 1 and GameState.revealed_rooms.has("test_world_cellar") and Quests.fits({"rested": "rounds"}) and not Quests.fits({"rested": "barnaby/slept"}), "all of which is saved")
+	saved.quests.heard = saved.quests.heard.keys()
+	saved.quests.owed = [["rounds", 0], ["rounds", 4], ["gone", 0], 3]
+	GameState.restore(saved)
+	_check(Quests.has_heard("barnaby", "counted") and Quests.owed == [["rounds", 0]], "older saves load, and what makes no sense is left out")
+	GameState.new_game()
+	banner.forget()
+	# The rest of what an enemy beaten can have to be.
+	var kitchen := {"room": "test_world_kitchen", "rank": Enemy.Rank.ELITE, "move": "scratch_down"}
+	var right := [{}, {"room": "test_world_kitchen"}, {"zone": "house"}, {"rank": "elite"}, {"with": "scratch"}, {"with": "scratch_down"}]
+	var wrong := [{"room": "test_world_up"}, {"zone": "park"}, {"rank": "ultra"}, {"with": "scratch_up"}, {"with": "pounce"}]
+	var counts := func(limits: Dictionary) -> bool: return Quests.counts_for(limits.merged({"creature": "rat"}), "rat_grey", kitchen)
+	_check(right.all(counts) and not wrong.any(counts) and Quests.is_move("slam", "pounce") and not Quests.is_move("pounce", "slam"), "enemies can have to be somewhere, of a rank, or beaten one way")
+	# Changing the world, with the cat there and later.
+	await _visit("kitchen")
+	var floor_: CrackedFloor = game.current_room.find_child("CrackedFloor1", true, false)
+	Quests.give({"type": "world", "flag": "cracked:test_world_kitchen:7,16", "text": ""})
+	var broke := floor_.is_smashed()
+	await _visit("kitchen")
+	_check(broke and game.current_room.find_child("CrackedFloor1", true, false) == null, "a quest can break a cracked floor, for good")
+	game.load_room(load("res://scenes/rooms/test_sewer.tscn"))
+	await _frames(4)
+	var valve: Valve = null
+	for v: Valve in game.current_room.find_children("*", "Valve", true, false):
+		if v.kind == Valve.Kind.DRAIN:
+			valve = v
+	var water: Water = valve.get_node(valve.target)
+	Quests.give({"type": "world", "flag": valve._flag_key(), "text": ""})
+	await _frames(20)
+	var draining := water.level < 1.0 or valve.is_turned()
+	await _frames(150)
+	_check(draining and water.is_drained() and valve.is_turned(), "and drain a pool while the cat watches")
+	Quests.give({"type": "bed", "room": "test_world_attic", "closed": true})
+	var closed := GameState.closed_beds.has("test_world_attic")
+	Quests.give({"type": "bed", "room": "test_world_attic"})
+	_check(closed and not GameState.closed_beds.has("test_world_attic"), "or close a bed to fast travel, and open it")
+	# Two choices in one quest, an ability among them; done one of a few ways.
+	var every := _every_type()
+	QuestData.use(every.data, every.npcs)
+	GameState.new_game()
+	Quests._touch()
+	Quests.reach_spot("ledge")
+	for room: String in ["hub", "up", "west", "cellar"]:
+		GameState.visit_room("test_world_" + room)
+	_check(Quests.current_step("look").get("id") == "ways" and Quests.can_finish("look", _objective("look", "ann")), "several ways, one of them talking")
+	Quests.add_item("yarn", 2)
+	Quests.finish_objective("look", "yarn")
+	_check(Quests.is_let_off("look", _objective("look", "floor"), Quests.current_step("look").objectives) and not Quests.items.has("yarn"), "a delivery's one way")
+	Quests.beat("rat_grey", "", {"room": "test_world_kitchen", "move": &"pounce"})
+	Quests.beat("rat_grey", "", {"room": "test_world_kitchen", "move": &"slam"})
+	_check(Quests.state("look") == Quests.READY and Talks.pick("ann").id != "way", "with one of each done it's ready, and the others don't matter")
+	await _visit("hub")
+	Quests.hand_in("look")
+	await _close_banner()
+	await _frames(44)
+	_check(banner.showing and Quests.owed.size() == 2, "two rewards to choose, one after the other")
+	banner.list.choose()
+	await _frames(30)
+	var shown: bool = game.hud.banner.showing
+	await _frames(60)
+	await _tap_action(&"jump")
+	await _frames(60)
+	_check(shown and GameState.has_ability(&"dash") and banner.showing and Quests.owed.size() == 1, "the ability chosen gets its own banner, then the second's asked")
+	banner.list.choose()
+	await _frames(20)
+	_check(not banner.showing and not get_tree().paused and Quests.is_available("after"), "and that's all; a quest done is one of the ways to the next")
+	GameState.new_game()
+	QuestData.use()
+	banner.forget()
+	notes.clear()
+	Saves.end()
+	Saves.erase(1)
+	GameState.new_game()
+
+
+## A quest's objective, by its id.
+func _objective(quest: String, id: String) -> Dictionary:
+	for s: Dictionary in QuestData.steps(quest):
+		for o: Dictionary in s.objectives:
+			if o.id == id:
+				return o
+	return {}

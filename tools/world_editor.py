@@ -103,7 +103,7 @@ def quest_state():
     return dict(checked(model), model=model, stamp=quest_files.stamp(), rooms=rooms, unbaked=quest_files.unbaked(model),
                 godot=quest_files.godot() is not None,
                 lists={"abilities": context["abilities"], "creatures": context["creatures"], "art": context["art"], "states": quests.STATES,
-                       "moods": quests.MOODS, "slots": quests.SLOTS, "npcKinds": quests.NPC_KINDS, "ranks": quest_files.RANKS,
+                       "moods": quests.MOODS, "slots": quests.SLOTS, "npcKinds": quests.NPC_KINDS, "ranks": quest_files.RANKS, "moves": quests.MOVES, "cats": quests.CATS, "switches": context["switches"],
                        "replyLetters": quests.REPLY_LETTERS, "keepOff": keep, "flying": quest_files.FLYING})
 
 

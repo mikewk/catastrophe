@@ -10,6 +10,10 @@ signal ability_unlocked(ability: StringName)
 signal abilities_reset
 ## The run's got further (or the world's changed): worth saving (Saves).
 signal progress_changed
+## A cat bed's been found (walked up to), in this room.
+signal bed_found(id: String)
+## Something about the world's been changed for good, by its key.
+signal world_flag_set(key: String)
 signal energy_denied  ## A special was attempted without enough energy.
 signal stamina_changed(current: float, maximum: float)
 signal stamina_denied  ## A move was attempted without enough stamina.
@@ -131,6 +135,12 @@ func returns_to_bed_on_death() -> bool:
 
 ## Rooms the cat has been in (by room id): the map shows these.
 var visited_rooms := {}
+## Rooms the map shows though the cat's never been in them, fainter: someone's
+## drawn it a map (reveal_rooms).
+var revealed_rooms := {}
+## How many times the cat's rested in a bed: what an NPC says can wait for it
+## to have slept since something (Quests.has_rested_since).
+var rests := 0
 ## Rooms whose cat bed the cat has found (walked up to), by room id (a room
 ## has one at most): the map marks these.
 var found_beds := {}
@@ -180,6 +190,7 @@ func revive_enemies(id := "") -> void:
 func find_bed(id: String) -> void:
 	if WorldData.has_bed(id) and not found_beds.has(id):
 		found_beds[id] = true
+		bed_found.emit(id)
 		progress_changed.emit()
 
 
@@ -188,6 +199,8 @@ func use_bed(id: String) -> void:
 	if WorldData.has_bed(id):
 		find_bed(id)
 		current_bed = id
+		rests += 1
+		progress_changed.emit()
 
 
 ## Switches fast travel on or off, everywhere at once.
@@ -246,8 +259,23 @@ func visit_room(id: String) -> void:
 		progress_changed.emit()
 
 
+## Puts rooms on the map before the cat's been to them.
+func reveal_rooms(ids: Array) -> void:
+	for id: String in ids:
+		if WorldData.has_room(id):
+			revealed_rooms[id] = true
+	progress_changed.emit()
+
+
+## Whether the map shows a room.
+func is_on_map(id: String) -> bool:
+	return visited_rooms.has(id) or revealed_rooms.has(id)
+
+
 func new_game() -> void:
 	visited_rooms.clear()
+	revealed_rooms.clear()
+	rests = 0
 	found_beds.clear()
 	current_bed = ""
 	fast_travel = false
@@ -274,6 +302,8 @@ func snapshot() -> Dictionary:
 		"difficulty": DIFFICULTY_NAMES[difficulty],
 		"abilities": ALL_ABILITIES.filter(has_ability).map(func(a: StringName) -> String: return String(a)),
 		"rooms": visited_rooms.keys(),
+		"revealed": revealed_rooms.keys(),
+		"rests": rests,
 		"beds": found_beds.keys(),
 		"bed": current_bed,
 		"fast_travel": fast_travel,
@@ -301,6 +331,10 @@ func restore(run: Dictionary) -> void:
 	for id: Variant in _list(run.get("rooms")):
 		if id is String and WorldData.has_room(id):
 			visited_rooms[id] = true
+	for id: Variant in _list(run.get("revealed")):
+		if id is String and WorldData.has_room(id):
+			revealed_rooms[id] = true
+	rests = maxi(int(_number(run.get("rests"), 0.0)), 0)
 	for id: Variant in _list(run.get("beds")):
 		if id is String and WorldData.has_bed(id):
 			found_beds[id] = true
@@ -345,6 +379,8 @@ static func _number(value: Variant, fallback: float) -> float:
 
 func set_world_flag(key: String, value := true) -> void:
 	_world_flags[key] = value
+	if value:
+		world_flag_set.emit(key)
 	progress_changed.emit()
 
 

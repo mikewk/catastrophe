@@ -30,12 +30,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quest_files  # noqa: E402
 
 STATES = ["locked", "available", "active", "ready", "done", "begun", "not_begun", "not_done"]
-WHEN = ["quest", "step", "milestone", "no_milestone", "ability", "item", "room", "flag"]
+WHEN = ["quest", "step", "milestone", "no_milestone", "ability", "item", "room", "flag", "equipment", "quests_done", "heard", "rested", "cat", "any", "none"]
 KINDS = ["hand_in", "objective", "offer", "during"]
 OBJECTIVES = {"item": ["item"], "deliver": ["item", "npc"], "defeat": ["creature", "count"], "foe": ["foe"],
-              "room": ["room"], "talk": ["npc"], "use": []}
-REWARDS = {"max_heart": [], "max_energy": [], "max_stamina": [], "ability": ["id"], "equipment": ["id"], "item": ["id"],
-           "milestone": ["id"], "open": ["door", "text"], "fast_travel": []}
+              "room": ["room"], "spot": ["spot"], "explore": ["what", "count"], "talk": ["npc"], "use": []}
+# How an enemy has to be beaten (`with`; Quests.is_move).
+MOVES = ["scratch", "scratch_down", "scratch_up", "pounce", "slam", "spin", "dash_attack"]
+CATS = ["sam", "rosie"]
+REWARDS = {"max_heart": [], "max_energy": [], "max_stamina": [], "stamina_regen": [], "stamina_cost": [], "ability": ["id"], "equipment": ["id"], "item": ["id"],
+           "milestone": ["id"], "open": ["door", "text"], "fast_travel": [], "reveal": [], "world": ["flag", "text"], "bed": ["room"], "choice": ["of"]}
 MOODS = ["plain", "happy", "cross"]
 REPLY_LETTERS = 26
 SLOTS = ["hat", "collar", "boots"]
@@ -55,6 +58,12 @@ def listed(v):
 def dicts(v):
     """The dictionaries in a list (a half-written file may have anything)."""
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def all_rewards(box):
+    """A quest's (or an item's) rewards, with what there is to choose from."""
+    out = [r for key in ("rewards", "bonus", "gives") for r in dicts(box.get(key))]
+    return out + [x for r in out if r.get("type") == "choice" for x in dicts(r.get("of"))]
 
 
 def quest_of(talk):
@@ -139,7 +148,50 @@ class Checker:
             self.known(where, "item", i, self.section("items"))
         for r in listed(when.get("room")):
             self.known(where, "room", r, self.context["rooms"])
+        for e in listed(when.get("equipment")):
+            self.known(where, "equipment", e, self.section("equipment"))
+        for f in listed(when.get("flag")):
+            self.flag(where, f)
+        for t in listed(when.get("heard")):
+            self.conversation(where, t)
+        for r in listed(when.get("rested")):
+            if "/" in str(r):
+                self.conversation(where, r)
+            else:
+                self.known(where, "quest", r, self.quests)
+        if "cat" in when and when["cat"] not in CATS:
+            self.bad(where, "the cat is one of %s" % ", ".join(CATS))
+        if "quests_done" in when:
+            n = when["quests_done"]
+            if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+                self.bad(where, "how many quests done is a whole number, 1 or more")
+            elif n > len(self.quests):
+                self.bad(where, "waits for %d quests done, and there are %d" % (n, len(self.quests)))
+        for key in ("any", "none"):
+            if key in when and not dicts(when[key]):
+                self.bad(where, "%r needs a condition in it" % key)
+            for w in dicts(when.get(key)):
+                if not w:
+                    self.bad(where, "a condition in %r is empty" % key)
+                self.when(where, w)
         return None
+
+    def conversation(self, where, name):
+        npc, _, id = str(name).partition("/")
+        if self.known(where, "NPC", npc, self.npcs):
+            self.known(where, "conversation of %s" % npc, id, [t.get("id") for t in dicts(self.npcs[npc].get("talks"))])
+
+    def flag(self, where, flag):
+        """A world flag that something sets."""
+        kind, _, id = str(flag).partition(":")
+        table = {"foe": "foes", "door": "doors", "spot": "spots"}.get(kind)
+        if table:
+            self.known(where, {"foe": "named enemy"}.get(kind, kind), id, self.section(table))
+        elif kind != "item" and flag not in self.context.get("switches", {}):
+            self.bad(where, "nothing chosen to have changed" if not flag else "nothing in the world sets the flag %r" % flag)
+
+    def zone(self, where, zone):
+        return self.known(where, "zone", zone, {r.get("zone") for r in self.context["rooms"].values()})
 
     def reward(self, where, r):
         kind = r.get("type")
@@ -148,6 +200,33 @@ class Checker:
         for key in REWARDS[kind]:
             if not r.get(key):
                 return self.bad(where, "its %s reward needs %r" % (kind.replace("_", " "), key))
+        if kind == "choice":
+            of = dicts(r["of"])
+            if not 2 <= len(of) <= 4:
+                self.bad(where, "a choice is of 2 to 4 rewards, not %d" % len(of))
+            for x in of:
+                if x.get("type") == "choice":
+                    self.bad(where, "a choice can't have another in it")
+                elif x.get("type") == "milestone" and not x.get("text"):
+                    self.bad(where, "a milestone to choose needs its text")
+                else:
+                    self.reward(where, x)
+            return None
+        if kind == "world":
+            if r["flag"] not in self.context.get("switches", {}):
+                self.bad(where, "no valve or cracked floor %r" % r["flag"])
+        elif kind == "bed":
+            if self.known(where, "room", r["room"], self.context["rooms"]) and not self.context["rooms"][r["room"]].get("bed"):
+                self.bad(where, "%s has no bed" % r["room"])
+        elif kind == "reveal":
+            if bool(r.get("zone")) == bool(r.get("room")):
+                self.bad(where, "a map is of a zone, or of rooms")
+            elif r.get("zone"):
+                self.zone(where, r["zone"])
+            for room in listed(r.get("room")):
+                self.known(where, "room", room, self.context["rooms"])
+        if kind == "stamina_cost" and isinstance(r.get("amount"), (int, float)) and r["amount"] > 90:
+            self.bad(where, "moves can't take more than 90% less stamina")
         if "amount" in r and (not isinstance(r["amount"], (int, float)) or r["amount"] <= 0):
             self.bad(where, "its %s reward needs an amount above 0" % kind)
         tables = {"ability": self.context["abilities"], "equipment": self.section("equipment"),
@@ -203,6 +282,10 @@ class Checker:
                 self.bad(id, "step %r needs an objective%s" % (step.get("id"), " that isn't optional" if step.get("objectives") else ""))
             for o in dicts(step.get("objectives")):
                 self.objective(id, o, seen)
+            groups = [o["either"] for o in dicts(step.get("objectives")) if o.get("either")]
+            for g in sorted(set(map(str, groups))):
+                if list(map(str, groups)).count(g) < 2:
+                    self.bad(id, "step %r: %r is the only way there is, so it isn't one of a few" % (step.get("id"), g))
         hand_in = q.get("hand_in")
         if hand_in and self.someone(id, hand_in) and hand_in not in [n for n, t in self.talks("hand_in") if t["hand_in"] == id]:
             self.bad(id, "%s has no conversation taking it in" % hand_in)
@@ -219,6 +302,8 @@ class Checker:
         if not o.get("id") or o["id"] in seen:
             self.bad(where, "each objective needs an id of its own")
         seen.add(o.get("id"))
+        if o.get("either") and o.get("optional"):
+            self.bad(where, "it's optional, or one of a few ways, not both")
         if not o.get("text"):
             self.bad(where, "needs its words for the journal")
         kind = o.get("type")
@@ -227,6 +312,8 @@ class Checker:
         for key in OBJECTIVES[kind]:
             if not o.get(key):
                 return self.bad(where, "its %s isn't chosen" % key)
+        if o.get("zone") and kind in ("defeat", "explore") and not self.zone(where, o["zone"]):
+            return None
         if "count" in o and (not isinstance(o["count"], int) or o["count"] < 1):
             return self.bad(where, "how many is a whole number, 1 or more")
         if "item" in o and self.known(where, "item", o["item"], self.section("items")):
@@ -238,8 +325,16 @@ class Checker:
                 self.bad(where, "%s has no conversation doing it" % o["npc"])
         if kind == "room":
             self.known(where, "room", o["room"], self.context["rooms"])
-        elif kind == "defeat" and not any(c.startswith(o["creature"]) for c in self.context["creatures"]):
-            self.bad(where, "no creature starting with %r" % o["creature"])
+        elif kind == "defeat":
+            self.defeat(where, o)
+        elif kind == "explore":
+            if o["what"] not in ("rooms", "beds"):
+                return self.bad(where, "explores rooms or beds, not %r" % o["what"])
+            there = [r for r in self.context["rooms"].values() if o.get("zone", r.get("zone")) == r.get("zone") and (o["what"] == "rooms" or r.get("bed"))]
+            if len(there) < o["count"]:
+                self.bad(where, "asks for %d %s, but there are %d" % (o["count"], o["what"], len(there)))
+        elif kind == "spot" and self.known(where, "spot", o["spot"], self.section("spots")) and o["spot"] not in self.placed["spot"]:
+            self.bad(where, "spot %r isn't in any room" % o["spot"])
         elif kind == "foe" and self.known(where, "named enemy", o["foe"], self.section("foes")) and o["foe"] not in self.placed["foe"]:
             self.bad(where, "named enemy %r isn't in any room" % o["foe"])
         elif kind == "use":
@@ -247,7 +342,31 @@ class Checker:
                 self.bad(where, "what to use isn't chosen")
             if o.get("object") and self.known(where, "object", o["object"], self.section("objects")) and o["object"] not in self.placed["object"]:
                 self.bad(where, "object %r isn't in any room" % o["object"])
+            if o.get("flag"):
+                self.flag(where, o["flag"])
         return None
+
+    def defeat(self, where, o):
+        """So many of a kind of enemy: there have to be some of them, and as
+        strong, where they're asked for. (They come back when the cat rests,
+        so one's enough.)"""
+        if not any(c.startswith(o["creature"]) for c in self.context["creatures"]):
+            return self.bad(where, "no creature starting with %r" % o["creature"])
+        if o.get("rank", "elite") not in quest_files.RANKS[1:]:
+            return self.bad(where, "a rank to beat is elite or ultra, not %r" % o["rank"])
+        if o.get("with", MOVES[0]) not in MOVES:
+            return self.bad(where, "no move called %r" % o["with"])
+        if o.get("room") and o.get("zone"):
+            return self.bad(where, "in a room, or in a zone, not both")
+        if o.get("room") and not self.known(where, "room", o["room"], self.context["rooms"]):
+            return None
+        least = quest_files.RANKS.index(o.get("rank", "normal"))
+        for room, info in self.context["rooms"].items():
+            if o.get("room", room) == room and o.get("zone", info.get("zone")) == info.get("zone"):
+                if any(e["id"].startswith(o["creature"]) and quest_files.RANKS.index(e.get("rank", "normal")) >= least for e in self.context["enemies"].get(room, [])):
+                    return None
+        return self.bad(where, "there's no %s%s%s to beat (named enemies don't come back, so don't count)" % (
+            o["rank"] + " " if o.get("rank") else "", o["creature"], " in " + (o.get("room") or o.get("zone")) if o.get("room") or o.get("zone") else ""))
 
     def lines(self, where, lines):
         for line in dicts(lines):
@@ -387,6 +506,8 @@ class Checker:
                     if not item.get(key):
                         self.bad(id, "needs %s" % NEEDS[key])
                 for r in dicts(item.get("gives")):
+                    if r.get("type") == "choice":
+                        self.bad(id, "only a quest can give a choice")
                     self.reward(id, r)
                 if kind == "equipment" and item.get("slot") not in SLOTS:
                     self.bad(id, "its slot is one of %s" % ", ".join(SLOTS))
@@ -398,7 +519,7 @@ class Checker:
             self.known(id, "creature", f.get("creature"), self.context["creatures"])
         # Nothing placed that isn't in the data.
         for kind, table in (("item", self.section("items")), ("object", self.section("objects")), ("door", self.section("doors")),
-                            ("foe", self.section("foes")), ("npc", self.npcs)):
+                            ("spot", self.section("spots")), ("foe", self.section("foes")), ("npc", self.npcs)):
             for id in self.placed[kind]:
                 self.scope = ("room", next(iter(self.placed[kind][id])) if kind != "item" else self.placed[kind][id][0][0], "")
                 self.known(self.scope[1], kind, id, table)
@@ -410,7 +531,7 @@ class Checker:
         """What isn't wrong, but may not be meant."""
         out = []
         used = {(r.kind, r.id) for r in quest_files.references(self.model)}
-        opened = {r.get("door") for q in self.quests.values() if not q.get("draft") for r in dicts(q.get("rewards")) + dicts(q.get("bonus"))}
+        opened = {r.get("door") for q in self.quests.values() if not q.get("draft") for r in all_rewards(q)}
         for id in self.placed["door"]:
             if id not in opened:
                 out.append({"kind": "door", "id": id, "what": "nothing in the game opens this door"})
@@ -420,6 +541,9 @@ class Checker:
         for id in self.section("foes"):
             if id not in self.placed["foe"]:
                 out.append({"kind": "foe", "id": id, "what": "isn't in any room"})
+        for id in self.placed["spot"]:
+            if len(self.placed["spot"][id]) == 1 and [r.kind for r in quest_files.references(self.model) if (r.kind, r.id) == ("spot", id)] == ["spot"]:
+                out.append({"kind": "spot", "id": id, "what": "nothing asks the cat to reach it"})
         for id in self.section("milestones"):
             if ("milestone", id) not in used:
                 out.append({"kind": "milestone", "id": id, "what": "nothing reaches or asks about it"})
@@ -487,6 +611,46 @@ def selftest():
     expect("a long reply", "a reply of", lambda m: m["npcs"]["ann"]["talks"][0]["accept"].update(text="x" * 40))
     expect("an NPC not placed", "isn't put anywhere", lambda m: m["placed"].update(one=[t for t in m["placed"]["one"] if t["id"] != "ann"]))
     expect("waiting for a draft", "which is a draft", lambda m: quest(m)["hello"].update(draft=True))
+    def objective(**o):
+        return lambda m: quest(m)["fetch"]["steps"][0]["objectives"].append(dict({"id": "more", "text": "More"}, **o))
+
+    def needs(**w):
+        return lambda m: quest(m)["hello"].update(needs=w)
+
+    def reward(**r):
+        return lambda m: quest(m)["hello"]["rewards"].append(r)
+    expect("a spot there isn't", "no spot called", objective(type="spot", spot="ledge"))
+    expect("a spot in no room", "isn't in any room", lambda m: (objective(type="spot", spot="shelf")(m), m["placed"]["one"].pop()))
+    expect("too many rooms to find", "but there are 2", objective(type="explore", what="rooms", count=3))
+    expect("too many beds to find", "but there are 1", objective(type="explore", what="beds", zone="house", count=2))
+    expect("an enemy that's not there", "to beat", objective(type="defeat", creature="rat", count=1, room="one"))
+    expect("an enemy that's not so strong", "no elite rat", objective(type="defeat", creature="rat", count=1, rank="elite"))
+    expect("a move there isn't", "no move called", objective(type="defeat", creature="rat", count=1, **{"with": "bite"}))
+    expect("only one of a few", "the only way", objective(type="room", room="one", either="way"))
+    expect("optional, and one of a few", "not both", objective(type="room", room="one", either="way", optional=True))
+    expect("a flag nothing sets", "nothing in the world sets", objective(type="use", flag="cracked:one:9,9"))
+    expect("a conversation there isn't", "no conversation of ann", needs(heard="ann/hum"))
+    expect("a mistake inside an any", "no milestone called", needs(any=[{"milestone": "mett"}, {"cat": "sam"}]))
+    expect("an empty any", "needs a condition in it", needs(none=[]))
+    expect("another cat", "the cat is one of", needs(cat="tom"))
+    expect("more quests than there are", "there are 2", needs(quests_done=3))
+    expect("a choice of one", "2 to 4 rewards", reward(type="choice", of=[{"type": "max_heart"}]))
+    expect("a mistake in a choice", "no item called", reward(type="choice", of=[{"type": "max_heart"}, {"type": "item", "id": "yran"}]))
+    expect("a map of nothing", "a map is of a zone", reward(type="reveal"))
+    expect("a bed there isn't", "has no bed", reward(type="bed", room="two"))
+    expect("a floor there isn't", "no valve or cracked floor", reward(type="world", flag="cracked:one:9,9", text="x"))
+    # And all of them put right are in order.
+    m, c = quest_files.example()
+    for change in (objective(id="a", type="spot", spot="shelf"), objective(id="b", type="explore", what="rooms", count=2, either="way"),
+                   objective(id="c", type="defeat", creature="rat", count=1, room="two", either="way", **{"with": "pounce"}),
+                   objective(id="d", type="use", flag="cracked:one:3,11"),
+                   needs(any=[{"cat": "sam"}, {"rested": "ann/idle"}], none=[{"heard": "ann/idle", "quests_done": 2}]),
+                   reward(type="choice", of=[{"type": "stamina_regen", "amount": 25}, {"type": "stamina_cost", "amount": 10}]),
+                   reward(type="reveal", zone="house"), reward(type="bed", room="one", closed=True), reward(type="world", flag="cracked:one:3,11", text="x")):
+        change(m)
+    fine = Checker(m, c).run()
+    if fine:
+        out.append("self-test: one of each should be in order: %s" % fine)
     expect("an NPC by a bed", "within 3 tiles", lambda m: m["placed"]["one"][0].update(x=19))
     expect("an NPC by an enemy", "clear of its attacks", lambda m: m["placed"]["two"][0].update(x=28))
     # Drafts: a broken quest is put aside, with what depends on it, and then

@@ -36,6 +36,7 @@ func _ready() -> void:
 		_turned = true
 		_wheel_angle = TAU * TURNS
 		_work.call_deferred(true)
+	GameState.world_flag_set.connect(_on_flag_set)
 
 
 func is_turned() -> bool:
@@ -51,7 +52,17 @@ func _flag_key() -> String:
 func _on_hit_received(_hitbox: Hitbox) -> void:
 	if _busy or (_turned and kind == Kind.GATE):
 		return
-	_turned = not _turned
+	_turn(not _turned)
+
+
+## Turned by a quest (a "world" reward) while the cat's here.
+func _on_flag_set(key: String) -> void:
+	if key == _flag_key() and not _turned and not _busy:
+		_turn(true)
+
+
+func _turn(on: bool) -> void:
+	_turned = on
 	_busy = true
 	GameState.set_world_flag(_flag_key(), _turned)
 	# Spins one way to drain or open, the other way to fill.

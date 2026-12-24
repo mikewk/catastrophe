@@ -276,6 +276,7 @@ var _scenes := {
 	"item": preload("res://scenes/world/quest_item.tscn"),
 	"object": preload("res://scenes/world/world_object.tscn"),
 	"door": preload("res://scenes/world/quest_door.tscn"),
+	"spot": preload("res://scenes/world/quest_spot.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -744,7 +745,7 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 						Vector2(int(parts[2]) * TILE + TILE / 2.0, (int(parts[3]) + 1) * TILE))
 				shrine.name = "%sShrine" % parts[1].to_pascal_case()
 				shrine.set("ability", parts[1])
-			"npc", "item", "object", "door":
+			"npc", "item", "object", "door", "spot":
 				_place_quest_thing(root, parts)
 			"sun":
 				suns.append(Vector2i(int(parts[1]), int(parts[2])))
@@ -1823,13 +1824,13 @@ func _place_enemy(root: Node, parts: PackedStringArray) -> void:
 		enemy.name = parts[6].to_pascal_case()
 
 
-## An NPC, item, usable object or locked door ("npc", "item", "object" and
-## "door" lines).
+## An NPC, item, usable object, locked door or spot to reach ("npc", "item",
+## "object", "door" and "spot" lines).
 func _place_quest_thing(root: Node, parts: PackedStringArray) -> void:
 	var kind := parts[0]
 	var cell := Vector2i(int(parts[2]), int(parts[3]))
 	var at := Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE)
-	if kind == "door":
+	if kind in ["door", "spot"]:
 		at = Vector2(cell * TILE)
 	var thing := _spawn(root, root.get_node("Entities"), _scenes[kind], at)
 	thing.set(kind + "_id", parts[1])
@@ -1845,6 +1846,9 @@ func _place_quest_thing(root: Node, parts: PackedStringArray) -> void:
 				thing.set("width", float(parts[4]))
 		"door":
 			thing.name = parts[1].to_pascal_case() + "Door"
+			thing.set("size_cells", Vector2i(int(parts[4]), int(parts[5])))
+		"spot":
+			thing.name = parts[1].to_pascal_case() + "Spot"
 			thing.set("size_cells", Vector2i(int(parts[4]), int(parts[5])))
 
 

@@ -160,7 +160,8 @@ func _leave_out_beaten() -> void:
 		else:
 			enemy.defeated.connect(GameState.beat_enemy.bind(id, enemy_name))
 			if enemy is BestiaryEnemy:
-				enemy.defeated.connect(Quests.beat.bind((enemy as BestiaryEnemy).creature_id, foe))
+				enemy.defeated.connect(func() -> void: Quests.beat((enemy as BestiaryEnemy).creature_id, foe,
+						{"room": id, "rank": enemy.rank, "move": enemy.struck_by}))
 
 
 ## A conversation with an NPC, the game held still (the DialogueBox).

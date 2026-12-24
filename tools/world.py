@@ -90,7 +90,8 @@ def find_beds(room_id):
 
 def find_things(room_id):
     """What quests are about in the room, from its decor file, each at its
-    cell: {"npcs": {id: [x, y]}, "objects": ..., "foes": (named enemies) ...},
+    cell: {"npcs": {id: [x, y]}, "objects": ..., "spots": ...,
+    "foes": (named enemies) ...},
     leaving out any there are none of."""
     path = os.path.join(ROOMS_DIR, room_id + ".decor.txt")
     out = {}
@@ -100,6 +101,8 @@ def find_things(room_id):
                 p = line.split("#")[0].split()
                 if len(p) >= 4 and p[0] in ("npc", "object"):
                     out.setdefault(p[0] + "s", {})[p[1]] = [int(p[2]), int(p[3])]
+                elif len(p) >= 6 and p[0] == "spot":  # its middle, along the bottom
+                    out.setdefault("spots", {})[p[1]] = [int(p[2]) + int(p[4]) // 2, int(p[3]) + int(p[5]) - 1]
                 elif len(p) >= 7 and p[0] == "enemy" and p[5] == "named":
                     out.setdefault("foes", {})[p[6]] = [int(p[2]), int(p[3])]
     return out

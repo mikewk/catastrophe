@@ -22,6 +22,9 @@ signal hit_landed(target: Node)
 @export var is_hazard := false
 ## Lets this hitbox break soft blocks (bodies with a `dig()` method).
 @export var can_dig := false
+## The cat's move this belongs to (Quests.is_move): quests can ask for an enemy
+## to be beaten with one. "" for anything else's.
+var move := &""
 
 var _already_hit: Array[Node] = []
 # Leave `monitorable` on: in Godot's 2D physics an area with it off stops

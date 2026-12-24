@@ -326,9 +326,10 @@ rooms aren't saved. See [save points](docs/design/save-points.md).
 Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
 one to finish, a speech bubble for a part in one. The **Journal** on the pause
 screen has the quests and what the cat's carrying, and the map marks where to
-go next in rooms already visited. The test world has four: from Barnaby (the
-hub), then Pip (the pantry) and Mrs. Tulk (the kitchen), and one that starts
-with half a sheet of music in the music room. The linen room, off the hall, is
+go next in rooms it shows. The test world has five: from Barnaby (the hub), then
+Pip (the pantry), Mrs. Tulk (the kitchen) and Barnaby again (The Rounds, which
+tries out exploring, a spot to reach, either-or objectives and a choice of
+reward), and one that starts with half a sheet of music in the music room. The linen room, off the hall, is
 locked until Mrs. Tulk's is done. In the world's rooms F6 picks a quest, F5
 steps it on and F7 resets it (D-pad right / left, up and down with the debug
 controls on).

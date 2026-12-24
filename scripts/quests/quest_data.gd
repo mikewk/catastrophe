@@ -76,6 +76,20 @@ static func object(id: String) -> Dictionary:
 	return _all().get("objects", {}).get(id, {})
 
 
+## The choices of reward a quest gives, those of its bonus last.
+static func choices(id: String) -> Array:
+	return (quest(id).get("rewards", []) + quest(id).get("bonus", [])).filter(func(r: Dictionary) -> bool: return r.get("type", "") == "choice")
+
+
+## The rooms a "reveal" reward puts on the map: a `room` (or a list), or all
+## of a `zone`'s.
+static func revealed(reward: Dictionary) -> Array:
+	if reward.has("zone"):
+		return WorldData.rooms().keys().filter(func(id: String) -> bool: return WorldData.room(id).get("zone", "") == reward.zone)
+	var room: Variant = reward.get("room", [])
+	return room if room is Array else [room]
+
+
 static func npcs() -> Dictionary:
 	if _npcs.is_empty():
 		for file in DirAccess.get_files_at(NPC_DIR):
@@ -87,6 +101,14 @@ static func npcs() -> Dictionary:
 					push_error("Can't read %s%s" % [NPC_DIR, file])
 		_npcs = without_drafts({}, _npcs).npcs
 	return _npcs
+
+
+## Puts others in place of the game's own, for tests; with nothing given, the
+## game's are read again.
+static func use(data := {}, everyone := {}) -> void:
+	var left := without_drafts(data.duplicate(true), everyone.duplicate(true))
+	_data = left.data
+	_npcs = left.npcs
 
 
 ## The same with no drafts: {data, npcs}. An NPC that borrows another's
@@ -147,8 +169,17 @@ static func reward_text(reward: Dictionary) -> String:
 			return equipment(reward.id).get("name", reward.id)
 		"item":
 			return item(reward.id).get("name", reward.id)
-		"open", "milestone":
+		"stamina_regen":
+			return "Stamina returns %d%% faster" % int(reward.get("amount", 25))
+		"stamina_cost":
+			return "Moves take %d%% less stamina" % int(reward.get("amount", 10))
+		"open", "milestone", "world":
 			return reward.get("text", "")
+		"reveal":
+			var where: String = String(reward.zone).capitalize() if reward.has("zone") else ", ".join(revealed(reward).map(WorldData.room_name))
+			return reward.get("text", "On the map: " + where)
+		"bed":
+			return reward.get("text", "%s the bed: %s" % ["No travel to" if reward.get("closed", false) else "Travel to", WorldData.room_name(reward.room)])
 		"fast_travel":
 			return "Fast travel between beds"
 	return ""

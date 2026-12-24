@@ -6,6 +6,26 @@
 	"scratched": ["Rude.", "I was asleep.", "In my day we knocked."],
 	"talks": [
 		{
+			"id": "rounds_offer",
+			"offer": "rounds",
+			"lines": [
+				{"text": "I used to do the rounds, you know. Every room, every night."},
+				{"text": "I've been thinking someone should. I've been thinking it from here."}
+			],
+			"again": [{"text": "The rounds. They're still not walking themselves."}],
+			"accept": {"text": "I'll do the rounds.", "then": [{"text": "Good. Look in everywhere, see it all from the top of the hall, and tidy up after.", "mood": "happy"}]},
+			"decline": {"text": "Not tonight.", "then": [{"text": "That's what I said. Six years ago."}]}
+		},
+		{
+			"id": "rounds_done",
+			"hand_in": "rounds",
+			"lines": [
+				{"text": "All of it? Even the back stairs?"},
+				{"text": "I never did the back stairs.", "mood": "cross"},
+				{"text": "Here. Take something. Only one, mind. I'm retired, not rich.", "mood": "happy"}
+			]
+		},
+		{
 			"id": "offer",
 			"offer": "introduction",
 			"lines": [
@@ -30,6 +50,15 @@
 				{"text": "Friendly mouse. I can't stress that enough.", "mood": "cross"}
 			],
 			"again": [{"text": "Hall, kitchen, pantry. I'd show you, but I'd have to stand up."}]
+		},
+		{
+			"id": "rounds_going",
+			"during": "rounds",
+			"lines": [
+				{"text": "Every room, then the top of the hall. You can see the whole place from up there."},
+				{"text": "Things look smaller. It helps."}
+			],
+			"again": [{"text": "Rats dislike being landed on. Spiders dislike everything. Either will do."}]
 		},
 		{
 			"id": "counted",
@@ -69,6 +98,33 @@
 				{"text": "I'd rather hoped for something louder.", "mood": "happy"}
 			],
 			"again": [{"text": "Hm hm hmm. Hm. I'm not humming. Go away."}]
+		},
+		{
+			"id": "slept",
+			"when": {"rested": "rounds"},
+			"lines": [
+				{"text": "You did the rounds and then you slept. That's the whole job. You've got it."},
+				{"text": "I heard something walking about after you'd gone to bed. It did the back stairs.", "mood": "cross"}
+			],
+			"again": [{"text": "Don't do the rounds tonight. They've been done."}]
+		},
+		{
+			"id": "ginger",
+			"when": {"cat": "sam", "quests_done": 2},
+			"lines": [
+				{"text": "Ginger. My mother warned me about gingers."},
+				{"text": "I'm ginger. She was very thorough.", "mood": "happy"}
+			],
+			"again": [{"text": "Good colour, that. Hides the marmalade."}]
+		},
+		{
+			"id": "tuxedo",
+			"when": {"cat": "rosie", "quests_done": 2},
+			"lines": [
+				{"text": "You're overdressed. I like it.", "mood": "happy"},
+				{"text": "If anyone asks, it's a formal hearth."}
+			],
+			"again": [{"text": "Very smart. Sit where people can see you."}]
 		},
 		{
 			"id": "idle",

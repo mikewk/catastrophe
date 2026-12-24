@@ -636,6 +636,31 @@ ICONS = {
         "..KYYYWWYYYK....", "...KYYYYYYK.....", "...KYYYYYYK.....", "..KYYYYYYYYK....", "..KYYyKKyYYK....", ".KyyKK..KKyyK...",
         ".KKK......KKK...", "................", "................", "................",
     ],
+    "stamina_regen": [
+        "................", "......KKK.......", "..KKKKYYYK......", ".KYYYKYYYKKK....", ".KYYYKYYYKYYK...", ".KYYYKKKKYYYK...",
+        "..KKKYYYYKYYK...", "...KYYYYYYKK....", "..KYYYYYYKKK....", "..KYYYYYKGGGK...", "..KyYYYKKGGGKK..", "...KyyKGGGGGGGK.",
+        "....KK.KKGGGKK..", "........KGGGK...", "........KKKKK...", "................",
+    ],
+    "stamina_cost": [
+        "................", "......KKK.......", "..KKKKYYYK......", ".KYYYKYYYKKK....", ".KYYYKYYYKYYK...", ".KYYYKKKKYYYK...",
+        "..KKKYYYYKYYK...", "...KYYYYYYKK....", "..KYYYYYYYYK....", "..KYYYYYKKKKKK..", "..KyYYYKBBBBBBK.", "...KyyKKBBBBBBK.",
+        "....KK..KKKKKK..", "................", "................", "................",
+    ],
+    "reveal": [
+        "................", "................", "..KKKKKKKKKKKK..", ".KCCCCKcCCCKcCK.", ".KCCCCKcCCCKcCK.", ".KCRCCKcCCCKcCK.",
+        ".KCCrCKrCCCKcCK.", ".KCCCrKcrCCKRRK.", ".KCCCCKcCrrrRRK.", ".KCGGCKcCCCKcCK.", ".KCGGCKcCBBKcCK.", ".KccccKcccBKccK.",
+        "..KKKKKKKKKKKK..", "................", "................", "................",
+    ],
+    "world": [
+        "................", "......KKK.......", "..KK.KSSSK.KK...", ".KSSKKSSSKKSSK..", ".KSSSSSSSSSSSK..", "..KSSSssssSSK...",
+        "..KKSsKKKsSKK...", ".KSSSsK.KsSSSK..", ".KSSSsK.KsSSSK..", ".KSSSsKKKsSSSK..", "..KKSSsssSSKK...", "..KSSSSSSSSSK...",
+        ".KSSKKSSSKKSSK..", "..KK.KSSSK.KK...", "......KKK.......", "................",
+    ],
+    "bed": [
+        "................", "................", "................", "................", ".KK.........KK..", "KNNK.......KNNK.",
+        "KNNNKKKKKKKNNNK.", "KNNKRRRRRRRKNNK.", "KNKPRRRRRRRRKNK.", "KNKRRRRRRRRRKNK.", "KNNKrrrrrrrKNNK.", "KNNNKKKKKKKNNNK.",
+        ".KnnnnnnnnnnnK..", "..KKKKKKKKKKK...", "................", "................",
+    ],
 }
 ICONS["ability"] = ICONS["milestone"]
 

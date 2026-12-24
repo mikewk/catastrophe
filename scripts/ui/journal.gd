@@ -137,6 +137,30 @@ func _gui_input(event: InputEvent) -> void:
 				_turn_to(i)
 
 
+## A step's lines, in order: [objective, how far in]. Those any one of which
+## will do come together, after a line for "Any one of these:" ([{}, 0]); once
+## one's done the others go. `only_done`: the rest too.
+static func lines(id: String, objectives: Array, only_done := false) -> Array:
+	var out := []
+	var seen := {}
+	for o: Dictionary in objectives:
+		if not o.has("either"):
+			if not only_done or Quests.is_objective_done(id, o.id):
+				out.append([o, 0.0])
+			continue
+		if seen.has(o.either):
+			continue
+		seen[o.either] = true
+		var ways := objectives.filter(func(other: Dictionary) -> bool: return other.get("either", "") == o.either)
+		var done := ways.filter(func(other: Dictionary) -> bool: return Quests.is_objective_done(id, other.id))
+		if not done.is_empty():
+			out.append_array(done.map(func(other: Dictionary) -> Array: return [other, 0.0]))
+		elif not only_done:
+			out.append([{}, 0.0])
+			out.append_array(ways.map(func(other: Dictionary) -> Array: return [other, 12.0]))
+	return out
+
+
 ## An objective's line: a tick once it's done, how many, and a hint where to
 ## look while it isn't.
 static func objective_text(id: String, o: Dictionary) -> String:
@@ -183,14 +207,16 @@ func _draw_quest(id: String) -> void:
 	for i in all.size():
 		if now == Quests.ACTIVE and i > Quests.step_index(id):
 			break  # what comes later isn't given away
-		for o: Dictionary in all[i].objectives:
-			var is_done := Quests.is_objective_done(id, o.id)
-			if now == Quests.DONE and not is_done:
+		for line: Array in lines(id, all[i].objectives, now == Quests.DONE):
+			if line[0].is_empty():
+				y = _wrapped("Any one of these:", y, MUTED) + 2.0
 				continue
-			_tick(Vector2(DETAIL.position.x + 10.0, y - 8.0), is_done)
-			y = _wrapped(objective_text(id, o), y, Color(DONE, 0.8) if is_done else PALE, 16.0)
+			var o: Dictionary = line[0]
+			var is_done := Quests.is_objective_done(id, o.id)
+			_tick(Vector2(DETAIL.position.x + 10.0 + line[1], y - 8.0), is_done)
+			y = _wrapped(objective_text(id, o), y, Color(DONE, 0.8) if is_done else PALE, 16.0 + line[1])
 			if not is_done and o.has("hint"):
-				y = _wrapped(o.hint, y, Color(MUTED, 0.8), 16.0)
+				y = _wrapped(o.hint, y, Color(MUTED, 0.8), 16.0 + line[1])
 			y += 4.0
 	if now == Quests.READY:
 		draw_texture(MapScreen.QUEST_MARKS.ready, Vector2(DETAIL.position.x + 8.0, y - 10.0))

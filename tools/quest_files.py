@@ -5,7 +5,7 @@ editor (tools/world_editor.py).
   data     data/quests.json
   npcs     {id: data/npcs/<id>.json}
   placed   {room: [{"kind", "id", "x", "y", ...}]}: the npc, item, object,
-           door and named enemy lines of the rooms' decor files
+           door, spot and named enemy lines of the rooms' decor files
            (tools/rooms/<room>.decor.txt)
 
 Files are written back in the layout they're kept in by hand (short things on
@@ -30,7 +30,7 @@ QUESTS = os.path.join(ROOT, "data", "quests.json")
 NPCS = os.path.join(ROOT, "data", "npcs")
 ART = os.path.join(ROOT, "assets", "npcs")
 SCENES = os.path.join(ROOT, "scenes", "rooms")
-SECTIONS = {"item": "items", "equipment": "equipment", "foe": "foes", "door": "doors", "object": "objects", "milestone": "milestones",
+SECTIONS = {"item": "items", "equipment": "equipment", "foe": "foes", "door": "doors", "object": "objects", "spot": "spots", "milestone": "milestones",
             "quest": "quests"}
 RANKS = ["normal", "elite", "ultra"]
 TILE = 16
@@ -57,12 +57,14 @@ def decor_path(room):
 def parse_line(line):
     """What a decor line places that's a quest's business, or None."""
     p = line.split("#")[0].split()
-    if len(p) >= 4 and p[0] in ("npc", "item", "object", "door"):
+    if len(p) >= 4 and p[0] in ("npc", "item", "object", "door", "spot"):
         t = {"kind": p[0], "id": p[1], "x": int(p[2]), "y": int(p[3])}
         if p[0] == "object" and len(p) > 4:
             t["width"] = float(p[4]) if "." in p[4] else int(p[4])
         if p[0] == "door":
             t["w"], t["h"] = (int(p[4]), int(p[5])) if len(p) > 5 else (1, 4)
+        if p[0] == "spot":
+            t["w"], t["h"] = (int(p[4]), int(p[5])) if len(p) > 5 else (3, 2)
         return t
     if len(p) >= 7 and p[0] == "enemy" and p[5] == "named":
         return {"kind": "foe", "id": p[6], "x": int(p[2]), "y": int(p[3]), "creature": p[1], "rank": p[4]}
@@ -77,6 +79,8 @@ def line_for(t):
         out += " %s" % t["width"]
     if t["kind"] == "door":
         out += " %d %d" % (t.get("w", 1), t.get("h", 4))
+    if t["kind"] == "spot":
+        out += " %d %d" % (t.get("w", 3), t.get("h", 2))
     return out
 
 
@@ -111,7 +115,7 @@ def with_things(text, things):
 def placed(model):
     """The model's placements by what they are: {kind: {id: {room: [x, y]}}},
     items as {id: [[room, x, y], ...]}, since there can be several."""
-    out = {"npc": {}, "item": {}, "object": {}, "door": {}, "foe": {}}
+    out = {"npc": {}, "item": {}, "object": {}, "door": {}, "spot": {}, "foe": {}}
     for room, things in model["placed"].items():
         for t in things:
             if t["kind"] == "item":
@@ -159,12 +163,45 @@ def load_context():
                     offset = [float(p[3]), float(p[4])] if len(p) >= 5 else [0, 0]
                     props.append({"name": p[0], "x": int(p[1]), "y": int(p[2]), "dx": offset[0], "dy": offset[1]})
         context["decor"][room], context["enemies"][room] = props, enemies
+        context["rooms"][room]["bed"] = bool(world.find_beds(room))
+    context["switches"] = load_switches()
     return context
+
+
+def load_switches():
+    """What in the world's rooms stays changed once the cat's changed it:
+    valves and cracked floors, from the baked rooms, by the world flag that
+    says it has been: {flag: {"room", "kind", "x", "y"}} (Valve and
+    CrackedFloor, _flag_key)."""
+    out = {}
+    for room in world.load_source().get("rooms", {}):
+        path = os.path.join(SCENES, room + ".tscn")
+        if not os.path.exists(path):
+            continue
+        text = read(path)
+        kinds = {m[1]: m[0] for m in re.findall(r'^\[ext_resource type="PackedScene".*?path="res://scenes/world/(valve|cracked_floor)\.tscn" id="(\w+)"\]', text, re.M)}
+        for node in text.split("\n[node ")[1:]:
+            m = re.match(r'name="(\w+)".*instance=ExtResource\("(\w+)"\)\]', node)
+            at = re.search(r"^position = Vector2\(([-\d.]+), ([-\d.]+)\)", node, re.M)
+            if not m or m.group(2) not in kinds:
+                continue
+            x, y = (float(at.group(1)), float(at.group(2))) if at else (0.0, 0.0)
+            if kinds[m.group(2)] == "valve":
+                drains = bool(re.search(r"^kind = 1$", node, re.M))
+                out["res://scenes/rooms/%s.tscn:%s" % (room, m.group(1))] = {"room": room, "kind": "drain" if drains else "gate", "x": int(x // TILE), "y": int(y // TILE) - 1}
+            else:
+                out["cracked:%s:%d,%d" % (room, x // TILE, y // TILE)] = {"room": room, "kind": "floor", "x": int(x // TILE), "y": int(y // TILE)}
+    return out
+
+
+def zones_and_beds():
+    """{room: {"zone", "bed": whether it has one}}, for the simulator."""
+    return {room: {"zone": info.get("zone", ""), "bed": bool(world.find_beds(room))} for room, info in world.load_source().get("rooms", {}).items()}
 
 
 # Decor lines that aren't decorations (beds are kept: they take up).
 COMMANDS = {"tileset", "background", "wallpaper", "ground", "platform", "wind", "bees", "path", "enemy", "spawn", "hazard", "shrine", "sun",
-            "npc", "item", "object", "door"}
+            "npc", "item", "object", "door", "spot"}
 
 
 def stamp():
@@ -276,7 +313,19 @@ def _when_refs(when, label):
         yield Ref("quest", q, label, _rekey(when["step"], q))
         # The key may have been renamed by then.
         yield Ref("step", "%s/%s" % (q, s), label, lambda new, w=when["step"], s=s: w.update({k: new for k, v in w.items() if v == s}))
-    for key, kind in (("milestone", "milestone"), ("no_milestone", "milestone"), ("ability", "ability"), ("room", "room")):
+    for part in ("any", "none"):
+        for w in _dicts(when.get(part)):
+            yield from _when_refs(w, label)
+    for key in ("heard", "rested"):
+        v = when.get(key)
+        for i, x in enumerate(v if isinstance(v, list) else [v] if v else []):
+            box, at = (v, i) if isinstance(v, list) else (when, key)
+            if "/" in str(x):
+                yield Ref("npc", str(x).split("/")[0], label, _part(box, at, 0))
+                yield Ref("talk", str(x), label, _part(box, at, 1))
+            else:
+                yield Ref("quest", x, label, _set(box, at))
+    for key, kind in (("milestone", "milestone"), ("no_milestone", "milestone"), ("ability", "ability"), ("room", "room"), ("equipment", "equipment")):
         v = when.get(key)
         for i, x in enumerate(v if isinstance(v, list) else [v] if v else []):
             yield Ref(kind, x, label, _set(v, i) if isinstance(v, list) else _set(when, key))
@@ -285,7 +334,7 @@ def _when_refs(when, label):
     v = when.get("flag")
     for i, x in enumerate(v if isinstance(v, list) else [v] if v else []):
         kind, _, id = str(x).partition(":")
-        if kind in ("foe", "door") and id:
+        if kind in ("foe", "door", "spot") and id:
             put = _set(v, i) if isinstance(v, list) else _set(when, "flag")
             yield Ref(kind, id, label, lambda new, put=put, kind=kind: put("%s:%s" % (kind, new)))
 
@@ -296,6 +345,12 @@ def _reward_refs(rewards, label):
             yield Ref(r["type"], r["id"], label, _set(r, "id"))
         elif r.get("type") == "open" and r.get("door"):
             yield Ref("door", r["door"], label, _set(r, "door"))
+        elif r.get("type") == "choice":
+            yield from _reward_refs(r.get("of"), label)
+        elif r.get("room"):
+            v = r["room"]
+            for i, x in enumerate(v if isinstance(v, list) else [v]):
+                yield Ref("room", x, label, _set(v, i) if isinstance(v, list) else _set(r, "room"))
 
 
 def references(model):
@@ -311,7 +366,7 @@ def references(model):
                 yield Ref(kind, start[kind], name + ", how it starts", _set(start, kind))
         for s in _dicts(q.get("steps")):
             for o in _dicts(s.get("objectives")):
-                for kind in ("item", "npc", "room", "object", "foe"):
+                for kind in ("item", "npc", "room", "object", "foe", "spot"):
                     if o.get(kind):
                         yield Ref(kind, o[kind], "%s, \"%s\"" % (name, o.get("text") or o.get("id")), _set(o, kind))
         if q.get("hand_in"):
@@ -419,7 +474,7 @@ def delete(model, kind, id):
     model = copy.deepcopy(model)
     if kind == "npc" or kind in SECTIONS:
         _home(model, kind, id).pop(id)
-        if kind in ("npc", "item", "object", "door", "foe"):
+        if kind in ("npc", "item", "object", "door", "spot", "foe"):
             for room in list(model["placed"]):
                 model["placed"][room] = [t for t in model["placed"][room] if (t["kind"], t["id"]) != (kind, id)]
         if kind == "quest":
@@ -431,11 +486,11 @@ def delete(model, kind, id):
 # --- Writing ---------------------------------------------------------------------------------
 
 ORDER = {
-    "top": ["milestones", "items", "equipment", "foes", "doors", "objects", "quests"],
+    "top": ["milestones", "items", "equipment", "foes", "doors", "objects", "spots", "quests"],
     "quest": ["title", "draft", "about", "needs", "start", "steps", "hand_in", "rewards", "bonus"],
     "step": ["id", "objectives"],
-    "objective": ["id", "type", "item", "creature", "foe", "room", "object", "flag", "count", "npc", "text", "optional", "hint"],
-    "reward": ["type", "id", "door", "amount", "count", "text"],
+    "objective": ["id", "type", "either", "item", "creature", "rank", "foe", "spot", "what", "room", "zone", "object", "flag", "count", "with", "npc", "text", "optional", "hint"],
+    "reward": ["type", "id", "door", "flag", "room", "zone", "closed", "amount", "count", "text", "of"],
     "npc": ["name", "draft", "kind", "look", "understands", "sprite", "places", "scratched", "talks"],
     "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "lines", "again", "accept", "decline"],
     "thing": ["name", "slot", "icon", "about", "creature", "size", "prompt", "effect", "locked", "gives"],
@@ -480,7 +535,7 @@ def _list(v, depth, how=None):
     """On one line if there's just one or it's short, else one a line."""
     how = how or (lambda x, _d: _in(x))
     one = _in(v)
-    if not any("replies" in x for x in _dicts(v)) and (len(v) <= 1 or len(one) <= INLINE):
+    if not any("replies" in x or x.get("type") == "choice" for x in _dicts(v)) and (len(v) <= 1 or len(one) <= INLINE):
         return one
     return _block([how(x, depth + 1) for x in v], depth, "[]")
 
@@ -493,6 +548,13 @@ def _line(v, depth):
     return "{" + "".join("%s: %s, " % (json.dumps(k), _in(x)) for k, x in rest.items()) + '"replies": ' + inner + "}"
 
 
+def _reward(r, depth):
+    """A choice has a line for each of what there is to choose from."""
+    if r.get("type") != "choice" or not _dicts(r.get("of")):
+        return _in(r)
+    return '{"type": "choice", "of": ' + _block([_in(ordered(x, "reward")) for x in r["of"]], depth, "[]") + "}"
+
+
 def _quest(_k, q, depth):
     def step(s, d):
         return _keyed(ordered(s, "step"), d, lambda k, v, dd: _block([_in(ordered(o, "objective")) for o in v], dd, "[]") if k == "objectives" else _in(v))
@@ -501,7 +563,7 @@ def _quest(_k, q, depth):
         if k == "steps":
             return _block([step(s, d + 1) for s in v], d, "[]")
         if k in ("rewards", "bonus"):
-            return _list([ordered(r, "reward") for r in v], d)
+            return _list([ordered(r, "reward") for r in v], d, _reward)
         return _in(v)
     return _keyed(ordered(q, "quest"), depth, part)
 
@@ -543,7 +605,7 @@ def tidy(model):
         prune(q, ["needs", "draft", "hand_in", "bonus"])
         for s in _dicts(q.get("steps")):
             for o in _dicts(s.get("objectives")):
-                prune(o, ["optional", "hint"])
+                prune(o, ["optional", "hint", "either", "room", "zone", "rank", "with"])
     for table in ("items", "equipment"):
         for item in model["data"].get(table, {}).values():
             prune(item, ["gives", "icon"])
@@ -618,11 +680,11 @@ def unbaked(model=None):
         path = os.path.join(SCENES, room + ".tscn")
         if not os.path.exists(path):
             continue
-        want = sorted([t["kind"], t["id"], t["x"] * TILE + (0 if t["kind"] == "door" else TILE // 2), (t["y"] + (0 if t["kind"] == "door" else 1)) * TILE]
+        want = sorted([t["kind"], t["id"], t["x"] * TILE + (0 if t["kind"] in ("door", "spot") else TILE // 2), (t["y"] + (0 if t["kind"] in ("door", "spot") else 1)) * TILE]
                       for t in model["placed"].get(room, []))
         have = []
         for node in read(path).split("\n[node ")[1:]:
-            m = re.search(r'^(npc|item|object|door|foe)_id = "(\w+)"', node, re.M)
+            m = re.search(r'^(npc|item|object|door|spot|foe)_id = "(\w+)"', node, re.M)
             at = re.search(r"^position = Vector2\(([-\d.]+), ([-\d.]+)\)", node, re.M)
             if m:
                 x, y = (float(at.group(1)), float(at.group(2))) if at else (0.0, 0.0)
@@ -710,6 +772,7 @@ def example():
         "data": {
             "milestones": {"met": "They've met"},
             "items": {"yarn": {"name": "Yarn", "about": "Red."}},
+            "spots": {"shelf": {"name": "The shelf"}},
             "quests": {
                 "hello": {"title": "Hello", "about": "Meet Bo.", "start": {"npc": "ann"},
                           "steps": [{"id": "meet", "objectives": [{"id": "bo", "type": "talk", "npc": "bo", "text": "Talk to Bo"}]}],
@@ -731,12 +794,14 @@ def example():
                 {"id": "idle", "lines": [say]}]},
         },
         "placed": {
-            "one": [{"kind": "npc", "id": "ann", "x": 5, "y": 10}, {"kind": "item", "id": "yarn", "x": 12, "y": 10}],
+            "one": [{"kind": "npc", "id": "ann", "x": 5, "y": 10}, {"kind": "item", "id": "yarn", "x": 12, "y": 10},
+                    {"kind": "spot", "id": "shelf", "x": 30, "y": 2, "w": 3, "h": 2}],
             "two": [{"kind": "npc", "id": "bo", "x": 5, "y": 10}, {"kind": "item", "id": "yarn", "x": 9, "y": 10}],
         },
     }
     context = {
-        "rooms": {"one": {"name": "One", "zone": "house", "tiles": [40, 12]}, "two": {"name": "Two", "zone": "house", "tiles": [40, 12]}},
+        "rooms": {"one": {"name": "One", "zone": "house", "tiles": [40, 12], "bed": True}, "two": {"name": "Two", "zone": "house", "tiles": [40, 12]}},
+        "switches": {"cracked:one:3,11": {"room": "one", "kind": "floor", "x": 3, "y": 11}},
         "abilities": ["dash"], "creatures": ["rat_grey"], "art": None, "decor": {"one": [{"name": "bed", "x": 20, "y": 10, "dx": 0, "dy": 0}]},
         "enemies": {"two": [{"id": "rat_grey", "x": 32, "y": 10, "rank": "normal"}]},
         "threats": {"rat_grey": {"attack": 96.0, "move": 150.0, "reach": 12.0, "windup": 0.0}, "?": {"attack": 1.0, "move": 0.0, "reach": 0.0, "windup": 0.0}},
@@ -776,6 +841,13 @@ def selftest():
             expect(False, "an id of %r is allowed" % new)
         except ValueError:
             pass
+    # However deep it is, too.
+    m["npcs"]["ann"]["talks"][2]["when"] = {"any": [{"heard": ["bo/idle", "bo/met"]}, {"none": [{"rested": "bo/idle", "item": {"yarn": 1}}, {"flag": "spot:shelf"}]}]}
+    m["data"]["quests"]["fetch"]["rewards"].append({"type": "choice", "of": [{"type": "max_heart"}, {"type": "item", "id": "yarn"}]})
+    r = rename(rename(rename(rename(m, "npc", "bo", "beau"), "talk", "beau/idle", "hum"), "item", "yarn", "wool"), "spot", "shelf", "ledge")
+    expect(r["npcs"]["ann"]["talks"][2]["when"] == {"any": [{"heard": ["beau/hum", "beau/met"]}, {"none": [{"rested": "beau/hum", "item": {"wool": 1}}, {"flag": "spot:ledge"}]}]}
+           and r["data"]["quests"]["fetch"]["rewards"][1]["of"][1]["id"] == "wool" and r["placed"]["one"][-1]["id"] == "ledge", "renaming misses what's inside an any, a none or a choice")
+    m, _ = example()
     d = delete(m, "quest", "hello")
     expect([t["id"] for t in d["npcs"]["bo"]["talks"]] == ["ask", "found", "idle"] and uses(d, "quest", "hello"), "deleting a quest should take its conversations and leave other mentions")
     # A decor file: only its own lines change.

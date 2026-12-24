@@ -285,14 +285,19 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## Rooms shown on the map: visited ones (and, with the debug controls on,
-## the rest).
+## Rooms shown on the map: visited ones, those a quest's put there, fainter
+## (GameState.reveal_rooms), and, with the debug controls on, the rest.
 func shown_rooms() -> Array:
 	var out := []
 	for id: String in WorldData.rooms():
-		if GameState.visited_rooms.has(id) or GameState.debug_controls:
+		if GameState.is_on_map(id) or GameState.debug_controls:
 			out.append(id)
 	return out
+
+
+## How strongly a room's drawn: one the cat's only been told of is fainter.
+static func strength(id: String) -> float:
+	return 1.0 if GameState.visited_rooms.has(id) else 0.6 if GameState.revealed_rooms.has(id) else 0.3
 
 
 ## The rooms with a bed marked on the map: those whose bed's been found.
@@ -353,15 +358,14 @@ func draw_rooms() -> void:
 			var to := WorldData.target(id, pid)
 			if to.is_empty():
 				continue
-			var fade := 1.0 if GameState.visited_rooms.has(id) else 0.3
+			var fade := strength(id)
 			if shown.has(to[0]):
 				if id + ":" + pid > String(to[0]) + ":" + String(to[1]):
 					continue  # drawn from the other end
 				var pts := WorldData.route(id, pid)
 				if pts.size() < 2:
 					pts = PackedVector2Array([WorldData.portal_point(id, pid), WorldData.portal_point(to[0], to[1])])
-				if not GameState.visited_rooms.has(to[0]):
-					fade = 0.3
+				fade = minf(fade, strength(to[0]))
 				lines.append({"points": pts, "color": Color(LINK, LINK.a * fade), "direct": WorldData.route_direct(id, pid)})
 			else:
 				var from := to_screen(WorldData.portal_point(id, pid))
@@ -376,16 +380,16 @@ func draw_rooms() -> void:
 	for id: String in shown:
 		var r := WorldData.rect(id)
 		var info := WorldData.room(id)
-		var visited := GameState.visited_rooms.has(id)
+		var known := strength(id)
 		var tl := to_screen(Vector2(r.position))
 		var br := to_screen(Vector2(r.end))
 		var box := Rect2(tl, br - tl)
 		var col: Color = ZONE_COLORS.get(info.get("zone", ""), Color.GRAY)
 		var fill := col.darkened(0.15 if id == here else 0.45)
 		var line := OUTLINE
-		if not visited:
-			fill = Color(col, 0.18)
-			line = Color(OUTLINE, 0.3)
+		if known < 1.0:
+			fill = Color(col, 0.6 * known)
+			line = Color(OUTLINE, known)
 		draw_rect(box, fill)
 		_draw_outline(id, box, line, width)
 	# A link with no way round shows over the rooms it crosses, dashed.
@@ -399,7 +403,7 @@ func _draw_beds() -> void:
 		_draw_bed(id)
 
 
-## Where the quests under way have the cat go next, in rooms it's been in:
+## Where the quests under way have the cat go next, in rooms the map shows:
 ## [[mark, where on the screen], ...]. A quest that's ready to hand in marks
 ## who it's for.
 func quest_marks() -> Array:
@@ -407,7 +411,7 @@ func quest_marks() -> Array:
 	var taken := {}
 	for id: String in Quests.begun([Quests.READY, Quests.ACTIVE]):
 		for m: Array in Quests.marked_rooms(id):
-			if not GameState.visited_rooms.has(m[0]) or not WorldData.has_room(m[0]) or taken.has(m):
+			if not GameState.is_on_map(m[0]) or not WorldData.has_room(m[0]) or taken.has(m):
 				continue
 			taken[m] = true
 			var kind := "part"

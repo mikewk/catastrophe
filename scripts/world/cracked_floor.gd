@@ -58,6 +58,7 @@ func _ready() -> void:
 	if GameState.has_world_flag(_flag_key()):
 		queue_free()
 		return
+	GameState.world_flag_set.connect(_on_flag_set)
 	add_to_group(&"cracked_floors")
 	add_to_group(&"unsafe_ground")  # it may be gone when the cat's sent back
 	collision_layer = 1
@@ -81,6 +82,12 @@ func _room_id() -> String:
 func _flag_key() -> String:
 	var cell := Vector2i(position / TILE)
 	return "cracked:%s:%d,%d" % [_room_id(), cell.x, cell.y]
+
+
+## Broken by a quest (a "world" reward) while the cat's here.
+func _on_flag_set(key: String) -> void:
+	if key == _flag_key() and not _smashed:
+		smash(area().get_center())
 
 
 func area() -> Rect2:

@@ -86,3 +86,5 @@ svg.map { display: block; }
 svg.map .node { cursor: pointer; }
 svg.map .node:hover rect, svg.map .node:focus rect { stroke: #fff; }
 @media (max-width: 1100px) { .pane .aside { width: 330px; } .pane .nav { width: 200px; } .bubble { font-size: 8px; } }
+/* One of a few ways, any of which will do. */
+.card.either { border-left: 3px solid var(--pick); }

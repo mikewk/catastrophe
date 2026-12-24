@@ -199,6 +199,10 @@ func _ready() -> void:
 	scratch_hitbox.hit_landed.connect(_on_scratch_landed)
 	pounce_hitbox.hit_landed.connect(_on_pounce_landed)
 	_make_slam_hitbox()
+	spin_hitbox.move = &"spin"
+	pounce_hitbox.move = &"pounce"
+	dash_attack_hitbox.move = &"dash_attack"
+	slam_hitbox.move = &"slam"
 	spawn_position = global_position
 	_last_safe_position = global_position
 
@@ -1154,6 +1158,7 @@ func _start_scratch() -> void:
 		scratch_dir = ScratchDir.DOWN
 	else:
 		scratch_dir = ScratchDir.SIDE
+	scratch_hitbox.move = {ScratchDir.SIDE: &"scratch", ScratchDir.UP: &"scratch_up", ScratchDir.DOWN: &"scratch_down"}[scratch_dir]
 	_size_scratch()
 	_scratch_timer = scratch_duration
 	_scratch_cooldown_timer = scratch_cooldown

@@ -8,6 +8,8 @@ const SHOW := 2.4
 const HURRIED := 1.3  # with more waiting
 const FADE := 0.2
 const TOP := 44.0
+## The most letters that fit after "Next: ".
+const LONGEST := 64
 
 var _waiting: Array[Array] = []
 var _label: PixelText
@@ -55,17 +57,28 @@ func _on_stepped(id: String) -> void:
 	if Quests.state(id) == Quests.READY:
 		add("Go back to " + QuestData.npc_name(QuestData.quest(id).hand_in), "mark_ready", id)
 		return
-	for o: Dictionary in Quests.current_step(id).objectives:
-		if not o.get("optional", false) and not Quests.is_objective_done(id, o.id):
-			add("Next: " + o.text, "mark_part", id)
+	var all: Array = Quests.current_step(id).objectives
+	for o: Dictionary in all:
+		if not o.get("optional", false) and not Quests.is_objective_done(id, o.id) and not Quests.is_let_off(id, o, all):
+			add("Next: " + ways(o, all), "mark_part", id)
 			return
+
+
+## An objective's words, or, if it's one of a few any of which will do, all of
+## theirs (or how many, if that's too long for a line).
+static func ways(o: Dictionary, among: Array) -> String:
+	if not o.has("either"):
+		return o.text
+	var texts := among.filter(func(other: Dictionary) -> bool: return other.get("either", "") == o.either).map(func(other: Dictionary) -> String: return other.text)
+	var line := ", or ".join(texts)
+	return line if line.length() <= LONGEST else "any one of %d things" % texts.size()
 
 
 func _on_progressed(id: String, o: Dictionary) -> void:
 	var p := Quests.progress(id, o)
 	if p[0] < p[1]:
 		add("%s: %d of %d" % [o.text, p[0], p[1]], "mark_part", id)
-	elif o.type in ["defeat", "foe"]:
+	elif o.type in ["defeat", "foe", "spot", "explore"] or o.has("flag"):
 		add("Done: " + o.text, "mark_part")
 
 

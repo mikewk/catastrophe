@@ -7,19 +7,23 @@
 (() => {
 const TABS = [["world", "World"], ["quests", "Quests"], ["characters", "Characters"], ["things", "Things"], ["rooms", "Rooms"],
   ["map", "Quest map"], ["simulator", "Simulator"]];
-const TABLES = { item: "items", equipment: "equipment", foe: "foes", door: "doors", object: "objects", milestone: "milestones", quest: "quests" };
-const THING_NAMES = { item: "Items", equipment: "Equipment", foe: "Named enemies", door: "Doors", object: "Things to use", milestone: "Story milestones" };
-const ONE = { item: "item", equipment: "piece of equipment", foe: "named enemy", door: "door", object: "thing to use", milestone: "milestone",
+const TABLES = { item: "items", equipment: "equipment", foe: "foes", door: "doors", object: "objects", spot: "spots", milestone: "milestones", quest: "quests" };
+const THING_NAMES = { item: "Items", equipment: "Equipment", foe: "Named enemies", door: "Doors", object: "Things to use", spot: "Spots to reach", milestone: "Story milestones" };
+const ONE = { item: "item", equipment: "piece of equipment", foe: "named enemy", door: "door", object: "thing to use", spot: "spot", milestone: "milestone",
   quest: "quest", npc: "character", step: "step", objective: "objective", talk: "conversation" };
 const STATE_NAMES = { done: "is done", active: "is under way", ready: "is ready to hand in", available: "is on offer", locked: "is locked", begun: "has begun",
   not_begun: "hasn't begun", not_done: "isn't done yet" };
-const OBJECTIVES = { item: "Collect items", deliver: "Bring items to someone", room: "Find a place", talk: "Talk to someone", foe: "Defeat a named enemy",
-  defeat: "Defeat a number of enemies", use: "Use something" };
+const OBJECTIVES = { item: "Collect items", deliver: "Bring items to someone", room: "Find a place", spot: "Reach a spot in a room", explore: "Explore",
+  talk: "Talk to someone", foe: "Defeat a named enemy", defeat: "Defeat enemies", use: "Use or change something" };
+const MOVES = { scratch: "with a scratch", scratch_down: "with a downward scratch", scratch_up: "with an upward scratch", pounce: "with a pounce", slam: "with a Pounce Slam's shockwave",
+  spin: "with a spin", dash_attack: "with a dash attack" };
 const REWARDS = { max_heart: "One more heart", max_energy: "Max energy", max_stamina: "Max stamina", ability: "An ability", equipment: "Equipment",
-  item: "An item", milestone: "Story milestone", open: "Open a door", fast_travel: "Fast travel" };
+  item: "An item", milestone: "Story milestone", open: "Open a door", fast_travel: "Fast travel", stamina_regen: "Faster stamina, %", stamina_cost: "Cheaper moves, %",
+  reveal: "Show on the map", world: "Change the world", bed: "Open or close a bed", choice: "A choice of rewards" };
 const TALKS = { "": "Small talk", offer: "Offers a quest", hand_in: "Takes a quest in", objective: "Does an objective", during: "Word on a quest under way" };
 const CONDITIONS = { quest: "A quest", step: "On a quest's step", milestone: "Milestone reached", no_milestone: "Milestone not reached",
-  ability: "Ability found", item: "Holding", room: "Place visited", flag: "World flag set" };
+  ability: "Ability found", item: "Holding", room: "Place visited", flag: "Changed in the world",
+  equipment: "Equipment owned", quests_done: "Quests done, at least", heard: "Conversation had", rested: "Rested since", cat: "Playing as", any: "Any of these", none: "None of these" };
 const TILE = 16, HEAD_BACK = { cat: "#e6d2b0", mouse: "#d9dcb8", human: "#e0c4c8", spirit: "#4a6c92" };
 
 let M = null;            // the model being edited
@@ -96,7 +100,9 @@ const questOf = t => String(t.offer || t.hand_in || t.objective || t.during || "
 const kindOf = t => ["offer", "hand_in", "objective", "during"].find(k => k in t) || "";
 function nameOf(kind, id) {
   if (kind === "room") return C.rooms[id] ? C.rooms[id].name : id;
-  if (kind === "ability" || kind === "creature") return id.replace(/_/g, " ");
+  if (["ability", "creature", "zone"].includes(kind)) return id.replace(/_/g, " ");
+  if (kind === "cat") return { sam: "Sam", rosie: "Rosie" }[id] || id;
+  if (kind === "talk") { const [who, t] = id.split("/"); return nameOf("npc", who) + ": " + t; }
   const x = table(kind)[id];
   return x === undefined ? id : typeof x === "string" ? x : x.name || x.title || id;
 }
@@ -193,6 +199,12 @@ function options(kind) {
     const kinds = [...new Set(C.lists.creatures.map(c => c.split("_")[0]))];
     return kinds.map(k => [k, "Any " + k]).concat(C.lists.creatures.map(c => [c, nameOf("creature", c)]));
   }
+  if (kind === "zone") return [...new Set(Object.values(C.rooms).map(r => r.zone))].sort().map(z => [z, nameOf("zone", z)]);
+  if (kind === "cat") return C.lists.cats.map(c => [c, nameOf("cat", c)]);
+  if (kind === "talk") return Object.keys(M.npcs).flatMap(n => talksOf(n).map(t => [n + "/" + t.id, nameOf("talk", n + "/" + t.id)]));
+  // What the cat may have rested since: a quest done, or a conversation.
+  if (kind === "since") return Object.keys(quests()).map(q => [q, nameOf("quest", q) + " was done"]).concat(options("talk").map(([v, t]) => [v, t + " was heard"]));
+  if (kind === "flag") return flags().map(f => [f, flagName(f)]);
   return Object.keys(table(kind)).map(id => [id, nameOf(kind, id)]);
 }
 // The heading and the list keep up with a name as it's typed.
@@ -205,11 +217,15 @@ function arrows(list, i) {
 }
 
 // Conditions: a `when` or `needs` as rows, each one thing that must be so.
+// "Any of these" and "none of these" have a list of conditions of their own.
+const KEYED = ["quest", "step", "item"], NESTED = ["any", "none"], ONCE = ["any", "none", "quests_done", "cat"];
 function rowsOf(when) {
   const rows = [];
   for (const key in when || {}) {
     const v = when[key];
-    if (["quest", "step", "item"].includes(key)) for (const id in v) rows.push({ key, id, v: v[id] });
+    if (KEYED.includes(key)) for (const id in v) rows.push({ key, id, v: v[id] });
+    else if (NESTED.includes(key)) rows.push({ key, list: v });
+    else if (key === "quests_done") rows.push({ key, v });
     else for (const id of Array.isArray(v) ? v : [v]) rows.push({ key, id });
   }
   return rows;
@@ -217,37 +233,56 @@ function rowsOf(when) {
 function whenOf(rows) {
   const when = {};
   for (const r of rows) {
-    if (["quest", "step", "item"].includes(r.key)) (when[r.key] = when[r.key] || {})[r.id] = r.v;
+    if (KEYED.includes(r.key)) (when[r.key] = when[r.key] || {})[r.id] = r.v;
+    else if (NESTED.includes(r.key)) when[r.key] = r.list;
+    else if (r.key === "quests_done") when[r.key] = r.v;
     else (when[r.key] = when[r.key] || []).push(r.id);
   }
-  for (const key in when) if (Array.isArray(when[key]) && when[key].length === 1) when[key] = when[key][0];
+  for (const key in when) if (Array.isArray(when[key]) && !NESTED.includes(key) && when[key].length === 1) when[key] = when[key][0];
   return when;
 }
+// All that may have to be so first, "any of these" opened out.
+const rowsDeep = when => rowsOf(when).flatMap(r => r.key === "any" ? r.list.flatMap(rowsDeep) : r.key === "none" ? [] : [r]);
 function conditions(box, key, none) {
   const rows = rowsOf(box[key]);
-  const put = () => { const w = whenOf(rows); if (Object.keys(w).length) box[key] = w; else delete box[key]; changed(true); };
-  const kinds = { quest: "quest", step: "quest", milestone: "milestone", no_milestone: "milestone", ability: "ability", item: "item", room: "room" };
+  const put = () => { const w = whenOf(rows); if (Object.keys(w).length || Array.isArray(box)) box[key] = w; else delete box[key]; changed(true); };
+  const kinds = { quest: "quest", step: "quest", milestone: "milestone", no_milestone: "milestone", ability: "ability", item: "item", room: "room", flag: "flag", equipment: "equipment",
+    heard: "talk", rested: "since", cat: "cat" };
   // The first of a kind not already there (one row to each).
-  const free = k => { const taken = rows.filter(r => r.key === k).map(r => r.id); const all = k === "flag" ? flags() : options(kinds[k]).map(o => o[0]); return all.find(x => !taken.includes(x)); };
-  const fresh = k => { const id = free(k); return id === undefined ? null : k === "quest" ? { key: k, id, v: "done" } : k === "item" ? { key: k, id, v: 1 } :
+  const free = k => { const taken = rows.filter(r => r.key === k).map(r => r.id); const all = options(kinds[k]).map(o => o[0]); return all.find(x => !taken.includes(x)); };
+  const fresh = k => { if (ONCE.includes(k) && rows.some(r => r.key === k)) return null;
+    if (NESTED.includes(k)) return { key: k, list: [{}] };
+    if (k === "quests_done") return { key: k, v: 1 };
+    const id = free(k); return id === undefined ? null : k === "quest" ? { key: k, id, v: "done" } : k === "item" ? { key: k, id, v: 1 } :
     k === "step" ? { key: k, id, v: ((quests()[id].steps || [])[0] || {}).id || "" } : { key: k, id }; };
-  const add = choose("", Object.entries(CONDITIONS), k => { const r = fresh(k); if (r) { rows.push(r); put(); } else { toast("There's nothing more of that kind to choose"); add.value = ""; } }, "Add a condition");
+  const add = choose("", Object.entries(CONDITIONS), k => { const r = fresh(k); if (r) { rows.push(r); put(); } else { toast(ONCE.includes(k) ? "There's one of those already" : "There's nothing more of that kind to choose"); add.value = ""; } }, "Add a condition");
   add.options[0].textContent = "+ Add a condition";
   add.style.maxWidth = "220px";
   return h("div", {}, rows.length ? null : h("div", { class: "note" }, none), rows.map((r, i) => {
+    const cut = button("Remove", () => { rows.splice(i, 1); put(); }, "small plain");
+    if (NESTED.includes(r.key)) return h("div", { class: "nest" }, h("div", { class: "head" }, h("h3", {}, r.key === "any" ? "At least one of these is so" : "Not one of these is so"), h("span", { class: "push" }), cut),
+      r.list.map((_, n) => [n ? h("div", { class: "cap" }, r.key === "any" ? "or" : "nor") : null, h("div", { class: "card" }, conditions(r.list, n, "Choose what has to be so."),
+        r.list.length > 1 ? button("Remove this one", () => { r.list.splice(n, 1); put(); }, "small plain") : null)]),
+      button("+ Another", () => { r.list.push({}); put(); }));
     const set = id => { if (rows.some(o => o !== r && o.key === r.key && o.id === id)) { toast("That's already one of the conditions"); draw(); return; } r.id = id; if (r.key === "step") r.v = ((quests()[id].steps || [])[0] || {}).id || ""; put(); };
     const bits = [h("span", { class: "count", style: "min-width:128px" }, CONDITIONS[r.key])];
-    if (r.key === "flag") bits.push(choose(r.id, flags().map(f => [f, flagName(f)]), set, "World flag"));
-    else bits.push(picker(kinds[r.key], r.id, set));
+    if (kinds[r.key]) bits.push(choose(r.id, options(kinds[r.key]), set, CONDITIONS[r.key]));
     if (r.key === "quest") bits.push(choose(r.v, Object.entries(STATE_NAMES), v => { r.v = v; put(); }, "How it stands"));
     if (r.key === "step") bits.push(choose(r.v, ((quests()[r.id] || {}).steps || []).map((s, n) => [s.id, "step " + (n + 1) + ": " + s.id]), v => { r.v = v; put(); }, "Step"));
-    if (r.key === "item") bits.push(h("input", { type: "number", min: 1, value: r.v, "aria-label": "How many", onchange: e => { r.v = Math.max(1, parseInt(e.target.value, 10) || 1); put(); } }));
-    bits.push(button("Remove", () => { rows.splice(i, 1); put(); }, "small plain"));
+    if (["item", "quests_done"].includes(r.key)) bits.push(h("input", { type: "number", min: 1, value: r.v, "aria-label": "How many", onchange: e => { r.v = Math.max(1, parseInt(e.target.value, 10) || 1); put(); } }));
+    bits.push(cut);
     return h("div", { class: "line" }, bits);
   }), h("div", { class: "line" }, add));
 }
-const flags = () => Object.keys(table("foe")).map(f => "foe:" + f).concat(Object.keys(table("door")).map(d => "door:" + d));
-const flagName = f => f.startsWith("foe:") ? nameOf("foe", f.slice(4)) + " beaten" : f.startsWith("door:") ? "Door open: " + f.slice(5) : f;
+// What in the world stays changed: named enemies, doors, spots, and the
+// valves and cracked floors of the baked rooms.
+const switches = () => Object.keys(C.lists.switches);
+const flags = () => [["foe", "foe:"], ["door", "door:"], ["spot", "spot:"]].flatMap(([k, at]) => Object.keys(table(k)).map(id => at + id)).concat(switches());
+function flagName(f) {
+  const s = C.lists.switches[f], [kind, id] = f.split(":");
+  if (s) return nameOf("room", s.room) + ": " + { drain: "pool drained", gate: "gate wound open", floor: "floor broken" }[s.kind] + " (" + s.x + ", " + s.y + ")";
+  return { foe: nameOf("foe", id) + " beaten", door: "Door open: " + id, spot: "Been to: " + nameOf("spot", id) }[kind] || f;
+}
 
 // --- Problems ---------------------------------------------------------------------------
 // Marked where they are: an element with data-at="kind|id|sub|where".
@@ -353,7 +388,7 @@ function drawStep(id, q, s, i) {
   const add = choose("", Object.entries(OBJECTIVES), type => {
     const used = q.steps.flatMap(x => (x.objectives || []).map(o => o.id)); let oid = type, n = 2;
     while (used.includes(oid)) oid = type + "_" + n++;
-    s.objectives.push(Object.assign({ id: oid, type }, ["item", "deliver", "defeat"].includes(type) ? { count: 1 } : {}, { text: "" })); changed(true);
+    s.objectives.push(Object.assign({ id: oid, type }, ["item", "deliver", "defeat"].includes(type) ? { count: 1 } : type === "explore" ? { what: "rooms", count: 1 } : {}, { text: "" })); changed(true);
   }, "Add an objective");
   add.options[0].textContent = "+ Add an objective"; add.style.maxWidth = "240px";
   return h("div", { class: "card" }, h("div", { class: "head" }, h("h3", {}, "Step " + (i + 1)), h("span", { class: "idline" }, s.id),
@@ -364,43 +399,79 @@ function drawStep(id, q, s, i) {
 function drawObjective(id, s, o, i) {
   const set = key => v => { o[key] = v; changed(true); };
   const type = choose(o.type, Object.entries(OBJECTIVES), v => {
-    for (const k of ["item", "creature", "foe", "room", "object", "flag", "npc", "count"]) delete o[k];
-    o.type = v; if (["item", "deliver", "defeat"].includes(v)) o.count = 1; changed(true);
+    for (const k of ["item", "creature", "foe", "room", "object", "flag", "npc", "count", "spot", "what", "zone", "rank", "with"]) delete o[k];
+    o.type = v; if (["item", "deliver", "defeat", "explore"].includes(v)) o.count = 1; if (v === "explore") o.what = "rooms"; changed(true);
   }, "Kind of objective");
   const bits = [type];
   if (["item", "deliver"].includes(o.type)) bits.push(number(o, "count", { label: "How many" }), picker("item", o.item, set("item")));
-  if (o.type === "defeat") bits.push(number(o, "count", { label: "How many" }), picker("creature", o.creature, set("creature")));
+  const may = key => v => { if (v) o[key] = v; else delete o[key]; changed(true); };
+  const zones = options("zone").map(([z, t]) => ["zone:" + z, "in the " + t]);
+  if (o.type === "defeat") bits.push(number(o, "count", { label: "How many" }), picker("creature", o.creature, set("creature")),
+    choose(o.room ? "room:" + o.room : o.zone ? "zone:" + o.zone : "", [["", "anywhere"]].concat(zones, options("room").map(([r, t]) => ["room:" + r, "in the room: " + t])), v => {
+      delete o.room; delete o.zone; if (v) { const [k, id] = v.split(":"); o[k] = id; } changed(true); }, "Where"),
+    choose(o.rank || "", [["", "of any rank"], ["elite", "elite or ultra"], ["ultra", "ultra only"]], may("rank"), "Rank"),
+    choose(o.with || "", [["", "in any way"]].concat(C.lists.moves.map(m => [m, MOVES[m] || m])), may("with"), "How"));
+  if (o.type === "explore") bits.push(number(o, "count", { label: "How many" }), choose(o.what, [["rooms", "rooms"], ["beds", "cat beds"]], set("what"), "What to find"),
+    choose(o.zone ? "zone:" + o.zone : "", [["", "anywhere"]].concat(zones), v => may("zone")(v.slice(5)), "Where"));
+  if (o.type === "spot") bits.push(picker("spot", o.spot, set("spot")));
   if (o.type === "room") bits.push(picker("room", o.room, set("room")));
   if (o.type === "foe") bits.push(picker("foe", o.foe, set("foe")));
   if (["talk", "deliver"].includes(o.type)) bits.push(h("span", { class: "count" }, o.type === "deliver" ? "to" : ""), picker("npc", o.npc, set("npc")));
   if (o.type === "use") {
     const value = o.object ? "object:" + o.object : o.flag || "";
-    bits.push(choose(value, options("object").map(([v, t]) => ["object:" + v, t]).concat(flags().filter(f => f.startsWith("door:")).map(f => [f, flagName(f)])), v => {
+    bits.push(choose(value, options("object").map(([v, t]) => ["object:" + v, t]).concat(flags().filter(f => f.startsWith("door:")).concat(switches()).map(f => [f, flagName(f)])), v => {
       delete o.object; delete o.flag; if (v.startsWith("object:")) o.object = v.slice(7); else o.flag = v; changed(true); }, "What to use"));
   }
-  return h("div", { class: "card" }, h("div", { class: "line" }, bits),
+  // Needed, an extra, or one of a few ways (those with the same `either`).
+  const groups = [...new Set(s.objectives.map(x => x.either).filter(Boolean))]; let fresh = 1;
+  while (groups.includes("ways_" + fresh)) fresh++;
+  const part = choose(o.either ? "either:" + o.either : o.optional ? "optional" : "", [["", "Needed"], ["optional", "Optional, for the bonus"]].concat(groups.map(g => ["either:" + g, "Any one of these will do: " + g]),
+    [["either:ways_" + fresh, "Any one of these will do (new group)"]]), v => {
+    delete o.optional; delete o.either; if (v === "optional") o.optional = true; else if (v) o.either = v.slice(7); changed(true); }, "How it counts");
+  part.style.maxWidth = "290px";
+  return h("div", { class: "card" + (o.either ? " either" : "") }, h("div", { class: "line" }, bits),
     h("div", { class: "line" }, h("div", { class: "grow" }, h("span", { class: "cap" }, "In the journal"), text(o, "text", { label: "Objective text" })),
       h("div", { class: "grow" }, h("span", { class: "cap" }, "Hint (optional)"), text(o, "hint", { optional: true, label: "Hint" }))),
-    h("div", { class: "head" }, tick("Optional", !!o.optional, on => { if (on) o.optional = true; else delete o.optional; changed(true); }),
+    h("div", { class: "head" }, part,
       ["talk", "deliver"].includes(o.type) ? talkLink(o.npc, "objective", id + "/" + o.id) : null,
-      o.type === "item" ? placeLink("item", o.item) : o.type === "foe" ? placeLink("foe", o.foe) : o.type === "use" && o.object ? placeLink("object", o.object) : null,
+      o.type === "item" ? placeLink("item", o.item) : o.type === "foe" ? placeLink("foe", o.foe) : o.type === "spot" ? placeLink("spot", o.spot) : o.type === "use" && o.object ? placeLink("object", o.object) : null,
       h("span", { class: "push" }), h("span", { class: "idline" }, o.id), button("Rename id", () => rename("objective", id + "/" + o.id, () => draw()), "small plain"),
       arrows(s.objectives, i), button("Delete", () => { s.objectives.splice(i, 1); changed(true); }, "small warn")),
     wrongs("quest", id, "", id + "/" + o.id));
 }
-function rewards(box, key) {
+const rewardsOf = q => (q.rewards || []).concat(q.bonus || []).flatMap(r => r.type === "choice" ? r.of || [] : [r]);
+function rewardName(r) {
+  const about = r.id ? nameOf(r.type, r.id) : r.amount;
+  return r.text || (REWARDS[r.type] || r.type).replace(", %", "") + (about ? ": " + about + (r.type.startsWith("stamina_") ? "%" : "") : "");
+}
+// `inChoice`: these are what there is to choose from.
+function rewards(box, key, inChoice) {
   const list = box[key] || [];
   const put = () => { if (list.length) box[key] = list; else delete box[key]; changed(true); };
-  const add = choose("", Object.entries(REWARDS), type => { list.push(Object.assign({ type }, { max_energy: { amount: 25 }, max_stamina: { amount: 5 }, open: { door: "", text: "" } }[type] || {})); put(); }, "Add a reward");
+  const add = choose("", Object.entries(REWARDS).filter(([t]) => t !== "choice" || !inChoice && key !== "gives"), type => { list.push(Object.assign({ type }, { max_energy: { amount: 25 }, max_stamina: { amount: 5 }, open: { door: "", text: "" }, stamina_regen: { amount: 25 }, stamina_cost: { amount: 10 },
+    reveal: { zone: "" }, world: { flag: "", text: "" }, bed: { room: "" }, choice: { of: [] } }[type] || {})); put(); }, "Add a reward");
   add.options[0].textContent = "+ Add a reward"; add.style.maxWidth = "220px";
   return h("div", {}, list.map((r, i) => {
+    const cut = button("Remove", () => { list.splice(i, 1); put(); }, "small plain");
+    if (r.type === "choice") return h("div", { class: "nest" }, h("div", { class: "head" }, h("h3", {}, "The player chooses one of these"), h("span", { class: "push" }), cut), rewards(r, "of", true));
     const bits = [h("span", { class: "count", style: "min-width:110px" }, REWARDS[r.type] || r.type)];
-    if (["max_energy", "max_stamina"].includes(r.type)) bits.push(number(r, "amount", { label: "How much" }));
+    if (r.type === "reveal") bits.push(choose(r.zone === "" ? "" : r.zone !== undefined ? "zone:" + r.zone : "rooms", options("zone").map(([z, t]) => ["zone:" + z, "all of the " + t]).concat([["rooms", "some rooms"]]), v => {
+      delete r.zone; delete r.room; if (v === "rooms") r.room = []; else r.zone = v.slice(5); changed(true); }, "Which part of the map"));
+    if (r.type === "reveal" && r.zone === undefined) {
+      const rooms = Array.isArray(r.room) ? r.room : [r.room];
+      const more = choose("", options("room").filter(([v]) => !rooms.includes(v)), v => { r.room = rooms.concat(v); changed(true); }, "Add a room"); more.options[0].textContent = "+ Add a room";
+      bits.push(rooms.map(x => button(nameOf("room", x) + " \u00d7", () => { r.room = rooms.filter(y => y !== x); changed(true); }, "small", "Take it off")), more);
+    }
+    if (r.type === "world") bits.push(choose(r.flag, switches().map(f => [f, flagName(f)]), v => { r.flag = v; changed(true); }, "What changes"));
+    if (r.type === "bed") bits.push(choose(r.room, options("room").filter(([v]) => C.rooms[v].bed), v => { r.room = v; changed(true); }, "Whose bed"),
+      choose(r.closed ? "closed" : "", [["", "opened to fast travel"], ["closed", "closed to fast travel"]], v => { if (v) r.closed = true; else delete r.closed; changed(true); }, "Open or closed"));
+    if (["max_energy", "max_stamina", "stamina_regen", "stamina_cost"].includes(r.type)) bits.push(number(r, "amount", { label: "How much" }));
     if (["ability", "equipment", "item", "milestone"].includes(r.type)) bits.push(picker(r.type, r.id, v => { r.id = v; changed(true); }));
     if (r.type === "item") bits.push(number(r, "count", { label: "How many" }));
     if (r.type === "open") bits.push(picker("door", r.door, v => { r.door = v; changed(true); }));
-    if (["open", "milestone"].includes(r.type)) bits.push(text(r, "text", { optional: r.type === "milestone", label: "What the banner says", hint: r.type === "open" ? "What the banner says" : "What the banner says (left out: nothing)" }));
-    bits.push(button("Remove", () => { list.splice(i, 1); put(); }, "small plain"));
+    if (["open", "milestone", "world", "reveal", "bed"].includes(r.type)) bits.push(text(r, "text", { optional: !["open", "world"].includes(r.type), label: "What the banner says",
+      hint: r.type === "milestone" ? "What the banner says (left out: nothing)" : ["reveal", "bed"].includes(r.type) ? "What the banner says (left out: which)" : "What the banner says" }));
+    bits.push(cut);
     return h("div", { class: "line" }, bits);
   }), h("div", { class: "line" }, add));
 }
@@ -590,7 +661,7 @@ async function newThing(kind) {
   if (!ans) return;
   const icon = C.lists.art.filter(a => a.startsWith("icons/")).map(a => a.slice(6))[0];
   table(kind)[ans.id] = { item: { name: ans.name, icon, about: "" }, equipment: { name: ans.name, slot: "collar", icon, about: "" }, foe: { name: ans.name, creature: "rat_grey", size: 2 },
-    door: { locked: "Locked." }, object: { name: ans.name, prompt: "use" }, milestone: ans.name }[kind];
+    door: { locked: "Locked." }, object: { name: ans.name, prompt: "use" }, spot: { name: ans.name }, milestone: ans.name }[kind];
   pick.thing = kind + "|" + ans.id; changed(true);
 }
 function drawThings(p) {
@@ -614,8 +685,9 @@ function drawThings(p) {
       if (kind === "door") row(cell("What a cat's told while it's locked", text(x, "locked", { label: "While locked" })));
       if (kind === "object") row(cell("Name", text(x, "name", { label: "Name" })), cell("The prompt (Up: ...)", text(x, "prompt", { label: "Prompt" })),
         cell("Effect", choose(x.effect || "", [["", "None"], ["notes", "Musical notes"]], v => { if (v) x.effect = v; else delete x.effect; changed(true); }, "Effect")));
+      if (kind === "spot") row(cell("Name (only for you)", text(x, "name", { label: "Name" })));
       return h("div", { class: "card", id: "thing-" + kind + "-" + id }, bits, h("div", { class: "head" }, h("span", { class: "idline" }, id), button("Rename id", () => rename(kind, id, () => draw()), "small plain"),
-        ["item", "foe", "door", "object"].includes(kind) ? placeLink(kind, id) : null, h("span", { class: "push" }), dot(kind, id), button("Delete", () => remove(kind, id, () => draw()), "small warn")), wrongs(kind, id));
+        ["item", "foe", "door", "object", "spot"].includes(kind) ? placeLink(kind, id) : null, h("span", { class: "push" }), dot(kind, id), button("Delete", () => remove(kind, id, () => draw()), "small warn")), wrongs(kind, id));
     }), button("+ Add", () => newThing(kind))];
   })));
   p.replaceChildren(h("div", { class: "nav" }, Object.keys(THING_NAMES).map(k => h("button", { class: "item", onclick: () => document.getElementById("things-" + k).scrollIntoView({ block: "start" }) },
@@ -640,7 +712,7 @@ function drawRooms(p) {
   room.canvas = h("canvas", { tabIndex: 0, "aria-label": "Map of " + nameOf("room", pick.rooms) + ". Arrow keys move what's selected." });
   const wrap = h("div", { class: "roomcanvas" }, room.canvas);
   const t = room.selected;
-  const add = [["npc", "Character"], ["item", "Item"], ["object", "Thing to use"], ["door", "Door"], ["foe", "Named enemy"]].map(([k, label]) => {
+  const add = [["npc", "Character"], ["item", "Item"], ["object", "Thing to use"], ["door", "Door"], ["spot", "Spot to reach"], ["foe", "Named enemy"]].map(([k, label]) => {
     const s = choose("", options(k), id => { room.adding = { kind: k, id }; draw(); }, "Add: " + label);
     s.options[0].textContent = "+ " + label + "..."; return h("div", { class: "line" }, s);
   });
@@ -649,7 +721,7 @@ function drawRooms(p) {
       button("Cancel", () => { room.adding = null; draw(); })) : null,
     h("h2", {}, "Selected"), t ? h("div", {}, h("div", { class: "head" }, h("b", {}, nameOf(t.kind, t.id)), h("span", { class: "tag" }, ONE[t.kind])),
       h("div", { class: "line" }, "Column", number(t, "x", { min: 0, label: "Column" }), "Row", number(t, "y", { min: 0, label: "Row" })),
-      t.kind === "door" ? h("div", { class: "line" }, "Wide", number(t, "w", { label: "Tiles wide" }), "Tall", number(t, "h", { label: "Tiles tall" })) : null,
+      ["door", "spot"].includes(t.kind) ? h("div", { class: "line" }, "Wide", number(t, "w", { label: "Tiles wide" }), "Tall", number(t, "h", { label: "Tiles tall" })) : null,
       t.kind === "object" ? h("div", { class: "line" }, "Reach, px wide", number(t, "width", { label: "Width in pixels" })) : null,
       t.kind === "foe" ? h("div", { class: "line" }, "Rank", choose(t.rank, C.lists.ranks.map(r => [r, r]), v => { t.rank = v; changed(true); }, "Rank")) : null,
       t.kind === "item" ? h("div", { class: "note" }, "Moved, it can be picked up again in a saved game that already had it.") : null,
@@ -666,6 +738,7 @@ function drawRooms(p) {
 function tileAt(e) { const b = room.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - b.left - room.ox) / room.scale / TILE), Math.floor((e.clientY - b.top - room.oy) / room.scale / TILE)]; }
 function boxOf(t) {
   if (t.kind === "door") return [t.x, t.y, t.w || 1, t.h || 4];
+  if (t.kind === "spot") return [t.x, t.y, t.w || 3, t.h || 2];
   const sprite = t.kind === "npc" ? spriteOf(t.id) : null, w = sprite ? sprite.cell[0] * sprite.scale / TILE : t.kind === "object" ? (t.width || 48) / TILE : t.kind === "foe" ? 2.5 : 1;
   const tall = sprite ? sprite.cell[1] * sprite.scale / TILE : t.kind === "object" ? 2 : t.kind === "foe" ? 1.6 : 1;
   return [t.x + .5 - w / 2, t.y + 1 - tall, w, tall];
@@ -677,7 +750,7 @@ function bindRoom(things) {
     const [x, y] = tileAt(e);
     if (room.adding) {
       const { kind, id } = room.adding, t = { kind, id, x, y }; keep(t);
-      if (kind === "door") { t.w = 1; t.h = 4; } if (kind === "object") t.width = 48;
+      if (kind === "door") { t.w = 1; t.h = 4; } if (kind === "spot") { t.w = 3; t.h = 2; } if (kind === "object") t.width = 48;
       if (kind === "foe") { t.creature = table("foe")[id].creature; t.rank = "ultra"; }
       // Everything but an item is in a room once; an enemy, object or door in one room only.
       if (kind !== "item") for (const r in M.placed) if (kind !== "npc" || r === pick.rooms) M.placed[r] = M.placed[r].filter(o => o.kind !== kind || o.id !== id);
@@ -736,6 +809,7 @@ function drawRoom() {
     const x = t.x * TILE + 8, y = (t.y + 1) * TILE, [bx, by, w, hh] = boxOf(t).map(v => v * TILE);
     if (t.kind === "npc") { const sp = spriteOf(t.id), i = picture("art/" + look(t.id) + ".png"); if (sp && i.ok) g.drawImage(i, 0, 0, sp.cell[0], sp.cell[1], bx, by, w, hh); }
     else if (t.kind === "item") sprite("art/icons/" + ((table("item")[t.id] || {}).icon || t.id) + ".png", x, y - 3, 1);
+    else if (t.kind === "spot") { g.fillStyle = "#6affc02a"; g.fillRect(bx, by, w, hh); g.strokeStyle = "#6affc0"; g.lineWidth = px; g.setLineDash([4 * px, 3 * px]); g.strokeRect(bx, by, w, hh); g.setLineDash([]); }
     else if (t.kind === "door") { const i = picture("art/door.png"); if (i.ok) g.drawImage(i, bx, by, w, hh); }
     else { g.fillStyle = t.kind === "foe" ? "#ffcf6a" : "#6ac8ff44"; if (t.kind === "foe") { g.beginPath(); g.arc(x, y - 12, 10, 0, 7); g.fill(); } else g.fillRect(bx, by, w, hh); }
     if (t === room.selected) { g.strokeStyle = "#ffd34d"; g.lineWidth = 2 * px; g.strokeRect(bx - 2, by - 2, w + 4, hh + 4); }
@@ -747,13 +821,14 @@ function drawRoom() {
 // What has to come before each quest: quests it needs, and quests that give
 // the milestones, items, abilities or open doors it asks for.
 function before(id) {
-  const out = {}, needs = rowsOf(quests()[id].needs);
+  const out = {}, needs = rowsDeep(quests()[id].needs);
   const start = quests()[id].start || {};
   if (start.item) needs.push({ key: "item", id: start.item });
   for (const n of needs) {
+    if (n.key === "rested" && !n.id.includes("/")) out[n.id] = "and a rest";
     if (["quest", "step"].includes(n.key) && !["not_begun", "not_done", "locked", "available"].includes(n.v)) out[n.id] = n.v === "done" ? "" : STATE_NAMES[n.v] || "step " + n.v;
-    for (const q in quests()) for (const r of (quests()[q].rewards || []).concat(quests()[q].bonus || []))
-      if ((r.type === n.key && r.id === n.id) || (n.key === "flag" && r.type === "open" && n.id === "door:" + r.door)) out[q] = nameOf(r.type === "open" ? "door" : r.type, r.id || r.door);
+    for (const q in quests()) for (const r of rewardsOf(quests()[q]))
+      if ((r.type === n.key && r.id === n.id) || (n.key === "flag" && (r.type === "open" && n.id === "door:" + r.door || r.type === "world" && n.id === r.flag))) out[q] = r.type === "world" ? r.text : nameOf(r.type === "open" ? "door" : r.type, r.id || r.door);
   }
   delete out[id]; return out;
 }
@@ -775,7 +850,7 @@ function drawMap(p) {
   }
   for (const i of ids) {
     const q = quests()[i], [x, y] = at[i], s = q.start || {}, how = s.npc ? "From " + nameOf("npc", s.npc) : s.item ? "Finding " + nameOf("item", s.item) : s.room ? "Entering " + nameOf("room", s.room) : s.auto ? "By itself" : "Nothing starts it";
-    const other = rowsOf(q.needs).filter(n => ["ability", "room", "item"].includes(n.key)).map(n => nameOf(n.key, n.id));
+    const other = rowsDeep(q.needs).filter(n => ["ability", "room", "item", "equipment"].includes(n.key)).map(n => nameOf(n.key, n.id));
     const bad = problemsOf("quest", i).length, go = () => { pick.quests = i; show("quests"); };
     svg.append(el("g", { class: "node", tabindex: 0, role: "button", onclick: go, onkeydown: e => { if (e.key === "Enter") go(); } },
       el("rect", { x, y, width: W, height: H, rx: 7, fill: "#1f1c29", stroke: bad ? "#e65a5a" : q.draft ? "#8a7430" : "#5a5480", "stroke-width": 2, "stroke-dasharray": q.draft ? "6 4" : "none" }),
@@ -814,6 +889,7 @@ function drawSimulator(p) {
   const main = h("div", { class: "main" }, h("div", { class: "head" }, h("h1", {}, "Simulator"), h("span", { class: "push" }), tick("Drafts included", sim.drafts, on => { sim.drafts = on; simulate(null); }),
     button("Start a new game", () => { sim = { state: null, view: null, drafts: sim.drafts, log: [] }; draw(); })),
     h("div", { class: "note" }, "Goes by the game's own rules, on what you're editing now, saved or not."),
+    v.options.length ? h("div", { class: "card either" }, h("h3", {}, nameOf("quest", v.chooser) + ": choose a reward"), h("div", { class: "line" }, v.options.map((r, i) => button(rewardName(r), () => simulate({ do: "choose", which: i }))))) : null,
     h("h2", {}, "Characters"), h("div", { class: "stategrid" }, people.map(n => h("div", { class: "card" }, h("div", { class: "head" }, face(n), h("h3", {}, nameOf("npc", n)),
       v.npcs[n].mark ? h("span", { class: "tag " + (v.npcs[n].mark === "part" ? "objective" : "offer") }, MARK[v.npcs[n].mark]) : null, h("span", { class: "push" }), button("Talk", () => talkTo(n))),
       h("div", { class: "note" }, "In the " + nameOf("room", v.npcs[n].room) + ". Next: " + v.npcs[n].talk + (v.npcs[n].again ? " (heard before)" : ""))))),
@@ -824,15 +900,18 @@ function drawSimulator(p) {
         h("div", { class: "line" }, choose(x.state === "active" ? "active " + x.step : x.state, [["locked", "Locked"], ["available", "Available"]].filter(o => o[0] === x.state || (o[0] === "available" && x.state !== "locked"))
           .concat(x.steps.map((st, i) => ["active " + i, "On step " + (i + 1) + ": " + st]), quests()[q] && quests()[q].hand_in ? [["ready", "Ready to hand in"]] : [], [["done", "Done"]]),
         val => { const [state, n] = val.split(" "); simulate({ do: "quest", quest: q, state, step: +n || 0 }); }, "How the quest stands")),
-        x.objectives.map(o => h("div", { class: "line" }, h("span", { style: "flex:1" + (o.done ? ";color:var(--auto)" : "") }, (o.done ? "✓ " : "") + (o.text || o.id) + (o.progress[1] > 1 ? " (" + o.progress.join(" of ") + ")" : "") + (o.optional ? ", optional" : "")),
+        x.objectives.map(o => h("div", { class: "line" }, h("span", { style: "flex:1" + (o.done ? ";color:var(--auto)" : "") }, (o.done ? "✓ " : "") + (o.text || o.id) + (o.progress[1] > 1 ? " (" + o.progress.join(" of ") + ")" : "") + (o.optional ? ", optional" : o.either && !o.done ? ", or another of these" : "")),
           o.done ? null : button("Do it", () => simulate({ do: "objective", quest: q, id: o.id })))));
     })));
   const checks = (title, tbl, all) => all.length ? [h("h2", {}, title), h("div", { class: "checks" }, all.map(([id, name]) => tick(name, !!s[tbl][id], set(tbl, id))))] : null;
-  const aside = h("div", { class: "aside" }, h("h3", {}, "The story so far"), h("h2", {}, "Carrying"), options("item").filter(([id]) => !(table("item")[id].gives || []).length).map(([id, name]) => h("div", { class: "line" }, h("input", { type: "number", min: 0, value: s.items[id] || 0, "aria-label": name,
+  const aside = h("div", { class: "aside" }, h("h3", {}, "The story so far"),
+    h("div", { class: "line" }, "Playing as", choose(s.cat, options("cat"), c => simulate({ do: "cat", cat: c }), "Playing as"), button("Rest in a bed", () => simulate({ do: "rest" })), h("span", { class: "count" }, "rested " + s.rests + (s.rests === 1 ? " time" : " times"))),
+    h("h2", {}, "Carrying"), options("item").filter(([id]) => !(table("item")[id].gives || []).length).map(([id, name]) => h("div", { class: "line" }, h("input", { type: "number", min: 0, value: s.items[id] || 0, "aria-label": name,
     onchange: e => simulate({ do: "item", item: id, count: +e.target.value || 0 }) }), name)),
     checks("Milestones", "milestones", options("milestone")), checks("Abilities", "abilities", options("ability")),
-    checks("Beaten, and opened", "flags", flags().map(f => [f, flagName(f)])),
+    checks("Equipment", "gear", options("equipment")), checks("Changed in the world", "flags", flags().map(f => [f, flagName(f)])),
     h("h2", {}, "Places visited"), h("div", { class: "checks" }, options("room").map(([id, name]) => tick(name, !!s.rooms[id], on => on ? simulate({ do: "enter", room: id }) : simulate({ do: "set", table: "rooms", id, on: false })))),
+    checks("Cat beds found", "beds", options("room").filter(([id]) => C.rooms[id].bed)),
     h("h2", {}, "What happened"), (sim.log || []).length ? sim.log.map(l => h("div", { class: "note" }, l)) : h("div", { class: "note" }, "Nothing yet."));
   const old = p.querySelector(".main"), top = old ? old.scrollTop : 0;
   p.replaceChildren(main, aside); main.scrollTop = top;

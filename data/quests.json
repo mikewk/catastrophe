@@ -39,6 +39,9 @@
 	"objects": {
 		"music_piano": {"name": "The piano", "prompt": "play", "effect": "notes"}
 	},
+	"spots": {
+		"hall_top": {"name": "The top of the hall"}
+	},
 	"quests": {
 		"introduction": {
 			"title": "A Proper Introduction",
@@ -129,6 +132,43 @@
 				}
 			],
 			"rewards": [{"type": "max_heart"}, {"type": "milestone", "id": "song_finished"}]
+		},
+		"rounds": {
+			"title": "The Rounds",
+			"about": "Barnaby used to walk the whole house every night. He has decided that this still happens, and that you do it.",
+			"needs": {"quest": {"introduction": "done"}},
+			"start": {"npc": "barnaby"},
+			"steps": [
+				{
+					"id": "walk",
+					"objectives": [
+						{"id": "rooms", "type": "explore", "what": "rooms", "zone": "house", "count": 8, "text": "Look into rooms of the house", "hint": "Up, down and sideways. The attic counts"},
+						{"id": "beds", "type": "explore", "what": "beds", "count": 2, "text": "Find cat beds", "optional": true}
+					]
+				},
+				{
+					"id": "look",
+					"objectives": [
+						{"id": "top", "type": "spot", "spot": "hall_top", "text": "Climb to the top of the hall", "hint": "The shelf above the last shelf"}
+					]
+				},
+				{
+					"id": "tidy",
+					"objectives": [
+						{"id": "rats", "type": "defeat", "either": "tidy", "creature": "rat", "count": 2, "with": "pounce", "text": "Pounce on rats", "hint": "In the air, down and special"},
+						{"id": "spiders", "type": "defeat", "either": "tidy", "creature": "spider", "zone": "house", "count": 3, "text": "Defeat spiders in the house", "hint": "However you like"}
+					]
+				}
+			],
+			"hand_in": "barnaby",
+			"rewards": [
+				{"type": "choice", "of": [
+					{"type": "stamina_regen", "amount": 25},
+					{"type": "stamina_cost", "amount": 10},
+					{"type": "max_energy", "amount": 25}
+				]}
+			],
+			"bonus": [{"type": "reveal", "zone": "basement", "text": "Barnaby's map of the cellar"}]
 		}
 	}
 }

@@ -53,7 +53,7 @@ func _ready() -> void:
 	_note.z_index = 5
 	_note.hide()
 	add_child(_note)
-	Quests.changed.connect(_look)
+	GameState.world_flag_set.connect(func(_key: String) -> void: _look())
 	_look(true)
 
 

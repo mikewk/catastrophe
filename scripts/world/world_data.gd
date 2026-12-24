@@ -92,7 +92,7 @@ static func bed_point(id: String) -> Vector2:
 
 ## Where something the baker's placed is: its room's id, or "" if it's in none.
 ## `kind` is what it is: "npcs" (which may be in several: the first),
-## "objects" or "foes" (named enemies).
+## "objects", "spots" or "foes" (named enemies).
 static func room_with(kind: String, id: String) -> String:
 	for r: String in rooms():
 		if room(r).get(kind, {}).has(id):

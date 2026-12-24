@@ -84,8 +84,12 @@ static func mark(npc: String) -> String:
 			var quest := quest_of(talk)
 			if QuestData.quest(quest).has("hand_in") or Quests.step_index(quest) < QuestData.steps(quest).size() - 1:
 				return "part"
-			for o: Dictionary in Quests.current_step(quest).objectives:
-				if not o.get("optional", false) and not Quests.is_objective_done(quest, o.id) and o.id != String(talk.objective).get_slice("/", 1):
+			var objectives: Array = Quests.current_step(quest).objectives
+			var mine: Dictionary = objectives.filter(func(o: Dictionary) -> bool: return o.id == String(talk.objective).get_slice("/", 1))[0]
+			for o: Dictionary in objectives:
+				if o == mine or o.get("optional", false) or Quests.is_objective_done(quest, o.id) or Quests.is_let_off(quest, o, objectives):
+					continue
+				if not mine.has("either") or o.get("either", "") != mine.either:
 					return "part"
 			return "ready"
 	return ""

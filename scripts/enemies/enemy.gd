@@ -45,6 +45,9 @@ const RANK_DAMAGE: Array[float] = [1.0, 1.0, 2.0]
 
 var health := 0
 var dead := false
+## The move the cat last hurt it with (Hitbox.move), "" if it was something
+## else (spikes).
+var struck_by := &""
 var facing := -1
 var _flash_timer := 0.0
 var _knockback := 0.0
@@ -145,6 +148,7 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		var away := signf(global_position.x - from.x)
 		_knockback = away * hitbox.knockback_force * (1.0 - knockback_resistance)
 	health -= hitbox.damage
+	struck_by = hitbox.move
 	_flash_timer = 0.1
 	health_bar.show_health(health, max_health, false)
 	if health <= 0:

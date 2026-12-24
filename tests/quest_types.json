@@ -1,0 +1,230 @@
+{
+	"_note": "Quests with every kind of objective, reward and condition, for the smoke tests' quest_sim and quest_types sections. Not in the game.",
+	"data": {
+		"milestones": {
+			"m1": "One",
+			"m2": "Two"
+		},
+		"items": {
+			"cheese": {
+				"name": "Cheese",
+				"about": ""
+			},
+			"yarn": {
+				"name": "Yarn",
+				"icon": "cheese",
+				"about": ""
+			}
+		},
+		"equipment": {
+			"bell_collar": {
+				"name": "Collar",
+				"slot": "collar",
+				"about": ""
+			},
+			"hat": {
+				"name": "Hat",
+				"slot": "hat",
+				"icon": "bell_collar",
+				"about": ""
+			}
+		},
+		"foes": {
+			"duke": {"name": "Duke", "creature": "rat_grey"}
+		},
+		"doors": {
+			"d": {"locked": ""}
+		},
+		"objects": {
+			"piano": {"name": "Piano", "prompt": "play"}
+		},
+		"spots": {
+			"ledge": {"name": "Ledge"},
+			"nook": {"name": "Nook"}
+		},
+		"quests": {
+			"look": {
+				"title": "Look",
+				"about": "",
+				"start": {"auto": true},
+				"steps": [
+					{
+						"id": "about",
+						"objectives": [
+							{"id": "rooms", "type": "explore", "what": "rooms", "zone": "house", "count": 3, "text": "Look about the house"},
+							{"id": "beds", "type": "explore", "what": "beds", "count": 2, "text": "Find beds", "optional": true},
+							{"id": "ledge", "type": "spot", "spot": "ledge", "text": "Reach the ledge"}
+						]
+					},
+					{
+						"id": "ways",
+						"objectives": [
+							{"id": "pounce", "type": "defeat", "either": "a", "creature": "rat", "count": 2, "with": "pounce", "text": "Pounce on rats"},
+							{"id": "ann", "type": "talk", "either": "a", "npc": "ann", "text": "Talk to Ann"},
+							{"id": "elite", "type": "defeat", "either": "a", "creature": "spider", "rank": "elite", "zone": "house", "count": 1, "text": "Defeat a strong spider"},
+							{"id": "floor", "type": "use", "either": "b", "flag": "cracked:test_world_kitchen:7,16", "text": "Break the floor"},
+							{"id": "yarn", "type": "deliver", "either": "b", "item": "yarn", "count": 2, "npc": "bo", "text": "Take Bo some yarn"},
+							{"id": "cellar", "type": "room", "room": "test_world_cellar", "text": "Find the cellar"}
+						]
+					}
+				],
+				"hand_in": "bo",
+				"rewards": [
+					{"type": "choice", "of": [
+						{"type": "ability", "id": "dash"},
+						{"type": "equipment", "id": "hat"},
+						{"type": "stamina_regen", "amount": 25}
+					]},
+					{"type": "choice", "of": [
+						{"type": "stamina_cost", "amount": 10},
+						{"type": "item", "id": "yarn", "count": 2}
+					]},
+					{"type": "milestone", "id": "m1"}
+				],
+				"bonus": [
+					{"type": "reveal", "zone": "basement"},
+					{"type": "world", "flag": "cracked:test_world_cellar:28,10", "text": "The cellar floor gives way"},
+					{"type": "bed", "room": "test_world_attic", "closed": true}
+				]
+			},
+			"after": {
+				"title": "After",
+				"about": "",
+				"needs": {"any": [{"quests_done": 1}, {"equipment": "hat"}], "none": [{"cat": "rosie", "item": {"yarn": 1}}, {"flag": "spot:nook", "milestone": "m2"}]},
+				"start": {"npc": "ann"},
+				"steps": [
+					{
+						"id": "one",
+						"objectives": [
+							{"id": "bo", "type": "talk", "either": "x", "npc": "bo", "text": "Talk to Bo"},
+							{"id": "cellar", "type": "defeat", "either": "x", "creature": "rat", "room": "test_world_cellar", "count": 1, "text": "Defeat a rat in the cellar"},
+							{"id": "cheese", "type": "item", "item": "cheese", "count": 2, "text": "Find cheese"}
+						]
+					}
+				],
+				"rewards": [
+					{"type": "choice", "of": [
+						{"type": "milestone", "id": "m2", "text": "Two"},
+						{"type": "open", "door": "d", "text": "The door"}
+					]}
+				]
+			},
+			"slept": {
+				"title": "Slept",
+				"about": "",
+				"needs": {"rested": "look"},
+				"start": {"room": "test_world_hub"},
+				"steps": [
+					{
+						"id": "beds",
+						"objectives": [
+							{"id": "three", "type": "explore", "what": "beds", "zone": "house", "count": 2, "text": "Find beds in the house"},
+							{"id": "nook", "type": "spot", "either": "y", "spot": "nook", "text": "Reach the nook"},
+							{"id": "duke", "type": "foe", "either": "y", "foe": "duke", "text": "Defeat the Duke"}
+						]
+					}
+				],
+				"hand_in": "ann",
+				"rewards": [{"type": "world", "flag": "cracked:test_world_kitchen:7,16", "text": "The floor gives way"}]
+			}
+		}
+	},
+	"npcs": {
+		"ann": {
+			"name": "Ann",
+			"kind": "cat",
+			"sprite": {},
+			"places": [
+				{"when": {"any": [{"rested": "look"}, {"cat": "rosie", "quests_done": 1}]}, "room": "test_world_attic"},
+				{"room": "test_world_hub"}
+			],
+			"talks": [
+				{
+					"id": "way",
+					"objective": "look/ann",
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "after",
+					"offer": "after",
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "slept",
+					"hand_in": "slept",
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "collar",
+					"when": {"equipment": ["hat", "bell_collar"]},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "heard",
+					"when": {"heard": ["bo/two", "ann/idle"], "cat": "sam"},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "deep",
+					"when": {"any": [{"none": [{"ability": "dash"}, {"any": [{"room": "test_world_attic"}, {"quests_done": 2}]}]}, {"rested": ["ann/idle", "bo/idle"]}]},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "nobody",
+					"when": {"none": [{"quest": {"look": "done"}}, {"heard": "ann/collar"}]},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "idle",
+					"lines": [{"text": "a"}]
+				}
+			]
+		},
+		"bo": {
+			"name": "Bo",
+			"kind": "mouse",
+			"look": "ann",
+			"places": [
+				{"when": {"none": [{"flag": "cracked:test_world_kitchen:7,16"}]}, "room": "test_world_kitchen"},
+				{"when": {"flag": ["spot:ledge"]}, "room": "test_world_cellar"}
+			],
+			"talks": [
+				{
+					"id": "yarn",
+					"objective": "look/yarn",
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "bo",
+					"objective": "after/bo",
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "done",
+					"hand_in": "look",
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "during",
+					"during": "look",
+					"when": {"none": [{"heard": "bo/idle"}]},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "two",
+					"when": {"quests_done": 2, "none": [{"cat": "sam"}]},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "rested",
+					"when": {"rested": "bo/idle"},
+					"lines": [{"text": "a"}]
+				},
+				{
+					"id": "idle",
+					"lines": [{"text": "a"}]
+				}
+			]
+		}
+	}
+}

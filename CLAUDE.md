@@ -65,7 +65,9 @@
   `Interactable`. Unfinished ones are `"draft": true`, left out of the game.
 - `tools/quest_sim.py` (the editor's simulator) follows `quests.gd` and
   `talks.gd`: change a rule in one, change it in the other (the smoke tests'
-  `quest_sim` section compares them).
+  `quest_sim` section compares them). A new kind of objective, reward or
+  condition also goes in `tests/quest_types.json`, `tools/quests.py` and
+  `tools/quest_editor.js`.
 
 ## Design notes
 
@@ -80,4 +82,5 @@
 | Healing beams (sunlight that gives hearts back) | `docs/design/healing-beams.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
+| Achievements (ideas only) | `docs/design/achievements.md` |
 | Small things to check | `TODO.md` |
