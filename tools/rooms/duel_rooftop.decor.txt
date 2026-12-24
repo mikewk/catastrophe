@@ -1,0 +1,6 @@
+tileset rooftop
+background rooftop
+wallpaper Brick 1 16 8 21
+wallpaper Brick 31 16 38 21
+Aerial 5 17
+SatelliteDish 34 17

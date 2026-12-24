@@ -191,6 +191,16 @@ var _slope_normal := Vector2.ZERO
 @onready var camera: LookCamera = $Camera2D
 
 
+## Story players use the autoload and shared bindings. Duels supply one set per cat.
+var stats := GameState
+var input_actions := {}
+var fixed_coat := -1
+
+
+func _action(id: StringName) -> StringName:
+	return input_actions.get(id, id)
+
+
 func _ready() -> void:
 	add_to_group(&"player")
 	floor_max_angle = deg_to_rad(max_floor_degrees)
@@ -336,7 +346,7 @@ func sting(amount: float, immunity := 0.0) -> bool:
 		return false
 	_sting_flash_timer = STING_FLASH_TIME
 	_invulnerable_timer = maxf(_invulnerable_timer, immunity)
-	if GameState.damage(amount):
+	if stats.damage(amount):
 		_holder = null
 		_die()
 	return true
@@ -367,7 +377,7 @@ func _tug(kind: StringName) -> void:
 ## A move that needs stamina, while stamina's locked out (crow_plague's
 ## cloud): it doesn't happen, and the cat flashes and starts it anyway.
 func _stamina_locked(kind: StringName) -> bool:
-	if not GameState.is_stamina_locked():
+	if not stats.is_stamina_locked():
 		return false
 	if _trap_tug_timer <= 0.0:
 		_tug(kind)
@@ -491,10 +501,10 @@ func exit_ladder(ladder: Node) -> void:
 
 func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
-	if Input.is_action_just_pressed(&"jump"):
+	if Input.is_action_just_pressed(_action(&"jump")):
 		_jump_buffer_timer = jump_buffer_time
 	if is_trapped():
-		if _jump_buffer_timer > 0.0 and Input.is_action_just_pressed(&"jump"):
+		if _jump_buffer_timer > 0.0 and Input.is_action_just_pressed(_action(&"jump")):
 			_tug(&"trap")  # tries, and can't: an aborted jump
 		_jump_buffer_timer = 0.0  # stuck in a trap (grub_rot's death puddle): no jumping out
 
@@ -586,7 +596,7 @@ func _state_normal(delta: float) -> void:
 	if grounded:
 		_coyote_timer = coyote_time
 		_air_jumps_used = 0
-		_sprinting = GameState.has_ability(GameState.DASH) and Input.is_action_pressed(&"dash") and x != 0.0
+		_sprinting = stats.has_ability(GameState.DASH) and Input.is_action_pressed(_action(&"dash")) and x != 0.0
 
 	_apply_horizontal(delta, x, grounded, 1.0)
 	if _ledge_timer > 0.0:
@@ -613,14 +623,14 @@ func _state_normal(delta: float) -> void:
 	if _jump_buffer_timer > 0.0:
 		if _coyote_timer > 0.0:
 			_jump(_jump_velocity)
-		elif _wall_dir != 0 and GameState.has_ability(GameState.WALL_JUMP):
+		elif _wall_dir != 0 and stats.has_ability(GameState.WALL_JUMP):
 			_wall_jump(_wall_dir)
-		elif GameState.has_ability(GameState.DOUBLE_JUMP) and _air_jumps_used < 1 \
-				and not _stamina_locked(&"jump") and GameState.try_spend_stamina(GameState.DOUBLE_JUMP_STAMINA):
+		elif stats.has_ability(GameState.DOUBLE_JUMP) and _air_jumps_used < 1 \
+				and not _stamina_locked(&"jump") and stats.try_spend_stamina(GameState.DOUBLE_JUMP_STAMINA):
 			_air_jumps_used += 1
 			_jump(_double_jump_velocity)
 
-	if Input.is_action_just_released(&"jump") and velocity.y < 0.0 and _jump_cuttable:
+	if Input.is_action_just_released(_action(&"jump")) and velocity.y < 0.0 and _jump_cuttable:
 		velocity.y *= jump_cut_multiplier
 		_jump_cuttable = false
 
@@ -634,10 +644,10 @@ func _state_normal(delta: float) -> void:
 
 	# Grab a wall when pressing into it in the air.
 	if _wall_dir != 0 and x == float(_wall_dir) and _input_lock_timer <= 0.0:
-		if GameState.has_ability(GameState.WALL_CLIMB):
+		if stats.has_ability(GameState.WALL_CLIMB):
 			_enter_wall_state(State.WALL_CLIMB)
 			return
-		if GameState.has_ability(GameState.WALL_JUMP) and velocity.y > 0.0:
+		if stats.has_ability(GameState.WALL_JUMP) and velocity.y > 0.0:
 			_enter_wall_state(State.WALL_SLIDE)
 			return
 
@@ -710,12 +720,12 @@ func _state_wall(delta: float) -> void:
 		if y < 0.0 and _stamina_locked(&"climb"):
 			climb = 0.0  # no stamina: clings, and can't climb
 		elif y < 0.0:
-			if GameState.has_ability(GameState.DASH) and Input.is_action_pressed(&"dash"):
+			if stats.has_ability(GameState.DASH) and Input.is_action_pressed(_action(&"dash")):
 				speed = climb_sprint_speed
 			# CLIMB_STAMINA_PER_SECOND is for climb_speed; scale it with the
 			# speed so the cost per pixel climbed stays the same.
 			var cost := GameState.CLIMB_STAMINA_PER_SECOND * delta * speed / climb_speed
-			climb *= GameState.drain_stamina(cost)
+			climb *= stats.drain_stamina(cost)
 		velocity.y = climb * speed
 	else:
 		if x != float(_wall_dir):
@@ -746,14 +756,14 @@ func _state_pounce() -> void:
 		return  # on down, through a cracked floor it's just smashed
 	_change_state(State.POUNCE_LAND)
 	_state_timer = pounce_land_recovery
-	if GameState.has_ability(GameState.POUNCE_SLAM):
+	if stats.has_ability(GameState.POUNCE_SLAM):
 		_slam()
 
 
 ## The cracked floors right under the cat's feet: a Pounce Slam smashes them
 ## (true: it's going on through); a plain Pounce only shakes them.
 func _smash_floor() -> bool:
-	var slam := GameState.has_ability(GameState.POUNCE_SLAM)
+	var slam := stats.has_ability(GameState.POUNCE_SLAM)
 	var feet := Rect2(global_position + Vector2(-9.0, -2.0), Vector2(18.0, 6.0))
 	var smashed := false
 	for node in get_tree().get_nodes_in_group(&"cracked_floors"):
@@ -890,7 +900,7 @@ func _input_x() -> float:
 ## How far left / right is pushed, -1 to 1: a stick's (or the touch
 ## joystick's) deflection; keys and the D-pad are all the way.
 func stick_x() -> float:
-	return Input.get_action_raw_strength(&"move_right") - Input.get_action_raw_strength(&"move_left")
+	return Input.get_action_raw_strength(_action(&"move_right")) - Input.get_action_raw_strength(_action(&"move_left"))
 
 
 ## The share of its speed the cat goes at for how far the stick's pushed:
@@ -902,7 +912,7 @@ func move_scale() -> float:
 
 ## Up / down as pressed (dropping through platforms, pouncing).
 func _input_y() -> float:
-	var y := Input.get_axis(&"move_up", &"move_down")
+	var y := Input.get_axis(_action(&"move_up"), _action(&"move_down"))
 	return 0.0 if absf(y) < 0.3 else signf(y)
 
 
@@ -1058,7 +1068,7 @@ func _standing_on_one_way_only() -> bool:
 ## Stamina only comes back while standing on the ground (never on a wall).
 func _regen_stamina(delta: float) -> void:
 	if is_on_floor() and state not in [State.WALL_SLIDE, State.WALL_CLIMB, State.DEAD]:
-		GameState.regen_stamina(delta)
+		stats.regen_stamina(delta)
 
 
 func _track_safe_ground(delta: float) -> void:
@@ -1150,9 +1160,9 @@ func _on_unsafe_ground() -> bool:
 # --- Attacks -----------------------------------------------------------------
 
 func _handle_attack_input() -> void:
-	if Input.is_action_just_pressed(&"special"):
+	if Input.is_action_just_pressed(_action(&"special")):
 		_try_special()
-	elif Input.is_action_just_pressed(&"attack") and _scratch_cooldown_timer <= 0.0:
+	elif Input.is_action_just_pressed(_action(&"attack")) and _scratch_cooldown_timer <= 0.0:
 		_start_scratch()
 
 
@@ -1188,7 +1198,7 @@ func _size_scratch() -> void:
 		# Pogo spacing must stay predictable across equipment changes.
 		scratch_shape.size = Vector2(24, VERTICAL_REACH - 8)
 		return
-	var factor := GameState.scratch_range_multiplier()
+	var factor := stats.scratch_range_multiplier()
 	if scratch_dir == ScratchDir.SIDE:
 		scratch_shape.size = Vector2(maxf(1, roundf(SIDE_REACH * factor) - 10), 22)
 	else:
@@ -1211,7 +1221,7 @@ func _cancel_scratch() -> void:
 func _try_special() -> void:
 	var dashing := _sprinting and absf(velocity.x) > run_speed + 1.0
 	var pouncing := not is_on_floor() and _input_y() > 0.0
-	if not GameState.try_spend_energy(GameState.SPECIAL_COST):
+	if not stats.try_spend_energy(GameState.SPECIAL_COST):
 		return
 	_cancel_scratch()
 	if dashing:
@@ -1256,7 +1266,7 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 	hurtbox.invulnerable = true
 	_cancel_scratch()
 	_sprinting = false
-	if GameState.damage(hitbox.cat_damage()):
+	if stats.damage(hitbox.cat_damage()):
 		_die()
 		return
 	_invulnerable_timer = invulnerable_time
@@ -1331,7 +1341,7 @@ func release_hold(launch := Vector2(0.0, -300.0)) -> void:
 func hold_damage(amount: float) -> void:
 	if state == State.DEAD:
 		return
-	if GameState.damage(amount):
+	if stats.damage(amount):
 		_holder = null
 		_die()
 		return
@@ -1408,7 +1418,7 @@ func _tick_poison(delta: float) -> void:
 		return
 	_poison_ticks -= 1
 	_poison_timer = _poison_every
-	if GameState.damage(_poison_amount):
+	if stats.damage(_poison_amount):
 		_poison_ticks = 0
 		_holder = null
 		_die()
@@ -1493,12 +1503,12 @@ func _state_rest() -> void:
 	if _doze > 0.0:
 		_doze -= get_physics_process_delta_time()
 		return
-	if Input.is_action_just_pressed(&"special"):
+	if Input.is_action_just_pressed(_action(&"special")):
 		bed_menu_wanted.emit()
 		return
 	# Any other press gets it up (a jump gets it up jumping).
 	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash"]:
-		if Input.is_action_just_pressed(action):
+		if Input.is_action_just_pressed(_action(action)):
 			_wake_timer = WAKE_GRACE
 			_change_state(State.NORMAL)
 			woke.emit()
@@ -1516,7 +1526,7 @@ func _die() -> void:
 
 
 func _respawn() -> void:
-	GameState.refill()
+	stats.refill()
 	_traps.clear()
 	_riders.clear()
 	_pins.clear()

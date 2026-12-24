@@ -15,11 +15,14 @@ Space, or with the mouse; the
 selected one glows yellow; Difficulty sets how hard a new game is
 (see Spawn points, dying and difficulty). **Continue**, there once a game's been saved, goes on
 with one (see Cat beds and saved games). **New Game** starts the story: so far, the
-[introduction](docs/design/introduction.md), in the house. **Test World** is the
+[introduction](docs/design/introduction.md), in the house. **Arena** starts a [local two-player duel](docs/design/arena.md). The first
+controller to press OK joins as Sam, the next as Rosie. One player can
+use the keyboard. Both start with nine hearts and Dash.
+**Testing → Test World** is the
 old New Game, rooms linked by portals with quests of their own, starting in its
 hub with no abilities. In both, the debug controls work as ever, but F4 / LB /
 RB don't switch test rooms, since a world isn't one of them.
-**Test Rooms** starts in the AI arena with every ability, the test rooms a
+**Testing → Test Rooms** starts in the AI arena with every ability, the test rooms a
 press of F4 / RB away. The test room with every mechanic has its
 controls in its on-screen hint; through the door on the right is a gallery
 with one pen for each of the 53 BESTIARY creatures (two floors; stairs at the
@@ -557,7 +560,7 @@ the art in `PORTAL_DEPTHS` in the zone's art script).
 In the Test World, the ladder just right of spawn beside the sofa leads to the
 first platform. Hold up to climb, release to hang, and step right at the top.
 
-The test world (`test_world_*`, Test World on the title screen) has a hub
+The test world (`test_world_*`, Testing → Test World on the title screen) has a hub
 with two openings on the left (both to the west room, to two different
 portals), two on the right (to two different rooms), one up through the
 ceiling and one down through a pit, plus a link set by hand from the bottom

@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 	# Tinted green while poisoned.
 	sprite.self_modulate = POISON_TINT if player.is_poisoned() else Color.WHITE
 	# Tinted plague olive while its stamina's locked out (crow_plague).
-	if GameState.is_stamina_locked():
+	if player.stats.is_stamina_locked():
 		sprite.self_modulate *= PLAGUE_TINT
 	if player.is_cursed():
 		sprite.self_modulate *= CURSE_TINT
@@ -439,8 +439,9 @@ static func _energy(fx: ShaderBurst) -> ShaderBurst:
 
 
 func _apply_coat() -> void:
-	sprite.material = GameState.coat_materials[GameState.coat]
-	var frames: SpriteFrames = GameState.COATS[GameState.coat]
+	var coat := player.fixed_coat if player.fixed_coat >= 0 else GameState.coat
+	sprite.material = GameState.coat_materials[coat]
+	var frames: SpriteFrames = GameState.COATS[coat]
 	if frames == sprite.sprite_frames:
 		return
 	var pose := sprite.animation

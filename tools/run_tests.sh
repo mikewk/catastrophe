@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the test suites, all or in part.
 #
-#   tools/run_tests.sh                    everything: ai, smoke and gallery
+#   tools/run_tests.sh                    everything: ai, smoke, gallery and arena
 #   tools/run_tests.sh ai                 one whole suite
 #   tools/run_tests.sh ai bat ghost       some of a suite's sections
 #   tools/run_tests.sh smoke core sewer
@@ -98,7 +98,7 @@ world() {
 if [ $# -eq 0 ]; then
 	status=0
 	world || status=1
-	for suite in ai smoke gallery; do
+	for suite in ai smoke gallery arena; do
 		run "$suite" || status=1
 	done
 	exit $status
@@ -106,7 +106,7 @@ fi
 
 suite="$1"; shift
 case "$suite" in
-	ai|gallery) run "$suite" "$@" ;;
+	ai|gallery|arena) run "$suite" "$@" ;;
 	smoke) world; w=$?; run "$suite" "$@"; s=$?; [ $w -eq 0 ] && exit $s; exit 1 ;;
-	*) echo "unknown suite '$suite' (ai, smoke or gallery)"; exit 2 ;;
+	*) echo "unknown suite '$suite' (ai, smoke, gallery or arena)"; exit 2 ;;
 esac
