@@ -4548,7 +4548,7 @@ func _intro_checks() -> void:
 	await _tap_action(&"nav_ok")
 	await _frames(6)
 	_check(exits.size() == 1 and not get_tree().paused, "or it's back to the title")
-	await _small_one_checks()
+	await _maggie_checks()
 	# What's not to be got at yet, with the cat as it is.
 	GameState.new_game()
 	var early := []
@@ -4588,8 +4588,8 @@ func _intro_checks() -> void:
 	GameState.new_game()
 
 
-## The Small One, in the nursery: baby talk, and her three toys.
-func _small_one_checks() -> void:
+## Maggie, in the nursery: baby talk, and her three toys.
+func _maggie_checks() -> void:
 	var hud: Hud = game.hud
 	GameState.new_game()
 	hud.quest_banner.forget()
@@ -4610,8 +4610,8 @@ func _small_one_checks() -> void:
 	game.load_room(load(WorldData.room("house_nursery").scene))
 	player.place_at(Vector2(4, 33) * TILE)
 	await _frames(20)
-	var kid := _npc("small_one")
-	_check(kid.mark_kind() == "offer" and kid.here, "the Small One's in the nursery, with something to say")
+	var kid := _npc("maggie")
+	_check(kid.mark_kind() == "offer" and kid.here, "Maggie's in the nursery, with something to say")
 	await _tap(&"attack")
 	await _walk_to(7.2)
 	await _frames(12)
@@ -4655,8 +4655,8 @@ func _small_one_checks() -> void:
 	game.load_room(load(WorldData.room("house_nursery").scene))
 	player.place_at(Vector2(7.2, 33) * TILE)
 	await _frames(20)
-	kid = _npc("small_one")
-	_check(kid.mark_kind() == "part" and kid._art() == "small_one", "she can be given two of them, and has none yet")
+	kid = _npc("maggie")
+	_check(kid.mark_kind() == "part" and kid._art() == "maggie", "she can be given two of them, and has none yet")
 	await _talk_through()
 	await _frames(20)
 	await _talk_through()
@@ -4673,19 +4673,19 @@ func _small_one_checks() -> void:
 	game.load_room(load(WorldData.room("house_nursery").scene))
 	player.place_at(Vector2(7.2, 33) * TILE)
 	await _frames(20)
-	kid = _npc("small_one")
+	kid = _npc("maggie")
 	await _talk_through()
-	_check(Quests.state("baby_talk") == Quests.READY and kid.mark_kind() == "ready" and kid._art() == "small_one_toys", "with all three, she's holding them")
+	_check(Quests.state("baby_talk") == Quests.READY and kid.mark_kind() == "ready" and kid._art() == "maggie_toys", "with all three, she's holding them")
 	var hearts := GameState.max_hearts
 	await _frames(20)
 	said = await _talk_through()
 	_check(await _close_banner() and Quests.state("baby_talk") == Quests.DONE and GameState.max_hearts == hearts + 1, "and the cat's the best one: one more heart %s" % str(said))
 	Quests.break_thing("blue_vase")
-	_check(Talks.pick("small_one").id == "crash", "she saw what happened to the vase")
+	_check(Talks.pick("maggie").id == "crash", "she saw what happened to the vase")
 	# Everything she says fits a bubble.
 	var long := []
 	var todo: Array = []
-	for talk: Dictionary in QuestData.npc("small_one").talks:
+	for talk: Dictionary in QuestData.npc("maggie").talks:
 		todo.append_array(talk.lines + talk.get("again", []) + talk.get("accept", {}).get("then", []) + talk.get("decline", {}).get("then", []))
 	while not todo.is_empty():
 		var line: Dictionary = todo.pop_back()

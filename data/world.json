@@ -729,7 +729,7 @@
    },
    "name": "Nursery",
    "npcs": {
-    "small_one": [
+    "maggie": [
      8,
      32
     ]

@@ -1,8 +1,8 @@
 {
-	"name": "The Small One",
+	"name": "Maggie",
 	"kind": "human",
 	"sprite": {"cell": [40, 60], "scale": 1, "idle": [8, 4], "talk": [4, 7], "react": [4, 7]},
-	"later": {"art": "small_one_toys", "when": {"any": [{"quest": {"baby_talk": "ready"}}, {"quest": {"baby_talk": "done"}}]}},
+	"later": {"art": "maggie_toys", "when": {"any": [{"quest": {"baby_talk": "ready"}}, {"quest": {"baby_talk": "done"}}]}},
 	"places": [{"room": "house_nursery"}],
 	"scratched": ["Hee hee!", "Gen! Gen!", "Kih-kah!"],
 	"talks": [

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://r1hph60dngl4"
-path="res://.godot/imported/small_one_head.png-50cd53bfb57852aac51a9bf7e1482d1d.ctex"
+uid="uid://df0gcbej4mmhp"
+path="res://.godot/imported/maggie_head.png-a5daa61ede1d709ac487f6fd9461b3c7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/npcs/small_one_head.png"
-dest_files=["res://.godot/imported/small_one_head.png-50cd53bfb57852aac51a9bf7e1482d1d.ctex"]
+source_file="res://assets/npcs/maggie_head.png"
+dest_files=["res://.godot/imported/maggie_head.png-a5daa61ede1d709ac487f6fd9461b3c7.ctex"]
 
 [params]
 

@@ -222,19 +222,19 @@
 		},
 		"baby_talk": {
 			"title": "Baby Talk",
-			"about": "The Small One has lost three friends. Nobody else in the house can make out a word she says. You can't think why. She's perfectly clear.",
-			"start": {"npc": "small_one"},
+			"about": "Maggie has lost three friends. Nobody else in the house can make out a word she says. You can't think why. She's perfectly clear.",
+			"start": {"npc": "maggie"},
 			"steps": [
 				{
 					"id": "friends",
 					"objectives": [
-						{"id": "bear", "type": "deliver", "item": "squashy_bear", "npc": "small_one", "text": "Bring the Small One her bear", "hint": "\"Buh-buh nigh-nigh.\" He was sleepy, and got in with the clean sheets"},
-						{"id": "duck", "type": "deliver", "item": "squashy_duck", "npc": "small_one", "text": "Bring the Small One her duck", "hint": "\"Dah-dah spish-spash.\" It wanted a bath, down where the pans are"},
-						{"id": "penguin", "type": "deliver", "item": "squashy_penguin", "npc": "small_one", "text": "Bring the Small One her penguin", "hint": "\"Peh-peh fiffy.\" He went to call on a fish. It's round, and lives with the books"}
+						{"id": "bear", "type": "deliver", "item": "squashy_bear", "npc": "maggie", "text": "Bring Maggie her bear", "hint": "\"Buh-buh nigh-nigh.\" He was sleepy, and got in with the clean sheets"},
+						{"id": "duck", "type": "deliver", "item": "squashy_duck", "npc": "maggie", "text": "Bring Maggie her duck", "hint": "\"Dah-dah spish-spash.\" It wanted a bath, down where the pans are"},
+						{"id": "penguin", "type": "deliver", "item": "squashy_penguin", "npc": "maggie", "text": "Bring Maggie her penguin", "hint": "\"Peh-peh fiffy.\" He went to call on a fish. It's round, and lives with the books"}
 					]
 				}
 			],
-			"hand_in": "small_one",
+			"hand_in": "maggie",
 			"rewards": [{"type": "max_heart"}]
 		}
 	}

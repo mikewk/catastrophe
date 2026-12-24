@@ -39,7 +39,7 @@ Landscape 19 7
 breakable landing_vase 14 19
 CatBasket 8 19
 object linen 8 19 28
-# The Small One's bear: her toys only turn up once she's asked for them.
+# Maggie's bear: her toys only turn up once she's asked for them.
 item squashy_bear 8 18
 # The attic stairs start six tiles up (Double Jump), with a treat on the way;
 # the skylight shelf's further than that by far (High Pounce, one day).

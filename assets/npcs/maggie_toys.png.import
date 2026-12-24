@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsl86nsr4580v"
-path="res://.godot/imported/small_one.png-d428e2e9614d9a839831f998217426a1.ctex"
+uid="uid://mrfvx5awivdf"
+path="res://.godot/imported/maggie_toys.png-6ab9b2ad47bf8ba534e61b02649d58e2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/npcs/small_one.png"
-dest_files=["res://.godot/imported/small_one.png-d428e2e9614d9a839831f998217426a1.ctex"]
+source_file="res://assets/npcs/maggie_toys.png"
+dest_files=["res://.godot/imported/maggie_toys.png-6ab9b2ad47bf8ba534e61b02649d58e2.ctex"]
 
 [params]
 

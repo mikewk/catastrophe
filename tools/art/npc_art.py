@@ -846,7 +846,7 @@ def biscuit():
     save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "biscuit_head")
 
 
-# --- The Small One -----------------------------------------------------------------
+# --- Maggie -----------------------------------------------------------------
 
 KID = {
     "hair": rgb("7a563e"), "hair_d": rgb("553a2c"), "hair_l": rgb("a47c5a"), "skin": rgb("f8d2b8"), "skin_d": rgb("e0a68c"),
@@ -885,7 +885,7 @@ def small_toy(img, which, x, y):
     img.alpha_composite(t)
 
 
-def small_one_body(arms="tum", mouth=0, eyes="open", bob=0, lean=0, hop=0, toys=False, kick=0):
+def maggie_body(arms="tum", mouth=0, eyes="open", bob=0, lean=0, hop=0, toys=False, kick=0):
     """A toddler in her best red dress: spots, and a Santa on each pocket.
     `arms`: tum (hands together), out (reaching for the cat), up (both, thrown
     in the air), clap; with her `toys`, one's held up and two hugged. `bob`
@@ -995,16 +995,16 @@ def small_one_body(arms="tum", mouth=0, eyes="open", bob=0, lean=0, hop=0, toys=
     return shifted(out, 0, -hop) if hop else out
 
 
-def small_one():
+def maggie():
     for toys in (False, True):
         rest, reach = ("hug", "hug") if toys else ("tum", "out")
         def pose(arms, **how):
-            return small_one_body(arms, toys=toys, **how)
+            return maggie_body(arms, toys=toys, **how)
         idle = [pose(rest), pose(rest), pose(rest, bob=1), pose(rest, bob=1, lean=-1), pose(rest, lean=-1), pose(rest, lean=-1, eyes="shut"), pose(rest, bob=1), pose(rest, bob=1, lean=1)]
         talk = [pose(reach, mouth=1), pose(reach, mouth=2, bob=1), pose(rest, mouth=1), pose(reach, mouth=2, bob=1, lean=-1)]
         glad = "hug" if toys else "up"
         react = [pose(glad, mouth=2, eyes="glad", bob=1), pose(glad, mouth=2, eyes="glad", hop=0, kick=1), pose("hug" if toys else "clap", mouth=2, eyes="glad", bob=1), pose("hug" if toys else "clap", mouth=1, eyes="glad")]
-        save(sheet([idle, talk, react], KID_W, KID_H), "small_one_toys" if toys else "small_one")
+        save(sheet([idle, talk, react], KID_W, KID_H), "maggie_toys" if toys else "maggie")
 
     def head(mood, kind):
         c = KID
@@ -1052,7 +1052,7 @@ def small_one():
                       "cross": [(8, 18), (9, 17), (10, 17), (11, 18)]}[mood], rgb("a8524c"))
         return img
 
-    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "small_one_head")
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "maggie_head")
     # The toys, as they lie about the house and in the bag.
     for which in ("bear", "duck", "penguin"):
         save(squashy(which), "icons/squashy_" + which)
@@ -1101,7 +1101,7 @@ def main():
     tulk()
     ottoline()
     biscuit()
-    small_one()
+    maggie()
     for name, rows in MARKS.items():
         save(grid(rows, PAL), "mark_" + name)
     save(door(), "door")

@@ -1,7 +1,7 @@
 # The introduction
 
 New Game, up to the cat being thrown out of the house. Its files are the
-story's: `data/quests.json`, `data/npcs/biscuit.json`, `data/npcs/small_one.json`, the `house_*` rooms and
+story's: `data/quests.json`, `data/npcs/biscuit.json`, `data/npcs/maggie.json`, the `house_*` rooms and
 `alley_yard`.
 
 ## What happens
@@ -29,7 +29,7 @@ the way out but wants something first.
 | The urn | The long gallery, through the kitchen and the dining room | Pounce: through the tea chests in the old serving shaft, then onto the urn |
 
 **Baby Talk** (`baby_talk`) is on the side, whenever the cat gets to the nursery.
-The Small One, a toddler in her best red dress, has lost three squashy toys.
+Maggie, a toddler in her best red dress, has lost three squashy toys.
 Nobody but the cat understands her: each line of baby talk has what it means
 under it. Her clues are where they went:
 
@@ -83,7 +83,7 @@ them.
   back by itself, so nobody can be stuck.
 - Lessons are in the rooms, not pop-ups, and go once they've been learned.
 - The owner is legs, slippers, a sleeve and a voice. Never a face, never a name.
-  The Small One has a face, and no name but what the cat calls her.
+  Maggie's the exception: she has both.
 
 ## Shut, for now
 

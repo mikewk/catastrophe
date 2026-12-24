@@ -165,7 +165,7 @@ An offer has an `accept` and a `decline`, written the same way.
 meows, and they answer what they think they heard.
 
 An NPC's picture can change: `"later": {"art": "<sheet>", "when": {...}}`, a sheet
-laid out like its own (the Small One, holding her toys).
+laid out like its own (Maggie, holding her toys).
 
 A new NPC can borrow another's art with `"look": "<id>"` until it has its own,
 and an item or piece of equipment another's picture with `"icon": "<id>"`.

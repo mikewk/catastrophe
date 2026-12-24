@@ -33,7 +33,7 @@ Pendant 32 3 0 4
 Sconce 28 18
 Sconce 9 22
 # Who it all belongs to.
-npc small_one 8 32
+npc maggie 8 32
 # The blue vase, on its table.
 HallTable 27 8
 breakable blue_vase 27 8 0 -34
