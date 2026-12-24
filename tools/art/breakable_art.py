@@ -167,27 +167,26 @@ def tartan(x, y):
     return GOWN["m"]
 
 
-def gown_and_legs(step, swing=0):
+def gown_and_legs(step):
     """The owner from the waist down, facing left: a tartan dressing gown,
     striped pyjamas, slippers with pompoms. `step` -1, 0 or 1."""
     img = new(64, 140)
     for near in (False, True):
         fx = 20 + (step * 9 if near else -step * 9) + (6 if near else 0)
-        lift = round(6 * max(0, swing if near else -swing)) if swing else 0
-        for y in range(96, 132 - lift):  # a leg
-            t = (y - 96) / (36.0 - lift)
-            x0 = int(26 + (fx - 20) * t - lift * math.sin(t * math.pi) + (0 if near else 2))
+        for y in range(96, 132):  # a leg
+            t = (y - 96) / 36.0
+            x0 = int(26 + (fx - 20) * t + (0 if near else 2))
             for x in range(x0, x0 + 13):
                 c = PJ["b"] if (x - x0) % 4 == 1 else PJ["a"]
                 px(img, x, y, OUT if x in (x0, x0 + 12) else c if near else tuple(int(v * 0.78) for v in c))
-
+        lift = 2 if (near and step < 0) or (not near and step > 0) else 0
         sx, sy = int(fx) - 3, 131 - lift
         ellipse(img, sx, sy, 23, 9, SLIP["m"] if near else SLIP["d"], OUT)
         rect(img, sx + 1, sy + 6, 21, 2, SLIP["d"])
         hline(img, sx + 1, sx + 21, sy + 8, OUT)
         ellipse(img, sx + 3, sy - 2, 6, 5, SLIP["pom"], OUT)
     for y in range(0, 104):
-        half = 17 + y * 0.09 + math.sin(y / 24) * abs(swing) * 2
+        half = 17 + y * 0.09
         x0, x1 = int(33 - half), int(33 + half)
         for x in range(x0, x1 + 1):
             c = tartan(x + y // 14, y)
@@ -233,11 +232,6 @@ def doorway():
 
 
 def main():
-    stride = new(64 * 12, 140)
-    for i in range(12):
-        phase = i * math.tau / 12
-        stride.paste(gown_and_legs(math.cos(phase), math.sin(phase)), (64 * i, 0))
-    save(stride, STORY, "stride")
     for name, img in {"vase_blue": vase_blue(), "vase_green": vase_green(), "urn": urn(), "crates": crates(), "teapot": teapot(),
                       "portrait": portrait()}.items():
         save(img, BREAKABLES, name)

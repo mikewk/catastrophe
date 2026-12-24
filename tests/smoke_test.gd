@@ -1344,14 +1344,14 @@ func _title_checks() -> void:
 			and label.position.x + label.size.x < logo_right and label.position.y < TitleScreen.MENU_TOP,
 			"the version (%s) is under the title, on the right" % label.text)
 	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["New Game", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
+	_check(names == ["New Game", "Test World", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
 			"it offers New Game, Test Rooms and Difficulty (Easy), New Game selected %s" % str(names))
 	var picks := []
 	for action: StringName in [&"nav_down", &"nav_down", &"nav_down", &"nav_up", &"nav_down", &"nav_up"]:
 		await _tap_action(action)
 		picks.append(title.menu.selected)
 	_check(picks == [1, 2, 3, 2, 3, 2], "up and down (arrows, D-pad, W / S) move the selection, wrapping round (%s)" % str(picks))
-	title.menu.select(3)
+	title.menu.select(4)
 	await _tap_action(&"nav_ok")
 	_check(title.options.visible and title.options.section == 0, "Options opens on Appearance")
 	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
@@ -1441,32 +1441,37 @@ func _title_checks() -> void:
 	_check(title.menu.options[1].selected and not title.menu.options[0].selected, "only the selected option glows")
 	# Difficulty: picking it, or left / right on it, steps the setting
 	# (Easy, Normal, Hard, round); it starts nothing.
-	title.menu.select(2)
+	title.menu.select(3)
 	var steps := []
 	for action: StringName in [&"nav_ok", &"nav_right", &"nav_right", &"nav_left", &"nav_left"]:
 		await _tap_action(action)
-		steps.append(title.menu.options[2].text.get_slice(": ", 1))
+		steps.append(title.menu.options[3].text.get_slice(": ", 1))
 	_check(steps == ["Normal", "Hard", "Easy", "Hard", "Normal"] and GameState.difficulty == GameState.Difficulty.NORMAL
 			and started.is_empty(), "Difficulty steps through Easy, Normal and Hard %s" % str(steps))
 	await _tap_action(&"nav_left")
 	_check(GameState.difficulty == GameState.Difficulty.EASY and GameState.resets_room_on_death() == false,
 			"back to Easy (the default), where dying doesn't reset the room")
-	# New Game starts the house; Test Rooms, the AI arena.
+	# New Game starts the story; Test World and Test Rooms, those.
 	title.menu.select(0)
 	await _tap_action(&"nav_ok")
-	_check(title.options.new_slot == 1 and started.is_empty(), "choose the cat before starting")
-	await _tap_action(&"nav_ok")
 	await _frames(30)
-	_check(started == [TitleScreen.NEW_GAME_ROOM] and TitleScreen.NEW_GAME_ROOM.ends_with("house_parlour.tscn"),
-			"New Game starts in the living room")
+	_check(started == [WorldData.START[WorldData.STORY]] and started[0].ends_with("house_parlour.tscn") and title._world == WorldData.STORY,
+			"New Game starts the story, in the parlour")
 	title.leaving = false
 	title.menu.enabled = true
 	title._fade.color.a = 0.0
-	title.menu.options[1].hovered.emit()
-	_check(title.menu.selected == 1, "the mouse selects an option it's over")
+	title.menu.select(1)
 	await _tap_action(&"nav_ok")
 	await _frames(30)
-	_check(started == [TitleScreen.NEW_GAME_ROOM, TitleScreen.TEST_ROOM] and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
+	_check(started.size() == 2 and started[1] == WorldData.START[WorldData.TEST] and title._world == WorldData.TEST, "Test World, the test world, in its hub")
+	title.leaving = false
+	title.menu.enabled = true
+	title._fade.color.a = 0.0
+	title.menu.options[2].hovered.emit()
+	_check(title.menu.selected == 2, "the mouse selects an option it's over")
+	await _tap_action(&"nav_ok")
+	await _frames(30)
+	_check(started.size() == 3 and started[2] == TitleScreen.TEST_ROOM and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),
 			"Test Rooms starts in the AI arena, as it did")
 	# Picking an option that takes the menu away at once (Exit on the pause
 	# map leaves the scene) mustn't trip over the menu being gone.
@@ -1489,6 +1494,7 @@ func _title_checks() -> void:
 	_check(next == 1 and is_equal_approx(title._shots[1].modulate.a, 1.0) and title._shots[0].modulate.a == 0.0,
 			"the background shots take turns, fading from one to the next")
 	layer.queue_free()
+	WorldData.use(WorldData.TEST)
 	await _frames(2)
 
 
@@ -3184,7 +3190,6 @@ func _slot_checks() -> void:
 	await _tap_action(&"nav_ok")
 	_check(title.slots.list.selected == 1, "an empty slot is selected if there is one")
 	await _tap_action(&"nav_ok")
-	await _tap_action(&"nav_ok")
 	await _frames(30)
 	_check(picks == [[2, false]] and started == [WorldData.START[WorldData.STORY]], "and picking it starts there %s" % str(picks))
 	layer.queue_free()
@@ -4064,7 +4069,7 @@ func _intro_checks() -> void:
 	var banner: QuestBanner = hud.quest_banner
 	banner.forget()
 	hud.notes.clear()
-	_check(WorldData.rooms().size() == 8 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
+	_check(WorldData.rooms().size() == 6 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
 	ControlHints.scheme = ControlHints.Scheme.KEYBOARD
 	ControlHints.changed.emit()
 	var foes := []
@@ -4231,19 +4236,6 @@ func _intro_checks() -> void:
 	_check(stuck.is_empty(), "the shelves up to the landing are single jumps %s" % str(stuck))
 	await _walk_to(25.6)
 	Input.action_press(&"jump")
-	for route in [
-		["house_gallery", 21.0, [[20,29],[15,25],[10,21],[15,17],[20,13],[25,9],[29,6],[25,3]]],
-		["house_library", 22.0, [[22,29],[25,25],[20,21],[15,17],[10,13],[15,9],[20,6],[25,3]]],
-	]:
-		var entered := await _until_room(route[0], 100)
-		Input.action_release(&"jump")
-		await _until(player.is_on_floor, 120)
-		_check(entered, "entered " + route[0])
-		await _walk_to(route[1])
-		stuck = await _climb(route[2])
-		_check(stuck.is_empty(), "basic jumps through %s %s" % [route[0], stuck])
-		await _walk_to(25.6)
-		Input.action_press(&"jump")
 	var landing := await _until_room("house_landing", 90)
 	Input.action_release(&"jump")
 	await _until(player.is_on_floor, 120)

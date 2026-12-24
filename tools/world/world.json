@@ -2,9 +2,7 @@
   "rooms": {
     "house_parlour": {"zone": "house", "name": "Front parlour", "pos": [0, 4]},
     "house_hall": {"zone": "house", "name": "Front hall", "pos": [5, 4]},
-    "house_landing": {"zone": "house", "name": "Landing", "pos": [5, -8]},
-    "house_library": {"zone": "house", "name": "Library", "pos": [5, -4]},
-    "house_gallery": {"zone": "house", "name": "Portrait gallery", "pos": [5, 0]},
+    "house_landing": {"zone": "house", "name": "Landing", "pos": [5, 0]},
     "house_kitchen": {"zone": "house", "name": "Kitchen", "pos": [8, 7]},
     "house_dining": {"zone": "house", "name": "Dining room", "pos": [12, 4]},
     "alley_yard": {"zone": "alley", "name": "Back yard", "pos": [17, 7]}

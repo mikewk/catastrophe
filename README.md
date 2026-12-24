@@ -14,9 +14,11 @@ neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
 selected one glows yellow; Difficulty sets how hard a new game is
 (see Spawn points, dying and difficulty). **Continue**, there once a game's been saved, goes on
-with one (see Cat beds and saved games). **New Game** opens appearance selection and then
-the [house introduction](docs/design/introduction.md). The development
-test world is separate from the title menu.
+with one (see Cat beds and saved games). **New Game** starts the story: so far, the
+[introduction](docs/design/introduction.md), in the house. **Test World** is the
+old New Game, rooms linked by portals with quests of their own, starting in its
+hub with no abilities. In both, the debug controls work as ever, but F4 / LB /
+RB don't switch test rooms, since a world isn't one of them.
 **Test Rooms** starts in the AI arena with every ability, the test rooms a
 press of F4 / RB away. The test room with every mechanic has its
 controls in its on-screen hint; through the door on the right is a gallery
@@ -315,7 +317,7 @@ picks out in gold the one dying goes back to. The test world always has fast
 travel; elsewhere the story switches it on and off
 (`GameState.set_fast_travel`, `set_bed_closed`).
 
-Games are saved in three slots (`Saves`, `user://story_saves/`; in a browser, that
+Games are saved in three slots (`Saves`, `user://saves/`; in a browser, that
 browser's own storage). A game also saves by itself as it goes on (an ability
 found, a new room), but always starts again in the last bed. New Game asks
 which slot once there are saved games, and before replacing one. The test
@@ -555,7 +557,7 @@ the art in `PORTAL_DEPTHS` in the zone's art script).
 In the Test World, the ladder just right of spawn beside the sofa leads to the
 first platform. Hold up to climb, release to hang, and step right at the top.
 
-The test world (`test_world_*`, developer fixture) has a hub
+The test world (`test_world_*`, Test World on the title screen) has a hub
 with two openings on the left (both to the west room, to two different
 portals), two on the right (to two different rooms), one up through the
 ceiling and one down through a pit, plus a link set by hand from the bottom

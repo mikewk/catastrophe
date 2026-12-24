@@ -16,7 +16,6 @@ const URN := preload("res://assets/breakables/urn.png")
 const FRONT_DOOR := preload("res://assets/tilesets/house/Props/FrontDoor.png")
 const COATS := preload("res://assets/tilesets/house/Props/CoatStand.png")
 const OWNER: Array[Texture2D] = [preload("res://assets/story/owner_0.png"), preload("res://assets/story/owner_1.png"), preload("res://assets/story/owner_2.png")]
-const STRIDE := preload("res://assets/story/stride.png")
 const ARM := preload("res://assets/story/owner_arm.png")
 const DOORWAY := preload("res://assets/story/doorway.png")
 const BACK_DOOR := preload("res://assets/tilesets/alley/Props/BackDoor.png")
@@ -37,7 +36,7 @@ const BARK := 0.3
 ## When the owner walks in, and stops; when the arm comes down, and has it.
 const COMES := 1.9
 const STOPS := 3.2
-const REACHES := 4.27
+const REACHES := 4.6
 const HAS := 4.9
 const FADE := 0.35
 const LIFT := 0.7
@@ -159,7 +158,7 @@ func _place() -> void:
 		_cat.position = Vector2(SAT, FLOOR - 32.0)
 		_cat.flip_h = t >= COMES + 0.3  # at Biscuit, and then at what's coming
 		if t > HAS:  # up it goes
-			_cat.position.y -= 150.0 * smoothstep(HAS, CARRIED, t)
+			_cat.position.y -= 150.0 * pow(_part(HAS, CARRIED), 2.0)
 	elif t < OUT:
 		anim = &"hurt"
 		var swing := sin((t - CARRIED) * 5.2)
@@ -196,19 +195,11 @@ func _draw() -> void:
 		_put(self, FRONT_DOOR, Vector2(330.0, FLOOR))
 		_put(self, COATS, Vector2(420.0, FLOOR))
 		_draw_dog(Vector2(150.0, FLOOR))
-		if t < STOPS:
-			# Advance by distance, so the slippers slow with the owner.
-			var phase := (size.x + 80.0 - _owner_x()) / 144.0
-			var frame := posmod(roundi(phase * 12), 12)
-			var rise := roundf(4 * pow(sin(phase * TAU), 2))
-			draw_texture_rect_region(STRIDE, Rect2(roundf(_owner_x()) - 64, FLOOR - 276 - rise, 128, 280), Rect2(frame * 64, 0, 64, 140))
-		else:
-			var bend := smoothstep(REACHES - 0.25, HAS, t) - smoothstep(HAS, CARRIED, t)
-			var tap := sin(_part(STOPS, REACHES) * TAU * 2)
-			var foot := Vector2(440 - 18 * bend, FLOOR + 4)
-			draw_set_transform(foot.round(), -0.12 * bend, Vector2(1, 1 - 0.12 * bend))
-			_put(self, OWNER[2 if tap > 0.65 else 0], Vector2.ZERO)
-			draw_set_transform(Vector2.ZERO)
+		var walking := t > COMES and t < STOPS
+		var step: int = [1, 0, 2, 0][int(t * 9.0) % 4] if walking else 0
+		if t > STOPS + 0.3 and t < REACHES - 0.2 and int(t * 6.0) % 2 == 0:
+			step = 2  # tapping a foot
+		_put(self, OWNER[step], Vector2(_owner_x(), FLOOR + 4.0))
 	elif t < OUT:
 		var gone := (t - CARRIED) * 190.0
 		_draw_wall(gone)
@@ -284,12 +275,9 @@ func _draw_yard() -> void:
 ## What's in front of the cat: the owner's arm, the bags, the words, the bars.
 func _draw_front() -> void:
 	if t >= REACHES and t < CARRIED:
-		var reach := smoothstep(REACHES, HAS, t)
-		var hand := Vector2(lerpf(384, SAT + 10, reach), lerpf(20, FLOOR - 60, reach))
-		hand.y -= 150 * smoothstep(HAS, CARRIED, t)
-		_front.draw_set_transform(hand.round(), 0.38 * reach)
-		_put(_front, ARM, Vector2.ZERO)
-		_front.draw_set_transform(Vector2.ZERO)
+		var down := 1.0 if t < HAS else 1.0 - pow(_part(HAS, CARRIED), 2.0)
+		var reach := _part(REACHES, HAS)
+		_put(_front, ARM, Vector2(SAT + 10.0, lerpf(20.0, FLOOR - 60.0, reach) - (1.0 - down) * 150.0))
 	elif t >= CARRIED and t < OUT:
 		_put(_front, ARM, HELD + Vector2(sin((t - CARRIED) * 5.2) * 4.0 + 6.0, -18.0 + absf(cos((t - CARRIED) * 5.2)) * 4.0))
 	elif t >= OUT:

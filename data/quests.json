@@ -27,8 +27,6 @@
 		"cellar_door": {"locked": "Shut. Something's dripping, a long way down."}
 	},
 	"objects": {
-		"old_picture": {"name": "An old picture", "prompt": "inspect", "says": ["Biscuit at the park. Both ears fitted in the frame back then.", "Someone has scratched out the other dogs."]},
-		"atlas": {"name": "Dog-eared atlas", "prompt": "read", "says": ["A map of the park. There's a muddy paw print by the gate.", "It smells like the blanket downstairs."]},
 		"window": {"name": "The parlour window", "prompt": "look out", "says": ["Shut. The garden's right there, doing nothing.", "A bird. It knows you can't get out.", "Still shut."]},
 		"front_door": {"name": "The front door", "prompt": "look", "says": ["Locked. Bolted, top and bottom.", "The handle's up there. You're down here.", "You look at it. It stays shut."]},
 		"back_door": {"name": "The back door", "prompt": "look", "says": ["The cat flap's been screwed shut. Someone's met you.", "It smells of bins out there. Wonderful."]},

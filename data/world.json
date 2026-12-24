@@ -83,81 +83,6 @@
    ],
    "zone": "house"
   },
-  "house_gallery": {
-   "name": "Portrait gallery",
-   "objects": {
-    "old_picture": [
-     36,
-     23
-    ]
-   },
-   "portals": {
-    "N24": {
-     "length": 4,
-     "link": "auto",
-     "route": [
-      [
-       7.5,
-       0.0
-      ],
-      [
-       7.5,
-       -1.0
-      ]
-     ],
-     "route_direct": false,
-     "side": "N",
-     "start": 24,
-     "to": [
-      "house_library",
-      "S24"
-     ],
-     "world": [
-      2,
-      3
-     ]
-    },
-    "S24": {
-     "length": 4,
-     "link": "auto",
-     "route": [
-      [
-       7.5,
-       3.0
-      ],
-      [
-       7.5,
-       4.0
-      ]
-     ],
-     "route_direct": false,
-     "side": "S",
-     "start": 24,
-     "to": [
-      "house_hall",
-      "N24"
-     ],
-     "world": [
-      2,
-      3
-     ]
-    }
-   },
-   "pos": [
-    5,
-    0
-   ],
-   "scene": "res://scenes/rooms/house_gallery.tscn",
-   "size": [
-    4,
-    3
-   ],
-   "tiles": [
-    40,
-    34
-   ],
-   "zone": "house"
-  },
   "house_hall": {
    "breakables": {
     "portrait": [
@@ -196,7 +121,7 @@
      "side": "N",
      "start": 24,
      "to": [
-      "house_gallery",
+      "house_landing",
       "S24"
      ],
      "world": [
@@ -396,18 +321,18 @@
      "route": [
       [
        7.5,
-       -5.0
+       3.0
       ],
       [
        7.5,
-       -4.0
+       4.0
       ]
      ],
      "route_direct": false,
      "side": "S",
      "start": 24,
      "to": [
-      "house_library",
+      "house_hall",
       "N24"
      ],
      "world": [
@@ -418,84 +343,9 @@
    },
    "pos": [
     5,
-    -8
+    0
    ],
    "scene": "res://scenes/rooms/house_landing.tscn",
-   "size": [
-    4,
-    3
-   ],
-   "tiles": [
-    40,
-    34
-   ],
-   "zone": "house"
-  },
-  "house_library": {
-   "name": "Library",
-   "objects": {
-    "atlas": [
-     8,
-     24
-    ]
-   },
-   "portals": {
-    "N24": {
-     "length": 4,
-     "link": "auto",
-     "route": [
-      [
-       7.5,
-       -4.0
-      ],
-      [
-       7.5,
-       -5.0
-      ]
-     ],
-     "route_direct": false,
-     "side": "N",
-     "start": 24,
-     "to": [
-      "house_landing",
-      "S24"
-     ],
-     "world": [
-      2,
-      3
-     ]
-    },
-    "S24": {
-     "length": 4,
-     "link": "auto",
-     "route": [
-      [
-       7.5,
-       -1.0
-      ],
-      [
-       7.5,
-       0.0
-      ]
-     ],
-     "route_direct": false,
-     "side": "S",
-     "start": 24,
-     "to": [
-      "house_gallery",
-      "N24"
-     ],
-     "world": [
-      2,
-      3
-     ]
-    }
-   },
-   "pos": [
-    5,
-    -4
-   ],
-   "scene": "res://scenes/rooms/house_library.tscn",
    "size": [
     4,
     3

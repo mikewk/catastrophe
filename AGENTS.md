@@ -15,6 +15,3 @@ and commit project.godot with web/. Documentation-only changes need no build.
 For deployment verification, confirm the GitHub Actions deploy workflow for
 the pushed commit completed successfully. Do not fetch or verify the deployed
 web copy. Local export testing is fine.
-
-Read docs/design/campaign.md and docs/design/introduction.md for the story.
-The tools default to the story. Use --world test for the test world.

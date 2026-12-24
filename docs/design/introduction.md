@@ -64,17 +64,6 @@ middle of that starts again at Crumbs; vases already broken still count.
 
 The `intro` test checks a single jump doesn't reach the ledges.
 
-## The climb to the landing
-
-From the hall the cat climbs through the portrait gallery and the library
-before reaching the landing. Each adds 40 × 34 tiles. The seven house maps
-total 8,220 tiles, up from 5,500 in the five-room layout, including walls
-and gated ledges. Both routes work with single jumps. A ladder in the
-library gives a second way up. An old picture and an atlas hint at the park.
-
-The owner walks using a twelve-frame stride keyed to distance. The reach,
-bend and lift use game time. Rebuild the sheet with tools/art/breakable_art.py.
-
 ## Biscuit
 
 Friendly, sleepy, and better at getting a cat thrown out than an old dog should
