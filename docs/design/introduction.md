@@ -1,7 +1,7 @@
 # The introduction
 
 New Game, up to the cat being thrown out of the house. Its files are the
-story's: `data/quests.json`, `data/npcs/biscuit.json`, the `house_*` rooms and
+story's: `data/quests.json`, `data/npcs/biscuit.json`, `data/npcs/small_one.json`, the `house_*` rooms and
 `alley_yard`.
 
 ## What happens
@@ -27,6 +27,21 @@ the way out but wants something first.
 | The green vase | The landing, up the hall's shelves, in the linen cupboard | Cat beds (one's on the way), dropping through, scratching things over |
 | The blue vase | The nursery, along from the landing's upper floor, right at the top | A longer climb |
 | The urn | The long gallery, through the kitchen and the dining room | Pounce: through the tea chests in the old serving shaft, then onto the urn |
+
+**Baby Talk** (`baby_talk`) is on the side, whenever the cat gets to the nursery.
+The Small One, a toddler in her best red dress, has lost three squashy toys.
+Nobody but the cat understands her: each line of baby talk has what it means
+under it. Her clues are where they went:
+
+| Toy | Where | She says |
+| --- | --- | --- |
+| The bear | The landing's linen cupboard | He was sleepy, and got in with the clean sheets |
+| The duck | The kitchen sink | It wanted a bath, down where the pans are |
+| The penguin | The study, by the goldfish | He went to see the fish, and all the books |
+
+They aren't there till she's asked (`when` on the items), and she'll take them one
+at a time or all together. With all three she's drawn holding them, and the cat gets one more heart.
+It can be left undone: then it waits for the House to open again, in Act 3.
 
 Biscuit has a hint every time he's asked, for the first of green, blue and urn
 that's still standing (`hint_blue`, `hint_green`, `hint_urn`).
@@ -68,6 +83,7 @@ them.
   back by itself, so nobody can be stuck.
 - Lessons are in the rooms, not pop-ups, and go once they've been learned.
 - The owner is legs, slippers, a sleeve and a voice. Never a face, never a name.
+  The Small One has a face, and no name but what the cat calls her.
 
 ## Shut, for now
 

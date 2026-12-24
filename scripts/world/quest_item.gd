@@ -6,6 +6,9 @@ extends Area2D
 ## upgrade) does so at once, with a banner; the rest go in the cat's bag, in
 ## the journal.
 ##
+## One with a `when` isn't there till that's so (Quests.fits): it turns up
+## then, even with the cat in the room.
+##
 ## Placed by a room's decor file: `item <id> x y`.
 
 const LIGHT := Color(1.0, 0.92, 0.65)
@@ -14,6 +17,8 @@ const LIGHT := Color(1.0, 0.92, 0.65)
 
 var _time := 0.0
 var _taken := false
+## Whether it's in the room yet.
+var here := true
 var _icon: Sprite2D
 var _glow: Sprite2D
 
@@ -43,6 +48,28 @@ func _ready() -> void:
 	collision_mask = 4  # the cat
 	monitorable = false
 	body_entered.connect(_on_body_entered)
+	if not QuestData.item(item_id).get("when", {}).is_empty():
+		Quests.changed.connect(_look_again)
+		here = _is_time()
+		visible = here
+		monitoring = here
+
+
+func _is_time() -> bool:
+	return Quests.fits(QuestData.item(item_id).get("when", {}))
+
+
+## Something's changed: it may be time for it (or, a quest forgotten by the
+## debug controls, not time after all).
+func _look_again() -> void:
+	if _taken or here == _is_time():
+		return
+	here = not here
+	visible = here
+	set_deferred(&"monitoring", here)
+	if here:
+		modulate.a = 0.0
+		create_tween().tween_property(self, ^"modulate:a", 1.0, 0.5)
 
 
 ## The world flag that says it's been picked up.
@@ -63,7 +90,7 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if _taken or not body is Player:
+	if _taken or not here or not body is Player:
 		return
 	_taken = true
 	GameState.set_world_flag(flag())

@@ -4548,6 +4548,7 @@ func _intro_checks() -> void:
 	await _tap_action(&"nav_ok")
 	await _frames(6)
 	_check(exits.size() == 1 and not get_tree().paused, "or it's back to the title")
+	await _small_one_checks()
 	# What's not to be got at yet, with the cat as it is.
 	GameState.new_game()
 	var early := []
@@ -4585,6 +4586,114 @@ func _intro_checks() -> void:
 	WorldData.use(WorldData.TEST)
 	QuestData.use()
 	GameState.new_game()
+
+
+## The Small One, in the nursery: baby talk, and her three toys.
+func _small_one_checks() -> void:
+	var hud: Hud = game.hud
+	GameState.new_game()
+	hud.quest_banner.forget()
+	hud.notes.clear()
+	var places := {"SquashyBear": "house_landing", "SquashyDuck": "house_kitchen", "SquashyPenguin": "house_study"}
+	var toy := func(id: String) -> QuestItem: return game.current_room.find_child("Item%s_*" % id, true, false) as QuestItem
+	# Not there till she's asked, even walked right through.
+	var early := []
+	for id: String in places:
+		game.load_room(load(WorldData.room(places[id]).scene))
+		await _frames(4)
+		var it: QuestItem = toy.call(id)
+		player.place_at(it.global_position)
+		await _frames(12)
+		if it.visible or it.here or Quests.items.has(id.to_snake_case()):
+			early.append(id)
+	_check(early.is_empty() and Quests.state("baby_talk") == Quests.AVAILABLE, "her toys aren't about before she's asked for them %s" % str(early))
+	game.load_room(load(WorldData.room("house_nursery").scene))
+	player.place_at(Vector2(4, 33) * TILE)
+	await _frames(20)
+	var kid := _npc("small_one")
+	_check(kid.mark_kind() == "offer" and kid.here, "the Small One's in the nursery, with something to say")
+	await _tap(&"attack")
+	await _walk_to(7.2)
+	await _frames(12)
+	await _tap(&"move_up")
+	await _frames(4)
+	var box := hud.dialogue
+	_check(box.showing and box.text() == "Kih-kah! Kih-kah! (It's the cat! It's the cat!)" and box._said[0] == 1, "it's baby talk, with what it means under it (%s)" % box.text())
+	await _talk_through([0, 1])
+	_check(Quests.state("baby_talk") == Quests.AVAILABLE, "a cat can say no")
+	await _frames(20)
+	await _talk_through([0])
+	_check(Quests.state("baby_talk") == Quests.ACTIVE and kid.mark_kind() == "", "or go and look for them")
+	await _frames(20)
+	var said := await _talk_through()
+	_check(said.size() == 3 and said[1].contains("where the pans are"), "she says again where they went %s" % str(said))
+	# One that's in the room as it's asked for turns up there and then.
+	var asked: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
+	GameState.new_game()
+	game.load_room(load(WorldData.room("house_kitchen").scene))
+	player.place_at(Vector2(4, 22) * TILE)
+	await _frames(6)
+	var duck: QuestItem = toy.call("SquashyDuck")
+	var hidden := not duck.visible
+	Quests.start("baby_talk")
+	await _frames(40)
+	_check(hidden and duck.visible and duck.modulate.a > 0.95, "one turns up if the cat's there as she asks")
+	GameState.restore(asked)
+	# Each by a jump at most.
+	hud.notes.clear()
+	game.load_room(load(WorldData.room("house_kitchen").scene))
+	player.place_at(Vector2(8.6, 22) * TILE)
+	await _frames(20)
+	await _leap_to(11.4, 19)
+	_check(Quests.items.has("squashy_duck") and hud.notes.current() == "Found: The squashy duck (1 of 3)", "the duck's in the sink (%s)" % hud.notes.current())
+	game.load_room(load(WorldData.room("house_study").scene))
+	player.place_at(Vector2(28.6, 22) * TILE)
+	await _frames(20)
+	await _leap_to(31.4, 19)
+	_check(Quests.items.has("squashy_penguin"), "the penguin's with the goldfish")
+	# She'll have them as they come.
+	game.load_room(load(WorldData.room("house_nursery").scene))
+	player.place_at(Vector2(7.2, 33) * TILE)
+	await _frames(20)
+	kid = _npc("small_one")
+	_check(kid.mark_kind() == "part" and kid._art() == "small_one", "she can be given two of them, and has none yet")
+	await _talk_through()
+	await _frames(20)
+	await _talk_through()
+	_check(Quests.is_objective_done("baby_talk", "duck") and Quests.is_objective_done("baby_talk", "penguin") and Quests.items.is_empty(), "given, they're out of the bag")
+	game.load_room(load(WorldData.room("house_landing").scene))
+	player.place_at(Vector2(11.0, 15) * TILE)
+	await _frames(20)
+	Input.action_press(&"move_down")
+	await _tap(&"jump")
+	Input.action_release(&"move_down")
+	await _until(player.is_on_floor, 90)
+	await _walk_to(8.4)
+	_check(Quests.items.has("squashy_bear"), "the bear's in the clean sheets")
+	game.load_room(load(WorldData.room("house_nursery").scene))
+	player.place_at(Vector2(7.2, 33) * TILE)
+	await _frames(20)
+	kid = _npc("small_one")
+	await _talk_through()
+	_check(Quests.state("baby_talk") == Quests.READY and kid.mark_kind() == "ready" and kid._art() == "small_one_toys", "with all three, she's holding them")
+	var hearts := GameState.max_hearts
+	await _frames(20)
+	said = await _talk_through()
+	_check(await _close_banner() and Quests.state("baby_talk") == Quests.DONE and GameState.max_hearts == hearts + 1, "and the cat's the best one: one more heart %s" % str(said))
+	Quests.break_thing("blue_vase")
+	_check(Talks.pick("small_one").id == "crash", "she saw what happened to the vase")
+	# Everything she says fits a bubble.
+	var long := []
+	var todo: Array = []
+	for talk: Dictionary in QuestData.npc("small_one").talks:
+		todo.append_array(talk.lines + talk.get("again", []) + talk.get("accept", {}).get("then", []) + talk.get("decline", {}).get("then", []))
+	while not todo.is_empty():
+		var line: Dictionary = todo.pop_back()
+		for reply: Dictionary in line.get("replies", []):
+			todo.append_array(reply.then)
+		if line.has("means") and DialogueBox.paginate(line.text)[0].size() + DialogueBox.paginate("(%s)" % line.means)[0].size() > DialogueBox.MAX_LINES:
+			long.append(line.text)
+	_check(long.is_empty(), "what she means always fits under what she says %s" % str(long))
 
 
 func _breakable(id: String) -> Breakable:

@@ -7,6 +7,9 @@ extends Control
 ## bubble of its own, the NPC's line kept above it. A quest's offer ends with
 ## a choice of taking it or "not now".
 ##
+## A line can have what it `means` under it, in another colour: baby talk,
+## say, that the cat follows perfectly well.
+##
 ## The cat can talk to itself too (`think`), with nobody else there.
 ##
 ## Someone who doesn't understand the cat ("understands": false, people)
@@ -18,6 +21,7 @@ signal finished
 const FONT := preload("res://assets/fonts/PressStart2P.ttf")
 const CREAM := Color("fbf4e2")
 const INK := Color("33283a")
+const MEANING := Color("7a4f9a")
 const NAME_TAG := Color("33283a")
 const HEAD_BACK := {"cat": Color("e6d2b0"), "mouse": Color("d9dcb8"), "dog": Color("cfd8c4"), "human": Color("e0c4c8"), "spirit": Color("4a6c92")}
 const HEAD := 24.0
@@ -51,6 +55,8 @@ var list: ReplyList
 var speaker := "npc"
 var mood := "plain"
 var _pages: Array[PackedStringArray] = []
+## How many lines of each page are what was said; any more are what it means.
+var _said: Array[int] = []
 var _page := 0
 var _typed := 0.0
 var _hold := 0.0
@@ -123,14 +129,23 @@ func _next() -> void:
 	elif beat.has("offer"):
 		_choose([talk.accept, talk.decline])
 	else:
-		_say(beat.get("who", "npc"), beat.text, beat.get("mood", "plain"))
+		_say(beat.get("who", "npc"), beat.text, beat.get("mood", "plain"), beat.get("means", ""))
 
 
-func _say(who: String, text: String, how: String) -> void:
+func _say(who: String, text: String, how: String, means := "") -> void:
 	phase = Phase.SAYING
 	speaker = who
 	mood = how
 	_pages = paginate(text)
+	_said.assign(_pages.map(func(page: PackedStringArray) -> int: return page.size()))
+	if means != "":
+		var meaning := paginate("(%s)" % means)
+		if meaning.size() == 1 and _pages[-1].size() + meaning[0].size() <= MAX_LINES:
+			_pages[-1].append_array(meaning[0])
+		else:
+			_pages.append_array(meaning)
+			for page in meaning:
+				_said.append(0)
 	_page = 0
 	_typed = 0.0
 	_hold = 0.0
@@ -163,7 +178,7 @@ static func _put_line(pages: Array[PackedStringArray], line: String) -> void:
 func _choose(replies: Array) -> void:
 	phase = Phase.CHOOSING
 	if speaker == "npc" and not _pages.is_empty():
-		_asked = [_pages[_page], mood]
+		_asked = [_pages[_page], mood, _said[_page]]
 	speaker = "cat"
 	mood = "plain"
 	_choices = replies
@@ -365,13 +380,13 @@ func _draw() -> void:
 		return
 	if phase == Phase.CHOOSING:
 		if not _asked.is_empty():
-			_draw_line(line_rect(), "npc", _asked[1], _asked[0], 99999, false)
+			_draw_line(line_rect(), "npc", _asked[1], _asked[0], _asked[2], 99999, false)
 		var r := choices_rect()
 		_draw_bubble(r, "cat")
 		_draw_head(r, "cat", "plain", false)
 		return
 	var box := line_rect()
-	_draw_line(box, speaker, mood, _pages[_page], int(_typed), true)
+	_draw_line(box, speaker, mood, _pages[_page], _said[_page], int(_typed), true)
 	if is_typed() and fmod(_time, 0.8) < 0.5:
 		# A little arrow: there's more, or that's all.
 		var at := box.end - Vector2(11.0, 9.0)
@@ -379,13 +394,15 @@ func _draw() -> void:
 			draw_rect(Rect2(at + Vector2(i, i), Vector2(6.0 - 2.0 * i, 1.0)), INK)
 
 
-func _draw_line(box: Rect2, who: String, how: String, lines: PackedStringArray, letters: int, live: bool) -> void:
+func _draw_line(box: Rect2, who: String, how: String, lines: PackedStringArray, said: int, letters: int, live: bool) -> void:
 	_draw_bubble(box, who, live)
 	_draw_head(box, who, how, live and not is_typed() and _hold <= 0.0)
 	var x := box.position.x + PAD * 2.0 + HEAD * HEAD_SCALE
 	var y := box.position.y + roundf((box.size.y - lines.size() * LINE) / 2.0) + 10.0
-	for line in lines:
-		draw_string(FONT, Vector2(x, y), line.left(maxi(letters, 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, INK if live else Color(INK, 0.75))
+	for i in lines.size():
+		var line := lines[i]
+		var colour := INK if i < said else MEANING
+		draw_string(FONT, Vector2(x, y), line.left(maxi(letters, 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, colour if live else Color(colour, 0.75))
 		letters -= line.length()
 		y += LINE
 

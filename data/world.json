@@ -728,6 +728,12 @@
     ]
    },
    "name": "Nursery",
+   "npcs": {
+    "small_one": [
+     8,
+     32
+    ]
+   },
    "objects": {
     "blocks": [
      27,

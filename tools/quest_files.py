@@ -401,6 +401,7 @@ def references(model):
         yield from _reward_refs(q.get("bonus"), name + ", bonus")
     for id, item in data.get("items", {}).items():
         yield from _reward_refs(item.get("gives"), "Item: %s, what it gives" % (item.get("name") or id))
+        yield from _when_refs(item.get("when"), "Item: %s, when it's there" % (item.get("name") or id))
     for table, kind in (("items", "item"), ("equipment", "equipment")):
         for id, item in data.get(table, {}).items():
             if item.get("icon"):
@@ -409,6 +410,7 @@ def references(model):
         who = npc.get("name") or id
         if npc.get("look"):
             yield Ref("npc", npc["look"], "%s borrows their look" % who, _set(npc, "look"))
+        yield from _when_refs((npc.get("later") or {}).get("when"), "When %s looks different" % who)
         for p in _dicts(npc.get("places")):
             yield Ref("room", p.get("room"), "Where %s lives" % who, _set(p, "room"))
             yield from _when_refs(p.get("when"), "Where %s lives" % who)
@@ -517,10 +519,10 @@ ORDER = {
     "step": ["id", "objectives"],
     "objective": ["id", "type", "either", "item", "creature", "rank", "foe", "spot", "breakable", "what", "room", "zone", "object", "flag", "count", "with", "npc", "text", "optional", "hint"],
     "reward": ["type", "id", "door", "flag", "room", "zone", "closed", "amount", "count", "text", "of"],
-    "npc": ["name", "draft", "kind", "look", "understands", "sprite", "places", "scratched", "talks"],
+    "npc": ["name", "draft", "kind", "look", "understands", "sprite", "later", "places", "scratched", "talks"],
     "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "last", "lines", "again", "accept", "decline"],
     "thing": ["name", "slot", "icon", "art", "about", "creature", "size", "prompt", "effect", "says", "locked", "with", "sturdy", "early", "solid", "shout", "gives", "text", "when"],
-    "line": ["who", "text", "mood", "replies", "then"],
+    "line": ["who", "text", "means", "mood", "replies", "then"],
     "place": ["when", "room"],
 }
 # A list of short things stays on one line up to this long.
@@ -638,12 +640,12 @@ def tidy(model):
                 prune(o, ["optional", "hint", "either", "room", "zone", "rank", "with"])
     for table in ("items", "equipment"):
         for item in model["data"].get(table, {}).values():
-            prune(item, ["gives", "icon"])
+            prune(item, ["gives", "icon", "when"])
     for table in ("breakables", "lessons"):
         for thing in model["data"].get(table, {}).values():
             prune(thing, ["when", "early"])
     for npc in model["npcs"].values():
-        prune(npc, ["draft", "look", "scratched"])
+        prune(npc, ["draft", "look", "scratched", "later"])
         if npc.get("understands") is True:
             del npc["understands"]
         for p in _dicts(npc.get("places")):
@@ -653,7 +655,7 @@ def tidy(model):
             for line in _all_lines(t):
                 if line.get("mood") == "plain":
                     del line["mood"]
-                prune(line, ["mood"])
+                prune(line, ["mood", "means"])
                 if line.get("who") == "npc":
                     del line["who"]
     model["placed"] = {r: t for r, t in model["placed"].items() if t}

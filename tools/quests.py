@@ -392,7 +392,9 @@ class Checker:
                 self.bad(where, "a line is empty")
             if line.get("mood", "plain") not in MOODS:
                 self.bad(where, "unknown mood %r" % line["mood"])
-            self.letters(where, line.get("text", ""))
+            self.letters(where, line.get("text", "") + line.get("means", ""))
+            if line.get("means") and line.get("who") == "cat":
+                self.bad(where, "what a line means is for what others say, not the cat")
 
     def letters(self, where, text):
         for ch in sorted(set(str(text))):
@@ -435,6 +437,12 @@ class Checker:
             self.bad(id, "needs small talk with no conditions, so there's always something to say")
         self.picture(id, npc.get("look", id), "")
         self.picture(id, npc.get("look", id), "_head")
+        if npc.get("later"):
+            self.when(id, npc["later"].get("when", {}))
+            if npc["later"].get("art") and npc["later"].get("when"):
+                self.picture(id, npc["later"]["art"], "")
+            else:
+                self.bad(id, "`later` needs its `art`, and `when` it's drawn that way")
 
     def talk(self, id, t, ids):
         where = "%s/%s" % (id, t.get("id"))
@@ -531,6 +539,7 @@ class Checker:
                 if kind == "equipment" and item.get("slot") not in SLOTS:
                     self.bad(id, "its slot is one of %s" % ", ".join(SLOTS))
                 self.picture(id, "icons/" + item.get("icon", id), "")
+                self.when(id, item.get("when", {}))
         for id, f in self.section("foes").items():
             self.scope = ("foe", id, "")
             if not f.get("name"):
@@ -666,6 +675,10 @@ def selftest():
     expect("a spot in no room", "isn't in any room", lambda m: (objective(type="spot", spot="shelf")(m), m["placed"]["one"].pop(-3)))
     expect("a breakable there isn't", "no breakable called", objective(type="break", breakable="vaze"))
     expect("a breakable waiting for what isn't", "no quest called", lambda m: m["data"]["breakables"]["vase"].update({"when": {"quest": {"fetsh": "done"}}}))
+    expect("an item waiting for what isn't", "no quest called", lambda m: m["data"]["items"]["yarn"].update({"when": {"quest": {"fetsh": "begun"}}}))
+    expect("someone drawn differently, but not when", "`later` needs", lambda m: m["npcs"]["ann"].update({"later": {"art": "bo"}}))
+    expect("someone drawn differently when nothing's so", "no quest called", lambda m: m["npcs"]["ann"].update({"later": {"art": "bo", "when": {"quest": {"fetsh": "done"}}}}))
+    expect("what the cat means", "not the cat", lambda m: m["npcs"]["ann"]["talks"][-1].update({"lines": [{"who": "cat", "text": "Mew.", "means": "Hello."}]}))
     expect("a picture there isn't", "no move called", lambda m: m["data"]["breakables"]["vase"].update({"with": "bite"}))
     expect("a control there isn't", "no control called", lambda m: m["data"]["lessons"]["hop"].update(text="{leap}: jump"))
     expect("a rest with no bed", "no bed to rest in", objective(type="use", flag="rested:two"))

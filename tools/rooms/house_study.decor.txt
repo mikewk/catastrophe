@@ -16,6 +16,7 @@ Globe 26 21
 object globe 26 21 24
 FishBowl 31 21
 object fish_bowl 31 21 32
+item squashy_penguin 31 18
 GrandfatherClock 35 21
 object study_clock 35 21 28
 Bookcase 11 21

@@ -9,6 +9,9 @@ extends Interactable
 ## decor file); its data says which it's in as the story goes on. It's gone
 ## from a room only when that's next entered, but may turn up while the cat's
 ## there (fading in).
+##
+## Its picture can change with the story too (`later`: another sheet, laid
+## out the same, and when): someone who's been given something holds it.
 
 signal talk_wanted(npc: Npc)
 
@@ -54,7 +57,6 @@ func _ready() -> void:
 	var look: Dictionary = _info.get("sprite", {"cell": [32, 32], "scale": 1})
 	var s: float = look.scale
 	_sprite = Sprite2D.new()
-	_sprite.texture = load(SHEET % QuestData.look(npc_id))
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.region_enabled = true
 	_sprite.scale = Vector2.ONE * s
@@ -110,8 +112,15 @@ func _show_here() -> void:
 	_hurtbox.set_deferred(&"monitorable", here)
 
 
+## The sheet it's drawn with now.
+func _art() -> String:
+	var later: Dictionary = _info.get("later", {})
+	return later.art if later.has("art") and Quests.fits(later.get("when", {})) else QuestData.look(npc_id)
+
+
 ## Something's changed: it may turn up, or have something new to say.
 func _look_again() -> void:
+	_sprite.texture = load(SHEET % _art())
 	if not here and is_inside_tree() and _belongs():
 		here = true
 		_show_here()

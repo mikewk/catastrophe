@@ -108,6 +108,9 @@ half way, it's asked again (`Quests.owed`). Only quests give choices, not items.
 A `world` change can't be undone by a quest, and only valves and cracked floors
 in the world's rooms can be chosen.
 
+An item can have a `when`: it isn't in its room till that's so, and turns up then
+even with the cat there (things that aren't about until a quest asks for them).
+
 An item can have `gives`, a list of rewards: it's an upgrade then, taken on the
 spot.
 
@@ -154,11 +157,15 @@ Heard before, a conversation is cut to its `again`.
 
 A conversation's `lines` are `{"text", "mood"}` (`plain`, `happy` or `cross`),
 `{"who": "cat", "text"}`, or `{"replies": [{"text", "then": [lines]}, ...]}`,
-2 to 4 of them, 26 letters at most. Replies change what's said, never the quest.
+2 to 4 of them, 26 letters at most. A line of theirs can have what it `means`,
+shown under it in purple, in brackets: baby talk the cat follows perfectly well. Replies change what's said, never the quest.
 An offer has an `accept` and a `decline`, written the same way.
 
 `"understands": false` (people): the reply says what the cat means, then it only
 meows, and they answer what they think they heard.
+
+An NPC's picture can change: `"later": {"art": "<sheet>", "when": {...}}`, a sheet
+laid out like its own (the Small One, holding her toys).
 
 A new NPC can borrow another's art with `"look": "<id>"` until it has its own,
 and an item or piece of equipment another's picture with `"icon": "<id>"`.

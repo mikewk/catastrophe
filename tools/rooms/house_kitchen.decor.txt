@@ -13,6 +13,7 @@ Chair 4 21
 item cream 2 21
 Sink 11 21
 object sink 11 21 40
+item squashy_duck 11 18
 WallClock 11 9
 Pendant 5 3 0 4
 Pendant 18 3 0 4

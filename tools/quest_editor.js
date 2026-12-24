@@ -534,6 +534,10 @@ function drawCharacters(p) {
     h("div", { class: "line" }, h("div", { class: "grow" }, field("Name", text(n, "name", { label: "Name", live: () => retitle(n.name || id) }))),
       h("div", { class: "grow" }, field("Kind", choose(n.kind, C.lists.npcKinds.map(k => [k, k]), v => { n.kind = v; changed(true); }, "Kind"))),
       h("div", { class: "grow" }, field("Drawn as", choose(look(id), looks.filter(l => l === id || l in M.npcs).map(l => [l, l === id ? "Itself" : "Borrows " + nameOf("npc", l) + "'s look"]), v => { if (v === id) delete n.look; else n.look = v; changed(true); }, "Drawn as")))),
+    h("div", { class: "cap" }, "Drawn differently (another picture, laid out the same)"),
+    choose((n.later || {}).art || "", [["", "Never"]].concat(C.lists.art.filter(a => !a.includes("/") && !/_head$|^mark_|^door$/.test(a) && a !== id).map(a => [a, a.replace(/_/g, " ")])),
+      v => { if (v) n.later = { art: v, when: (n.later || {}).when || {} }; else delete n.later; changed(true); }, "Drawn differently"),
+    n.later ? conditions(n.later, "when", "Say when.") : null,
     tick("Understands the cat (if not, it hears a meow)", n.understands !== false, on => { if (on) delete n.understands; else n.understands = false; changed(true); }),
     h("h2", {}, "Where they live"), h("div", { class: "note" }, "The first of these whose conditions are so. They move when the cat next comes into a room."),
     n.places.map((pl, i) => {
@@ -605,9 +609,10 @@ function linesEditor(list, whenEmpty, alone) {
       l.replies.map((r, n) => replyEditor(r, "Reply " + (n + 1), l.replies.length > 2 ? () => { l.replies.splice(n, 1); changed(true); } : null)),
       l.replies.length < 4 ? button("+ Add a reply", () => { l.replies.push({ text: "", then: [{ text: "" }] }); changed(true); }) : null);
     return h("div", { class: "line", style: "align-items:flex-start;flex-wrap:nowrap" },
-      h("div", { style: "width:112px;flex:none" }, alone ? null : choose(l.who || "npc", [["npc", "They say"], ["cat", "The cat says"]], v => { if (v === "cat") l.who = v; else delete l.who; changed(true); }, "Who speaks"),
+      h("div", { style: "width:112px;flex:none" }, alone ? null : choose(l.who || "npc", [["npc", "They say"], ["cat", "The cat says"]], v => { if (v === "cat") { l.who = v; delete l.means; } else delete l.who; changed(true); }, "Who speaks"),
         h("div", { style: "height:4px" }), choose(l.mood || "plain", C.lists.moods.map(m => [m, m]), v => { if (v === "plain") delete l.mood; else l.mood = v; changed(true); }, "Mood")),
-      h("div", { style: "flex:1" }, text(l, "text", { long: true, count: fits, live, label: "Line" })), h("div", { style: "flex:none" }, arrows(list, i), " ", button("Remove", cut, "small plain")));
+      h("div", { style: "flex:1" }, text(l, "text", { long: true, count: fits, live, label: "Line" }),
+        alone || l.who === "cat" ? null : text(l, "means", { optional: true, live, label: "What it means", hint: "What it means, if it isn't in plain words (baby talk)" })), h("div", { style: "flex:none" }, arrows(list, i), " ", button("Remove", cut, "small plain")));
   }), h("div", { class: "line" }, button("+ Line", () => { list.push({ text: "" }); changed(true); }), alone ? null : button("+ Replies to pick from", () => {
     list.push({ replies: [{ text: "", then: [{ text: "" }] }, { text: "", then: [{ text: "" }] }] }); changed(true); })));
 }
@@ -639,7 +644,9 @@ function play(box, npc, t, lines, end) {
     if (!queue.length) { end(accepted); return; }
     const beat = queue.shift();
     if (beat.replies || beat.offer) return pickReply(beat.offer ? [t.accept || {}, t.decline || {}] : beat.replies, !!beat.offer);
-    say(beat, pages(beat.text || "..."), 0);
+    const said = pages(beat.text || "..."), means = beat.means ? pages("(" + beat.means + ")") : [];
+    if (means.length === 1 && said[said.length - 1].length + means[0].length <= 4) said[said.length - 1].push(...means[0]); else said.push(...means);
+    say(beat, said, 0);
   };
   const say = (beat, all, n) => {
     const cat = beat.who === "cat", b = cat ? bubble("", "sam", "cat", beat.mood) : bubble(who.name || npc, look(npc), who.kind, beat.mood);
@@ -701,7 +708,8 @@ function drawThings(p) {
           cell("Picture", choose(x.icon || id, icons.map(i => [i, i === id ? "Its own" : i]), v => { if (v === id) delete x.icon; else x.icon = v; changed(true); }, "Picture")),
           kind === "equipment" ? cell("Slot", choose(x.slot, C.lists.slots.map(s => [s, s]), v => { x.slot = v; changed(true); }, "Slot")) : null);
         row(cell("What the bag says about it", text(x, "about", { long: true, label: "About" })));
-        if (kind === "item") bits.push(h("div", { class: "cap" }, "Gives, as it's picked up (an upgrade rather than something to carry)"), rewards(x, "gives"));
+        if (kind === "item") bits.push(h("div", { class: "cap" }, "Gives, as it's picked up (an upgrade rather than something to carry)"), rewards(x, "gives"),
+          h("div", { class: "cap" }, "Lies in its room only when"), conditions(x, "when", "From the start."));
       }
       if (kind === "foe") row(cell("Name", text(x, "name", { label: "Name" })), cell("Creature", choose(x.creature, C.lists.creatures.map(c => [c, nameOf("creature", c)]), v => {
         x.creature = v; for (const a of whereIs("foe", id)) a.t.creature = v; changed(true); }, "Creature")), cell("Size", choose(String(x.size || 1), [["1", "Normal"], ["2", "Twice as big"], ["3", "Three times"]], v => { x.size = +v; changed(true); }, "Size")));

@@ -1,0 +1,100 @@
+{
+	"name": "The Small One",
+	"kind": "human",
+	"sprite": {"cell": [40, 60], "scale": 1, "idle": [8, 4], "talk": [4, 7], "react": [4, 7]},
+	"later": {"art": "small_one_toys", "when": {"any": [{"quest": {"baby_talk": "ready"}}, {"quest": {"baby_talk": "done"}}]}},
+	"places": [{"room": "house_nursery"}],
+	"scratched": ["Hee hee!", "Gen! Gen!", "Kih-kah!"],
+	"talks": [
+		{
+			"id": "offer_friends",
+			"offer": "baby_talk",
+			"lines": [
+				{"text": "Kih-kah! Kih-kah!", "means": "It's the cat! It's the cat!", "mood": "happy"},
+				{"who": "cat", "text": "At last. Somebody in this house who talks sense."},
+				{"text": "Buh-buh. Dah-dah. Peh-peh. Aw gah.", "means": "Bear, Duck and Pen-pen have all gone away.", "mood": "cross"},
+				{"replies": [
+					{"text": "Did you throw them?", "then": [{"text": "Weeee! Bap.", "means": "Yes. It was very good.", "mood": "happy"}]},
+					{"text": "Gone where?", "then": [{"text": "Buh-buh nigh-nigh. Dah-dah spish-spash.", "means": "They had things to do."}]}
+				]},
+				{"text": "Kih-kah go? Peeeze?", "means": "Will you fetch them? You're good at stairs."}
+			],
+			"again": [{"text": "Buh-buh? Dah-dah? Peh-peh?", "means": "Have you seen my friends yet?", "mood": "cross"}],
+			"accept": {"text": "I'll find them.", "then": [{"text": "Buh-buh nigh-nigh. Shhh.", "means": "Bear was sleepy. He got in with the clean sheets."}, {"text": "Dah-dah spish-spash!", "means": "Duck wanted a bath. It's down where the pans are.", "mood": "happy"}, {"text": "Peh-peh fiffy! Buh, buh, buh.", "means": "Pen-pen went to see the fish, and all the books."}]},
+			"decline": {"text": "Cats don't fetch.", "then": [{"text": "Goggy fets.", "means": "The dog fetches."}, {"who": "cat", "text": "The dog hasn't fetched anything since you were born."}]}
+		},
+		{
+			"id": "has_bear",
+			"objective": "baby_talk/bear",
+			"lines": [
+				{"who": "cat", "text": "One bear. He'd tucked himself in."},
+				{"text": "Buh-buh! Mwah! Mwah!", "means": "Bear! He's all warm. Did you keep him warm?", "mood": "happy"},
+				{"who": "cat", "text": "I may have lain on him. Briefly."}
+			]
+		},
+		{
+			"id": "has_duck",
+			"objective": "baby_talk/duck",
+			"lines": [
+				{"who": "cat", "text": "Your duck. I've had worse in my mouth."},
+				{"text": "Dah-dah weh! Hee hee!", "means": "Duck's all wet!", "mood": "happy"},
+				{"who": "cat", "text": "So am I. We needn't go on about it."}
+			]
+		},
+		{
+			"id": "has_penguin",
+			"objective": "baby_talk/penguin",
+			"lines": [
+				{"who": "cat", "text": "The penguin. He and the fish weren't speaking."},
+				{"text": "Peh-peh! Fiffy bye-bye?", "means": "Pen-pen! Did you say goodbye to the fish?", "mood": "happy"},
+				{"who": "cat", "text": "I told him I'd be back."}
+			]
+		},
+		{
+			"id": "all_friends",
+			"hand_in": "baby_talk",
+			"lines": [
+				{"text": "Buh-buh. Dah-dah. Peh-peh. Kih-kah!", "means": "Bear, Duck, Pen-pen, Cat. That's everybody.", "mood": "happy"},
+				{"who": "cat", "text": "I'm not one of the toys."},
+				{"text": "Kih-kah mwah!", "means": "You're the best one.", "mood": "happy"},
+				{"who": "cat", "text": "..."},
+				{"who": "cat", "text": "If you tell the dog, I'll deny it."}
+			]
+		},
+		{
+			"id": "where",
+			"during": "baby_talk",
+			"lines": [
+				{"text": "Buh-buh nigh-nigh. Shhh.", "means": "Bear's having a sleep, in with the clean sheets."},
+				{"text": "Dah-dah spish-spash!", "means": "Duck's having a bath, down where the pans are."},
+				{"text": "Peh-peh fiffy!", "means": "Pen-pen's gone to see the fish, where the books live."}
+			]
+		},
+		{
+			"id": "crash",
+			"when": {"flag": "broke:blue_vase"},
+			"lines": [
+				{"text": "Vay go CRASS! Gen! Gen!", "means": "The vase fell down! Do it again!", "mood": "happy"},
+				{"who": "cat", "text": "You saw nothing."},
+				{"text": "Kih-kah bah.", "means": "I saw everything.", "mood": "happy"}
+			],
+			"again": [{"text": "Vay bye-bye.", "means": "I haven't told anyone.", "mood": "happy"}]
+		},
+		{
+			"id": "ride",
+			"when": {"quest": {"baby_talk": "done"}},
+			"lines": [
+				{"text": "Kih-kah wide?", "means": "Can I ride on you?"},
+				{"who": "cat", "text": "No."},
+				{"text": "Goggy wide?", "means": "Can I ride on the dog?"},
+				{"who": "cat", "text": "Ask him. Ask him loudly, and early."}
+			],
+			"again": [{"text": "Kih-kah! Mwah!", "means": "Hello, best one.", "mood": "happy"}]
+		},
+		{
+			"id": "idle",
+			"last": true,
+			"lines": [{"text": "Ba ba ba. Ba!", "means": "I'm singing. That was the end.", "mood": "happy"}]
+		}
+	]
+}

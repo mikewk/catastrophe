@@ -846,6 +846,252 @@ def biscuit():
     save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "biscuit_head")
 
 
+# --- The Small One -----------------------------------------------------------------
+
+KID = {
+    "hair": rgb("7a563e"), "hair_d": rgb("553a2c"), "hair_l": rgb("a47c5a"), "skin": rgb("f8d2b8"), "skin_d": rgb("e0a68c"),
+    "blush": rgb("f2a08e"), "red": rgb("d92c30"), "red_d": rgb("a61e2c"), "red_l": rgb("f0544c"), "dot": rgb("fff4ec"),
+    "white": rgb("fbf7f0"), "white_d": rgb("cdc4c0"), "legs": rgb("2e2836"), "legs_l": rgb("464052"), "gold": rgb("e8c068"),
+    "eye": rgb("33222a"), "duck": rgb("fbdc3a"), "duck_d": rgb("d8a020"), "beak": rgb("f08a34"), "bear": rgb("f6ecd0"), "bear_d": rgb("d2bf98"),
+    "pen": rgb("8fa4d8"), "pen_d": rgb("5e70b0"), "pen_k": rgb("33365e"),
+}
+KID_W, KID_H = 40, 60
+
+
+def small_toy(img, which, x, y):
+    """One of her squashy toys, 8 or so pixels across, its middle at (x, y)."""
+    c, t = KID, new(img.width, img.height)
+    if which == "bear":
+        put(t, [(x - 3, y - 4), (x - 2, y - 4), (x + 2, y - 4), (x + 3, y - 4), (x - 3, y - 3), (x + 3, y - 3)], c["bear"])
+        oval(t, x - 4, y - 3, x + 4, y + 4, c["bear"])
+        put(t, [(x + 3, y + 2), (x + 2, y + 3), (x + 1, y + 4), (x, y + 4), (x + 4, y + 1)], c["bear_d"])
+        t = outlined(t)
+        put(t, [(x - 2, y), (x + 1, y)], c["eye"])
+        put(t, [(x - 1, y + 1), (x, y + 1)], c["bear_d"])
+    elif which == "duck":
+        oval(t, x - 3, y - 4, x + 3, y + 1, c["duck"])
+        oval(t, x - 2, y, x + 4, y + 4, c["duck"])
+        put(t, [(x + 3, y + 3), (x + 2, y + 4), (x + 1, y + 4), (x + 3, y - 1)], c["duck_d"])
+        t = outlined(t)
+        put(t, [(x - 4, y - 1), (x - 5, y - 1), (x - 4, y)], c["beak"])
+        put(t, [(x - 1, y - 2)], c["eye"])
+    else:
+        oval(t, x - 3, y - 4, x + 3, y + 4, c["pen"])
+        put(t, [(x - 1, y - 4), (x, y - 4), (x + 1, y - 4), (x - 2, y - 3), (x, y - 3), (x + 2, y - 3), (x + 3, y - 1), (x + 3, y), (x + 3, y + 1), (x + 2, y + 3)], c["pen_d"])
+        oval(t, x - 3, y - 1, x + 1, y + 3, c["white"])
+        t = outlined(t, c["pen_k"])
+        put(t, [(x - 2, y - 2), (x + 1, y - 2)], c["eye"])
+        put(t, [(x - 1, y - 1)], c["beak"])
+    img.alpha_composite(t)
+
+
+def small_one_body(arms="tum", mouth=0, eyes="open", bob=0, lean=0, hop=0, toys=False, kick=0):
+    """A toddler in her best red dress: spots, and a Santa on each pocket.
+    `arms`: tum (hands together), out (reaching for the cat), up (both, thrown
+    in the air), clap; with her `toys`, one's held up and two hugged. `bob`
+    settles all but her feet, `lean` tips her head."""
+    c = KID
+    img = new(KID_W, KID_H)
+    # Leggings and shoes, turned out a little.
+    for x, k in ((13, kick), (22, 0)):
+        box(img, x, 45, x + 5, 54 - k, c["legs"])
+        put(img, [(x + 1, y) for y in range(47, 54 - k)], c["legs_l"])
+        oval(img, x - 2, 53 - k, x + 6, 59 - k, c["white"])
+        box(img, x - 1, 57 - k, x + 5, 58 - k, c["white"])
+        put(img, [(i, 58 - k) for i in range(x - 1, x + 6)], c["white_d"])
+        put(img, [(x, 55 - k), (x + 2, 55 - k), (x + 1, 56 - k), (x + 3, 56 - k)], c["gold"])
+    legs = outlined(img)
+    # The dress: a yoke, gathered at the waist, and a skirt with a wavy hem.
+    top = new(KID_W, KID_H)
+    b = bob
+    poly(top, [(12, 38 + b), (27, 38 + b), (33, 47 + b), (6, 47 + b)], c["red"])
+    poly(top, [(24, 38 + b), (27, 38 + b), (33, 47 + b), (28, 47 + b)], c["red_d"])
+    put(top, [(x, 48 + b) for x in range(7, 33) if x % 7 in (1, 2, 3, 4)], c["red"])
+    put(top, [(x, 47 + b) for x in range(7, 33) if x % 7 in (5, 6)], c["red_d"])
+    poly(top, [(13, 25 + b), (26, 25 + b), (27, 38 + b), (12, 38 + b)], c["red"])
+    put(top, [(26, y + b) for y in range(28, 40)] + [(25, y + b) for y in range(34, 40)], c["red_d"])
+    put(top, [(x, 38 + b) for x in range(12, 28, 2)] + [(18, 41 + b), (19, 42 + b), (19, 43 + b), (19, 44 + b), (20, 45 + b)], c["red_d"])
+    for i, y in enumerate(range(28, 48, 3)):
+        for x in range(9 + 2 * (i % 2), 32, 4):
+            if 0 <= x < KID_W and top.getpixel((x, y + b))[3]:
+                put(top, [(x, y + b)], c["dot"])
+    # The pockets: a beard, a nose, a bobble on the hat.
+    for x in (9, 23):
+        y = 42 + b
+        put(top, [(x + 3, y - 2), (x + 2, y - 1), (x + 3, y - 1), (x + 4, y - 1)] + [(x + i, y) for i in range(1, 6)], c["red_d"])
+        put(top, [(x + 5, y - 2), (x + 4, y - 2)], c["white"])
+        box(top, x, y + 1, x + 6, y + 3, c["white"])
+        box(top, x + 1, y + 4, x + 5, y + 4, c["white"])
+        put(top, [(x + 2, y + 5), (x + 3, y + 5), (x + 4, y + 5), (x + 6, y + 3), (x + 5, y + 4)], c["white_d"])
+        put(top, [(x + 1, y + 2), (x + 5, y + 2)], c["gold"])
+        put(top, [(x + 3, y + 2)], c["red_l"])
+        put(top, [(x + 3, y + 4)], c["skin_d"])
+    body = outlined(top)
+
+    def arm(shoulder, hand, near):
+        """A short sleeve, a round arm, and a small fist."""
+        a = new(KID_W, KID_H)
+        d = ImageDraw.Draw(a)
+        (sx, sy), (hx, hy) = (shoulder[0], shoulder[1] + b), (hand[0], hand[1] + b)
+        d.line([(sx, sy), (hx, hy)], fill=c["skin"], width=4)
+        oval(a, hx - 2, hy - 2, hx + 2, hy + 2, c["skin"])
+        mx, my = sx + (hx - sx) * 0.35, sy + (hy - sy) * 0.35
+        d.line([(sx, sy), (mx, my)], fill=c["red"] if near else c["red_d"], width=6)
+        oval(a, sx - 3, sy - 3, sx + 3, sy + 3, c["red"] if near else c["red_d"])
+        put(a, [(sx, sy - 1), (sx - 2, sy + 1)], c["dot"])
+        put(a, [(hx + 1, hy + 2), (hx + 2, hy + 1)], c["skin_d"])
+        return outlined(a)
+
+    left, right = {"tum": ((15, 37), (22, 37)), "out": ((3, 30), (23, 36)), "wide": ((4, 33), (35, 33)), "up": ((3, 17), (36, 17)),
+                   "clap": ((15, 31), (20, 31)), "hug": ((7, 35), (23, 34))}[arms]
+    # The neck, then her head: fine brown hair, a fringe, round cheeks.
+    f = new(KID_W, KID_H)
+    lx, y0 = lean, bob
+    poly(f, [(9 + lx, 9 + y0), (31 + lx, 9 + y0), (31 + lx, 24 + y0), (28 + lx, 26 + y0), (11 + lx, 26 + y0), (8 + lx, 23 + y0)], c["hair_d"])
+    oval(f, 8 + lx, 1 + y0, 31 + lx, 20 + y0, c["hair"])
+    box(f, 8 + lx, 11 + y0, 10 + lx, 23 + y0, c["hair"])
+    box(f, 28 + lx, 11 + y0, 31 + lx, 23 + y0, c["hair"])
+    put(f, [(9 + lx, 24 + y0), (29 + lx, 24 + y0), (30 + lx, 24 + y0), (31 + lx, 25 + y0), (7 + lx, 24 + y0), (32 + lx, 26 + y0), (28 + lx, 25 + y0), (10 + lx, 25 + y0), (6 + lx, 25 + y0)], c["hair"])
+    oval(f, 9 + lx, 7 + y0, 28 + lx, 25 + y0, c["skin"])
+    put(f, [(x + lx, 25 + y0) for x in range(15, 23)] + [(23 + lx, 24 + y0), (24 + lx, 24 + y0), (25 + lx, 23 + y0), (26 + lx, 22 + y0), (27 + lx, 21 + y0), (28 + lx, 19 + y0)], c["skin_d"])
+    # The fringe, in wisps.
+    poly(f, [(9 + lx, 7 + y0), (14 + lx, 3 + y0), (25 + lx, 3 + y0), (29 + lx, 8 + y0), (29 + lx, 13 + y0), (27 + lx, 11 + y0), (10 + lx, 11 + y0), (8 + lx, 13 + y0)], c["hair"])
+    put(f, [(x + lx, 12 + y0) for x in (10, 11, 13, 14, 17, 18, 20, 21, 24, 25, 27, 28)] + [(x + lx, 13 + y0) for x in (10, 14, 18, 24, 28)] + [(28 + lx, 14 + y0), (28 + lx, 15 + y0), (9 + lx, 14 + y0), (9 + lx, 15 + y0)], c["hair"])
+    put(f, [(12 + lx, 9 + y0), (12 + lx, 10 + y0), (16 + lx, 8 + y0), (16 + lx, 9 + y0), (16 + lx, 10 + y0), (19 + lx, 10 + y0), (19 + lx, 9 + y0), (23 + lx, 8 + y0), (23 + lx, 9 + y0), (23 + lx, 10 + y0), (26 + lx, 9 + y0),
+            (30 + lx, 14 + y0), (30 + lx, 17 + y0), (30 + lx, 18 + y0), (29 + lx, 20 + y0)], c["hair_d"])
+    put(f, [(x + lx, 4 + y0) for x in range(14, 21)] + [(12 + lx, 5 + y0), (13 + lx, 5 + y0), (14 + lx, 5 + y0), (11 + lx, 6 + y0), (12 + lx, 6 + y0), (21 + lx, 5 + y0), (22 + lx, 5 + y0)], c["hair_l"])
+    f = outlined(f)
+    # Eyes wide apart and low down, a button nose, pink cheeks.
+    for x in (13 + lx, 21 + lx):
+        if eyes == "open":
+            box(f, x, 15 + y0, x + 1, 17 + y0, c["eye"])
+            put(f, [(x, 15 + y0)], c["white"])
+        elif eyes == "shut":
+            put(f, [(x - 1, 17 + y0), (x, 17 + y0), (x + 1, 17 + y0), (x + 2, 17 + y0)], c["hair_d"])
+        else:  # pleased
+            put(f, [(x - 1, 17 + y0), (x, 16 + y0), (x + 1, 16 + y0), (x + 2, 17 + y0)], c["eye"])
+    put(f, [(17 + lx, 18 + y0), (18 + lx, 18 + y0)], c["skin_d"])
+    put(f, [(11 + lx, 19 + y0), (12 + lx, 19 + y0), (11 + lx, 20 + y0), (12 + lx, 20 + y0), (24 + lx, 19 + y0), (25 + lx, 19 + y0), (24 + lx, 20 + y0), (25 + lx, 20 + y0)], c["blush"])
+    if mouth == 0:
+        put(f, [(16 + lx, 21 + y0), (17 + lx, 22 + y0), (18 + lx, 22 + y0), (19 + lx, 21 + y0)], rgb("a8524c"))
+    else:
+        box(f, 16 + lx, 21 + y0, 19 + lx, 21 + mouth + y0, MOUTH)
+        put(f, [(17 + lx, 21 + y0), (18 + lx, 21 + y0)], c["white"])
+        if mouth > 1:
+            put(f, [(17 + lx, 21 + mouth + y0), (18 + lx, 21 + mouth + y0)], TONGUE)
+    out = legs
+    # Arms thrown up go behind her head, the others in front of her dress.
+    far, near = arm((26, 29), right, False), arm((13, 29), left, True)
+    for part in ([far, near, body, f] if arms == "up" else [body, f, far, near]):
+        out.alpha_composite(part)
+    if toys:
+        small_toy(out, "bear", left[0] - 1, left[1] - 3 + b)
+        small_toy(out, "duck", right[0] + 1, right[1] - 5 + b)
+        small_toy(out, "penguin", right[0] + 2, right[1] + 5 + b)
+        # Her fingers, round them.
+        put(out, [(left[0] - 1, left[1] + b), (left[0], left[1] + b), (left[0] + 1, left[1] + b), (left[0] + 1, left[1] + 1 + b), (left[0], left[1] + 1 + b)], c["skin"])
+        box(out, right[0], right[1] - 1 + b, right[0] + 3, right[1] + 1 + b, c["skin"])
+        put(out, [(right[0] + 1, right[1] + 1 + b), (right[0] + 3, right[1] + 1 + b)], c["skin_d"])
+    return shifted(out, 0, -hop) if hop else out
+
+
+def small_one():
+    for toys in (False, True):
+        rest, reach = ("hug", "hug") if toys else ("tum", "out")
+        def pose(arms, **how):
+            return small_one_body(arms, toys=toys, **how)
+        idle = [pose(rest), pose(rest), pose(rest, bob=1), pose(rest, bob=1, lean=-1), pose(rest, lean=-1), pose(rest, lean=-1, eyes="shut"), pose(rest, bob=1), pose(rest, bob=1, lean=1)]
+        talk = [pose(reach, mouth=1), pose(reach, mouth=2, bob=1), pose(rest, mouth=1), pose(reach, mouth=2, bob=1, lean=-1)]
+        glad = "hug" if toys else "up"
+        react = [pose(glad, mouth=2, eyes="glad", bob=1), pose(glad, mouth=2, eyes="glad", hop=0, kick=1), pose("hug" if toys else "clap", mouth=2, eyes="glad", bob=1), pose("hug" if toys else "clap", mouth=1, eyes="glad")]
+        save(sheet([idle, talk, react], KID_W, KID_H), "small_one_toys" if toys else "small_one")
+
+    def head(mood, kind):
+        c = KID
+        img = new(HEAD, HEAD)
+        # Her shoulders: a red collar, and a few spots.
+        poly(img, [(5, 23), (8, 20), (16, 20), (19, 23)], c["red"])
+        put(img, [(9, 22), (13, 22), (17, 22), (6, 23)], c["dot"])
+        # Hair down to her neck, fine and brown.
+        poly(img, [(2, 8), (21, 8), (22, 18), (19, 21), (16, 20), (6, 20), (3, 21), (1, 18)], c["hair_d"])
+        oval(img, 1, 0, 21, 16, c["hair"])
+        box(img, 1, 8, 3, 18, c["hair"])
+        box(img, 19, 8, 21, 18, c["hair"])
+        put(img, [(2, 19), (20, 19), (22, 19)], c["hair"])
+        oval(img, 2, 5, 19, 20, c["skin"])
+        put(img, [(x, 20) for x in range(8, 14)] + [(14, 19), (15, 19), (16, 18), (17, 17), (18, 16)], c["skin_d"])
+        # The fringe.
+        poly(img, [(2, 6), (7, 1), (16, 1), (20, 6), (20, 10), (18, 8), (3, 8), (1, 10)], c["hair"])
+        put(img, [(3, 9), (4, 9), (6, 9), (7, 9), (10, 9), (11, 9), (13, 9), (14, 9), (17, 9), (18, 9), (3, 10), (7, 10), (11, 10), (18, 10), (19, 10), (19, 11), (2, 11), (2, 12), (19, 12)], c["hair"])
+        put(img, [(5, 6), (5, 7), (9, 5), (9, 6), (9, 7), (12, 6), (12, 7), (16, 5), (16, 6), (16, 7), (20, 13), (20, 16)], c["hair_d"])
+        put(img, [(x, 2) for x in range(7, 14)] + [(5, 3), (6, 3), (7, 3), (4, 4), (5, 4), (14, 3), (15, 3)], c["hair_l"])
+        img = outlined(img)
+        for x in (5, 12):
+            if mood == "happy":
+                put(img, [(x, 13), (x + 1, 12), (x + 2, 12), (x + 3, 13)], c["eye"])
+            elif kind == 1:
+                put(img, [(x, 13), (x + 1, 14), (x + 2, 14), (x + 3, 13)], c["eye"])
+            else:
+                box(img, x, 11, x + 2, 14, c["eye"])
+                put(img, [(x, 11), (x + 1, 11), (x, 12)], c["white"])
+                put(img, [(x + 1, 14), (x + 2, 13)], c["hair_l"])
+                if mood == "cross":  # about to cry: her brows up in the middle
+                    put(img, [(x, 10), (x + 1, 9), (x + 2, 9)] if x == 5 else [(x, 9), (x + 1, 9), (x + 2, 10)], c["hair_d"])
+                    put(img, [(x, 15)], rgb("8fd8f0"))
+        put(img, [(9, 15), (10, 15)], c["skin_d"])
+        put(img, [(3, 15), (4, 16), (3, 16), (16, 15), (17, 15), (16, 16), (17, 16)], c["blush"])
+        if kind == 2:
+            box(img, 8, 17, 11, 17, MOUTH)
+            put(img, [(9, 17), (10, 17)], c["white"])
+        elif kind == 3:
+            box(img, 8, 17, 11, 19, MOUTH)
+            put(img, [(9, 17), (10, 17)], c["white"])
+            put(img, [(9, 19), (10, 19)], TONGUE)
+        else:
+            put(img, {"plain": [(8, 17), (9, 18), (10, 18), (11, 17)], "happy": [(7, 16), (8, 17), (9, 18), (10, 18), (11, 17), (12, 16)],
+                      "cross": [(8, 18), (9, 17), (10, 17), (11, 18)]}[mood], rgb("a8524c"))
+        return img
+
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "small_one_head")
+    # The toys, as they lie about the house and in the bag.
+    for which in ("bear", "duck", "penguin"):
+        save(squashy(which), "icons/squashy_" + which)
+
+
+def squashy(which):
+    """One of her toys, 16x16."""
+    c, t = KID, new(16, 16)
+    if which == "bear":
+        oval(t, 2, 1, 5, 4, c["bear"])
+        oval(t, 10, 1, 13, 4, c["bear"])
+        oval(t, 2, 2, 13, 13, c["bear"])
+        put(t, [(12, 10), (11, 11), (10, 12), (9, 13), (8, 13), (7, 13), (6, 13), (13, 9), (5, 12)], c["bear_d"])
+        t = outlined(t)
+        put(t, [(5, 7), (5, 8), (10, 7), (10, 8)], c["eye"])
+        put(t, [(7, 9), (8, 9)], c["hair"])
+        put(t, [(4, 10), (11, 10)], c["blush"])
+        put(t, [(4, 4), (5, 4), (4, 5)], c["dot"])
+    elif which == "duck":
+        oval(t, 3, 1, 10, 8, c["duck"])
+        oval(t, 3, 7, 13, 13, c["duck"])
+        put(t, [(13, 7), (13, 8), (12, 8)], c["duck"])
+        put(t, [(12, 11), (11, 12), (10, 13), (9, 13), (8, 13), (7, 13), (13, 10), (9, 9), (10, 10), (8, 10), (9, 10)], c["duck_d"])
+        t = outlined(t)
+        put(t, [(1, 5), (2, 5), (1, 6), (2, 6), (3, 6)], c["beak"])
+        put(t, [(5, 4), (5, 5)], c["eye"])
+        put(t, [(6, 2), (7, 2)], c["dot"])
+    else:
+        oval(t, 2, 1, 13, 14, c["pen"])
+        poly(t, [(5, 1), (10, 1), (12, 4), (10, 5), (8, 7), (5, 5), (3, 4)], c["pen_d"])
+        oval(t, 4, 7, 11, 13, c["white"])
+        put(t, [(13, 7), (13, 8), (13, 9), (12, 11), (2, 8), (2, 9)], c["pen_d"])
+        t = outlined(t, c["pen_k"])
+        put(t, [(5, 6), (10, 6), (5, 7), (10, 7)], c["eye"])
+        put(t, [(7, 7), (8, 7), (7, 8)], c["beak"])
+        put(t, [(5, 14), (6, 14), (9, 14), (10, 14)], c["beak"])
+    return t
+
+
 def main():
     idles = {name: Image.open(os.path.join(CATS, folder, "IDLE.png")).convert("RGBA") for name, folder in (("sam", ""), ("rosie", "tuxedo"))}
     for name, idle in idles.items():
@@ -855,6 +1101,7 @@ def main():
     tulk()
     ottoline()
     biscuit()
+    small_one()
     for name, rows in MARKS.items():
         save(grid(rows, PAL), "mark_" + name)
     save(door(), "door")
