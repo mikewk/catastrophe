@@ -1,15 +1,54 @@
 # NPCs, conversations and quests
 
-What there is lives in data files, written by hand: `data/quests.json`
+What there is lives in data files: `data/quests.json`
 (quests, items, equipment, named enemies, objects, doors, milestones) and
 `data/npcs/<id>.json` (one an NPC). `QuestData` reads them. How far the cat's
-got is `Quests` (an autoload), saved with the run. After changing any of it:
+got is `Quests` (an autoload), saved with the run.
 
 ```
-python3 tools/quests.py check     # ids, needs, placements, reply lengths, art
+python3 tools/world_editor.py --tab quests   # edit it all in the browser
+python3 tools/quests.py check                # after editing by hand
 ```
 
-The tests run it too. It has a self-test, so a mistake it should catch is.
+## The editor
+
+`tools/world_editor.py` has a tab for the world and six for quests:
+
+| Tab | For |
+| --- | --- |
+| Quests | Text, how it starts, requirements, steps, objectives, rewards |
+| Characters | Who they are, where they live and when, conversations, with a preview that plays them |
+| Things | Items, equipment, named enemies, doors, things to use, milestones |
+| Rooms | Putting characters, items, doors and the rest on a room's map |
+| Quest map | Which quests come before which |
+| Simulator | Playing the story without the game, from any state |
+
+- Problems show as you type. **Save** writes only what changed, in the files'
+  usual layout (Git shows just your edits), and bakes the rooms that changed
+  with Godot (`$GODOT`, or `godot` on the PATH). If the baker refuses a room,
+  every file is left as it was. It never touches Git.
+- **What's broken is saved as a draft**, and it says so first.
+- Renaming an id changes it everywhere. A quest's, step's or objective's is
+  also in saved games, which may lose their place. Titles and text never are.
+- If the files change on disk meanwhile (a Git pull), it asks before writing
+  over them.
+- The simulator (`tools/quest_sim.py`) follows `quests.gd` and `talks.gd` rule
+  for rule. **Change one, change the other**: the smoke tests' `quest_sim`
+  section compares them over 300 random states.
+- `tools/quest_files.py` reads and writes the files, `tools/quests.py` checks
+  them, `tools/quest_editor.js` is the page. A new kind of objective, reward or
+  condition needs adding to `quests.gd`, `quests.py`, `quest_sim.py` and the page
+  (and to `references` in `quest_files.py` if it names something).
+
+The checker has self-tests, and the tests run it. It also fails if a room hasn't
+been baked since what's put in it changed.
+
+## Drafts
+
+`"draft": true` on a quest, an NPC or one conversation leaves it out of the game
+(`QuestData.without_drafts`): its problems don't fail the checks, and saved games
+drop a drafted quest's progress. A quest's own conversations are drafts while it
+is. Nothing in the game may wait for a drafted quest.
 
 ## Quests
 
@@ -80,6 +119,9 @@ An offer has an `accept` and a `decline`, written the same way.
 
 `"understands": false` (people): the reply says what the cat means, then it only
 meows, and they answer what they think they heard.
+
+A new NPC can borrow another's art with `"look": "<id>"` until it has its own,
+and an item or piece of equipment another's picture with `"icon": "<id>"`.
 
 Enemies ignore NPCs. A scratch gets one of its `scratched` lines and doesn't
 land, so there's no pogoing off anyone. `SpawnRules` keeps enemies out of attack

@@ -85,7 +85,7 @@ func open(with: Npc, player: Player, conversation: Dictionary) -> void:
 	npc = with
 	cat = player
 	talk = conversation
-	_face = load(Npc.HEADS % npc.npc_id)
+	_face = load(Npc.HEADS % QuestData.look(npc.npc_id))
 	_queue = Talks.lines(npc.npc_id, talk).duplicate()
 	if Talks.kind(talk) == "offer":
 		_queue.append({"offer": true})

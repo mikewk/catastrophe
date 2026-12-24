@@ -331,9 +331,14 @@ hub), then Pip (the pantry) and Mrs. Tulk (the kitchen), and one that starts
 with half a sheet of music in the music room. The linen room, off the hall, is
 locked until Mrs. Tulk's is done. In the world's rooms F6 picks a quest, F5
 steps it on and F7 resets it (D-pad right / left, up and down with the debug
-controls on). They're data files: see
-[NPCs and quests](docs/design/npcs-and-quests.md), and check them with
-`python3 tools/quests.py check`.
+controls on).
+
+Edit all of it with `python3 tools/world_editor.py --tab quests`: quests and their
+requirements, characters and conversations, items, where things are put, a map of
+which quest unlocks which, and a simulator to try the story out. Unfinished quests
+are saved as drafts, which the game leaves out. They're data files: see
+[NPCs and quests](docs/design/npcs-and-quests.md), and after editing them by hand
+run `python3 tools/quests.py check`.
 
 Rooms use a zone with `tileset <zone>` and `background <zone>` in their decor
 file; `tools/rooms/test_<zone>.decor.txt` shows every wallpaper and prop. **F4**
@@ -484,7 +489,8 @@ stale. **After changing a room's map or the world file, rebake the room and
 rebuild the world**; the tests check both.
 
 `python3 tools/world_editor.py` opens a visual editor in the browser
-(standard library only): rooms as boxes on the world grid, their maps drawn
+(standard library only). Its other tabs edit quests, characters and what's put in
+rooms (see NPCs and quests, below). On the World tab: rooms as boxes on the world grid, their maps drawn
 stretched to fit. Drag a room to move it, the white corner of the selected
 one to resize its box (both snap to cells), the background to pan; scroll to
 zoom; arrow keys nudge. Every link is a line between its two portals (green

@@ -1,0 +1,88 @@
+/* The quest tabs of tools/world_editor.html. */
+@font-face { font-family: "Press Start 2P"; src: url("font.ttf"); }
+[hidden] { display: none !important; }
+#tabs { display: flex; align-items: center; gap: 2px; padding: 6px 10px 0; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+#tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 7px 12px 8px; color: var(--dim); }
+#tabs button:hover { color: var(--text); background: #2a2639; }
+#tabs button.on { color: var(--text); border-bottom-color: var(--pick); }
+#tabs .right { margin-left: auto; display: flex; gap: 6px; align-items: center; padding-bottom: 6px; }
+#tabs .right button { background: #2e2a40; border: 1px solid #4a4466; border-radius: 4px; padding: 5px 10px; color: var(--text); }
+#tabs .right button:disabled { opacity: .45; cursor: default; }
+#tabs .right button.primary { background: #5a3fb0; border-color: #7a5ce0; }
+#tabs .right button.bad { border-color: var(--none); color: #ffb0b0; }
+
+.pane { flex: 1; min-height: 0; display: flex; }
+.pane .nav { width: 250px; flex: none; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 10px; }
+.pane .main { flex: 1; min-width: 0; overflow-y: auto; padding: 16px 22px 60px; }
+.pane .aside { width: 400px; flex: none; border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 14px; }
+.pane .inner { max-width: 860px; }
+.pane h1 { font-size: 19px; margin: 0; }
+.pane h2 { margin: 24px 0 8px; }
+.pane h3 { font-size: 13px; margin: 0; }
+
+.item { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; background: none; border: 0; border-radius: 4px; padding: 6px 8px; margin: 1px 0; }
+.item:hover { background: #2a2639; }
+.item.on { background: #3a3552; }
+.item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.face { width: 32px; height: 32px; image-rendering: pixelated; background: #e6d2b0; border-radius: 3px; flex: none; }
+/* The first of a head sheet's 4 by 3 cells (each 24 px). */
+.head24 { width: 48px; height: 48px; flex: none; image-rendering: pixelated; background-color: #e6d2b0; background-size: 400% 300%; }
+.head24.tiny { width: 36px; height: 36px; border-radius: 3px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--none); flex: none; }
+.dot.soft { background: var(--pick); }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #4a4466; color: var(--text); white-space: nowrap; }
+.tag.draft { background: #6b5718; color: #ffe9a8; }
+.tag.offer, .tag.hand_in { background: #6b5718; color: #ffe9a8; }
+.tag.objective, .tag.during { background: #1f4b66; color: #bfe6ff; }
+
+.pane input, .pane textarea, .pane select, dialog input, dialog select { background: #2a2639; color: var(--text); border: 1px solid #4a4466; border-radius: 4px; padding: 6px 8px; font: inherit; width: 100%; }
+.pane input:focus, .pane textarea:focus, .pane select:focus, .pane button:focus-visible, #tabs button:focus-visible { outline: 2px solid #7a5ce0; outline-offset: 0; }
+.pane input[type=checkbox] { width: auto; margin: 0; }
+.pane input[type=number] { width: 74px; }
+.pane textarea { resize: vertical; min-height: 34px; line-height: 1.45; }
+.field { margin: 10px 0; }
+.field > label, .cap { display: block; color: var(--dim); font-size: 12px; margin-bottom: 3px; }
+.line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.line > select, .line > input:not([type=checkbox]):not([type=number]) { width: auto; flex: 1 1 130px; min-width: 100px; }
+.line > .grow { flex: 1 1 200px; }
+.line label.check, label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--text); font-size: 13px; }
+.card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin: 8px 0; background: #1b1825; }
+.card.bad { border-color: #8a3a3a; }
+.card.off { opacity: .75; border-style: dashed; }
+.head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.head .push { margin-left: auto; }
+.pane button.small { padding: 2px 8px; font-size: 12px; }
+.pane button.plain, dialog button.plain { background: none; border-color: transparent; color: #a9c8ff; padding: 2px 4px; }
+.pane button.plain:hover { text-decoration: underline; }
+.pane button.warn { color: #ffb0b0; }
+.wrong { color: #ffb0b0; margin: 4px 0; font-size: 12.5px; }
+.wrong::before { content: "\26A0\FE0E  "; }
+.note { color: var(--dim); margin: 4px 0; font-size: 12.5px; }
+.count { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
+.count.over { color: #ff8a8a; }
+.nest { border-left: 2px solid var(--line); margin-left: 10px; padding-left: 12px; }
+.idline { color: var(--dim); font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+/* The talk bubble, as the game draws it (DialogueBox). */
+.bubble { position: relative; background: #fbf4e2; color: #33283a; border: 2px solid #33283a; border-radius: 6px; padding: 12px 10px 10px; display: flex; gap: 9px; margin: 16px 0 10px; min-height: 76px; font: 10px/15px "Press Start 2P", monospace; font-variant-ligatures: none; width: 100%; max-width: 400px; }
+.bubble .who { position: absolute; top: -13px; left: 14px; background: #33283a; color: #fbf4e2; padding: 3px 7px; font-size: 10px; line-height: 13px; }
+.bubble .words { flex: 1; min-width: 0; white-space: pre-wrap; }
+.bubble .go { position: absolute; right: 8px; bottom: 5px; }
+.bubble button { font: inherit; background: none; border: 0; color: #33283a; text-align: left; padding: 3px 4px; display: block; width: 100%; }
+.bubble button:hover, .bubble button:focus-visible { color: #b03a2e; background: #b03a2e22; outline: none; }
+.bubble.asked { opacity: .7; }
+
+.roomcanvas { flex: 1; min-width: 0; position: relative; }
+.roomcanvas canvas { cursor: default; }
+.stategrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2e2a40; border: 1px solid #7a5ce0; border-radius: 6px; padding: 9px 16px; max-width: 80vw; z-index: 20; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid #4a4466; border-radius: 8px; padding: 18px 20px; width: min(520px, 92vw); max-height: 84vh; overflow: auto; }
+dialog::backdrop { background: #0009; }
+dialog h2 { font-size: 16px; margin: 0 0 10px; text-transform: none; letter-spacing: 0; color: var(--text); }
+dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+dialog ul { margin: 6px 0; padding-left: 20px; }
+svg.map { display: block; }
+svg.map .node { cursor: pointer; }
+svg.map .node:hover rect, svg.map .node:focus rect { stroke: #fff; }
+@media (max-width: 1100px) { .pane .aside { width: 330px; } .pane .nav { width: 200px; } .bubble { font-size: 8px; } }

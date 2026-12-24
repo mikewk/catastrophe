@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_sim"]
 
 
 func _ready() -> void:
@@ -45,6 +45,7 @@ func _ready() -> void:
 		"travel": _travel_checks,
 		"sun": _sun_checks,
 		"quests": _quest_checks,
+		"quest_sim": _quest_sim_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -3637,4 +3638,93 @@ func _quest_checks() -> void:
 	banner.forget()
 	Saves.end()
 	Saves.erase(1)
+	GameState.new_game()
+
+
+## Drafts stay out of the game; and the world editor's simulator
+## (tools/quest_sim.py) goes by the game's rules: put in the same states, both
+## should find the same quests, NPCs and conversations.
+func _quest_sim_checks() -> void:
+	var left := QuestData.without_drafts(
+			{"quests": {"a": {"title": "A"}, "b": {"title": "B", "draft": true}}},
+			{"x": {"sprite": {"scale": 2}, "draft": true}, "y": {"look": "x", "talks": [{"id": "one"}, {"id": "two", "draft": true}]}})
+	_check(left.data.quests.keys() == ["a"] and left.npcs.keys() == ["y"] and left.npcs.y.talks.size() == 1 and left.npcs.y.sprite.scale == 2,
+			"draft quests, NPCs and conversations are left out; an NPC can borrow another's look")
+	await _visit("hub")
+	var nobody: Npc = load("res://scenes/world/npc.tscn").instantiate()
+	nobody.npc_id = "not_in_the_game"
+	game.current_room.add_child(nobody)
+	await _frames(3)
+	_check(not is_instance_valid(nobody), "someone who's a draft isn't there, though their room has a place for them")
+	if OS.execute("python3", ["--version"]) != 0:
+		print("  (python3 not found: the simulator not compared)")
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var heard := []
+	for npc: String in QuestData.npcs():
+		for talk: Dictionary in QuestData.npc(npc).talks:
+			heard.append("%s/%s" % [npc, talk.id])
+	var some := func(from: Array, share: float) -> Array: return from.filter(func(_x: Variant) -> bool: return rng.randf() < share)
+	var flags := []
+	for id: String in QuestData._all().get("foes", {}):
+		flags.append("foe:" + id)
+	var cases := []
+	for i in 300:
+		var begun := {}
+		for id: String in QuestData.quests():
+			var quest_state: String = ["", Quests.ACTIVE, Quests.ACTIVE, Quests.READY, Quests.DONE][rng.randi() % 5]
+			if quest_state == Quests.READY and not QuestData.quest(id).has("hand_in"):
+				quest_state = Quests.DONE
+			if quest_state == "":
+				continue
+			var steps := QuestData.steps(id)
+			var step := rng.randi() % steps.size() if quest_state == Quests.ACTIVE else steps.size()
+			var done := {}
+			for n in mini(step + 1, steps.size()):
+				for o: Dictionary in steps[n].objectives:
+					if n < step or rng.randf() < 0.3:
+						done[o.id] = true
+			begun[id] = {"state": quest_state, "step": step, "done": done, "counts": {}}
+		var items := {}
+		for id: String in some.call(QuestData.item_ids(), 0.4):
+			items[id] = 1 + rng.randi() % 3
+		var stones: Array = some.call(QuestData.milestones().keys(), 0.3)
+		var rooms: Array = some.call(WorldData.rooms().keys(), 0.4)
+		var abilities: Array = some.call(GameState.ALL_ABILITIES, 0.4)
+		var set_flags: Array = some.call(flags, 0.4)
+		var was_heard: Array = some.call(heard, 0.4)
+		GameState.new_game()
+		for id: String in rooms:
+			GameState.visited_rooms[id] = true
+		for id: StringName in abilities:
+			GameState._abilities[id] = true
+		for id: String in set_flags:
+			GameState._world_flags[id] = true
+		var as_set := func(list: Array) -> Dictionary:
+			var out := {}
+			for x: Variant in list:
+				out[String(x)] = true
+			return out
+		var start := {"begun": begun, "items": items, "milestones": as_set.call(stones), "abilities": as_set.call(abilities),
+				"rooms": as_set.call(rooms), "flags": as_set.call(set_flags), "heard": as_set.call(was_heard), "gear": {}}
+		start = start.duplicate(true)
+		Quests.restore({"begun": begun, "items": items, "gear": [], "milestones": stones, "heard": was_heard})
+		var stand := {"quests": {}, "npcs": {}, "milestones": Quests.milestones.keys()}
+		(stand.milestones as Array).sort()
+		for id: String in QuestData.quests():
+			stand.quests[id] = [Quests.state(id), Quests.step_index(id)]
+		for npc: String in QuestData.npcs():
+			stand.npcs[npc] = [Quests.npc_room(npc), Talks.mark(npc), Talks.pick(npc).get("id", "")]
+		cases.append({"state": start, "game": stand})
+	var path := ProjectSettings.globalize_path("user://quest_sim_cases.json")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(cases, "", false))
+	file.close()
+	var said := []
+	var code := OS.execute("python3", [ProjectSettings.globalize_path("res://tools/quest_sim.py"), "compare", path], said, true)
+	DirAccess.remove_absolute(path)
+	_check(code == 0, "the editor's simulator agrees with the game: %s" % "".join(said).strip_edges())
+	game.hud.quest_banner.forget()
+	game.hud.notes.clear()
 	GameState.new_game()

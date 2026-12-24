@@ -44,10 +44,17 @@ var _tall := 32.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_info = QuestData.npc(npc_id)
+	if _info.is_empty():
+		# A draft (or gone from the data): not in the game.
+		set_process(false)
+		set_physics_process(false)
+		hide()
+		queue_free()
+		return
 	var look: Dictionary = _info.get("sprite", {"cell": [32, 32], "scale": 1})
 	var s: float = look.scale
 	_sprite = Sprite2D.new()
-	_sprite.texture = load(SHEET % npc_id)
+	_sprite.texture = load(SHEET % QuestData.look(npc_id))
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.region_enabled = true
 	_sprite.scale = Vector2.ONE * s

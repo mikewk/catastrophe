@@ -75,7 +75,7 @@ func _on_item(id: String) -> void:
 		for o: Dictionary in Quests.open_objectives(quest):
 			if o.type == "item" and o.item == id and int(o.get("count", 1)) > 1:
 				text += " (%d of %d)" % Quests.progress(quest, o)
-	add(text, "icons/" + id)
+	add(text, "icons/" + QuestData.item(id).get("icon", id))
 
 
 func _process(delta: float) -> void:

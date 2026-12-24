@@ -3,22 +3,32 @@
 each other, the rooms' decor files (tools/rooms/) and the game's art, so a
 mistyped id shows up here rather than as a quest that can't be finished.
 
-  python3 tools/quests.py check
+  python3 tools/quests.py check     # what's wrong; also the tools' self-tests
 
 It looks for: names of quests, items, NPCs, rooms, objects, doors, named
 enemies, milestones, abilities or equipment that don't exist or aren't placed
 in any room; needs that go round in circles; quests nobody offers or takes
 in; objectives by talking with no conversation to do them; items there aren't
 enough of; conversations with no way to be had, replies too long for the
-bubble; NPCs in reach of a bed, a ladder or each other; art that's missing.
-What the files hold is described in docs/design/npcs-and-quests.md.
+bubble; NPCs in reach of a bed, a ladder or each other, or too near an enemy;
+art that's missing.
+
+Anything marked `"draft": true` (a quest, an NPC, a conversation) isn't in the
+game, so what's wrong with it is only counted, not failed. A quest's own
+conversations are drafts while it is.
+
+Edit it all in the world editor (python3 tools/world_editor.py), which shows
+these as you go. What the files hold is described in
+docs/design/npcs-and-quests.md.
 """
-import json
+import copy
 import os
 import re
 import sys
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quest_files  # noqa: E402
+
 STATES = ["locked", "available", "active", "ready", "done", "begun", "not_begun", "not_done"]
 WHEN = ["quest", "step", "milestone", "no_milestone", "ability", "item", "room", "flag"]
 KINDS = ["hand_in", "objective", "offer", "during"]
@@ -29,32 +39,88 @@ REWARDS = {"max_heart": [], "max_energy": [], "max_stamina": [], "ability": ["id
 MOODS = ["plain", "happy", "cross"]
 REPLY_LETTERS = 26
 SLOTS = ["hat", "collar", "boots"]
+NPC_KINDS = ["cat", "mouse", "human", "spirit"]
+ID = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+# What something without it's told it needs.
+NEEDS = {"title": "a title", "name": "a name", "about": "a few words on what it's about", "start": "something to start it", "steps": "a step",
+         "kind": "a kind", "places": "somewhere to live", "talks": "something to say"}
 
 
 def listed(v):
     return v if isinstance(v, list) else [] if v is None else [v]
 
 
+def dicts(v):
+    """The dictionaries in a list (a half-written file may have anything)."""
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def quest_of(talk):
+    for k in KINDS:
+        if talk.get(k):
+            return str(talk[k]).split("/")[0]
+    return ""
+
+
 class Checker:
-    def __init__(self, data, npcs, placed, abilities, creatures, rooms, art=None):
-        self.data, self.npcs, self.placed = data, npcs, placed
-        self.abilities, self.creatures, self.rooms, self.art = abilities, creatures, rooms, art
-        self.quests = data.get("quests", {})
+    """Checks a model (quest_files.load_model). `problems` are dicts: what it's
+    in (`kind`, `id`, and `sub`, a conversation), `where` and `what` to say,
+    and whether that's a `draft`."""
+
+    def __init__(self, model, context):
+        self.model, self.context = model, context
+        self.data, self.npcs = model["data"], model["npcs"]
+        self.placed = quest_files.placed(model)
+        self.quests = self.data.get("quests", {})
         self.problems = []
+        self.scope = ("", "", "")
+
+    # --- Drafts ---
+
+    def is_draft(self, quest):
+        return bool(self.quests.get(quest, {}).get("draft"))
+
+    def is_draft_npc(self, npc):
+        return bool(self.npcs.get(npc, {}).get("draft"))
+
+    def _in_draft(self):
+        kind, id, sub = self.scope
+        if kind == "quest":
+            return self.is_draft(id)
+        if kind == "npc":
+            if self.is_draft_npc(id):
+                return True
+            for t in dicts(self.npcs.get(id, {}).get("talks")):
+                if sub and t.get("id") == sub:
+                    return bool(t.get("draft")) or self.is_draft(quest_of(t))
+        return False
 
     def bad(self, where, what):
-        self.problems.append("%s: %s" % (where, what))
+        kind, id, sub = self.scope
+        self.problems.append({"kind": kind, "id": id, "sub": sub, "where": where, "what": what, "draft": self._in_draft()})
 
     def known(self, where, kind, id, table):
-        if id not in table:
-            self.bad(where, "no %s called %r" % (kind, id))
+        if not isinstance(id, str) or id not in table:
+            self.bad(where, "no %s chosen" % kind if id in (None, "") else "no %s called %r" % (kind, id))
             return False
         return True
 
+    def section(self, name):
+        return self.data.get(name, {})
+
     def steps(self, quest):
-        return self.quests.get(quest, {}).get("steps", [])
+        return dicts(self.quests.get(quest, {}).get("steps"))
+
+    def objectives(self, quest):
+        return [o for s in self.steps(quest) for o in dicts(s.get("objectives"))]
+
+    # --- Pieces ---
 
     def when(self, where, when):
+        if not isinstance(when, dict):
+            return self.bad(where, "a condition is {...}")
         for key in when:
             if key not in WHEN:
                 self.bad(where, "unknown condition %r" % key)
@@ -64,73 +130,88 @@ class Checker:
                 self.bad(where, "unknown quest state %r" % state)
         for q, step in when.get("step", {}).items():
             if self.known(where, "quest", q, self.quests):
-                self.known(where, "step of %s" % q, step, [s["id"] for s in self.steps(q)])
+                self.known(where, "step of %s" % q, step, [s.get("id") for s in self.steps(q)])
         for m in listed(when.get("milestone")) + listed(when.get("no_milestone")):
-            self.known(where, "milestone", m, self.data.get("milestones", {}))
+            self.known(where, "milestone", m, self.section("milestones"))
         for a in listed(when.get("ability")):
-            self.known(where, "ability", a, self.abilities)
+            self.known(where, "ability", a, self.context["abilities"])
         for i in when.get("item", {}):
-            self.known(where, "item", i, self.data.get("items", {}))
+            self.known(where, "item", i, self.section("items"))
         for r in listed(when.get("room")):
-            self.known(where, "room", r, self.rooms)
+            self.known(where, "room", r, self.context["rooms"])
+        return None
 
     def reward(self, where, r):
         kind = r.get("type")
         if kind not in REWARDS:
             return self.bad(where, "unknown reward %r" % kind)
         for key in REWARDS[kind]:
-            if key not in r:
-                self.bad(where, "a %s reward needs %r" % (kind, key))
-        if kind == "ability":
-            self.known(where, "ability", r.get("id"), self.abilities)
-        elif kind == "equipment":
-            self.known(where, "equipment", r.get("id"), self.data.get("equipment", {}))
-        elif kind == "item":
-            self.known(where, "item", r.get("id"), self.data.get("items", {}))
-        elif kind == "milestone":
-            self.known(where, "milestone", r.get("id"), self.data.get("milestones", {}))
-        elif kind == "open" and self.known(where, "door", r.get("door"), self.data.get("doors", {})) and r["door"] not in self.placed["door"]:
+            if not r.get(key):
+                return self.bad(where, "its %s reward needs %r" % (kind.replace("_", " "), key))
+        if "amount" in r and (not isinstance(r["amount"], (int, float)) or r["amount"] <= 0):
+            self.bad(where, "its %s reward needs an amount above 0" % kind)
+        tables = {"ability": self.context["abilities"], "equipment": self.section("equipment"),
+                  "item": self.section("items"), "milestone": self.section("milestones")}
+        if kind in tables:
+            self.known(where, kind, r["id"], tables[kind])
+        elif kind == "open" and self.known(where, "door", r["door"], self.section("doors")) and r["door"] not in self.placed["door"]:
             self.bad(where, "door %r isn't in any room" % r["door"])
+        return None
 
     def talks(self, kind):
-        return [(n, t) for n, npc in self.npcs.items() for t in npc.get("talks", []) if t.get(kind)]
+        """Everyone's conversations of a kind that are in the game (or would
+        be, once their quest is)."""
+        return [(n, t) for n, npc in self.npcs.items() if not npc.get("draft")
+                for t in dicts(npc.get("talks")) if t.get(kind) and not t.get("draft")]
+
+    def someone(self, where, npc):
+        """Whether an NPC exists and isn't a draft."""
+        if not self.known(where, "NPC", npc, self.npcs):
+            return False
+        if self.is_draft_npc(npc):
+            self.bad(where, "%s is a draft, so isn't in the game" % npc)
+            return False
+        return True
 
     def quest(self, id, q):
+        if not ID.match(id):
+            self.bad(id, "an id is small letters, digits and _")
         for key in ("title", "about", "start", "steps"):
             if not q.get(key):
-                self.bad(id, "no %r" % key)
+                self.bad(id, "needs %s" % NEEDS[key])
         self.when(id, q.get("needs", {}))
-        start = q.get("start", {})
-        offers = [n for n, t in self.talks("offer") if t["offer"] == id]
+        for n, state in q.get("needs", {}).get("quest", {}).items():
+            if self.is_draft(n) and state in ("done", "begun", "active", "ready", "available"):
+                self.bad(id, "waits for %r, which is a draft" % n)
+        start = q.get("start") or {}
         if "npc" in start:
-            self.known(id, "NPC", start["npc"], self.npcs)
-            if start["npc"] not in offers:
+            if self.someone(id, start["npc"]) and start["npc"] not in [n for n, t in self.talks("offer") if t["offer"] == id]:
                 self.bad(id, "%s has no conversation offering it" % start["npc"])
         elif "item" in start:
-            if self.known(id, "item", start["item"], self.data["items"]) and start["item"] not in self.placed["item"]:
+            if self.known(id, "item", start["item"], self.section("items")) and start["item"] not in self.placed["item"]:
                 self.bad(id, "it starts with %r, which isn't in any room" % start["item"])
         elif "room" in start:
-            self.known(id, "room", start["room"], self.rooms)
-        elif not start.get("auto"):
+            self.known(id, "room", start["room"], self.context["rooms"])
+        elif start and not start.get("auto"):
             self.bad(id, "nothing starts it")
         seen, step_ids = set(), set()
-        for step in q.get("steps", []):
+        for step in self.steps(id):
             if step.get("id") in step_ids or not step.get("id"):
                 self.bad(id, "each step needs an id of its own")
             step_ids.add(step.get("id"))
-            if all(o.get("optional") for o in step.get("objectives", [])):
-                self.bad(id, "step %r asks for nothing (or only extras)" % step.get("id"))
-            for o in step.get("objectives", []):
+            if all(o.get("optional") for o in dicts(step.get("objectives"))):
+                self.bad(id, "step %r needs an objective%s" % (step.get("id"), " that isn't optional" if step.get("objectives") else ""))
+            for o in dicts(step.get("objectives")):
                 self.objective(id, o, seen)
         hand_in = q.get("hand_in")
-        if hand_in and self.known(id, "NPC", hand_in, self.npcs) and hand_in not in [n for n, t in self.talks("hand_in") if t["hand_in"] == id]:
+        if hand_in and self.someone(id, hand_in) and hand_in not in [n for n, t in self.talks("hand_in") if t["hand_in"] == id]:
             self.bad(id, "%s has no conversation taking it in" % hand_in)
         if not q.get("rewards"):
-            self.bad(id, "no rewards")
-        extras = any(o.get("optional") for s in q.get("steps", []) for o in s["objectives"])
+            self.bad(id, "needs a reward")
+        extras = any(o.get("optional") for o in self.objectives(id))
         if bool(q.get("bonus")) != extras:
-            self.bad(id, "a bonus goes with optional objectives, and they with it")
-        for r in q.get("rewards", []) + q.get("bonus", []):
+            self.bad(id, "it has a bonus but no optional objective to earn it" if q.get("bonus") else "it has an optional objective but no bonus for it")
+        for r in dicts(q.get("rewards")) + dicts(q.get("bonus")):
             self.reward(id, r)
 
     def objective(self, id, o, seen):
@@ -139,104 +220,124 @@ class Checker:
             self.bad(where, "each objective needs an id of its own")
         seen.add(o.get("id"))
         if not o.get("text"):
-            self.bad(where, "no text")
+            self.bad(where, "needs its words for the journal")
         kind = o.get("type")
         if kind not in OBJECTIVES:
             return self.bad(where, "unknown objective type %r" % kind)
         for key in OBJECTIVES[kind]:
-            if key not in o:
-                self.bad(where, "a %s objective needs %r" % (kind, key))
-                return None
-        if "item" in o and self.known(where, "item", o["item"], self.data.get("items", {})):
+            if not o.get(key):
+                return self.bad(where, "its %s isn't chosen" % key)
+        if "count" in o and (not isinstance(o["count"], int) or o["count"] < 1):
+            return self.bad(where, "how many is a whole number, 1 or more")
+        if "item" in o and self.known(where, "item", o["item"], self.section("items")):
             here = len(self.placed["item"].get(o["item"], []))
             if here < o.get("count", 1):
                 self.bad(where, "asks for %d of %r, but the rooms have %d" % (o.get("count", 1), o["item"], here))
-        if "npc" in o and self.known(where, "NPC", o["npc"], self.npcs):
+        if "npc" in o and self.someone(where, o["npc"]):
             if (o["npc"], where) not in [(n, t["objective"]) for n, t in self.talks("objective")]:
                 self.bad(where, "%s has no conversation doing it" % o["npc"])
         if kind == "room":
-            self.known(where, "room", o["room"], self.rooms)
-        elif kind == "defeat" and not any(c.startswith(o["creature"]) for c in self.creatures):
+            self.known(where, "room", o["room"], self.context["rooms"])
+        elif kind == "defeat" and not any(c.startswith(o["creature"]) for c in self.context["creatures"]):
             self.bad(where, "no creature starting with %r" % o["creature"])
-        elif kind == "foe" and self.known(where, "named enemy", o["foe"], self.data.get("foes", {})) and o["foe"] not in self.placed["foe"]:
+        elif kind == "foe" and self.known(where, "named enemy", o["foe"], self.section("foes")) and o["foe"] not in self.placed["foe"]:
             self.bad(where, "named enemy %r isn't in any room" % o["foe"])
         elif kind == "use":
-            if "object" not in o and "flag" not in o:
-                self.bad(where, "a use objective needs an 'object' or a world 'flag'")
-            if "object" in o and self.known(where, "object", o["object"], self.data.get("objects", {})) and o["object"] not in self.placed["object"]:
+            if not o.get("object") and not o.get("flag"):
+                self.bad(where, "what to use isn't chosen")
+            if o.get("object") and self.known(where, "object", o["object"], self.section("objects")) and o["object"] not in self.placed["object"]:
                 self.bad(where, "object %r isn't in any room" % o["object"])
         return None
 
     def lines(self, where, lines):
-        for line in lines:
+        for line in dicts(lines):
             if "replies" in line:
                 if not 2 <= len(line["replies"]) <= 4:
                     self.bad(where, "2 to 4 replies, not %d" % len(line["replies"]))
-                for r in line["replies"]:
+                for r in dicts(line["replies"]):
                     self.a_reply(where, r)
             elif not line.get("text"):
-                self.bad(where, "a line with no text")
+                self.bad(where, "a line is empty")
             if line.get("mood", "plain") not in MOODS:
                 self.bad(where, "unknown mood %r" % line["mood"])
-            for ch in str(line.get("text", "")):
-                if ord(ch) > 126:
-                    self.bad(where, "%r isn't in the bubble's font for certain: use plain letters" % ch)
+            self.letters(where, line.get("text", ""))
+
+    def letters(self, where, text):
+        for ch in sorted(set(str(text))):
+            if ord(ch) > 126:
+                self.bad(where, "%r may not be in the bubble's font: use plain letters and quotes" % ch)
 
     def a_reply(self, where, r):
         if not r.get("text") or len(r["text"]) > REPLY_LETTERS:
-            self.bad(where, "a reply of 1 to %d letters, not %r" % (REPLY_LETTERS, r.get("text")))
+            self.bad(where, "a reply is empty" if not r.get("text") else "a reply of 1 to %d letters, not %r" % (REPLY_LETTERS, r["text"]))
+        self.letters(where, r.get("text", ""))
         self.lines(where, r.get("then", []))
 
     def npc(self, id, npc):
-        for key in ("name", "kind", "sprite", "places", "talks"):
+        if not ID.match(id):
+            self.bad(id, "an id is small letters, digits and _")
+        for key in ("name", "kind", "places", "talks"):
             if not npc.get(key):
-                self.bad(id, "no %r" % key)
-        places = [p.get("room") for p in npc.get("places", [])]
-        for p in npc.get("places", []):
-            self.known(id, "room", p.get("room"), self.rooms)
+                self.bad(id, "needs %s" % NEEDS[key])
+        if npc.get("kind") and npc["kind"] not in NPC_KINDS:
+            self.bad(id, "unknown kind %r" % npc["kind"])
+        if npc.get("look"):
+            self.known(id, "NPC to look like", npc["look"], self.npcs)
+        elif not npc.get("sprite"):
+            self.bad(id, "no 'sprite' (or 'look', someone else's to borrow)")
+        places = [p.get("room") for p in dicts(npc.get("places"))]
+        for p in dicts(npc.get("places")):
             self.when(id, p.get("when", {}))
-            if p.get("room") not in self.placed["npc"].get(id, {}):
-                self.bad(id, "has a place in %s, but no npc line in its decor file" % p.get("room"))
+            if self.known(id, "room", p.get("room"), self.context["rooms"]) and p["room"] not in self.placed["npc"].get(id, {}):
+                self.bad(id, "has a place in %s, but isn't put anywhere in it" % p["room"])
         for room in self.placed["npc"].get(id, {}):
             if room not in places:
-                self.bad(id, "placed in %s, but its places don't have it" % room)
+                self.bad(id, "put in %s, but its places don't have it" % room)
         ids = set()
-        for t in npc.get("talks", []):
-            where = "%s/%s" % (id, t.get("id"))
-            if not t.get("id") or t["id"] in ids:
-                self.bad(where, "each conversation needs an id of its own")
-            ids.add(t.get("id"))
-            self.when(where, t.get("when", {}))
-            self.lines(where, t.get("lines", []))
-            self.lines(where, t.get("again", []))
-            if not t.get("lines"):
-                self.bad(where, "nothing's said")
-            kinds = [k for k in KINDS if k in t]
-            if len(kinds) > 1:
-                self.bad(where, "one of %s, not several" % ", ".join(kinds))
-            for k in kinds:
-                quest = t[k].split("/")[0]
-                if not self.known(where, "quest", quest, self.quests):
-                    continue
-                if k == "objective" and t[k].split("/")[-1] not in [o["id"] for s in self.steps(quest) for o in s["objectives"]
-                                                                   if o["type"] in ("talk", "deliver") and o.get("npc") == id]:
-                    self.bad(where, "%s isn't something done by talking to %s" % (t[k], id))
-                if k == "offer":
-                    if self.quests[quest].get("start", {}).get("npc") != id:
-                        self.bad(where, "%s doesn't start with %s" % (quest, id))
-                    for a in ("accept", "decline"):
-                        self.a_reply(where + " " + a, t.get(a, {}))
-                if k == "hand_in" and self.quests[quest].get("hand_in") != id:
-                    self.bad(where, "%s isn't handed in to %s" % (quest, id))
-        small = [t for t in npc.get("talks", []) if not any(k in t for k in KINDS)]
+        for t in dicts(npc.get("talks")):
+            self.scope = ("npc", id, t.get("id") or "")
+            self.talk(id, t, ids)
+        self.scope = ("npc", id, "")
+        small = [t for t in dicts(npc.get("talks")) if not any(t.get(k) for k in KINDS) and not t.get("draft")]
         if not any(not t.get("when") for t in small):
-            self.bad(id, "needs small talk with no `when`, so there's always something to say")
+            self.bad(id, "needs small talk with no conditions, so there's always something to say")
+        self.picture(id, npc.get("look", id), "")
+        self.picture(id, npc.get("look", id), "_head")
+
+    def talk(self, id, t, ids):
+        where = "%s/%s" % (id, t.get("id"))
+        if not t.get("id") or t["id"] in ids:
+            self.bad(where, "each conversation needs an id of its own")
+        ids.add(t.get("id"))
+        self.when(where, t.get("when", {}))
+        self.lines(where, t.get("lines", []))
+        self.lines(where, t.get("again", []))
+        if not t.get("lines"):
+            self.bad(where, "nothing's said")
+        kinds = [k for k in KINDS if k in t]
+        if len(kinds) > 1:
+            self.bad(where, "one of %s, not several" % ", ".join(kinds))
+        for k in kinds:
+            quest = str(t[k]).split("/")[0]
+            if not self.known(where, "quest", quest, self.quests):
+                continue
+            if k == "objective" and str(t[k]).split("/")[-1] not in [o.get("id") for o in self.objectives(quest)
+                                                                     if o.get("type") in ("talk", "deliver") and o.get("npc") == id]:
+                self.bad(where, "%s isn't something done by talking to %s" % (t[k], id))
+            if k == "offer":
+                if (self.quests[quest].get("start") or {}).get("npc") != id:
+                    self.bad(where, "%s doesn't start with %s" % (quest, id))
+                for a in ("accept", "decline"):
+                    self.a_reply(where + " " + a, t.get(a) or {})
+            if k == "hand_in" and self.quests[quest].get("hand_in") != id:
+                self.bad(where, "%s isn't handed in to %s" % (quest, id))
 
     def circles(self):
         """Quests that need each other done, round and round."""
         def needs(q):
             return [k for k, v in self.quests.get(q, {}).get("needs", {}).get("quest", {}).items() if v in ("done", "begun", "active", "ready")]
         for q in self.quests:
+            self.scope = ("quest", q, "")
             seen, todo = set(), needs(q)
             while todo:
                 n = todo.pop()
@@ -247,117 +348,154 @@ class Checker:
                     seen.add(n)
                     todo += needs(n)
 
-    def spacing(self):
+    def rooms(self):
         """NPCs, objects, beds and ladders all take up: none in reach of
-        another (an NPC's reach, and a bed's, is under 3 tiles together)."""
-        for room, spots in self.placed["spots"].items():
+        another (an NPC's reach, and a bed's, is under 3 tiles together).
+        And no enemy within its attack distance of an NPC (SpawnRules)."""
+        for room, things in self.model["placed"].items():
+            self.scope = ("room", room, "")
+            spots = [("%s %s" % (t["kind"], t["id"]), t["x"], t["y"]) for t in things if t["kind"] in ("npc", "object")]
+            spots += [(d["name"], d["x"], d["y"]) for d in self.context["decor"].get(room, []) if d["name"] in ("bed", "Ladder")]
             for i, (a, ax, ay) in enumerate(spots):
                 for b, bx, by in spots[i + 1:]:
-                    if "npc" not in (a.split()[0], b.split()[0]) or abs(ay - by) > 2:
-                        continue
-                    if abs(ax - bx) < 3:
+                    if "npc" in (a.split()[0], b.split()[0]) and abs(ay - by) <= 2 and abs(ax - bx) < 3:
                         self.bad(room, "%s and %s are within 3 tiles of each other" % (a, b))
+            tiles = self.context["rooms"].get(room, {}).get("tiles")
+            for t in things:
+                if tiles and not (0 <= t["x"] < tiles[0] and 0 <= t["y"] < tiles[1]):
+                    self.bad(room, "%s %s is outside it" % (t["kind"], t["id"]))
+            for enemy, npc, d, least in quest_files.too_near(self.context, room, things):
+                self.bad(room, "%s is %d px from %s; at least %d, clear of its attacks" % (enemy, d, npc, least))
 
-    def pictures(self):
-        if self.art is None:
-            return
-        need = ["icons/%s" % i for t in ("items", "equipment") for i in self.data.get(t, {})]
-        need += [n + s for n in self.npcs for s in ("", "_head")]
-        for name in need:
-            if not os.path.exists(os.path.join(self.art, name + ".png")):
-                self.bad("art", "assets/npcs/%s.png is missing (tools/art/npc_art.py)" % name)
+    def picture(self, id, name, suffix):
+        if self.context.get("art") is not None and name + suffix not in self.context["art"]:
+            self.bad(id, "assets/npcs/%s%s.png is missing (draw it in tools/art/npc_art.py, or borrow another's)" % (name, suffix))
 
     def run(self):
         for id, q in self.quests.items():
+            self.scope = ("quest", id, "")
             self.quest(id, q)
         for id, npc in self.npcs.items():
+            self.scope = ("npc", id, "")
             self.npc(id, npc)
-        for id, item in self.data.get("items", {}).items():
-            for key in ("name", "about"):
-                if not item.get(key):
-                    self.bad(id, "no %r" % key)
-            for r in item.get("gives", []):
-                self.reward(id, r)
-        for id, e in self.data.get("equipment", {}).items():
-            if e.get("slot") not in SLOTS:
-                self.bad(id, "its slot is one of %s" % ", ".join(SLOTS))
-        for id, f in self.data.get("foes", {}).items():
-            self.known(id, "creature", f.get("creature"), self.creatures)
+        for kind, table in (("item", "items"), ("equipment", "equipment")):
+            for id, item in self.section(table).items():
+                self.scope = (kind, id, "")
+                if not ID.match(id):
+                    self.bad(id, "an id is small letters, digits and _")
+                for key in ("name", "about"):
+                    if not item.get(key):
+                        self.bad(id, "needs %s" % NEEDS[key])
+                for r in dicts(item.get("gives")):
+                    self.reward(id, r)
+                if kind == "equipment" and item.get("slot") not in SLOTS:
+                    self.bad(id, "its slot is one of %s" % ", ".join(SLOTS))
+                self.picture(id, "icons/" + item.get("icon", id), "")
+        for id, f in self.section("foes").items():
+            self.scope = ("foe", id, "")
+            if not f.get("name"):
+                self.bad(id, "needs a name")
+            self.known(id, "creature", f.get("creature"), self.context["creatures"])
         # Nothing placed that isn't in the data.
-        for kind, table in (("item", "items"), ("object", "objects"), ("door", "doors"), ("foe", "foes")):
+        for kind, table in (("item", self.section("items")), ("object", self.section("objects")), ("door", self.section("doors")),
+                            ("foe", self.section("foes")), ("npc", self.npcs)):
             for id in self.placed[kind]:
-                self.known("rooms", kind, id, self.data.get(table, {}))
-        for id in self.placed["npc"]:
-            self.known("rooms", "NPC", id, self.npcs)
+                self.scope = ("room", next(iter(self.placed[kind][id])) if kind != "item" else self.placed[kind][id][0][0], "")
+                self.known(self.scope[1], kind, id, table)
         self.circles()
-        self.spacing()
-        self.pictures()
-        return self.problems
+        self.rooms()
+        return ["%s: %s" % (p["where"], p["what"]) for p in self.problems if not p["draft"]]
+
+    def notes(self):
+        """What isn't wrong, but may not be meant."""
+        out = []
+        used = {(r.kind, r.id) for r in quest_files.references(self.model)}
+        opened = {r.get("door") for q in self.quests.values() if not q.get("draft") for r in dicts(q.get("rewards")) + dicts(q.get("bonus"))}
+        for id in self.placed["door"]:
+            if id not in opened:
+                out.append({"kind": "door", "id": id, "what": "nothing in the game opens this door"})
+        for id, item in self.section("items").items():
+            if id not in self.placed["item"] and ("item", id) not in used:
+                out.append({"kind": "item", "id": id, "what": "isn't in any room, quest or reward"})
+        for id in self.section("foes"):
+            if id not in self.placed["foe"]:
+                out.append({"kind": "foe", "id": id, "what": "isn't in any room"})
+        for id in self.section("milestones"):
+            if ("milestone", id) not in used:
+                out.append({"kind": "milestone", "id": id, "what": "nothing reaches or asks about it"})
+        return out
 
 
-def placed_in(rooms_dir):
-    """What the decor files place: {kind: {id: {room: [cells]}}}, items as a
-    flat list of places, and "spots": {room: [(what, x, y)]} that take up."""
-    out = {"npc": {}, "item": {}, "object": {}, "door": {}, "foe": {}, "spots": {}}
-    for name in sorted(os.listdir(rooms_dir)):
-        if not name.endswith(".decor.txt"):
-            continue
-        room = name[:-len(".decor.txt")]
-        with open(os.path.join(rooms_dir, name)) as f:
-            for line in f:
-                p = line.split("#")[0].split()
-                if not p:
-                    continue
-                if p[0] in ("npc", "object", "door"):
-                    out[p[0]].setdefault(p[1], {})[room] = [int(p[2]), int(p[3])]
-                elif p[0] == "item":
-                    out["item"].setdefault(p[1], []).append([room, int(p[2]), int(p[3])])
-                elif p[0] == "enemy" and "named" in p:
-                    out["foe"].setdefault(p[p.index("named") + 1], {})[room] = [int(p[2]), int(p[3])]
-                if p[0] in ("npc", "object"):
-                    out["spots"].setdefault(room, []).append(("%s %s" % (p[0], p[1]), int(p[2]), int(p[3])))
-                elif p[0] in ("bed", "Ladder"):
-                    out["spots"].setdefault(room, []).append((p[0], int(p[1]), int(p[2])))
-    return out
-
-
-def load():
-    with open(os.path.join(ROOT, "data", "quests.json")) as f:
-        data = json.load(f)
-    npcs = {}
-    folder = os.path.join(ROOT, "data", "npcs")
-    for name in sorted(os.listdir(folder)):
-        if name.endswith(".json"):
-            with open(os.path.join(folder, name)) as f:
-                npcs[name[:-5]] = json.load(f)
-    with open(os.path.join(ROOT, "scripts", "autoload", "game_state.gd")) as f:
-        abilities = re.findall(r'^const [A-Z_]+ := &"(\w+)"', f.read(), re.M)
-    with open(os.path.join(ROOT, "BESTIARY", "creatures.json")) as f:
-        creatures = set(re.findall(r'"id":\s*"(\w+)"', f.read()))
-    with open(os.path.join(ROOT, "data", "world.json")) as f:
-        rooms = json.load(f)["rooms"]
-    return data, npcs, placed_in(os.path.join(ROOT, "tools", "rooms")), abilities, creatures, rooms
+def draft_broken(model, context):
+    """Marks what's broken as a draft, so the game never has it: a quest, a
+    conversation of small talk, or a whole NPC. What that breaks in turn (a
+    quest whose giver's now a draft) becomes one too. Returns the model, what
+    was marked ([kind, id, conversation]) and the problems that can't be put
+    aside this way (items, rooms...)."""
+    model = copy.deepcopy(model)
+    marked = []
+    while True:
+        checker = Checker(model, context)
+        checker.run()
+        left, new = [], False
+        for p in checker.problems:
+            if p["draft"]:
+                continue
+            target, name = None, None
+            if p["kind"] == "quest":
+                target, name = model["data"]["quests"][p["id"]], ["quest", p["id"], ""]
+            elif p["kind"] == "npc" and p["sub"]:
+                talk = next(t for t in model["npcs"][p["id"]]["talks"] if t.get("id") == p["sub"])
+                quest = quest_of(talk)
+                if quest in model["data"]["quests"]:
+                    target, name = model["data"]["quests"][quest], ["quest", quest, ""]
+                else:
+                    target, name = talk, ["npc", p["id"], p["sub"]]
+            elif p["kind"] == "npc":
+                target, name = model["npcs"][p["id"]], ["npc", p["id"], ""]
+            if target is None:
+                left.append(p)
+            elif not target.get("draft"):
+                target["draft"] = True
+                marked.append(name)
+                new = True
+        if not new:
+            return model, marked, left
 
 
 def selftest():
-    """The checker itself: a mistake of each kind is caught."""
-    import copy
-    base = list(load())
+    """The checker itself: a mistake of each kind is caught. On a small world
+    of its own (quest_files.example), whatever's in the game's."""
     out = []
 
     def expect(what, words, change):
-        args = copy.deepcopy(base)
-        change(args)
-        problems = Checker(*args).run()
-        if not any(words in p for p in problems):
+        m, c = quest_files.example()
+        change(m)
+        if not any(words in p for p in Checker(m, c).run()):
             out.append("self-test: %s isn't caught" % what)
-    expect("a quest that needs itself", "can never start", lambda a: a[0]["quests"]["introduction"].update(needs={"quest": {"crumbs": "done"}}))
-    expect("a missing item", "no item called", lambda a: a[0]["quests"]["crumbs"]["steps"][0]["objectives"][0].update(item="chese"))
-    expect("too few items", "the rooms have", lambda a: a[0]["quests"]["crumbs"]["steps"][0]["objectives"][0].update(count=9))
-    expect("an unknown reward", "unknown reward", lambda a: a[0]["quests"]["song"]["rewards"].append({"type": "max_hart"}))
-    expect("nobody to take it in", "taking it in", lambda a: a[0]["quests"]["attic"].update(hand_in="pip"))
-    expect("a long reply", "a reply of", lambda a: a[1]["pip"]["talks"][2]["accept"].update(text="x" * 40))
-    expect("an NPC not placed", "no npc line", lambda a: a[2]["npc"].pop("pip"))
+    fine = Checker(*quest_files.example()).run()
+    if fine:
+        out.append("self-test: the example should be in order: %s" % fine)
+
+    def quest(m):
+        return m["data"]["quests"]
+    expect("a quest that needs itself", "can never start", lambda m: quest(m)["hello"].update(needs={"quest": {"fetch": "done"}}))
+    expect("a missing item", "no item called", lambda m: quest(m)["fetch"]["steps"][0]["objectives"][0].update(item="yran"))
+    expect("too few items", "the rooms have", lambda m: quest(m)["fetch"]["steps"][0]["objectives"][0].update(count=9))
+    expect("an unknown reward", "unknown reward", lambda m: quest(m)["hello"]["rewards"].append({"type": "max_hart"}))
+    expect("nobody to take it in", "taking it in", lambda m: quest(m)["fetch"].update(hand_in="bo"))
+    expect("a long reply", "a reply of", lambda m: m["npcs"]["ann"]["talks"][0]["accept"].update(text="x" * 40))
+    expect("an NPC not placed", "isn't put anywhere", lambda m: m["placed"].update(one=[t for t in m["placed"]["one"] if t["id"] != "ann"]))
+    expect("waiting for a draft", "which is a draft", lambda m: quest(m)["hello"].update(draft=True))
+    expect("an NPC by a bed", "within 3 tiles", lambda m: m["placed"]["one"][0].update(x=19))
+    expect("an NPC by an enemy", "clear of its attacks", lambda m: m["placed"]["two"][0].update(x=28))
+    # Drafts: a broken quest is put aside, with what depends on it, and then
+    # nothing in the game is wrong.
+    m, c = quest_files.example()
+    quest(m)["hello"]["rewards"] = []
+    drafted, marked, left = draft_broken(m, c)
+    if marked != [["quest", "hello", ""], ["quest", "fetch", ""]] or left or Checker(drafted, c).run():
+        out.append("self-test: a broken quest isn't put aside whole: %s %s" % (marked, left))
     return out
 
 
@@ -365,13 +503,20 @@ def main(argv):
     if (argv[1] if len(argv) > 1 else "check") != "check":
         print(__doc__)
         return 2
-    args = load()
-    problems = Checker(*args, art=os.path.join(ROOT, "assets", "npcs")).run() or selftest()
+    import quest_sim
+    model, context = quest_files.load_model(), quest_files.load_context()
+    checker = Checker(model, context)
+    problems = checker.run() + quest_files.out_of_step(model) + selftest() + quest_files.selftest() + quest_sim.selftest()
     print("== quests")
     for p in problems:
         print("  FAIL:", p)
+    stuck = quest_sim.unreachable(model) if not problems else []
+    for q in stuck:
+        print("  note: %s: playing through, it never gets done" % q)
     if not problems:
-        print("  %d quests and %d NPCs, all in order" % (len(args[0]["quests"]), len(args[1])))
+        drafts = sum(1 for q in model["data"]["quests"].values() if q.get("draft")) + sum(1 for n in model["npcs"].values() if n.get("draft"))
+        print("  %d quests and %d NPCs, all in order%s" % (len(model["data"]["quests"]), len(model["npcs"]),
+                                                          " (%d of them drafts)" % drafts if drafts else ""))
     return 1 if problems else 0
 
 

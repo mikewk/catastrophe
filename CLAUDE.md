@@ -62,7 +62,10 @@
   `data/npcs/*.json`); progress is the `Quests` autoload's. After changing
   them or placing an NPC, item, object or door, run
   `python3 tools/quests.py check`. Anything the cat presses up at extends
-  `Interactable`.
+  `Interactable`. Unfinished ones are `"draft": true`, left out of the game.
+- `tools/quest_sim.py` (the editor's simulator) follows `quests.gd` and
+  `talks.gd`: change a rule in one, change it in the other (the smoke tests'
+  `quest_sim` section compares them).
 
 ## Design notes
 
