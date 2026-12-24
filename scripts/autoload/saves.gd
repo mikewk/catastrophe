@@ -1,6 +1,6 @@
 extends Node
 ## Saved games, autoloaded as `Saves`: one file for each of three slots
-## (user://campaign_saves/slot_<n>.json), holding a run's progress (what
+## (user://story_saves/slot_<n>.json), holding a run's progress (what
 ## GameState.snapshot gives), its play time and when it was last saved.
 ## What's the player's rather than a run's (coat, eyes, controls) is saved
 ## apart, by GameState and Bindings.
@@ -15,7 +15,7 @@ extends Node
 const SLOTS := 3
 ## The save format; one from a newer version of the game isn't touched.
 const VERSION := 1
-const DIR := "user://campaign_saves"
+const DIR := "user://story_saves"
 const TEST_DIR := "user://test_saves"
 
 ## The slot being played (1-3), or 0 for a game that isn't saved.
@@ -159,7 +159,7 @@ func erase(slot_number: int) -> void:
 
 
 ## A slot in a line, for a menu: "1  House  Hard  1:05" (the zone it'll
-## start in, the difficulty, hours and minutes played).
+## start in, or "Test World", the difficulty, hours and minutes played).
 func describe(slot_number: int) -> String:
 	var data := read(slot_number)
 	if data.is_empty():
@@ -167,10 +167,11 @@ func describe(slot_number: int) -> String:
 	if data.has("broken"):
 		return "%d  Can't be read" % slot_number
 	var run: Dictionary = data.run
-	var bed := str(run.get("bed", ""))
-	var zone: String = WorldData.room(bed).get("zone", "house")
+	# (The zone's the one its bed's in, if its world's the one that's loaded.)
+	var zone: String = WorldData.room(str(run.get("bed", ""))).get("zone", "house")
+	var where: String = "Test World" if GameState.world_of(run) == WorldData.TEST else MapScreen.ZONE_NAMES.get(zone, "House")
 	var minutes := int(_number(data.get("play_time"), 0.0) / 60.0)
-	return "%d  %s  %s  %d:%02d" % [slot_number, MapScreen.ZONE_NAMES.get(zone, "House"),
+	return "%d  %s  %s  %d:%02d" % [slot_number, where,
 			GameState.DIFFICULTY_NAMES[GameState.difficulty_from(run.get("difficulty"))], minutes / 60, minutes % 60]
 
 

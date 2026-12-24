@@ -4,7 +4,8 @@ extends RefCounted
 ## data/quests.json and data/npcs/<id>.json (written by hand; see
 ## docs/design/npcs-and-quests.md for their format, and check them with
 ## `python3 tools/quests.py check`, or edit them in tools/world_editor.py).
-## How far the cat's got with them is Quests' business.
+## How far the cat's got with them is Quests' business. (The test world's are
+## in data/test/: see WorldData.use.)
 ##
 ## Anything marked `"draft": true` (a quest, an NPC, one conversation) is
 ## unfinished, and isn't in the game: it's dropped here, as it's read.
@@ -17,11 +18,11 @@ static var _npcs := {}
 
 static func _all() -> Dictionary:
 	if _data.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(WorldData.data_path("quests.json")))
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(WorldData.folder() + "quests.json"))
 		if parsed is Dictionary:
 			_data = without_drafts(parsed, {}).data
 		else:
-			push_error("No quest data at %s" % WorldData.data_path("quests.json"))
+			push_error("No quest data in %s" % WorldData.folder())
 			_data = {"quests": {}}
 	return _data
 
@@ -70,6 +71,14 @@ static func door(id: String) -> Dictionary:
 	return _all().get("doors", {}).get(id, {})
 
 
+static func breakable(id: String) -> Dictionary:
+	return _all().get("breakables", {}).get(id, {})
+
+
+static func lesson(id: String) -> Dictionary:
+	return _all().get("lessons", {}).get(id, {})
+
+
 static func object(id: String) -> Dictionary:
 	return _all().get("objects", {}).get(id, {})
 
@@ -90,14 +99,13 @@ static func revealed(reward: Dictionary) -> Array:
 
 static func npcs() -> Dictionary:
 	if _npcs.is_empty():
-		var directory := WorldData.data_path("npcs/")
-		for file in DirAccess.get_files_at(directory):
+		for file in DirAccess.get_files_at((WorldData.folder() + "npcs/")):
 			if file.ends_with(".json"):
-				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(directory + file))
+				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string((WorldData.folder() + "npcs/") + file))
 				if parsed is Dictionary:
 					_npcs[file.get_basename()] = parsed
 				else:
-					push_error("Can't read %s%s" % [directory, file])
+					push_error("Can't read %s%s" % [(WorldData.folder() + "npcs/"), file])
 		_npcs = without_drafts({}, _npcs).npcs
 	return _npcs
 

@@ -20,10 +20,13 @@ var banner: AbilityBanner
 var dialogue: DialogueBox
 var notes: QuestNotes
 var quest_banner: QuestBanner
+## The control being taught where the cat is.
+var lesson: LessonPrompt
+## The end of the story so far.
+var card: ChapterCard
 
 
 var _hint_text := ""
-var _hint_room := ""
 ## Which debug toggles are on (freeze, god mode, hitboxes), shown whether or
 ## not the debug controls are.
 var _toggles: Label
@@ -39,6 +42,9 @@ func _ready() -> void:
 	travel_map = TravelMap.new()
 	travel_map.name = "TravelMap"
 	add_child(travel_map)
+	lesson = LessonPrompt.new()
+	lesson.name = "Lesson"
+	add_child(lesson)
 	notes = QuestNotes.new()
 	notes.name = "QuestNotes"
 	add_child(notes)
@@ -51,6 +57,9 @@ func _ready() -> void:
 	banner = AbilityBanner.new()
 	banner.name = "AbilityBanner"
 	add_child(banner)
+	card = ChapterCard.new()
+	card.name = "ChapterCard"
+	add_child(card)
 	_toggles = Label.new()
 	_toggles.name = "DebugToggles"
 	# Under the hearts and energy, clear of the room's help text.
@@ -64,7 +73,6 @@ func _ready() -> void:
 	GameState.debug_toggles_changed.connect(_show_toggles)
 	GameState.ability_unlocked.connect(_on_ability_unlocked)
 	ControlHints.changed.connect(_refresh_hints)
-	Quests.changed.connect(_show_hint)
 	toast.visible = false
 	paused_label.visible = false
 
@@ -77,8 +85,7 @@ func _process(delta: float) -> void:
 
 
 ## The room's control help (test rooms): shown only with the debug controls on.
-func set_hint(text: String, room := "") -> void:
-	_hint_room = room
+func set_hint(text: String) -> void:
 	_hint_text = text
 	_show_hint()
 
@@ -89,13 +96,8 @@ func _show_toggles() -> void:
 
 
 func _show_hint() -> void:
-	if GameState.debug_controls:
-		hint.text = ControlHints.room(_hint_text)
-	elif _hint_room.begins_with("intro_"):
-		hint.text = preload("res://scripts/main/intro.gd").hint(_hint_room)
-	else:
-		hint.text = ""
-	hint.visible = not hint.text.is_empty()
+	hint.text = ControlHints.room(_hint_text) if GameState.debug_controls else ""
+	hint.visible = GameState.debug_controls and not _hint_text.is_empty()
 
 
 ## Paused, the map shows (centred on the cat); unpaused, it goes.

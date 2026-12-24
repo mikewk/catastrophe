@@ -58,6 +58,17 @@
 - Cat beds (`bed x y` in a decor file) are save points, one a room; after
   adding or moving one, rebake the room and rebuild the world as above.
 
+- There are two worlds, quite apart: the story (New Game) and the test world
+  (Test World), with their own rooms on the map, quests, NPCs and saved games
+  (README, The story and the test world). Tools take `--world test` for the
+  second. Story work leaves the test world's files alone; the tests, all but
+  `intro`, run in it.
+- The introduction is played through by the `intro` smoke section, by single
+  jumps. Crumbs the rat is the only thing in it that can hurt the cat, and what's
+  gated there must stay out of
+  a single jump's reach (`docs/design/introduction.md`).
+- `WorldData.forget()` rereads the world. Don't give a class with statics a
+  `reload()`: called from outside it's Godot's `Script.reload`, which resets them.
 - Quests, NPCs and what they say are data (`data/quests.json`,
   `data/npcs/*.json`); progress is the `Quests` autoload's. After changing
   them or placing an NPC, item, object or door, run
@@ -81,6 +92,7 @@
 | Cat beds, their menu, fast travel, saved games, dying | `docs/design/save-points.md` |
 | Healing beams (sunlight that gives hearts back) | `docs/design/healing-beams.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
+| The story's opening: the house, Biscuit's quest, the lessons, the throwing out | `docs/design/introduction.md` |
 | NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
 | Achievements (ideas only) | `docs/design/achievements.md` |
 | Small things to check | `TODO.md` |

@@ -5,10 +5,13 @@
   python3 tools/world_editor.py --port 9000 --no-browser
   python3 tools/world_editor.py --tab quests   # or characters, things, rooms,
                                                # map, simulator
+  python3 tools/world_editor.py --world test   # the test world's rooms, quests
+                                               # and NPCs, not the story's
 
-World (tools/world/world.json): rooms are boxes on the world grid (world cells, about a quarter of a screen
-each), drawn with their text maps stretched to fit. Drag a room to move it,
-its corner handle (once selected) to resize its box; both snap to cells.
+World (tools/world/world.json; the test world's is test_world.json beside
+it): rooms are boxes on the world grid (world cells, about a quarter of a
+screen each), drawn with their text maps stretched to fit. Drag a room to move
+it, its corner handle (once selected) to resize its box; both snap to cells.
 Drag empty space to pan, scroll to zoom. Portals (the openings in rooms'
 edges) sit on the box edges; each link is a line between two of them: green
 links by itself to the next room that way, blue dashed is a link set by
@@ -103,7 +106,7 @@ def quest_state():
     return dict(checked(model), model=model, stamp=quest_files.stamp(), rooms=rooms, unbaked=quest_files.unbaked(model),
                 godot=quest_files.godot() is not None,
                 lists={"abilities": context["abilities"], "creatures": context["creatures"], "art": context["art"], "states": quests.STATES,
-                       "moods": quests.MOODS, "slots": quests.SLOTS, "npcKinds": quests.NPC_KINDS, "ranks": quest_files.RANKS, "moves": quests.MOVES, "cats": quests.CATS, "switches": context["switches"],
+                       "moods": quests.MOODS, "controls": quests.CONTROLS, "breakableArt": context["breakable_art"], "slots": quests.SLOTS, "npcKinds": quests.NPC_KINDS, "ranks": quest_files.RANKS, "moves": quests.MOVES, "cats": quests.CATS, "switches": context["switches"],
                        "replyLetters": quests.REPLY_LETTERS, "keepOff": keep, "flying": quest_files.FLYING})
 
 
@@ -149,7 +152,7 @@ def quest_request(what, body):
 
 def image(path):
     """A picture the page asks for: /art/<name>.png (assets/npcs),
-    /pickup/<name>.png, or /prop/<zone>/<name>.png (that zone's decoration, or
+    /pickup/<name>.png, /breakable/<name>.png, or /prop/<zone>/<name>.png (that zone's decoration, or
     any other's), or None."""
     parts = path.strip("/").split("/")
     if not all(re.match(r"^\w+(\.png)?$", p) for p in parts) or not path.endswith(".png"):
@@ -159,6 +162,8 @@ def image(path):
         tries = [os.path.join(assets, "npcs", *parts[1:])]
     elif parts[0] == "pickup" and len(parts) == 2:
         tries = [os.path.join(assets, "pickups", parts[1])]
+    elif parts[0] == "breakable" and len(parts) == 2:
+        tries = [os.path.join(assets, "breakables", parts[1])]
     elif parts[0] == "prop" and len(parts) == 3:
         zones = [parts[1]] + [z for z in world.ZONES if z != parts[1]]
         tries = [os.path.join(assets, "tilesets", z, "Props", parts[2]) for z in zones]
@@ -247,6 +252,7 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--tab", choices=TABS, default="world")
+    ap.add_argument("--world", choices=["story", "test"], default="story", help="which world to edit (taken by world.take_world as it's loaded)")
     args = ap.parse_args()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     url = "http://127.0.0.1:%d/%s" % (args.port, "" if args.tab == "world" else "#" + args.tab)

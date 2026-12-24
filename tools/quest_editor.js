@@ -7,14 +7,16 @@
 (() => {
 const TABS = [["world", "World"], ["quests", "Quests"], ["characters", "Characters"], ["things", "Things"], ["rooms", "Rooms"],
   ["map", "Quest map"], ["simulator", "Simulator"]];
-const TABLES = { item: "items", equipment: "equipment", foe: "foes", door: "doors", object: "objects", spot: "spots", milestone: "milestones", quest: "quests" };
-const THING_NAMES = { item: "Items", equipment: "Equipment", foe: "Named enemies", door: "Doors", object: "Things to use", spot: "Spots to reach", milestone: "Story milestones" };
-const ONE = { item: "item", equipment: "piece of equipment", foe: "named enemy", door: "door", object: "thing to use", spot: "spot", milestone: "milestone",
+const TABLES = { item: "items", equipment: "equipment", foe: "foes", door: "doors", object: "objects", spot: "spots", breakable: "breakables", lesson: "lessons", milestone: "milestones", quest: "quests" };
+const THING_NAMES = { item: "Items", equipment: "Equipment", foe: "Named enemies", door: "Doors", object: "Things to use", spot: "Spots to reach",
+  breakable: "Things to break", lesson: "Lessons", milestone: "Story milestones" };
+const ONE = { item: "item", equipment: "piece of equipment", foe: "named enemy", door: "door", object: "thing to use", spot: "spot", breakable: "thing to break", lesson: "lesson", milestone: "milestone",
   quest: "quest", npc: "character", step: "step", objective: "objective", talk: "conversation" };
 const STATE_NAMES = { done: "is done", active: "is under way", ready: "is ready to hand in", available: "is on offer", locked: "is locked", begun: "has begun",
   not_begun: "hasn't begun", not_done: "isn't done yet" };
 const OBJECTIVES = { item: "Collect items", deliver: "Bring items to someone", room: "Find a place", spot: "Reach a spot in a room", explore: "Explore",
-  talk: "Talk to someone", foe: "Defeat a named enemy", defeat: "Defeat enemies", use: "Use or change something" };
+  talk: "Talk to someone", foe: "Defeat a named enemy", defeat: "Defeat enemies", break: "Break something",
+  use: "Use or change something" };
 const MOVES = { scratch: "with a scratch", scratch_down: "with a downward scratch", scratch_up: "with an upward scratch", pounce: "with a pounce", slam: "with a Pounce Slam's shockwave",
   spin: "with a spin", dash_attack: "with a dash attack" };
 const REWARDS = { max_heart: "One more heart", max_energy: "Max energy", max_stamina: "Max stamina", ability: "An ability", equipment: "Equipment",
@@ -24,7 +26,7 @@ const TALKS = { "": "Small talk", offer: "Offers a quest", hand_in: "Takes a que
 const CONDITIONS = { quest: "A quest", step: "On a quest's step", milestone: "Milestone reached", no_milestone: "Milestone not reached",
   ability: "Ability found", item: "Holding", room: "Place visited", flag: "Changed in the world",
   equipment: "Equipment owned", quests_done: "Quests done, at least", heard: "Conversation had", rested: "Rested since", cat: "Playing as", any: "Any of these", none: "None of these" };
-const TILE = 16, HEAD_BACK = { dog: "#bdd5d8", cat: "#e6d2b0", mouse: "#d9dcb8", human: "#e0c4c8", spirit: "#4a6c92" };
+const TILE = 16, HEAD_BACK = { cat: "#e6d2b0", mouse: "#d9dcb8", human: "#e0c4c8", spirit: "#4a6c92", dog: "#d4dcc4" };
 
 let M = null;            // the model being edited
 let C = null;            // what the server says around it: rooms, lists, problems...
@@ -103,6 +105,7 @@ function nameOf(kind, id) {
   if (["ability", "creature", "zone"].includes(kind)) return id.replace(/_/g, " ");
   if (kind === "cat") return { sam: "Sam", rosie: "Rosie" }[id] || id;
   if (kind === "talk") { const [who, t] = id.split("/"); return nameOf("npc", who) + ": " + t; }
+  if (kind === "lesson") return "Lesson: " + id;
   const x = table(kind)[id];
   return x === undefined ? id : typeof x === "string" ? x : x.name || x.title || id;
 }
@@ -173,6 +176,16 @@ function text(box, key, opts = {}) {
   });
   tell();
   return count ? [e, count] : e;
+}
+// A list of lines, edited as one text: a line each. None, and it's left out.
+function lines(box, key, label) {
+  const e = h("textarea", { value: (box[key] || []).join("\n"), "aria-label": label, rows: Math.max(2, (box[key] || []).length) });
+  e.addEventListener("input", () => {
+    const all = e.value.split("\n").map(s => s.trim()).filter(Boolean);
+    if (all.length) box[key] = all; else delete box[key];
+    changed(false, e);
+  });
+  return e;
 }
 function number(box, key, opts = {}) {
   const e = h("input", { type: "number", min: opts.min === undefined ? 1 : opts.min, value: box[key] === undefined ? "" : box[key], placeholder: "1", "aria-label": opts.label || key });
@@ -274,14 +287,16 @@ function conditions(box, key, none) {
     return h("div", { class: "line" }, bits);
   }), h("div", { class: "line" }, add));
 }
-// What in the world stays changed: named enemies, doors, spots, and the
-// valves and cracked floors of the baked rooms.
+// What in the world stays changed: named enemies, doors, spots, things
+// broken, beds rested in, and the valves and cracked floors of the baked rooms.
 const switches = () => Object.keys(C.lists.switches);
-const flags = () => [["foe", "foe:"], ["door", "door:"], ["spot", "spot:"]].flatMap(([k, at]) => Object.keys(table(k)).map(id => at + id)).concat(switches());
+const rests = () => options("room").filter(([r]) => C.rooms[r].bed).map(([r]) => "rested:" + r);
+const flags = () => [["foe", "foe:"], ["door", "door:"], ["spot", "spot:"], ["breakable", "broke:"]].flatMap(([k, at]) => Object.keys(table(k)).map(id => at + id)).concat(rests(), switches());
 function flagName(f) {
   const s = C.lists.switches[f], [kind, id] = f.split(":");
   if (s) return nameOf("room", s.room) + ": " + { drain: "pool drained", gate: "gate wound open", floor: "floor broken" }[s.kind] + " (" + s.x + ", " + s.y + ")";
-  return { foe: nameOf("foe", id) + " beaten", door: "Door open: " + id, spot: "Been to: " + nameOf("spot", id) }[kind] || f;
+  return { foe: nameOf("foe", id) + " beaten", door: "Door open: " + id, spot: "Been to: " + nameOf("spot", id),
+    broke: nameOf("breakable", id) + " broken", rested: "Rested in: " + nameOf("room", id) }[kind] || f;
 }
 
 // --- Problems ---------------------------------------------------------------------------
@@ -399,7 +414,7 @@ function drawStep(id, q, s, i) {
 function drawObjective(id, s, o, i) {
   const set = key => v => { o[key] = v; changed(true); };
   const type = choose(o.type, Object.entries(OBJECTIVES), v => {
-    for (const k of ["item", "creature", "foe", "room", "object", "flag", "npc", "count", "spot", "what", "zone", "rank", "with"]) delete o[k];
+    for (const k of ["item", "creature", "foe", "room", "object", "flag", "npc", "count", "spot", "breakable", "what", "zone", "rank", "with"]) delete o[k];
     o.type = v; if (["item", "deliver", "defeat", "explore"].includes(v)) o.count = 1; if (v === "explore") o.what = "rooms"; changed(true);
   }, "Kind of objective");
   const bits = [type];
@@ -414,12 +429,13 @@ function drawObjective(id, s, o, i) {
   if (o.type === "explore") bits.push(number(o, "count", { label: "How many" }), choose(o.what, [["rooms", "rooms"], ["beds", "cat beds"]], set("what"), "What to find"),
     choose(o.zone ? "zone:" + o.zone : "", [["", "anywhere"]].concat(zones), v => may("zone")(v.slice(5)), "Where"));
   if (o.type === "spot") bits.push(picker("spot", o.spot, set("spot")));
+  if (o.type === "break") bits.push(picker("breakable", o.breakable, set("breakable")));
   if (o.type === "room") bits.push(picker("room", o.room, set("room")));
   if (o.type === "foe") bits.push(picker("foe", o.foe, set("foe")));
   if (["talk", "deliver"].includes(o.type)) bits.push(h("span", { class: "count" }, o.type === "deliver" ? "to" : ""), picker("npc", o.npc, set("npc")));
   if (o.type === "use") {
     const value = o.object ? "object:" + o.object : o.flag || "";
-    bits.push(choose(value, options("object").map(([v, t]) => ["object:" + v, t]).concat(flags().filter(f => f.startsWith("door:")).concat(switches()).map(f => [f, flagName(f)])), v => {
+    bits.push(choose(value, options("object").map(([v, t]) => ["object:" + v, t]).concat(flags().filter(f => f.startsWith("door:")).concat(rests(), switches()).map(f => [f, flagName(f)])), v => {
       delete o.object; delete o.flag; if (v.startsWith("object:")) o.object = v.slice(7); else o.flag = v; changed(true); }, "What to use"));
   }
   // Needed, an extra, or one of a few ways (those with the same `either`).
@@ -434,7 +450,7 @@ function drawObjective(id, s, o, i) {
       h("div", { class: "grow" }, h("span", { class: "cap" }, "Hint (optional)"), text(o, "hint", { optional: true, label: "Hint" }))),
     h("div", { class: "head" }, part,
       ["talk", "deliver"].includes(o.type) ? talkLink(o.npc, "objective", id + "/" + o.id) : null,
-      o.type === "item" ? placeLink("item", o.item) : o.type === "foe" ? placeLink("foe", o.foe) : o.type === "spot" ? placeLink("spot", o.spot) : o.type === "use" && o.object ? placeLink("object", o.object) : null,
+      o.type === "item" ? placeLink("item", o.item) : o.type === "foe" ? placeLink("foe", o.foe) : o.type === "spot" ? placeLink("spot", o.spot) : o.type === "break" ? placeLink("breakable", o.breakable) : o.type === "use" && o.object ? placeLink("object", o.object) : null,
       h("span", { class: "push" }), h("span", { class: "idline" }, o.id), button("Rename id", () => rename("objective", id + "/" + o.id, () => draw()), "small plain"),
       arrows(s.objectives, i), button("Delete", () => { s.objectives.splice(i, 1); changed(true); }, "small warn")),
     wrongs("quest", id, "", id + "/" + o.id));
@@ -552,10 +568,11 @@ function drawTalk(npc, t, i) {
   };
   return h("div", { class: "card" }, head, wrongs("npc", npc, t.id),
     h("div", { class: "line" }, choose(kind, Object.entries(TALKS), v => {
-      for (const k of ["offer", "hand_in", "objective", "during"]) delete t[k];
+      for (const k of ["offer", "hand_in", "objective", "during", "last"]) delete t[k];
       if (v) t[v] = ""; if (v === "offer") { t.accept = t.accept || { text: "I'll do it." }; t.decline = t.decline || { text: "Not now." }; } else { delete t.accept; delete t.decline; }
       changed(true); }, "Kind of conversation"), target()),
     h("div", { class: "cap" }, "Only when"), conditions(t, "when", kind ? "Whenever the quest calls for it." : "Any time."),
+    kind ? null : tick("Kept for last: only when there's nothing else to say", !!t.last, on => { if (on) t.last = true; else delete t.last; changed(true); }),
     h("h2", {}, "The first time"), linesEditor(t.lines),
     kind === "offer" ? h("div", { class: "nest" }, ["accept", "decline"].map(k => { t[k] = t[k] || { text: "" }; return replyEditor(t[k], k === "accept" ? "Takes the quest" : "Turns it down (the offer stays open)"); })) : null,
     ["objective", "hand_in"].includes(kind) ? null : [h("h2", {}, "After that"), (t.again || []).length ? linesEditor(t.again, () => { delete t.again; }) :
@@ -661,7 +678,8 @@ async function newThing(kind) {
   if (!ans) return;
   const icon = C.lists.art.filter(a => a.startsWith("icons/")).map(a => a.slice(6))[0];
   table(kind)[ans.id] = { item: { name: ans.name, icon, about: "" }, equipment: { name: ans.name, slot: "collar", icon, about: "" }, foe: { name: ans.name, creature: "rat_grey", size: 2 },
-    door: { locked: "Locked." }, object: { name: ans.name, prompt: "use" }, spot: { name: ans.name }, milestone: ans.name }[kind];
+    door: { locked: "Locked." }, object: { name: ans.name, prompt: "use" }, spot: { name: ans.name },
+    breakable: { name: ans.name, art: C.lists.breakableArt[0] }, lesson: { text: "{jump}: jump" }, milestone: ans.name }[kind];
   pick.thing = kind + "|" + ans.id; changed(true);
 }
 function drawThings(p) {
@@ -684,10 +702,25 @@ function drawThings(p) {
         x.creature = v; for (const a of whereIs("foe", id)) a.t.creature = v; changed(true); }, "Creature")), cell("Size", choose(String(x.size || 1), [["1", "Normal"], ["2", "Twice as big"], ["3", "Three times"]], v => { x.size = +v; changed(true); }, "Size")));
       if (kind === "door") row(cell("What a cat's told while it's locked", text(x, "locked", { label: "While locked" })));
       if (kind === "object") row(cell("Name", text(x, "name", { label: "Name" })), cell("The prompt (Up: ...)", text(x, "prompt", { label: "Prompt" })),
-        cell("Effect", choose(x.effect || "", [["", "None"], ["notes", "Musical notes"]], v => { if (v) x.effect = v; else delete x.effect; changed(true); }, "Effect")));
+        cell("Effect", choose(x.effect || "", [["", "None"], ["notes", "Musical notes"]], v => { if (v) x.effect = v; else delete x.effect; changed(true); }, "Effect"))),
+        row(cell("What the cat makes of it: a line each time, in turn (a line each)", lines(x, "says", "What it says")));
+      if (kind === "breakable") {
+        row(h("img", { class: "face", src: "breakable/" + x.art + ".png", alt: "" }), cell("Name", text(x, "name", { label: "Name" })),
+          cell("Picture", choose(x.art, C.lists.breakableArt.map(a => [a, a.replace(/_/g, " ")]), v => { x.art = v; changed(true); }, "Picture")));
+        row(cell("Breaks", choose(x.with || "", [["", "with any scratch or move"]].concat(C.lists.moves.map(m => [m, "only " + (MOVES[m] || m)])), v => { if (v) x.with = v; else { delete x.with; delete x.sturdy; delete x.solid; } changed(true); }, "Breaks")),
+          x.with ? cell("Otherwise, it says", text(x, "sturdy", { optional: true, label: "Otherwise", hint: "It hardly moved." })) : null,
+          cell("Shouted from another room when it goes", text(x, "shout", { optional: true, label: "Shout", hint: "Nothing" })));
+        if (x.with === "pounce") row(tick("In the way: the cat stands on it, and pounces through", !!x.solid, on => { if (on) x.solid = true; else delete x.solid; changed(true); }));
+        bits.push(h("div", { class: "cap" }, "Can't be broken until"), conditions(x, "when", "It can be from the start."));
+        if (x.when && Object.keys(x.when).length) row(cell("Until then, it says", text(x, "early", { optional: true, label: "Until then", hint: "Not yet." })));
+      }
+      if (kind === "lesson") {
+        row(cell("Shown while the cat's there. The controls, as they're bound: " + C.lists.controls.map(c => "{" + c + "}").join(" "), text(x, "text", { long: true, label: "Text" })));
+        bits.push(h("div", { class: "cap" }, "Only when"), conditions(x, "when", "Always."));
+      }
       if (kind === "spot") row(cell("Name (only for you)", text(x, "name", { label: "Name" })));
       return h("div", { class: "card", id: "thing-" + kind + "-" + id }, bits, h("div", { class: "head" }, h("span", { class: "idline" }, id), button("Rename id", () => rename(kind, id, () => draw()), "small plain"),
-        ["item", "foe", "door", "object", "spot"].includes(kind) ? placeLink(kind, id) : null, h("span", { class: "push" }), dot(kind, id), button("Delete", () => remove(kind, id, () => draw()), "small warn")), wrongs(kind, id));
+        ["item", "foe", "door", "object", "spot", "breakable", "lesson"].includes(kind) ? placeLink(kind, id) : null, h("span", { class: "push" }), dot(kind, id), button("Delete", () => remove(kind, id, () => draw()), "small warn")), wrongs(kind, id));
     }), button("+ Add", () => newThing(kind))];
   })));
   p.replaceChildren(h("div", { class: "nav" }, Object.keys(THING_NAMES).map(k => h("button", { class: "item", onclick: () => document.getElementById("things-" + k).scrollIntoView({ block: "start" }) },
@@ -697,6 +730,8 @@ function drawThings(p) {
 
 // --- Rooms ------------------------------------------------------------------------------------------
 const room = { selected: null, adding: null, drag: null, canvas: null, scale: 1 };
+// What's placed as a block of tiles from its top left, and how big to begin with.
+const BLOCKS = { door: [1, 4], spot: [3, 2], lesson: [6, 4] };
 const pictures = {};
 function picture(src) {
   if (!pictures[src]) { const i = pictures[src] = new Image(); i.onload = () => { i.ok = true; if (tab === "rooms") drawRoom(); }; i.src = src; }
@@ -712,7 +747,7 @@ function drawRooms(p) {
   room.canvas = h("canvas", { tabIndex: 0, "aria-label": "Map of " + nameOf("room", pick.rooms) + ". Arrow keys move what's selected." });
   const wrap = h("div", { class: "roomcanvas" }, room.canvas);
   const t = room.selected;
-  const add = [["npc", "Character"], ["item", "Item"], ["object", "Thing to use"], ["door", "Door"], ["spot", "Spot to reach"], ["foe", "Named enemy"]].map(([k, label]) => {
+  const add = [["npc", "Character"], ["item", "Item"], ["object", "Thing to use"], ["door", "Door"], ["spot", "Spot to reach"], ["breakable", "Thing to break"], ["lesson", "Lesson"], ["foe", "Named enemy"]].map(([k, label]) => {
     const s = choose("", options(k), id => { room.adding = { kind: k, id }; draw(); }, "Add: " + label);
     s.options[0].textContent = "+ " + label + "..."; return h("div", { class: "line" }, s);
   });
@@ -721,8 +756,9 @@ function drawRooms(p) {
       button("Cancel", () => { room.adding = null; draw(); })) : null,
     h("h2", {}, "Selected"), t ? h("div", {}, h("div", { class: "head" }, h("b", {}, nameOf(t.kind, t.id)), h("span", { class: "tag" }, ONE[t.kind])),
       h("div", { class: "line" }, "Column", number(t, "x", { min: 0, label: "Column" }), "Row", number(t, "y", { min: 0, label: "Row" })),
-      ["door", "spot"].includes(t.kind) ? h("div", { class: "line" }, "Wide", number(t, "w", { label: "Tiles wide" }), "Tall", number(t, "h", { label: "Tiles tall" })) : null,
+      BLOCKS[t.kind] ? h("div", { class: "line" }, "Wide", number(t, "w", { label: "Tiles wide" }), "Tall", number(t, "h", { label: "Tiles tall" })) : null,
       t.kind === "object" ? h("div", { class: "line" }, "Reach, px wide", number(t, "width", { label: "Width in pixels" })) : null,
+      t.kind === "breakable" ? h("div", { class: "line" }, "Nudged, px: right", number(t, "dx", { min: -64, label: "Pixels right" }), "down", number(t, "dy", { min: -64, label: "Pixels down" })) : null,
       t.kind === "foe" ? h("div", { class: "line" }, "Rank", choose(t.rank, C.lists.ranks.map(r => [r, r]), v => { t.rank = v; changed(true); }, "Rank")) : null,
       t.kind === "item" ? h("div", { class: "note" }, "Moved, it can be picked up again in a saved game that already had it.") : null,
       h("div", { class: "line" }, button("Open", () => open(t.kind === "npc" ? { kind: "npc", id: t.id } : { kind: t.kind, id: t.id })), button("Take it out of the room", () => { things.splice(things.indexOf(t), 1); room.selected = null; changed(true); }, "small warn"))) :
@@ -737,8 +773,11 @@ function drawRooms(p) {
 }
 function tileAt(e) { const b = room.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - b.left - room.ox) / room.scale / TILE), Math.floor((e.clientY - b.top - room.oy) / room.scale / TILE)]; }
 function boxOf(t) {
-  if (t.kind === "door") return [t.x, t.y, t.w || 1, t.h || 4];
-  if (t.kind === "spot") return [t.x, t.y, t.w || 3, t.h || 2];
+  if (BLOCKS[t.kind]) return [t.x, t.y, t.w || BLOCKS[t.kind][0], t.h || BLOCKS[t.kind][1]];
+  if (t.kind === "breakable") {
+    const i = picture("breakable/" + (table("breakable")[t.id] || {}).art + ".png"), w = i.ok ? i.width * 2 / TILE : 1, tall = i.ok ? i.height * 2 / TILE : 1;
+    return [t.x + .5 + (t.dx || 0) / TILE - w / 2, t.y + 1 + (t.dy || 0) / TILE - tall, w, tall];
+  }
   const sprite = t.kind === "npc" ? spriteOf(t.id) : null, w = sprite ? sprite.cell[0] * sprite.scale / TILE : t.kind === "object" ? (t.width || 48) / TILE : t.kind === "foe" ? 2.5 : 1;
   const tall = sprite ? sprite.cell[1] * sprite.scale / TILE : t.kind === "object" ? 2 : t.kind === "foe" ? 1.6 : 1;
   return [t.x + .5 - w / 2, t.y + 1 - tall, w, tall];
@@ -750,7 +789,7 @@ function bindRoom(things) {
     const [x, y] = tileAt(e);
     if (room.adding) {
       const { kind, id } = room.adding, t = { kind, id, x, y }; keep(t);
-      if (kind === "door") { t.w = 1; t.h = 4; } if (kind === "spot") { t.w = 3; t.h = 2; } if (kind === "object") t.width = 48;
+      if (BLOCKS[kind]) [t.w, t.h] = BLOCKS[kind]; if (kind === "object") t.width = 48;
       if (kind === "foe") { t.creature = table("foe")[id].creature; t.rank = "ultra"; }
       // Everything but an item is in a room once; an enemy, object or door in one room only.
       if (kind !== "item") for (const r in M.placed) if (kind !== "npc" || r === pick.rooms) M.placed[r] = M.placed[r].filter(o => o.kind !== kind || o.id !== id);
@@ -809,7 +848,8 @@ function drawRoom() {
     const x = t.x * TILE + 8, y = (t.y + 1) * TILE, [bx, by, w, hh] = boxOf(t).map(v => v * TILE);
     if (t.kind === "npc") { const sp = spriteOf(t.id), i = picture("art/" + look(t.id) + ".png"); if (sp && i.ok) g.drawImage(i, 0, 0, sp.cell[0], sp.cell[1], bx, by, w, hh); }
     else if (t.kind === "item") sprite("art/icons/" + ((table("item")[t.id] || {}).icon || t.id) + ".png", x, y - 3, 1);
-    else if (t.kind === "spot") { g.fillStyle = "#6affc02a"; g.fillRect(bx, by, w, hh); g.strokeStyle = "#6affc0"; g.lineWidth = px; g.setLineDash([4 * px, 3 * px]); g.strokeRect(bx, by, w, hh); g.setLineDash([]); }
+    else if (t.kind === "breakable") sprite("breakable/" + (table("breakable")[t.id] || {}).art + ".png", x + (t.dx || 0), y + (t.dy || 0), 2);
+    else if (t.kind === "spot" || t.kind === "lesson") { const col = t.kind === "spot" ? "#6affc0" : "#e0b24a"; g.fillStyle = col + "2a"; g.fillRect(bx, by, w, hh); g.strokeStyle = col; g.lineWidth = px; g.setLineDash([4 * px, 3 * px]); g.strokeRect(bx, by, w, hh); g.setLineDash([]); }
     else if (t.kind === "door") { const i = picture("art/door.png"); if (i.ok) g.drawImage(i, bx, by, w, hh); }
     else { g.fillStyle = t.kind === "foe" ? "#ffcf6a" : "#6ac8ff44"; if (t.kind === "foe") { g.beginPath(); g.arc(x, y - 12, 10, 0, 7); g.fill(); } else g.fillRect(bx, by, w, hh); }
     if (t === room.selected) { g.strokeStyle = "#ffd34d"; g.lineWidth = 2 * px; g.strokeRect(bx - 2, by - 2, w + 4, hh + 4); }

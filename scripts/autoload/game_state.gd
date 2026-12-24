@@ -135,6 +135,8 @@ func returns_to_bed_on_death() -> bool:
 
 ## Rooms the cat has been in (by room id): the map shows these.
 var visited_rooms := {}
+## What the world flag for having rested in a room's bed starts with.
+const REST_FLAG := "rested:"
 ## Rooms the map shows though the cat's never been in them, fainter: someone's
 ## drawn it a map (reveal_rooms).
 var revealed_rooms := {}
@@ -200,6 +202,7 @@ func use_bed(id: String) -> void:
 		find_bed(id)
 		current_bed = id
 		rests += 1
+		set_world_flag(REST_FLAG + id)  # quests can ask for a rest here
 		progress_changed.emit()
 
 
@@ -299,6 +302,7 @@ func new_game() -> void:
 ## Everything about the run worth saving, as plain data (Saves writes it).
 func snapshot() -> Dictionary:
 	return {
+		"world": WorldData.world,
 		"difficulty": DIFFICULTY_NAMES[difficulty],
 		"abilities": ALL_ABILITIES.filter(has_ability).map(func(a: StringName) -> String: return String(a)),
 		"rooms": visited_rooms.keys(),
@@ -319,10 +323,17 @@ func snapshot() -> Dictionary:
 	}
 
 
+## The world a saved run's in (WorldData). Before the story there was only the
+## test world, and runs didn't say.
+static func world_of(run: Dictionary) -> String:
+	return WorldData.STORY if str(run.get("world", "")) == WorldData.STORY else WorldData.TEST
+
+
 ## Puts a saved run back (what snapshot gave), the cat rested. Anything
 ## missing, or no longer in the game (a room or a bed since removed), is
 ## left at a new game's.
 func restore(run: Dictionary) -> void:
+	WorldData.use(world_of(run))
 	new_game()
 	difficulty = difficulty_from(run.get("difficulty"))
 	for a: Variant in _list(run.get("abilities")):

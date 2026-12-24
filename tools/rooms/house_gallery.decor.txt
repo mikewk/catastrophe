@@ -1,0 +1,47 @@
+tileset house
+background house
+wallpaper Damask 1 1 38 32
+wallpaper Dado 1 29 38 29
+wallpaper Panelling 1 30 38 32
+ground Carpet 1 33 23 33
+ground Carpet 28 33 38 33
+platform Shelf 16 29 23 29
+platform Shelf 11 25 17 25
+platform Shelf 6 21 12 21
+platform Shelf 11 17 17 17
+platform Shelf 16 13 22 13
+platform Shelf 21 9 27 9
+platform Shelf 27 6 34 6
+platform Shelf 22 3 28 3
+InnerDoor 4 32
+UmbrellaStand 7 32
+Rug 12 32
+Armchair 10 32
+HallTable 15 32
+PlantStand 20 32
+GrandfatherClock 32 32
+CoatStand 36 32
+Landscape 6 26
+StillLife 12 29
+Sconce 3 24
+Sconce 19 23
+Landscape 15 21
+StillLife 23 25
+Landscape 27 19
+StillLife 33 22
+Sconce 25 14
+Sconce 35 15
+SashWindow 33 13 8 8
+Sunbeam 33 22 8 0
+Landscape 6 13
+StillLife 13 10
+Sconce 9 8
+Pendant 17 3
+Globe 8 20
+MantelClock 18 12
+platform Shelf 28 10 34 10
+platform Shelf 32 24 38 24
+platform Shelf 26 27 30 27
+StillLife 36 21
+object old_picture 36 23
+PlantStand 33 9

@@ -14,9 +14,9 @@ neutral or every 0.25 s held over, `stick_repeat`) and picked with A / Enter /
 Space, or with the mouse; the
 selected one glows yellow; Difficulty sets how hard a new game is
 (see Spawn points, dying and difficulty). **Continue**, there once a game's been saved, goes on
-with one (see Cat beds and saved games). **New Game** lets you choose Sam or Rosie and eye color, then starts
-the [house introduction](docs/design/campaign.md) with no abilities. Talk to
-Biscuit by the fireplace. F4 / LB / RB do not switch rooms during the campaign.
+with one (see Cat beds and saved games). **New Game** opens appearance selection and then
+the [house introduction](docs/design/introduction.md). The development
+test world is separate from the title menu.
 **Test Rooms** starts in the AI arena with every ability, the test rooms a
 press of F4 / RB away. The test room with every mechanic has its
 controls in its on-screen hint; through the door on the right is a gallery
@@ -315,18 +315,34 @@ picks out in gold the one dying goes back to. The test world always has fast
 travel; elsewhere the story switches it on and off
 (`GameState.set_fast_travel`, `set_bed_closed`).
 
-Games are saved in three slots (`Saves`, `user://campaign_saves/`; in a browser, that
+Games are saved in three slots (`Saves`, `user://story_saves/`; in a browser, that
 browser's own storage). A game also saves by itself as it goes on (an ability
 found, a new room), but always starts again in the last bed. New Game asks
 which slot once there are saved games, and before replacing one. The test
 rooms aren't saved. See [save points](docs/design/save-points.md).
+
+### The story and the test world
+
+They're quite apart (`WorldData.use`): rooms, quests, characters and where a new
+game starts. A saved game says which it's in ("Test World" in the menu); ones
+from before there were two are the test world's.
+
+| | The story | The test world |
+|---|---|---|
+| Rooms on the map | `tools/world/world.json` | `tools/world/test_world.json` |
+| Built for the game | `data/world.json` | `data/test/world.json` |
+| Quests and characters | `data/quests.json`, `data/npcs/` | `data/test/quests.json`, `data/test/npcs/` |
+| The tools | as they are | with `--world test` |
+
+`tools/world.py`, `tools/quests.py` and `tools/world_editor.py` all take `--world
+test` (or `CAT_WORLD=test`). Room maps are all in `tools/rooms/`.
 
 ### NPCs and quests
 
 Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
 one to finish, a speech bubble for a part in one. The **Journal** on the pause
 screen has the quests and what the cat's carrying, and the map marks where to
-go next in rooms it shows. The test world has five: from Barnaby (the hub), then
+go next in rooms it shows. The story has two so far, both Biscuit's: Crumbs, and Bad Cat. The test world has five: from Barnaby (the hub), then
 Pip (the pantry), Mrs. Tulk (the kitchen) and Barnaby again (The Rounds, which
 tries out exploring, a spot to reach, either-or objectives and a choice of
 reward), and one that starts with half a sheet of music in the music room. The linen room, off the hall, is
@@ -460,7 +476,8 @@ a floor opening, it hops onto the floor beside it.
 
 The world is a grid of **world cells** (about a quarter of a screen each),
 and the map is drawn from it. Each room is a box of its own on that grid, at
-a position and of a size in cells, set in `tools/world/world.json`:
+a position and of a size in cells, set in `tools/world/world.json` (this is
+the test world's, `test_world.json`):
 
 ```
 {
@@ -535,7 +552,7 @@ and the park have side shadows, and the basement a ceiling. Other zones will get
 "portals" in the baker: the paper for each side and how far in it reaches;
 the art in `PORTAL_DEPTHS` in the zone's art script).
 
-In the test world, the ladder just right of spawn beside the sofa leads to the
+In the Test World, the ladder just right of spawn beside the sofa leads to the
 first platform. Hold up to climb, release to hang, and step right at the top.
 
 The test world (`test_world_*`, developer fixture) has a hub
@@ -644,7 +661,7 @@ tools/run_tests.sh ai --list         # a suite's sections
   Each section switches the arena to its type and stands alone.
 - **smoke** (`tests/smoke_test.tscn`): a scripted playtest; `core` (the cat's
   moves and combat in the house test room), one section per zone's mechanics
-  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots), `abilities` (Pounce Slam, Thick Coat and the rooms they open), `travel` (the bed's menu, the fast travel map and its switches) and `sun` (healing beams). A full run, or any smoke run, first runs `tools/world.py check`.
+  (`basement` ... `dark_forest`), `rooms` (test room switching), `camera`, `title` (the title screen), `world` (portals between the test world's rooms, and the map), `test_world` (what's in those rooms: enemies, hazards, doors that only partly line up, the Double Jump ledges and shrine, including a check for orphan nodes when the ability banner opens), `touch` (the touch controls), `stick` (analog movement), `prop_tops` (standing on furniture), `bindings` (control customization) `saves` (cat beds, saved games, dying on Hard, the title's slots), `abilities` (Pounce Slam, Thick Coat and the rooms they open), `travel` (the bed's menu, the fast travel map and its switches), `sun` (healing beams), `quests`, `quest_types`, `quest_sim` (the editor's simulator against the game) and `intro` (the introduction, played through by the buttons alone). All but `intro` run in the test world. A full run, or any smoke run, first checks both worlds and their quests.
 - **gallery** (`tests/gallery_test.tscn`): every creature in the pack is
   placed in the house test room's gallery, animates and can be defeated (a
   quick check that the whole pack loads; behaviours are the ai suite's job).

@@ -26,12 +26,15 @@ import subprocess
 import world
 
 ROOT = world.ROOT
-QUESTS = os.path.join(ROOT, "data", "campaign" if world.CAMPAIGN else "", "quests.json")
-NPCS = os.path.join(ROOT, "data", "campaign" if world.CAMPAIGN else "", "npcs")
+# The story's, or the test world's with `--world test` (world.take_world).
+QUESTS = os.path.join(world.DATA, "quests.json")
+NPCS = os.path.join(world.DATA, "npcs")
 ART = os.path.join(ROOT, "assets", "npcs")
 SCENES = os.path.join(ROOT, "scenes", "rooms")
-SECTIONS = {"item": "items", "equipment": "equipment", "foe": "foes", "door": "doors", "object": "objects", "spot": "spots", "milestone": "milestones",
+SECTIONS = {"item": "items", "equipment": "equipment", "foe": "foes", "door": "doors", "object": "objects", "spot": "spots", "breakable": "breakables", "lesson": "lessons", "milestone": "milestones",
             "quest": "quests"}
+# What's placed as a block of cells, from its top left, and how big if it doesn't say.
+BLOCKS = {"door": (1, 4), "spot": (3, 2), "lesson": (6, 4)}
 RANKS = ["normal", "elite", "ultra"]
 TILE = 16
 
@@ -48,6 +51,10 @@ def write(path, text):
     os.replace(path + ".new", path)
 
 
+# What a decor line of the same name puts in a room (named enemies apart).
+PLACED = ("npc", "item", "object", "door", "spot", "breakable", "lesson")
+
+
 # --- Decor files ------------------------------------------------------------------
 
 def decor_path(room):
@@ -57,14 +64,14 @@ def decor_path(room):
 def parse_line(line):
     """What a decor line places that's a quest's business, or None."""
     p = line.split("#")[0].split()
-    if len(p) >= 4 and p[0] in ("npc", "item", "object", "door", "spot"):
+    if len(p) >= 4 and p[0] in PLACED:
         t = {"kind": p[0], "id": p[1], "x": int(p[2]), "y": int(p[3])}
         if p[0] == "object" and len(p) > 4:
             t["width"] = float(p[4]) if "." in p[4] else int(p[4])
-        if p[0] == "door":
-            t["w"], t["h"] = (int(p[4]), int(p[5])) if len(p) > 5 else (1, 4)
-        if p[0] == "spot":
-            t["w"], t["h"] = (int(p[4]), int(p[5])) if len(p) > 5 else (3, 2)
+        if p[0] in BLOCKS:
+            t["w"], t["h"] = (int(p[4]), int(p[5])) if len(p) > 5 else BLOCKS[p[0]]
+        if p[0] == "breakable" and len(p) > 5:
+            t["dx"], t["dy"] = int(p[4]), int(p[5])
         return t
     if len(p) >= 7 and p[0] == "enemy" and p[5] == "named":
         return {"kind": "foe", "id": p[6], "x": int(p[2]), "y": int(p[3]), "creature": p[1], "rank": p[4]}
@@ -77,10 +84,10 @@ def line_for(t):
     out = "%s %s %d %d" % (t["kind"], t["id"], t["x"], t["y"])
     if t["kind"] == "object" and t.get("width"):
         out += " %s" % t["width"]
-    if t["kind"] == "door":
-        out += " %d %d" % (t.get("w", 1), t.get("h", 4))
-    if t["kind"] == "spot":
-        out += " %d %d" % (t.get("w", 3), t.get("h", 2))
+    if t["kind"] in BLOCKS:
+        out += " %d %d" % (t.get("w", BLOCKS[t["kind"]][0]), t.get("h", BLOCKS[t["kind"]][1]))
+    if t["kind"] == "breakable" and (t.get("dx") or t.get("dy")):
+        out += " %d %d" % (t.get("dx", 0), t.get("dy", 0))
     return out
 
 
@@ -115,7 +122,7 @@ def with_things(text, things):
 def placed(model):
     """The model's placements by what they are: {kind: {id: {room: [x, y]}}},
     items as {id: [[room, x, y], ...]}, since there can be several."""
-    out = {"npc": {}, "item": {}, "object": {}, "door": {}, "spot": {}, "foe": {}}
+    out = {kind: {} for kind in PLACED + ("foe",)}
     for room, things in model["placed"].items():
         for t in things:
             if t["kind"] == "item":
@@ -131,9 +138,15 @@ def npc_ids():
     return sorted(f[:-5] for f in os.listdir(NPCS) if f.endswith(".json"))
 
 
+def world_rooms():
+    """The rooms with a map that are in the world being worked on."""
+    rooms = world.load_source().get("rooms", {})
+    return [r for r in world.map_ids() if r in rooms]
+
+
 def load_model():
     things = {}
-    for room in world.map_ids():
+    for room in world_rooms():
         if os.path.exists(decor_path(room)):
             found = [t for t in map(parse_line, read(decor_path(room)).split("\n")) if t]
             if found:
@@ -147,6 +160,7 @@ def load_context():
     source = world.load_source()
     context = {"rooms": {}, "decor": {}, "enemies": {}, "threats": load_threats()}
     context["abilities"] = re.findall(r'^const [A-Z_]+ := &"(\w+)"', read(os.path.join(ROOT, "scripts", "autoload", "game_state.gd")), re.M)
+    context["breakable_art"] = sorted(f[:-4] for f in os.listdir(os.path.join(ROOT, "assets", "breakables")) if f.endswith(".png"))
     context["creatures"] = sorted(set(re.findall(r'"id":\s*"(\w+)"', read(os.path.join(ROOT, "BESTIARY", "creatures.json")))))
     context["art"] = sorted(os.path.relpath(os.path.join(folder, f), ART)[:-4].replace(os.sep, "/")
                             for folder, _, files in os.walk(ART) for f in files if f.endswith(".png"))
@@ -201,7 +215,7 @@ def zones_and_beds():
 
 # Decor lines that aren't decorations (beds are kept: they take up).
 COMMANDS = {"tileset", "background", "wallpaper", "ground", "platform", "wind", "bees", "path", "enemy", "spawn", "hazard", "shrine", "sun",
-            "npc", "item", "object", "door", "spot"}
+            *PLACED}
 
 
 def stamp():
@@ -334,9 +348,13 @@ def _when_refs(when, label):
     v = when.get("flag")
     for i, x in enumerate(v if isinstance(v, list) else [v] if v else []):
         kind, _, id = str(x).partition(":")
-        if kind in ("foe", "door", "spot") and id:
+        if kind in FLAG_KINDS and id:
             put = _set(v, i) if isinstance(v, list) else _set(when, "flag")
-            yield Ref(kind, id, label, lambda new, put=put, kind=kind: put("%s:%s" % (kind, new)))
+            yield Ref(FLAG_KINDS[kind], id, label, lambda new, put=put, flag=kind: put("%s:%s" % (flag, new)))
+
+
+# World flags that are about a thing: what they start with, and its kind.
+FLAG_KINDS = {"foe": "foe", "door": "door", "spot": "spot", "broke": "breakable", "rested": "room"}
 
 
 def _reward_refs(rewards, label):
@@ -353,10 +371,18 @@ def _reward_refs(rewards, label):
                 yield Ref("room", x, label, _set(v, i) if isinstance(v, list) else _set(r, "room"))
 
 
+def _lesson_refs(data):
+    for id, x in data.get("lessons", {}).items():
+        yield from _when_refs(x.get("when"), "Lesson: %s" % id)
+    for id, x in data.get("breakables", {}).items():
+        yield from _when_refs(x.get("when"), "Thing to break: %s" % (x.get("name") or id))
+
+
 def references(model):
     """Every mention of a quest, step, objective, item, NPC... by anything
     else, as Refs. Where a thing is itself defined isn't one."""
     data = model["data"]
+    yield from _lesson_refs(data)
     for id, q in data.get("quests", {}).items():
         name = "Quest: %s" % (q.get("title") or id)
         yield from _when_refs(q.get("needs"), name + ", what it needs")
@@ -366,7 +392,7 @@ def references(model):
                 yield Ref(kind, start[kind], name + ", how it starts", _set(start, kind))
         for s in _dicts(q.get("steps")):
             for o in _dicts(s.get("objectives")):
-                for kind in ("item", "npc", "room", "object", "foe", "spot"):
+                for kind in ("item", "npc", "room", "object", "foe", "spot", "breakable"):
                     if o.get(kind):
                         yield Ref(kind, o[kind], "%s, \"%s\"" % (name, o.get("text") or o.get("id")), _set(o, kind))
         if q.get("hand_in"):
@@ -474,7 +500,7 @@ def delete(model, kind, id):
     model = copy.deepcopy(model)
     if kind == "npc" or kind in SECTIONS:
         _home(model, kind, id).pop(id)
-        if kind in ("npc", "item", "object", "door", "spot", "foe"):
+        if kind in PLACED + ("foe",):
             for room in list(model["placed"]):
                 model["placed"][room] = [t for t in model["placed"][room] if (t["kind"], t["id"]) != (kind, id)]
         if kind == "quest":
@@ -486,14 +512,14 @@ def delete(model, kind, id):
 # --- Writing ---------------------------------------------------------------------------------
 
 ORDER = {
-    "top": ["milestones", "items", "equipment", "foes", "doors", "objects", "spots", "quests"],
+    "top": ["milestones", "items", "equipment", "foes", "doors", "objects", "spots", "breakables", "lessons", "quests"],
     "quest": ["title", "draft", "about", "needs", "start", "steps", "hand_in", "rewards", "bonus"],
     "step": ["id", "objectives"],
-    "objective": ["id", "type", "either", "item", "creature", "rank", "foe", "spot", "what", "room", "zone", "object", "flag", "count", "with", "npc", "text", "optional", "hint"],
+    "objective": ["id", "type", "either", "item", "creature", "rank", "foe", "spot", "breakable", "what", "room", "zone", "object", "flag", "count", "with", "npc", "text", "optional", "hint"],
     "reward": ["type", "id", "door", "flag", "room", "zone", "closed", "amount", "count", "text", "of"],
     "npc": ["name", "draft", "kind", "look", "understands", "sprite", "places", "scratched", "talks"],
-    "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "lines", "again", "accept", "decline"],
-    "thing": ["name", "slot", "icon", "about", "creature", "size", "prompt", "effect", "locked", "gives"],
+    "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "last", "lines", "again", "accept", "decline"],
+    "thing": ["name", "slot", "icon", "art", "about", "creature", "size", "prompt", "effect", "says", "locked", "with", "sturdy", "early", "solid", "shout", "gives", "text", "when"],
     "line": ["who", "text", "mood", "replies", "then"],
     "place": ["when", "room"],
 }
@@ -609,6 +635,9 @@ def tidy(model):
     for table in ("items", "equipment"):
         for item in model["data"].get(table, {}).values():
             prune(item, ["gives", "icon"])
+    for table in ("breakables", "lessons"):
+        for thing in model["data"].get(table, {}).values():
+            prune(thing, ["when", "early"])
     for npc in model["npcs"].values():
         prune(npc, ["draft", "look", "scratched"])
         if npc.get("understands") is True:
@@ -616,7 +645,7 @@ def tidy(model):
         for p in _dicts(npc.get("places")):
             prune(p, ["when"])
         for t in _dicts(npc.get("talks")):
-            prune(t, ["draft", "when", "again"])
+            prune(t, ["draft", "when", "last", "again"])
             for line in _all_lines(t):
                 if line.get("mood") == "plain":
                     del line["mood"]
@@ -650,7 +679,7 @@ def save(model):
     texts = {QUESTS: quests_text(model["data"])}
     texts.update({os.path.join(NPCS, n + ".json"): npc_text(npc) for n, npc in model["npcs"].items()})
     rooms = []
-    for room in world.map_ids():
+    for room in world_rooms():
         path = decor_path(room)
         old = read(path) if os.path.exists(path) else ""
         things = model["placed"].get(room, [])
@@ -676,15 +705,15 @@ def unbaked(model=None):
     """Rooms whose scene doesn't have what their decor file puts in them."""
     out = []
     model = model or load_model()
-    for room in world.map_ids():
+    for room in world_rooms():
         path = os.path.join(SCENES, room + ".tscn")
         if not os.path.exists(path):
             continue
-        want = sorted([t["kind"], t["id"], t["x"] * TILE + (0 if t["kind"] in ("door", "spot") else TILE // 2), (t["y"] + (0 if t["kind"] in ("door", "spot") else 1)) * TILE]
+        want = sorted([t["kind"], t["id"], t["x"] * TILE + (0 if t["kind"] in BLOCKS else TILE // 2) + t.get("dx", 0), (t["y"] + (0 if t["kind"] in BLOCKS else 1)) * TILE + t.get("dy", 0)]
                       for t in model["placed"].get(room, []))
         have = []
         for node in read(path).split("\n[node ")[1:]:
-            m = re.search(r'^(npc|item|object|door|spot|foe)_id = "(\w+)"', node, re.M)
+            m = re.search(r'^(npc|item|object|door|spot|breakable|lesson|foe)_id = "(\w+)"', node, re.M)
             at = re.search(r"^position = Vector2\(([-\d.]+), ([-\d.]+)\)", node, re.M)
             if m:
                 x, y = (float(at.group(1)), float(at.group(2))) if at else (0.0, 0.0)
@@ -773,6 +802,8 @@ def example():
             "milestones": {"met": "They've met"},
             "items": {"yarn": {"name": "Yarn", "about": "Red."}},
             "spots": {"shelf": {"name": "The shelf"}},
+            "breakables": {"vase": {"name": "A vase", "art": "vase_blue"}},
+            "lessons": {"hop": {"text": "{jump}: jump", "when": {"none": [{"flag": "broke:vase"}]}}},
             "quests": {
                 "hello": {"title": "Hello", "about": "Meet Bo.", "start": {"npc": "ann"},
                           "steps": [{"id": "meet", "objectives": [{"id": "bo", "type": "talk", "npc": "bo", "text": "Talk to Bo"}]}],
@@ -795,7 +826,8 @@ def example():
         },
         "placed": {
             "one": [{"kind": "npc", "id": "ann", "x": 5, "y": 10}, {"kind": "item", "id": "yarn", "x": 12, "y": 10},
-                    {"kind": "spot", "id": "shelf", "x": 30, "y": 2, "w": 3, "h": 2}],
+                    {"kind": "spot", "id": "shelf", "x": 30, "y": 2, "w": 3, "h": 2},
+                    {"kind": "breakable", "id": "vase", "x": 5, "y": 10, "dx": 2, "dy": -8}, {"kind": "lesson", "id": "hop", "x": 1, "y": 1, "w": 4, "h": 9}],
             "two": [{"kind": "npc", "id": "bo", "x": 5, "y": 10}, {"kind": "item", "id": "yarn", "x": 9, "y": 10}],
         },
     }
@@ -846,7 +878,7 @@ def selftest():
     m["data"]["quests"]["fetch"]["rewards"].append({"type": "choice", "of": [{"type": "max_heart"}, {"type": "item", "id": "yarn"}]})
     r = rename(rename(rename(rename(m, "npc", "bo", "beau"), "talk", "beau/idle", "hum"), "item", "yarn", "wool"), "spot", "shelf", "ledge")
     expect(r["npcs"]["ann"]["talks"][2]["when"] == {"any": [{"heard": ["beau/hum", "beau/met"]}, {"none": [{"rested": "beau/hum", "item": {"wool": 1}}, {"flag": "spot:ledge"}]}]}
-           and r["data"]["quests"]["fetch"]["rewards"][1]["of"][1]["id"] == "wool" and r["placed"]["one"][-1]["id"] == "ledge", "renaming misses what's inside an any, a none or a choice")
+           and r["data"]["quests"]["fetch"]["rewards"][1]["of"][1]["id"] == "wool" and r["placed"]["one"][-3]["id"] == "ledge", "renaming misses what's inside an any, a none or a choice")
     m, _ = example()
     d = delete(m, "quest", "hello")
     expect([t["id"] for t in d["npcs"]["bo"]["talks"]] == ["ask", "found", "idle"] and uses(d, "quest", "hello"), "deleting a quest should take its conversations and leave other mentions")

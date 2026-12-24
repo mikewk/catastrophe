@@ -597,7 +597,7 @@ func _state_normal(delta: float) -> void:
 	if grounded and _jump_buffer_timer > 0.0 and _input_y() > 0.0 and _standing_on_one_way_only():
 		_jump_buffer_timer = 0.0
 		_set_one_way(false)
-		_drop_through_timer = 0.25
+		_drop_through_timer = 0.2  # (longer, and it falls past a shelf four tiles down)
 		position.y += 1.0
 
 	_wall_dir = 0 if grounded else _get_wall_dir()
@@ -766,6 +766,12 @@ func _smash_floor() -> bool:
 			_slamming_through = true
 		else:
 			crack.shake()
+	# Anything solid that any Pounce goes through (Breakable: tea chests).
+	for node in get_tree().get_nodes_in_group(&"pounce_breaks"):
+		if (node as Breakable).is_time() and (node as Breakable).area().intersects(feet):
+			(node as Breakable).smash()
+			smashed = true
+			_slamming_through = true
 	return smashed
 
 

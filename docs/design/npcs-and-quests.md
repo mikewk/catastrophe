@@ -1,8 +1,9 @@
 # NPCs, conversations and quests
 
 What there is lives in data files: `data/quests.json`
-(quests, items, equipment, named enemies, objects, doors, spots, milestones) and
-`data/npcs/<id>.json` (one an NPC). `QuestData` reads them. How far the cat's
+(quests, items, equipment, named enemies, objects, doors, spots, things to break,
+lessons, milestones) and `data/npcs/<id>.json` (one an NPC). The test world has
+its own, in `data/test/`: add `--world test` to the commands below. `QuestData` reads them. How far the cat's
 got is `Quests` (an autoload), saved with the run.
 
 ```
@@ -18,7 +19,7 @@ python3 tools/quests.py check                # after editing by hand
 | --- | --- |
 | Quests | Text, how it starts, requirements, steps, objectives, rewards |
 | Characters | Who they are, where they live and when, conversations, with a preview that plays them |
-| Things | Items, equipment, named enemies, doors, things to use, spots to reach, milestones |
+| Things | Items, equipment, named enemies, doors, things to use, spots to reach, things to break, lessons, milestones |
 | Rooms | Putting characters, items, doors and the rest on a room's map |
 | Quest map | Which quests come before which |
 | Simulator | Playing the story without the game, from any state |
@@ -77,11 +78,12 @@ lists them under "Any one of these:".
 | `room` | `room` | Yes: rooms visited |
 | `spot` | `spot` (a marked place in a room) | Yes: been there |
 | `explore` | `what` (`rooms` or `beds`), `count`, maybe a `zone` | Yes: rooms visited, beds found |
+| `break` | `breakable` (a thing to break) | Yes: broken for good |
 | `foe` | `foe` (a named enemy) | Yes: beaten for good |
 | `defeat` | `creature` (the start of its id: `rat`), `count`, and maybe limits (below) | No. Only enemies placed in the world's rooms count |
 | `talk` | `npc` | No |
 | `deliver` | `npc`, `item`, `count` | The items do; handing them over takes them |
-| `use` | `object` (pressed up at), or a world `flag` (a valve turned, a floor smashed) | An object no, a flag yes |
+| `use` | `object` (pressed up at), or a world `flag` (a valve turned, a floor smashed, a bed rested in) | An object no, a flag yes |
 
 A `defeat` can be limited to a `room` or a `zone`, to a `rank` (`elite` takes in
 ultras; `ultra`), and to how it's done, `with`: `scratch` (any), `scratch_down`,
@@ -128,7 +130,8 @@ Equipment is only owned for now (`Quests.gear`). It does nothing until
 | `cat` | It's being played as `sam` or `rosie` |
 | `any`, `none` | A list of conditions: at least one is so, or not one is. They can go inside each other |
 
-World flags: `foe:<id>`, `door:<id>`, `spot:<id>`, and the valves' and cracked
+World flags: `foe:<id>`, `door:<id>`, `spot:<id>`, `broke:<breakable id>`,
+`rested:<room>` (in its cat bed), and the valves' and cracked
 floors' own (the editor lists them by room).
 
 Story progress is a set of milestones rather than a number, so zones can come
@@ -144,6 +147,8 @@ room only when that's next entered, but may appear while the cat's there.
 fits of: `hand_in` (a quest), `objective` (`quest/objective`), `offer` (a quest),
 `during` (a quest under way), then small talk (none of those). Of the last two,
 ones not heard yet go first, so new small talk comes up as the story goes on.
+Small talk marked `"last": true` is only had when there's nothing else, so it
+never gets in the way of a word on a quest.
 Heard before, a conversation is cut to its `again`.
 
 A conversation's `lines` are `{"text", "mood"}` (`plain`, `happy` or `cross`),
@@ -173,7 +178,23 @@ bubble when they've a part in one.
 | `object <id> x y [width]` | Something to use by pressing up, over a decoration |
 | `door <id> x y w h` | A locked door, opened for good by an `open` reward |
 | `spot <id> x y w h` | Nothing to see: a block of cells the cat reaches |
+| `breakable <id> x y [dx dy]` | Something to break, nudged by so many pixels (onto a mantelpiece) |
+| `lesson <id> x y w h` | A block of cells where a control's explained |
 | `enemy <creature> x y <rank> named <foe id>` | Its name shows; once beaten it never comes back. `size` in its data draws it bigger |
+
+An object can have `says`: what the cat makes of it, a line each time, in turn.
+
+A **breakable** (`breakables`: `name`, `art` in `assets/breakables/`) goes over
+the edge when it's scratched, falls and smashes. `with` a move, only that move
+breaks it, where it stands; anything else rocks it and pops up its `sturdy` line.
+`solid`, the cat stands on it, and a pounce goes through. `shout` is what's heard
+from somewhere in the house. With a `when`, nothing breaks it till that's so: it
+only rocks, and pops up its `early` line. Broken is for good.
+
+A **lesson** (`lessons`: `text`, `when`) shows near the top of the screen while the
+cat's there and its condition is so. `{move}`, `{up}`, `{down}`, `{jump}`,
+`{attack}`, `{special}` and `{pause}` in it become the live bindings, for whatever's
+being played with.
 
 Rebake the room, then `python3 tools/world.py build`: the map's marks come from
 it.
@@ -208,4 +229,4 @@ on) choose a quest, F5 (D-pad up) starts it, does its step or hands it in, F7
 - Rewarding looks (transmog), and walking NPCs.
 - Beating a boss unhurt or in time, wearing a piece of equipment, races: these
   are for [achievements](achievements.md), not quests.
-- The story, its real cast and milestones. The test world's are placeholders.
+- The story past the [introduction](introduction.md).

@@ -160,8 +160,10 @@ class Sim:
                 if t.get(k):
                     return t
         ordered = [t for t in fit if t.get("during")] + [t for t in fit if not any(t.get(k) for k in KINDS)]
+        last = [t for t in ordered if t.get("last") and not t.get("during")]
+        ordered = [t for t in ordered if not t.get("last")]
         fresh = [t for t in ordered if "%s/%s" % (npc, t.get("id")) not in self.s["heard"]]
-        return (fresh or ordered or [None])[0]
+        return (fresh or ordered or last or [None])[0]
 
     def lines(self, npc, t):
         again = t.get("again")
@@ -220,6 +222,8 @@ class Sim:
             return o.get("room") in self.s["rooms"]
         if kind == "spot":
             return "spot:%s" % o.get("spot") in self.s["flags"]
+        if kind == "break":
+            return "broke:%s" % o.get("breakable") in self.s["flags"]
         return kind == "use" and bool(o.get("flag")) and o["flag"] in self.s["flags"]
 
     def _move_on(self, q):
@@ -334,6 +338,8 @@ class Sim:
                 self.s["rooms"][o["room"]] = True
             elif kind == "spot":
                 self.s["flags"]["spot:%s" % o["spot"]] = True
+            elif kind == "break":
+                self.s["flags"]["broke:%s" % o["breakable"]] = True
             elif kind == "explore":
                 for r, info in self.rooms.items():
                     if len(self.found(o)) < need and (not o.get("zone") or info["zone"] == o["zone"]) and (o["what"] == "rooms" or info["bed"]):

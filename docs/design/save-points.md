@@ -83,7 +83,7 @@ Everything found is kept. In the test rooms Hard works like Normal.
 
 ## What's saved, and when
 
-`Saves` keeps three slots, `user://campaign_saves/slot_<n>.json`: `GameState.snapshot()`
+`Saves` keeps three slots, `user://story_saves/slot_<n>.json`: `GameState.snapshot()`
 (difficulty, abilities, rooms visited, beds found, the last bed, fast travel's
 switches, world flags, upgrades), play time and when it was saved. It writes when the cat rests, and
 by itself at the end of any frame with `GameState.progress_changed` (an

@@ -30,6 +30,10 @@ func _ready() -> void:
 	Quests.stepped.connect(_on_stepped)
 	Quests.progressed.connect(_on_progressed)
 	Quests.item_gained.connect(_on_item)
+	# Somebody heard that.
+	Quests.thing_broken.connect(func(id: String) -> void:
+			if QuestData.breakable(id).has("shout"):
+				add("\"%s\"" % QuestData.breakable(id).shout))
 
 
 ## `quest`: which it's about, if it's out of date once that's moved on.
@@ -78,7 +82,7 @@ func _on_progressed(id: String, o: Dictionary) -> void:
 	var p := Quests.progress(id, o)
 	if p[0] < p[1]:
 		add("%s: %d of %d" % [o.text, p[0], p[1]], "mark_part", id)
-	elif o.type in ["defeat", "foe", "spot", "explore"] or o.has("flag"):
+	elif o.type in ["defeat", "foe", "spot", "break", "explore"] or o.has("flag"):
 		add("Done: " + o.text, "mark_part")
 
 

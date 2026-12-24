@@ -18,7 +18,7 @@ extends Control
 signal started(room_path: String)
 
 const GAME := "res://scenes/main/game.tscn"
-const NEW_GAME_ROOM := "res://scenes/rooms/intro_lounge.tscn"
+const NEW_GAME_ROOM := "res://scenes/rooms/house_parlour.tscn"
 const TEST_ROOM := "res://scenes/rooms/test_arena.tscn"
 const SHOTS := [
 	preload("res://assets/ui/title/bg_alley.png"),
@@ -64,7 +64,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	if change_scene:
-		WorldData.select_campaign(true)
+		WorldData.use(WorldData.STORY)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# The shots, in a layer of their own under everything else.
 	var shots := Control.new()
@@ -227,6 +227,7 @@ func _start(room_path: String, test_rooms: bool, slot := 0, resume := false) -> 
 		return
 	var game: Game = (load(GAME) as PackedScene).instantiate()
 	game.start_room = load(room_path)
+	game.world = WorldData.STORY
 	game.test_rooms = test_rooms
 	game.save_slot = slot
 	game.resume = resume

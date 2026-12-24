@@ -2,7 +2,8 @@ class_name WorldObject
 extends Interactable
 ## A thing in the world the cat can use by pressing up at it (data/quests.json,
 ## "objects"): the music room's piano. Quests can ask for it (an objective of
-## type "use"). It goes over a decoration, which it doesn't draw itself.
+## type "use"). Some only have something to be said about them ("says", a
+## line at a time: the front door's "Locked."). It goes over a decoration, which it doesn't draw itself.
 ##
 ## Placed by a room's decor file: `object <id> x y [width in px]`.
 
@@ -16,6 +17,9 @@ var _info := {}
 ## Each note rising from it: [age, x, colour].
 var _notes: Array[Array] = []
 var _top: Node2D
+var _said := 0
+var _words: PixelText
+var _words_left := 0.0
 
 
 func _ready() -> void:
@@ -37,10 +41,36 @@ func use(_by: Player) -> void:
 	if _info.get("effect", "") == "notes":
 		for i in 6:
 			_notes.append([-0.16 * i, randf_range(-width, width) * 0.4, NOTE_COLOURS[i % NOTE_COLOURS.size()]])
+	var says: Array = _info.get("says", [])
+	if not says.is_empty():
+		_say(says[_said % says.size()])
+		_said += 1
 	Quests.use_object(object_id)
 
 
+func _say(text: String) -> void:
+	if _words != null:
+		_words.queue_free()
+	_words = PixelText.new(text, 8, Color.WHITE)
+	_words.z_index = 5
+	add_child(_words)
+	_words_left = 2.4
+	var bounds := room().get_bounds()
+	var x := clampf(-_words.size.x / 2.0, bounds.position.x + 4.0 - global_position.x, bounds.end.x - 4.0 - _words.size.x - global_position.x)
+	_words.position = Vector2(roundf(x), -lift - 16.0)
+
+
+## What it's saying, or "" (for tests).
+func saying() -> String:
+	return _words.text if _words != null else ""
+
+
 func _process(delta: float) -> void:
+	if _words_left > 0.0:
+		_words_left -= delta
+		if _words_left <= 0.0:
+			_words.queue_free()
+			_words = null
 	if _notes.is_empty():
 		return
 	for note in _notes:

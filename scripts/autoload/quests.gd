@@ -12,7 +12,7 @@ extends Node
 ## failed or missed.
 ##
 ## Things already done count when a quest starts: named enemies beaten, rooms
-## visited, spots reached, beds found, items held, world flags. Talking, using
+## visited, spots reached, things broken, beds found, items held, world flags. Talking, using
 ## things and beating so many of a kind of enemy count only from then on.
 
 ## Anything here has changed (NPCs, their icons, doors and the journal look
@@ -28,6 +28,8 @@ signal completed(id: String, gains: Array)
 signal item_gained(id: String)
 ## One of the rewards on offer has been picked.
 signal chosen(id: String, reward: Dictionary)
+## The cat's broken something (a Breakable).
+signal thing_broken(id: String)
 
 const LOCKED := "locked"
 const AVAILABLE := "available"
@@ -35,12 +37,13 @@ const ACTIVE := "active"
 const READY := "ready"
 const DONE := "done"
 
-## What GameState's world flags for named enemies, picked-up items, doors and
-## spots start with.
+## What GameState's world flags for named enemies, picked-up items, doors,
+## spots and things broken start with.
 const FOE_FLAG := "foe:"
 const ITEM_FLAG := "item:"
 const DOOR_FLAG := "door:"
 const SPOT_FLAG := "spot:"
+const BREAK_FLAG := "broke:"
 
 ## Quests begun: id -> {state, step, done: {objective: true}, counts:
 ## {objective: n}, rests: how often the cat had rested when it was done}.
@@ -311,6 +314,14 @@ func reach_spot(spot: String) -> void:
 		_touch()
 
 
+## The cat's broken something (a Breakable).
+func break_thing(thing: String) -> void:
+	if not GameState.has_world_flag(BREAK_FLAG + thing):
+		thing_broken.emit(thing)
+		GameState.set_world_flag(BREAK_FLAG + thing)
+		_touch()
+
+
 ## Somewhere new, or a bed that's not been found before.
 func _on_explored(room: String, what: String) -> void:
 	_for_open(func(id: String, o: Dictionary) -> void:
@@ -450,6 +461,8 @@ func _is_met(id: String, o: Dictionary) -> bool:
 			return GameState.visited_rooms.has(o.room)
 		"spot":
 			return GameState.has_world_flag(SPOT_FLAG + o.spot)
+		"break":
+			return GameState.has_world_flag(BREAK_FLAG + o.breakable)
 		"use":
 			return o.has("flag") and GameState.has_world_flag(o.flag)
 	return false
@@ -568,6 +581,8 @@ func marked_rooms(id: String) -> Array:
 					out.append([WorldData.room_with("foes", o.foe), "foes", o.foe])
 				"spot":
 					out.append([WorldData.room_with("spots", o.spot), "spots", o.spot])
+				"break":
+					out.append([WorldData.room_with("breakables", o.breakable), "breakables", o.breakable])
 	return out.filter(func(m: Array) -> bool: return m[0] != "")
 
 
@@ -688,6 +703,8 @@ func debug_reset() -> void:
 				GameState.clear_world_flags(FOE_FLAG + o.foe)
 			elif o.type == "spot":
 				GameState.clear_world_flags(SPOT_FLAG + o.spot)
+			elif o.type == "break":
+				GameState.clear_world_flags(BREAK_FLAG + o.breakable)
 			about.append(o.get("item", ""))
 	for item: String in about:
 		if item != "":

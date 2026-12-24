@@ -1,38 +1,26 @@
 # Campaign outline and pacing
 
-## Playable opening (v0.1.44)
+## Playable opening (v0.1.46)
 
-New Game opens the existing appearance picker before writing a slot. The living
-room bed is the first rest point. No abilities are granted. Biscuit the beagle
-offers **An Open Invitation**. Scratch Crumbs in the kitchen, then knock over
-the three vases in any order. A victory before accepting the quest counts.
-The third vase triggers the owner's intervention after the completion banner.
-The cat lands outside and the alley bed becomes the Continue point. This is
-the current end of playable story content. The cellar and upstairs landing
-are return routes for Pounce Slam and Double Jump. Fast travel stays off.
+New Game offers coat and eye selection before writing the chosen save slot.
+See [the introduction](introduction.md) for Biscuit's two quests, the
+ability gates and the skippable scene. Crumbs is the one required fight.
+The green vase route climbs through the portrait gallery and library.
+Continue uses the last cat bed, including the yard bed after the ending.
 
-This supersedes the earlier suggestion of no combat. The opening is designed
-for one basic fight. The original pacing estimate was 15–25 minutes for a
+The story is the default world for the editor, baker and quest checker.
+Use --world test with the Python tools for the separate test world. To run
+that fixture locally set Game.world to test and start_room to test_world_hub
+with save_slot 0. Old saves and the superseded campaign_saves are left
+alone. This version uses user://story_saves.
+
+The original pacing estimate was 15–25 minutes for a
 first-time player, with 4–7 for exploration and meeting the dog, 4–6 learning
 controls, 5–9 for the vases and 2–3 for the removal sequence. These are
 planning estimates from Cat-astrophe-Playtime-Estimate.docx. The current
-removal scene takes seconds. Measure first-play time before expanding it.
+removal scene takes about twelve seconds. Measure first-play time before expanding it.
 The larger plan allows roughly 14 hours to credits and 24 for completion,
 with about four hours in Act I and five each in Acts II and III.
-
-## World workflow
-
-Use `CAT_CAMPAIGN=1 python3 tools/world_editor.py` for the campaign. Its
-source is tools/world/campaign.json and its room maps use the intro_ prefix.
-Bake changed maps as usual. Use `CAT_CAMPAIGN=1 python3 tools/world.py build`
-to rebuild data/campaign/world.json. The campaign quest and NPC files are in
-data/campaign. An object ending in _vase uses the scratchable vase scene.
-Run `tools/run_tests.sh smoke intro` to check both datasets and the opening.
-
-Without the environment variable the editor and build tools still use the
-original test world. To play that fixture locally, set Game.start_room to
-test_world_hub.tscn and leave save_slot at 0. Old user://saves files are
-untouched. New runs use user://campaign_saves. Test Rooms remains separate.
 
 ## Original story notes
 
