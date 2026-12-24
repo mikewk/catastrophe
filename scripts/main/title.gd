@@ -11,8 +11,7 @@ extends Control
 ##   picks a slot to start in (SlotMenu); then the story's introduction. The
 ##   debug controls work as ever, but LB / RB and F4 don't switch test rooms:
 ##   the world isn't one of them.
-## - Test World: the same, in the test world (WorldData.TEST), starting in
-##   its hub with no abilities.
+## - Arena opens local multiplayer. Testing holds both developer modes.
 ## - Test Rooms: the AI arena with every ability, the test rooms a press of
 ##   F4 / RB away.
 
@@ -45,7 +44,8 @@ const MENU_GAP_FULL := 22.0
 var menu: MenuList
 ## The menu's entries; Difficulty shows the setting ("Difficulty: Easy") and
 ## picking it (or left / right on it) steps to the next.
-var entries: Array[String] = ["New Game", "Test World", "Test Rooms", "Difficulty", "Options"]
+var entries: Array[String] = ["New Game", "Arena", "Testing", "Difficulty", "Options"]
+var testing := MenuList.new(["Test World", "Test Rooms", "Back"], 16, 34)
 var slots := SlotMenu.new()
 var options := OptionsMenu.new()
 ## The version number under the logo's right end ("v0.1.00": the project's
@@ -108,6 +108,10 @@ func _ready() -> void:
 		entries.push_front("Continue")
 	menu = MenuList.new(entries, 16, MENU_GAP if entries.size() < 6 else MENU_GAP_FULL)
 	add_child(menu)
+	add_child(testing)
+	testing.position = Vector2(roundf((size_or_viewport().x - testing.size.x) / 2.0), MENU_TOP)
+	testing.hide()
+	testing.chosen.connect(_testing_chosen)
 	add_child(options)
 	add_child(slots)
 	slots.picked.connect(func(slot: int, resume: bool) -> void: _start(WorldData.START[_world], false, slot, resume))
@@ -167,18 +171,36 @@ func choose() -> void:
 	match entries[menu.selected]:
 		"Continue":
 			slots.open(menu, true)
-		"New Game", "Test World":
-			_world = WorldData.TEST if entries[menu.selected] == "Test World" else WorldData.STORY
-			if Saves.all_empty():
-				_start(WorldData.START[_world], false, 1)
-			else:
-				slots.open(menu, false)
-		"Test Rooms":
-			_start(TEST_ROOM, true)
+		"New Game":
+			_new_run(WorldData.STORY)
+		"Arena":
+			if change_scene:
+				get_tree().change_scene_to_file("res://scenes/main/arena.tscn")
+		"Testing":
+			menu.hide()
+			testing.select(0)
+			testing.show()
 		"Options":
 			options.open(menu)
 		"Difficulty":
 			step_difficulty(1)
+
+
+func _new_run(which: String) -> void:
+	_world = which
+	if Saves.all_empty():
+		_start(WorldData.START[_world], false, 1)
+	else:
+		slots.open(menu, false)
+
+
+func _testing_chosen(i: int) -> void:
+	testing.hide()
+	menu.show()
+	if i == 0:
+		_new_run(WorldData.TEST)
+	elif i == 1:
+		_start(TEST_ROOM, true)
 
 
 ## Steps the difficulty setting (GameState.difficulty) by `step`, round.
@@ -192,6 +214,11 @@ func _show_difficulty() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if testing.visible:
+		if Bindings.pressed(event, "nav_back"):
+			get_viewport().set_input_as_handled()
+			_testing_chosen(2)
+		return
 	# Left / right on Difficulty step it.
 	if leaving or slots.visible or entries[menu.selected] != "Difficulty":
 		return

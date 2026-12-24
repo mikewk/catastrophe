@@ -1344,8 +1344,8 @@ func _title_checks() -> void:
 			and label.position.x + label.size.x < logo_right and label.position.y < TitleScreen.MENU_TOP,
 			"the version (%s) is under the title, on the right" % label.text)
 	var names := title.menu.options.map(func(o: TitleOption) -> String: return o.text)
-	_check(names == ["New Game", "Test World", "Test Rooms", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
-			"it offers New Game, Test Rooms and Difficulty (Easy), New Game selected %s" % str(names))
+	_check(names == ["New Game", "Arena", "Testing", "Difficulty: Easy", "Options"] and title.menu.selected == 0 and title.menu.options[0].selected and not title.menu.options[1].selected,
+			"it offers New Game, Arena, Testing and Difficulty (Easy), New Game selected %s" % str(names))
 	var picks := []
 	for action: StringName in [&"nav_down", &"nav_down", &"nav_down", &"nav_up", &"nav_down", &"nav_up"]:
 		await _tap_action(action)
@@ -1460,7 +1460,9 @@ func _title_checks() -> void:
 	title.leaving = false
 	title.menu.enabled = true
 	title._fade.color.a = 0.0
-	title.menu.select(1)
+	title.menu.select(2)
+	await _tap_action(&"nav_ok")
+	_check(title.testing.visible and not title.menu.visible, "Testing opens the developer menu")
 	await _tap_action(&"nav_ok")
 	await _frames(30)
 	_check(started.size() == 2 and started[1] == WorldData.START[WorldData.TEST] and title._world == WorldData.TEST, "Test World, the test world, in its hub")
@@ -1469,6 +1471,8 @@ func _title_checks() -> void:
 	title._fade.color.a = 0.0
 	title.menu.options[2].hovered.emit()
 	_check(title.menu.selected == 2, "the mouse selects an option it's over")
+	await _tap_action(&"nav_ok")
+	title.testing.select(1)
 	await _tap_action(&"nav_ok")
 	await _frames(30)
 	_check(started.size() == 3 and started[2] == TitleScreen.TEST_ROOM and TitleScreen.TEST_ROOM.ends_with("test_arena.tscn"),

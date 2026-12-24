@@ -31,6 +31,7 @@ const PROMPT_LIFT := 50.0
 ## The cat's pressed up at the bed.
 signal rest_wanted(bed: CatBed)
 
+var _shimmer: Shimmer
 var _cat: Player
 var _prompt: PixelText
 var _menu_prompt: PixelText
@@ -76,12 +77,17 @@ func _ready() -> void:
 	ControlHints.changed.connect(_say_how)
 	_say_how()
 	if not GameState.has_world_flag("rested:" + room_id()):
-		var shimmer := Shimmer.new()
-		shimmer.area = Rect2(-24.0, -26.0, 48.0, 22.0)
-		add_child(shimmer)
-		GameState.world_flag_set.connect(func(key: String) -> void:
-				if key == "rested:" + room_id() and is_instance_valid(shimmer):
-					shimmer.stop())
+		_shimmer = Shimmer.new()
+		_shimmer.area = Rect2(-24.0, -26.0, 48.0, 22.0)
+		add_child(_shimmer)
+		GameState.world_flag_set.connect(_on_world_flag)
+
+
+## Rested in: no more sparkling.
+func _on_world_flag(key: String) -> void:
+	if _shimmer != null and key == "rested:" + room_id():
+		_shimmer.stop()
+		_shimmer = null
 
 
 func _sprite(texture: Texture2D, at: Vector2, z: int, mat: Material = null) -> Sprite2D:

@@ -59,7 +59,7 @@
   adding or moving one, rebake the room and rebuild the world as above.
 
 - There are two worlds, quite apart: the story (New Game) and the test world
-  (Test World), with their own rooms on the map, quests, NPCs and saved games
+  (Testing, Test World), with their own rooms on the map, quests, NPCs and saved games
   (README, The story and the test world). Tools take `--world test` for the
   second. Story work leaves the test world's files alone; the tests, all but
   `intro`, run in it.
@@ -98,5 +98,6 @@
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | The story's opening: the house, Biscuit's quest, the lessons, the throwing out | `docs/design/introduction.md` |
 | NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
+| Arena, the local two-player duel (built on Astra) | `docs/design/arena.md` |
 | Achievements (ideas only) | `docs/design/achievements.md` |
 | Small things to check | `TODO.md` |

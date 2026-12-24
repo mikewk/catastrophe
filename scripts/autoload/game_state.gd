@@ -817,6 +817,10 @@ var coat_materials: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
+	if self != GameState:
+		# A local arena fighter needs resource timers only.
+		set_process_unhandled_input(false)
+		return
 	var config := ConfigFile.new()
 	config.load(COAT_PATH)
 	var saved: Variant = config.get_value("appearance", "coat", 0)

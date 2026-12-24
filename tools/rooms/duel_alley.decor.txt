@@ -1,0 +1,9 @@
+tileset alley
+background alley
+wallpaper BrickBack 1 4 8 21
+wallpaper BrickBack 31 4 38 21
+wallpaper Planks 9 18 30 21
+WindowBarred 4 12
+WindowBarred 35 12
+Poster 5 20
+Poster 34 20
