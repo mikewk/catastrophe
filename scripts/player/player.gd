@@ -268,10 +268,7 @@ func jump_velocity_for(height: float) -> float:
 
 
 func set_camera_limits(bounds: Rect2) -> void:
-	camera.limit_left = int(bounds.position.x)
-	camera.limit_top = int(bounds.position.y)
-	camera.limit_right = int(bounds.end.x)
-	camera.limit_bottom = int(bounds.end.y)
+	camera.set_room(bounds)
 
 
 func is_invulnerable() -> bool:

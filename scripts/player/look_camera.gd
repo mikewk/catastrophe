@@ -9,6 +9,9 @@ extends Camera2D
 ## the look can't build up beyond them either, so it always springs straight
 ## back.
 
+## A room less than this much bigger than the screen doesn't scroll.
+const TILE := 16.0
+
 ## How far the view can be pushed, as a fraction of the screen size.
 @export var look_fraction := 0.6
 ## How quickly the view eases towards where the stick points (per second;
@@ -27,6 +30,22 @@ extends Camera2D
 ## The current look offset, in pixels.
 var look := Vector2.ZERO
 var touch_look := Vector2.ZERO
+
+
+## Keep the view inside a room. One that's only part of a tile higher than
+## the screen (a screen is 22.5 tiles, so a room "one screen high" is 23)
+## doesn't scroll for those few pixels: the view stays down on its floor and
+## its ceiling loses them. The same goes for its width.
+func set_room(bounds: Rect2) -> void:
+	var spare := bounds.size - get_viewport_rect().size / zoom
+	limit_left = int(bounds.position.x)
+	limit_top = int(bounds.position.y)
+	limit_right = int(bounds.end.x)
+	limit_bottom = int(bounds.end.y)
+	if spare.y > 0.0 and spare.y < TILE:
+		limit_top += int(spare.y)
+	if spare.x > 0.0 and spare.x < TILE:
+		limit_right -= int(spare.x)
 
 
 ## Back to the cat at once: no smoothing, no look (room entry, respawn).

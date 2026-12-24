@@ -1123,6 +1123,44 @@ func _camera_look_checks() -> void:
 	Input.action_release(&"look_left")
 	var rest := await _look_after(cam, 0.5)
 	_check(left_edge >= cam.limit_left - 0.5 and absf(rest) < 0.5, "looking never shows past the room's edge (view starts at x=%d)" % left_edge)
+	await _one_screen_view_checks()
+
+
+## A room a screen high (or less) keeps still up and down, wherever the cat
+## is in it and wherever it looks; a taller one still follows it.
+func _one_screen_view_checks() -> void:
+	var moved: Array[String] = []
+	var stuck: Array[String] = []
+	var still := 0
+	for file in DirAccess.get_files_at("res://scenes/rooms"):
+		if not file.ends_with(".tscn") or file.begins_with("duel_"):
+			continue
+		game.load_room(load("res://scenes/rooms/" + file))
+		await _frames(2)
+		var cam: LookCamera = player.camera
+		var bounds: Rect2 = game.current_room.get_bounds()
+		player.set_physics_process(false)
+		var views: Array[float] = []
+		for part: float in [1.0, 0.0]:
+			player.global_position = Vector2(bounds.get_center().x, lerpf(bounds.position.y + 40.0, bounds.end.y - 16.0, part))
+			cam.snap()
+			await _frames(2)
+			views.append(cam.get_screen_center_position().y)
+			Input.action_press(&"look_up" if part == 0.0 else &"look_down", 1.0)
+			await _frames(20)
+			views.append(cam.get_screen_center_position().y)
+			Input.action_release(&"look_up" if part == 0.0 else &"look_down")
+			await _frames(2)
+		player.set_physics_process(true)
+		var shift: float = views.max() - views.min()
+		if bounds.size.y < 360.0 + 16.0:
+			still += 1
+			if shift > 0.01:
+				moved.append("%s by %.1f px" % [file.get_basename(), shift])
+		elif shift < 16.0:
+			stuck.append(file.get_basename())
+	_check(still > 10 and moved.is_empty(), "the view never moves up or down in the %d rooms a screen high (moved: %s)" % [still, ", ".join(moved)])
+	_check(stuck.is_empty(), "and still follows the cat up the taller ones (stuck: %s)" % ", ".join(stuck))
 
 
 ## Waits `seconds` of game time, then returns the camera's sideways look.
