@@ -215,7 +215,7 @@ func _is_time_to_think() -> bool:
 	return _settled >= THINKS_AFTER
 
 
-## The introduction's end, in the story: once Biscuit's been asked what's
+## The introduction's end, in the story: once Izzy's been asked what's
 ## next (milestone THROWN_OUT) and there's nothing more to be said about it, he
 ## barks, and the cat's caught, and put out in the yard. It's noted as done by a world flag,
 ## so a game saved in between goes on to it when it's loaded.

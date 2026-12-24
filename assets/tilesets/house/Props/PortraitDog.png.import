@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm5db4o6q4yud"
-path="res://.godot/imported/biscuit.png-caef600ff0fde950433055857f62715b.ctex"
+uid="uid://co8ibr6cf5lop"
+path="res://.godot/imported/PortraitDog.png-a4aada033e725468f449d738d1c3e093.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/npcs/biscuit.png"
-dest_files=["res://.godot/imported/biscuit.png-caef600ff0fde950433055857f62715b.ctex"]
+source_file="res://assets/tilesets/house/Props/PortraitDog.png"
+dest_files=["res://.godot/imported/PortraitDog.png-a4aada033e725468f449d738d1c3e093.ctex"]
 
 [params]
 

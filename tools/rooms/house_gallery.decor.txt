@@ -21,8 +21,8 @@ PortraitLady 17 16
 object portrait_lady 17 21 36
 DisplayCase 22 21
 object butterflies 22 21 60
-PortraitHound 27 16
-object portrait_hound 27 21 36
+PortraitDog 27 16
+object portrait_dog 27 21 36
 Armour 32 21
 object armour_two 32 21 36
 # High up, where nobody's meant to look at it.

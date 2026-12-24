@@ -4105,7 +4105,7 @@ func _until(what: Callable, frames: int) -> bool:
 
 
 ## The introduction, played from the start as a player would, by the buttons
-## alone: Biscuit's three vases, the lessons on the way, and out.
+## alone: Izzy's three vases, the lessons on the way, and out.
 func _intro_checks() -> void:
 	WorldData.use(WorldData.STORY)
 	QuestData.use()
@@ -4245,14 +4245,13 @@ func _intro_checks() -> void:
 	game.load_room(game.start_room)
 	await _frames(20)
 	await _walk_to(17.0)
-	# Biscuit.
-	# Biscuit.
+	# Izzy.
 	Input.action_press(&"move_right")
 	var hall := await _until_room("house_hall", 400)
 	Input.action_release(&"move_right")
 	_check(hall, "the hall's next door")
 	await _walk_to(12.4)
-	_check(_npc("biscuit").mark_kind() == "" and Talks.pick("biscuit").id == "about_toys", "Biscuit has a word on where to look")
+	_check(_npc("izzy").mark_kind() == "" and Talks.pick("izzy").id == "about_toys", "Izzy has a word on where to look")
 	await _walk_to(21.6)
 	stuck = await _climb([[24.0, 18], [19.6, 14]])
 	_check(stuck.is_empty() and Quests.items.size() == 5 and Quests.state("toys") == Quests.DONE, "the last of them, up the shelves %s" % str(stuck))
@@ -4264,7 +4263,7 @@ func _intro_checks() -> void:
 	_check(Quests.thought().is_empty() and Quests.items.size() == 5, "saved and loaded, it's thought already")
 	player.place_at(Vector2(12.4, 22) * TILE)
 	await _frames(20)
-	_check(_npc("biscuit").mark_kind() == "offer" and _npc("biscuit").prompt_shows(), "Biscuit has something to say")
+	_check(_npc("izzy").mark_kind() == "offer" and _npc("izzy").prompt_shows(), "Izzy has something to say")
 	await _talk_through([0, 1])
 	_check(Quests.state("crumbs") == Quests.AVAILABLE and Quests.state("three_vases") == Quests.LOCKED, "it can be turned down")
 	await _frames(20)
@@ -4305,7 +4304,7 @@ func _intro_checks() -> void:
 			Input.action_release(&"move_left")
 	await _frames(4)
 	_check(beaten and GameState.hearts > 0.0 and Quests.state("crumbs") == Quests.READY, "Crumbs can be beaten with scratches (%.1f hearts left)" % GameState.hearts)
-	_check(not Quests.fits(QuestData.breakable("urn").when), "the vases still wait for Biscuit to hear of it")
+	_check(not Quests.fits(QuestData.breakable("urn").when), "the vases still wait for Izzy to hear of it")
 	await _walk_to(14.6)
 	stuck = await _climb([[18.0, 18], [13.0, 14], [18.0, 10], [16.6, 6], [12.5, 3]])
 	_check(stuck.is_empty(), "back up to the hall is single jumps %s" % str(stuck))
@@ -4315,12 +4314,12 @@ func _intro_checks() -> void:
 	Input.action_release(&"jump")
 	await _until(player.is_on_floor, 120)
 	_check(back, "and through")
-	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	player.place_at(_npc("izzy").global_position + Vector2(-20, 0))
 	await _frames(20)
-	_check(_npc("biscuit").mark_kind() == "ready", "Biscuit's to be told")
+	_check(_npc("izzy").mark_kind() == "ready", "Izzy's to be told")
 	await _talk_through()
 	await _close_banner()
-	_check(Quests.state("crumbs") == Quests.DONE and Quests.state("three_vases") == Quests.AVAILABLE and _npc("biscuit").mark_kind() == "offer", "and has something else to say")
+	_check(Quests.state("crumbs") == Quests.DONE and Quests.state("three_vases") == Quests.AVAILABLE and _npc("izzy").mark_kind() == "offer", "and has something else to say")
 	await _frames(20)
 	await _talk_through()
 	_check(Quests.state("three_vases") == Quests.ACTIVE and Quests.open_objectives("three_vases").size() == 3, "Bad Cat: three vases, all at once")
@@ -4331,25 +4330,25 @@ func _intro_checks() -> void:
 		GameState.restore(before)
 		for v: String in order:
 			var left := ["landing_vase", "blue_vase", "urn"].filter(func(b: String) -> bool: return not GameState.has_world_flag("broke:" + b))
-			var talk := Talks.pick("biscuit")
+			var talk := Talks.pick("izzy")
 			for times in 2:
 				if talk.get("id") != {"blue_vase": "hint_blue", "landing_vase": "hint_green", "urn": "hint_urn"}[left[0]]:
 					wrong.append([order, v, talk.get("id")])
-				Quests.hear("biscuit", talk.id)
-				talk = Talks.pick("biscuit")
+				Quests.hear("izzy", talk.id)
+				talk = Talks.pick("izzy")
 			Quests.break_thing(v)
-		if Quests.current_step("three_vases").get("id") != "next" or Talks.pick("biscuit").id != "whats_next":
+		if Quests.current_step("three_vases").get("id") != "next" or Talks.pick("izzy").id != "whats_next":
 			wrong.append([order, "next"])
-	_check(wrong.is_empty(), "the vases go in any order, and Biscuit hints at the next one left, every time he's asked %s" % str(wrong))
+	_check(wrong.is_empty(), "the vases go in any order, and Izzy hints at the next one left, every time she's asked %s" % str(wrong))
 	GameState.restore(before)
 	hud.notes.clear()
 	banner.forget()
 	game.load_room(load(WorldData.room("house_hall").scene))
-	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	player.place_at(_npc("izzy").global_position + Vector2(-20, 0))
 	await _frames(20)
 	# Upstairs.
 	said = await _talk_through()
-	_check(said.any(func(s: String) -> bool: return s.contains("linen cupboard")), "Biscuit has a hint for the green one")
+	_check(said.any(func(s: String) -> bool: return s.contains("linen cupboard")), "Izzy has a hint for the green one")
 	await _walk_to(22.5)
 	stuck = await _climb([[25.0, 18], [20.0, 14], [25.0, 10], [20.0, 6], [26.0, 3]])
 	_check(stuck.is_empty(), "the shelves up to the landing are single jumps %s" % str(stuck))
@@ -4397,7 +4396,7 @@ func _intro_checks() -> void:
 	stuck = await _climb([[10.4, 18], [11.0, 15]])
 	_check(stuck.is_empty(), "and there's a way back out %s" % str(stuck))
 	# Along to the nursery, and up to the blue one.
-	var asked: Dictionary = Talks.pick("biscuit")
+	var asked: Dictionary = Talks.pick("izzy")
 	_check(asked.id == "hint_blue", "the blue one's next")
 	game.load_room(load(WorldData.room("house_landing").scene))
 	_check(_breakable("LandingVase") == null, "the green one stays broken")
@@ -4418,7 +4417,7 @@ func _intro_checks() -> void:
 	_check(broke and Quests.is_objective_done("three_vases", "blue"), "the blue one goes too")
 	# Down again, for the last of it.
 	game.load_room(load(WorldData.room("house_hall").scene))
-	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	player.place_at(_npc("izzy").global_position + Vector2(-20, 0))
 	await _frames(20)
 	said = await _talk_through()
 	_check(said.any(func(s: String) -> bool: return s.contains("Deep voices")), "the urn's left, and an odd thing to say")
@@ -4494,9 +4493,9 @@ func _intro_checks() -> void:
 	_check(not game.crossing, "nothing comes of it yet")
 	# What's next?
 	game.load_room(load(WorldData.room("house_hall").scene))
-	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	player.place_at(_npc("izzy").global_position + Vector2(-20, 0))
 	await _frames(20)
-	_check(_npc("biscuit").mark_kind() == "ready", "Biscuit has the last of it")
+	_check(_npc("izzy").mark_kind() == "ready", "Izzy has the last of it")
 	said = await _talk_through()
 	_check(said.size() > 2 and said[0].ends_with("What's next?") and said[1].contains("out of my hair") and said[-1].begins_with("WOOF!"), "what's next is that he tells on the cat %s" % str(said))
 	_check(Quests.state("three_vases") == Quests.DONE and Quests.milestones.has("thrown_out"), "and that's the quest done")
@@ -4682,6 +4681,11 @@ func _maggie_checks() -> void:
 	_check(await _close_banner() and Quests.state("baby_talk") == Quests.DONE and GameState.max_hearts == hearts + 1, "and the cat's the best one: one more heart %s" % str(said))
 	Quests.break_thing("blue_vase")
 	_check(Talks.pick("maggie").id == "crash", "she saw what happened to the vase")
+	# A game saved while the dog was Biscuit, and Maggie hadn't a name.
+	var old := GameState.snapshot()
+	old.quests.heard = {"biscuit/offer_crumbs": 2, "small_one/crash": 0}
+	GameState.restore(old)
+	_check(Quests.has_heard("izzy", "offer_crumbs") and Quests.has_heard("maggie", "crash") and Quests.heard.size() == 2, "what they said under other names still counts %s" % str(Quests.heard))
 	# Everything she says fits a bubble.
 	var long := []
 	var todo: Array = []

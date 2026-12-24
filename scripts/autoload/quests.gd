@@ -61,6 +61,8 @@ var milestones := {}
 ## Conversations had ("<npc>/<conversation>"): the next time, they're brief.
 ## Each with how often the cat had rested, the first time.
 var heard := {}
+## Who's gone by another id in older saves: what they said still counts.
+const RENAMED := {"biscuit": "izzy", "small_one": "maggie"}
 ## Rewards still to be picked from a few (type "choice"): [quest, which of its
 ## choices, from 0]. The QuestBanner asks.
 var owed: Array[Array] = []
@@ -656,7 +658,11 @@ func restore(run: Variant) -> void:
 			milestones[id] = true
 	saved = run.get("heard")  # a list in older saves, with no word of when
 	for id: Variant in (saved.keys() if saved is Dictionary else _listed(saved)):
-		heard[str(id)] = maxi(_whole(saved[id]), 0) if saved is Dictionary else 0
+		var had := str(id)
+		var npc := had.get_slice("/", 0)
+		if RENAMED.has(npc):
+			had = RENAMED[npc] + had.trim_prefix(npc)
+		heard[had] = maxi(_whole(saved[id]), 0) if saved is Dictionary else 0
 	for o: Variant in _listed(run.get("owed")):
 		if o is Array and o.size() == 2 and state(str(o[0])) == DONE and _whole(o[1]) in range(QuestData.choices(str(o[0])).size()):
 			owed.append([str(o[0]), _whole(o[1])])

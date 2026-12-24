@@ -231,12 +231,12 @@
      29,
      10
     ],
-    "portrait_general": [
-     9,
+    "portrait_dog": [
+     27,
      21
     ],
-    "portrait_hound": [
-     27,
+    "portrait_general": [
+     9,
      21
     ],
     "portrait_lady": [
@@ -295,7 +295,7 @@
    },
    "name": "Front hall",
    "npcs": {
-    "biscuit": [
+    "izzy": [
      13,
      21
     ]
