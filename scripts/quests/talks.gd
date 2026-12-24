@@ -10,6 +10,7 @@ extends RefCounted
 ##   (none)     small talk
 ## Any can have a `when` too (Quests.fits). Of the last two, ones not heard
 ## yet come first; heard again, a conversation's cut down to its `again`.
+## Small talk marked `last` is only had when there's nothing else at all.
 
 const KINDS := ["hand_in", "objective", "offer", "during"]
 
@@ -56,12 +57,16 @@ static func pick(npc: String) -> Dictionary:
 	var heard := {}
 	for k: String in ["during", ""]:
 		for talk: Dictionary in open:
-			if kind(talk) != k:
+			if kind(talk) != k or talk.get("last", false):
 				continue
 			if not Quests.has_heard(npc, talk.id):
 				return talk
 			if heard.is_empty():
 				heard = talk
+	if heard.is_empty():
+		for talk: Dictionary in open:
+			if talk.get("last", false) and kind(talk) == "":
+				return talk
 	return heard
 
 

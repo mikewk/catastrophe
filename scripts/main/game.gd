@@ -195,9 +195,9 @@ func _physics_process(_delta: float) -> void:
 		_cross(exit)
 
 
-## The introduction's end, in the story: once the last vase is broken
-## (milestone THROWN_OUT) and there's nothing more to be said about it, the
-## cat's caught, and put out in the yard. It's noted as done by a world flag,
+## The introduction's end, in the story: once Biscuit's been asked what's
+## next (milestone THROWN_OUT) and there's nothing more to be said about it, he
+## barks, and the cat's caught, and put out in the yard. It's noted as done by a world flag,
 ## so a game saved in between goes on to it when it's loaded.
 const THROWN_OUT := "thrown_out"
 const THROWN_FLAG := "scene:thrown_out"
@@ -212,7 +212,7 @@ func _is_time_to_go() -> bool:
 	if hud.quest_banner.is_busy():
 		return false
 	_aftermath += get_physics_process_delta_time()
-	return _aftermath >= 0.6 and player.is_on_floor()
+	return _aftermath >= 0.25 and player.is_on_floor()
 
 
 func _throw_out() -> void:

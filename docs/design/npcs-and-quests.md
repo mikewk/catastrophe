@@ -147,6 +147,8 @@ room only when that's next entered, but may appear while the cat's there.
 fits of: `hand_in` (a quest), `objective` (`quest/objective`), `offer` (a quest),
 `during` (a quest under way), then small talk (none of those). Of the last two,
 ones not heard yet go first, so new small talk comes up as the story goes on.
+Small talk marked `"last": true` is only had when there's nothing else, so it
+never gets in the way of a word on a quest.
 Heard before, a conversation is cut to its `again`.
 
 A conversation's `lines` are `{"text", "mood"}` (`plain`, `happy` or `cross`),
@@ -186,7 +188,8 @@ A **breakable** (`breakables`: `name`, `art` in `assets/breakables/`) goes over
 the edge when it's scratched, falls and smashes. `with` a move, only that move
 breaks it, where it stands; anything else rocks it and pops up its `sturdy` line.
 `solid`, the cat stands on it, and a pounce goes through. `shout` is what's heard
-from somewhere in the house. Broken is for good.
+from somewhere in the house. With a `when`, nothing breaks it till that's so: it
+only rocks, and pops up its `early` line. Broken is for good.
 
 A **lesson** (`lessons`: `text`, `when`) shows near the top of the screen while the
 cat's there and its condition is so. `{move}`, `{up}`, `{down}`, `{jump}`,

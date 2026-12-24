@@ -64,7 +64,8 @@
   second. Story work leaves the test world's files alone; the tests, all but
   `intro`, run in it.
 - The introduction is played through by the `intro` smoke section, by single
-  jumps. Nothing in it can hurt the cat, and what's gated there must stay out of
+  jumps. Crumbs the rat is the only thing in it that can hurt the cat, and what's
+  gated there must stay out of
   a single jump's reach (`docs/design/introduction.md`).
 - `WorldData.forget()` rereads the world. Don't give a class with statics a
   `reload()`: called from outside it's Godot's `Script.reload`, which resets them.

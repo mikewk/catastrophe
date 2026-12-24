@@ -6,6 +6,9 @@ extends Node2D
 ## a pounce goes straight through ("solid"). Once broken it stays broken, and
 ## quests can ask for it (an objective of type "break").
 ##
+## One can wait for its moment (`when`, a condition as for quests): till then
+## nothing breaks it, and it says why not (`early`).
+##
 ## Placed by a room's decor file: `breakable <id> x y [dx dy]`. Its origin is
 ## its picture's bottom middle.
 
@@ -80,6 +83,11 @@ func is_solid() -> bool:
 	return _info.get("solid", false)
 
 
+## Whether it can be broken yet, by anything.
+func is_time() -> bool:
+	return Quests.fits(_info.get("when", {}))
+
+
 ## Where it is, on the screen's own grid.
 func area() -> Rect2:
 	return Rect2(global_position - Vector2(_size.x / 2.0, _size.y), _size)
@@ -91,10 +99,11 @@ func struck(hitbox: Hitbox) -> bool:
 		return false
 	var from: float = (hitbox.get_parent() as Node2D).global_position.x
 	_way = 1.0 if from <= global_position.x else -1.0
+	if not is_time():
+		_rock(_info.get("early", "Not yet."))
+		return false
 	if _info.has("with") and not Quests.is_move(hitbox.move, _info.with):
-		_wobble = WOBBLE
-		if _pop_left <= 0.0:
-			_say(_info.get("sturdy", "It hardly moved."))
+		_rock(_info.get("sturdy", "It hardly moved."))
 		return false
 	if is_solid():
 		return false  # that takes a pounce landing on it (Player._smash_floor)
@@ -103,6 +112,13 @@ func struck(hitbox: Hitbox) -> bool:
 	else:
 		_topple()
 	return true
+
+
+## It rocks, and stays where it is.
+func _rock(why: String) -> void:
+	_wobble = WOBBLE
+	if _pop_left <= 0.0:
+		_say(why)
 
 
 ## Over the edge it goes: a lean, and then down to whatever's below.

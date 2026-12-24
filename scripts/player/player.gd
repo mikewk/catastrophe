@@ -768,7 +768,7 @@ func _smash_floor() -> bool:
 			crack.shake()
 	# Anything solid that any Pounce goes through (Breakable: tea chests).
 	for node in get_tree().get_nodes_in_group(&"pounce_breaks"):
-		if (node as Breakable).area().intersects(feet):
+		if (node as Breakable).is_time() and (node as Breakable).area().intersects(feet):
 			(node as Breakable).smash()
 			smashed = true
 			_slamming_through = true

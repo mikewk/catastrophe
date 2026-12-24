@@ -1,5 +1,6 @@
 {
 	"milestones": {
+		"crumbs_gone": "Crumbs the rat is out of the kitchen",
 		"thrown_out": "The cat's been thrown out of the house (the introduction's over)"
 	},
 	"items": {
@@ -17,7 +18,9 @@
 		}
 	},
 	"equipment": {},
-	"foes": {},
+	"foes": {
+		"crumbs": {"name": "Crumbs", "creature": "rat_grey"}
+	},
 	"doors": {
 		"dining_door": {"locked": "Shut. It smells of silver polish."},
 		"dining_door_in": {"locked": "Shut, from the other side."},
@@ -31,9 +34,9 @@
 		"yard_fence": {"name": "The yard's fence", "prompt": "listen", "says": ["Something moved, past the fence. Several somethings.", "Low voices. They stopped when you came over."]}
 	},
 	"breakables": {
-		"mantel_vase": {"name": "The blue vase", "art": "vase_blue", "shout": "What was THAT?"},
-		"landing_vase": {"name": "The green vase", "art": "vase_green", "shout": "That had better not be the green one!"},
-		"urn": {"name": "The urn", "art": "urn", "with": "pounce", "sturdy": "It rocked. It came back."},
+		"mantel_vase": {"name": "The blue vase", "art": "vase_blue", "early": "Tempting. But what would it get you?", "shout": "What was THAT?", "when": {"quest": {"crumbs": "done"}}},
+		"landing_vase": {"name": "The green vase", "art": "vase_green", "early": "It isn't bothering you. Yet.", "shout": "That had better not be the green one!", "when": {"quest": {"crumbs": "done"}}},
+		"urn": {"name": "The urn", "art": "urn", "with": "pounce", "sturdy": "It rocked. It came back.", "early": "Not today. You've no reason to. Yet.", "when": {"quest": {"crumbs": "done"}}},
 		"tea_chests": {"name": "The tea chests", "art": "crates", "with": "pounce", "sturdy": "Scratched. Still in the way.", "solid": true},
 		"teapot": {"name": "The teapot", "art": "teapot", "shout": "Was that the TEAPOT?"},
 		"portrait": {"name": "Great-Uncle Aubrey", "art": "portrait", "shout": "Aubrey?"}
@@ -41,48 +44,48 @@
 	"lessons": {
 		"walk": {"text": "{move}: move", "when": {"none": [{"room": "house_hall"}]}},
 		"jump": {"text": "{jump}: jump. Hold it to jump higher", "when": {"none": [{"room": "house_hall"}]}},
-		"scratch": {"text": "{attack}: scratch\nWith {up}: scratch upwards", "when": {"step": {"bad_cat": "first"}}},
-		"map": {"text": "{pause}: the map, and your journal", "when": {"step": {"bad_cat": "second"}}},
+		"scratch": {"text": "{attack}: scratch\nWith {up}: scratch upwards", "when": {"quest": {"three_vases": "active"}, "none": [{"flag": "broke:mantel_vase"}]}},
+		"fight": {"text": "{attack}: scratch\nIn the air, with {down}: scratch down, and bounce off", "when": {"none": [{"flag": "foe:crumbs"}]}},
+		"map": {"text": "{pause}: the map, and your journal", "when": {"quest": {"crumbs": "active"}}},
 		"rest": {"text": "{up} at a cat bed: rest\nIt makes you well again, and saves the game", "when": {"none": [{"flag": "rested:house_landing"}]}},
 		"drop": {"text": "Hold {down} and press {jump}: drop through a hatch or a shelf", "when": {"none": [{"flag": "broke:landing_vase"}]}},
-		"pounce": {"text": "Jump, then hold {down} and press {special}: Pounce", "when": {"none": [{"flag": "broke:tea_chests"}]}},
+		"pounce": {"text": "Jump, then hold {down} and press {special}: Pounce", "when": {"flag": "foe:crumbs", "none": [{"flag": "broke:tea_chests"}]}},
 		"urn": {"text": "Get above it, then Pounce: {down} and {special} in mid-air", "when": {"none": [{"flag": "broke:urn"}]}}
 	},
 	"quests": {
-		"bad_cat": {
-			"title": "Bad Cat",
-			"about": "Biscuit says the front door opens for good dogs, slowly, and for bad cats, all at once. You haven't the patience to be a good dog.",
+		"crumbs": {
+			"title": "Crumbs",
+			"about": "Biscuit knows a way out, but he can't think straight with a rat about. It eats his dinner, and it looks at him while it does it.",
 			"start": {"npc": "biscuit"},
 			"steps": [
 				{
-					"id": "first",
+					"id": "rat",
 					"objectives": [
-						{"id": "blue", "type": "break", "breakable": "mantel_vase", "text": "Knock over the blue vase in the parlour", "hint": "On the mantelpiece. One jump up"}
+						{"id": "crumbs", "type": "foe", "foe": "crumbs", "text": "See to Crumbs, the rat in the kitchen", "hint": "Down the stairs, at the far end of the hall"}
+					]
+				}
+			],
+			"hand_in": "biscuit",
+			"rewards": [{"type": "milestone", "id": "crumbs_gone", "text": "What Biscuit knows about doors"}]
+		},
+		"three_vases": {
+			"title": "Bad Cat",
+			"about": "Biscuit says the front door opens for good dogs, slowly, and for bad cats, all at once. You haven't the patience to be a good dog.",
+			"needs": {"quest": {"crumbs": "done"}},
+			"start": {"npc": "biscuit"},
+			"steps": [
+				{
+					"id": "vases",
+					"objectives": [
+						{"id": "blue", "type": "break", "breakable": "mantel_vase", "text": "Knock over the blue vase in the parlour", "hint": "On the mantelpiece. One jump up"},
+						{"id": "green", "type": "break", "breakable": "landing_vase", "text": "Knock over the green vase on the landing", "hint": "In the linen cupboard. The way in's the hatch on top"},
+						{"id": "urn", "type": "break", "breakable": "urn", "text": "Pounce on the urn in the dining room", "hint": "Through the kitchen. It's too heavy to scratch over"}
 					]
 				},
 				{
-					"id": "report",
+					"id": "next",
 					"objectives": [
-						{"id": "tell", "type": "talk", "npc": "biscuit", "text": "Tell Biscuit"}
-					]
-				},
-				{
-					"id": "second",
-					"objectives": [
-						{"id": "rest", "type": "use", "flag": "rested:house_landing", "text": "Rest in the cat bed upstairs", "hint": "Up the shelves in the hall"},
-						{"id": "green", "type": "break", "breakable": "landing_vase", "text": "Knock over the green vase on the landing", "hint": "In the linen cupboard. The way in's the hatch on top"}
-					]
-				},
-				{
-					"id": "report_again",
-					"objectives": [
-						{"id": "tell_again", "type": "talk", "npc": "biscuit", "text": "Tell Biscuit"}
-					]
-				},
-				{
-					"id": "third",
-					"objectives": [
-						{"id": "urn", "type": "break", "breakable": "urn", "text": "Pounce on the urn in the dining room", "hint": "Down through the kitchen. It's too heavy to scratch over"}
+						{"id": "ask", "type": "talk", "npc": "biscuit", "text": "Ask Biscuit what's next"}
 					]
 				}
 			],

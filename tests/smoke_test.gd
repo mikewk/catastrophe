@@ -4072,12 +4072,13 @@ func _intro_checks() -> void:
 	_check(WorldData.rooms().size() == 6 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
 	ControlHints.scheme = ControlHints.Scheme.KEYBOARD
 	ControlHints.changed.emit()
-	var foes := 0
+	var foes := []
 	for id: String in WorldData.rooms():
 		var room: Node = load(WorldData.room(id).scene).instantiate()
-		foes += room.find_children("*", "Enemy", true, false).size() + room.find_children("*", "Spikes", true, false).size()
+		for foe: Node in room.find_children("*", "Enemy", true, false) + room.find_children("*", "Spikes", true, false):
+			foes.append([id, foe.get("foe_id")])
 		room.free()
-	_check(foes == 0, "nothing in the introduction can hurt the cat")
+	_check(foes == [["house_kitchen", "crumbs"]], "Crumbs is all that can hurt the cat in the introduction %s" % str(foes))
 	# The parlour.
 	game.start_room = load(WorldData.START[WorldData.STORY])
 	game.load_room(game.start_room)
@@ -4092,6 +4093,26 @@ func _intro_checks() -> void:
 	await _walk_to(17.0)
 	_check(hud.lesson.current().begins_with("Space: jump"), "then how to jump")
 	_check(not GameState.has_ability(&"double_jump") and _breakable("MantelVase") != null, "there's a vase on the mantelpiece")
+	# Not to be broken yet, by anything.
+	var firm := []
+	for v: Array in [["house_parlour", "MantelVase", Vector2(21.4, 18.7)], ["house_landing", "LandingVase", Vector2(12.6, 20.0)], ["house_dining", "Urn", Vector2(26.5, 22.0)]]:
+		game.load_room(load(WorldData.room(v[0]).scene))
+		player.place_at(v[2] * TILE)
+		player.facing = 1
+		await _frames(20)
+		await _tap(&"attack")
+		await _frames(50)
+		if _breakable(v[1]) == null or _breakable(v[1]).falling:
+			firm.append(v[1])
+	_check(firm.is_empty(), "the vases can't be scratched over before Crumbs is seen to %s" % str(firm))
+	player.place_at(Vector2(32.0, 18.0) * TILE)
+	await _frames(20)
+	await _onto_the_urn()
+	await _frames(60)
+	_check(_breakable("Urn") != null and not GameState.has_world_flag("broke:urn"), "nor the urn pounced on")
+	game.load_room(game.start_room)
+	await _frames(20)
+	await _walk_to(17.0)
 	# Biscuit.
 	Input.action_press(&"move_right")
 	var hall := await _until_room("house_hall", 400)
@@ -4100,10 +4121,88 @@ func _intro_checks() -> void:
 	await _walk_to(12.4)
 	_check(_npc("biscuit").mark_kind() == "offer" and _npc("biscuit").prompt_shows(), "Biscuit has something to say")
 	await _talk_through([0, 1])
-	_check(Quests.state("bad_cat") == Quests.AVAILABLE, "it can be turned down")
+	_check(Quests.state("crumbs") == Quests.AVAILABLE and Quests.state("three_vases") == Quests.LOCKED, "it can be turned down")
 	await _frames(20)
 	await _talk_through([0])
-	_check(Quests.state("bad_cat") == Quests.ACTIVE and Quests.current_step("bad_cat").id == "first", "or taken on: Bad Cat")
+	_check(Quests.state("crumbs") == Quests.ACTIVE, "or taken on: a rat to see to first")
+	await _frames(20)
+	_check(hud.lesson.current() == "Esc: the map, and your journal", "and there's the map to know about (%s)" % hud.lesson.current())
+	var said := await _talk_through()
+	_check(said.size() > 0 and said[0].contains("kitchen"), "he says where it is")
+	# Crumbs, down in the kitchen.
+	await _walk_to(33.0)
+	var kitchen := await _until_room("house_kitchen", 120)
+	await _until(player.is_on_floor, 120)
+	_check(kitchen, "the stairs go down to the kitchen")
+	await _walk_to(13.6)
+	for drops in 3:
+		if player.global_position.y < 21.0 * TILE:
+			Input.action_press(&"move_down")
+			await _tap(&"jump")
+			Input.action_release(&"move_down")
+			await _frames(16)
+			await _until(player.is_on_floor, 120)
+	_check(player.global_position.y > 17.0 * TILE and hud.lesson.current().begins_with("J: scratch\nIn the air"), "down to the floor, with a word on scratching (%s)" % str([hud.lesson.current(), player.global_position / TILE]))
+	var beaten := false
+	for i in 1500:
+		var rat: Array = game.current_room.find_children("*", "Enemy", true, false).filter(func(e: Enemy) -> bool: return e.foe_id == "crumbs" and not e.is_queued_for_deletion())
+		if GameState.has_world_flag("foe:crumbs") or rat.is_empty():
+			beaten = true
+			break
+		var off: float = rat[0].global_position.x - player.global_position.x
+		if absf(off) < 40.0:
+			player.facing = 1 if off > 0.0 else -1
+			await _tap(&"attack")
+			await _frames(8)
+		else:
+			Input.action_press(&"move_right" if off > 0.0 else &"move_left")
+			await _frames(2)
+			Input.action_release(&"move_right")
+			Input.action_release(&"move_left")
+	await _frames(4)
+	_check(beaten and GameState.hearts > 0.0 and Quests.state("crumbs") == Quests.READY, "Crumbs can be beaten with scratches (%.1f hearts left)" % GameState.hearts)
+	_check(not Quests.fits(QuestData.breakable("urn").when), "the vases still wait for Biscuit to hear of it")
+	await _walk_to(14.6)
+	var stuck := await _climb([[18.0, 18], [13.0, 14], [18.0, 10], [16.6, 6], [12.5, 3]])
+	_check(stuck.is_empty(), "back up to the hall is single jumps %s" % str(stuck))
+	await _walk_to(10.0)
+	Input.action_press(&"jump")
+	var back := await _until_room("house_hall", 90)
+	Input.action_release(&"jump")
+	await _until(player.is_on_floor, 120)
+	_check(back, "and through")
+	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	await _frames(20)
+	_check(_npc("biscuit").mark_kind() == "ready", "Biscuit's to be told")
+	await _talk_through()
+	await _close_banner()
+	_check(Quests.state("crumbs") == Quests.DONE and Quests.state("three_vases") == Quests.AVAILABLE and _npc("biscuit").mark_kind() == "offer", "and has something else to say")
+	await _frames(20)
+	await _talk_through()
+	_check(Quests.state("three_vases") == Quests.ACTIVE and Quests.open_objectives("three_vases").size() == 3, "Bad Cat: three vases, all at once")
+	# In any order, he says which is next.
+	var before: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
+	var wrong := []
+	for order: Array in [["urn", "landing_vase", "mantel_vase"], ["landing_vase", "mantel_vase", "urn"], ["mantel_vase", "urn", "landing_vase"], ["mantel_vase", "landing_vase", "urn"]]:
+		GameState.restore(before)
+		for v: String in order:
+			var left := ["mantel_vase", "landing_vase", "urn"].filter(func(b: String) -> bool: return not GameState.has_world_flag("broke:" + b))
+			var talk := Talks.pick("biscuit")
+			for times in 2:
+				if talk.get("id") != {"mantel_vase": "hint_blue", "landing_vase": "hint_green", "urn": "hint_urn"}[left[0]]:
+					wrong.append([order, v, talk.get("id")])
+				Quests.hear("biscuit", talk.id)
+				talk = Talks.pick("biscuit")
+			Quests.break_thing(v)
+		if Quests.current_step("three_vases").get("id") != "next" or Talks.pick("biscuit").id != "whats_next":
+			wrong.append([order, "next"])
+	_check(wrong.is_empty(), "the vases go in any order, and Biscuit hints at the next one left, every time he's asked %s" % str(wrong))
+	GameState.restore(before)
+	hud.notes.clear()
+	banner.forget()
+	game.load_room(load(WorldData.room("house_hall").scene))
+	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	await _frames(20)
 	# The first vase: up on the mantelpiece, and a scratch.
 	Input.action_press(&"move_left")
 	await _until_room("house_parlour", 400)
@@ -4121,7 +4220,7 @@ func _intro_checks() -> void:
 	_check(vase != null and vase.falling, "scratched, it goes over")
 	var broke := await _until(func() -> bool: return GameState.has_world_flag("broke:mantel_vase"), 90)
 	await _frames(4)
-	_check(broke and _breakable("MantelVase") == null and Quests.current_step("bad_cat").id == "report", "and smashes on the floor")
+	_check(broke and _breakable("MantelVase") == null and Quests.is_objective_done("three_vases", "blue"), "and smashes on the floor")
 	_check(hud.notes.current() == "\"What was THAT?\"", "somebody heard (%s)" % hud.notes.current())
 	game.load_room(load(WorldData.room("house_parlour").scene))
 	await _frames(4)
@@ -4130,13 +4229,10 @@ func _intro_checks() -> void:
 	game.load_room(load(WorldData.room("house_hall").scene))
 	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
 	await _frames(20)
-	_check(_npc("biscuit").mark_kind() == "part", "Biscuit wants to hear about it")
-	await _talk_through()
-	_check(Quests.current_step("bad_cat").id == "second" and Quests.open_objectives("bad_cat").size() == 2, "a rest and another vase next")
-	await _frames(20)
-	_check(hud.lesson.current() == "Esc: the map, and your journal", "and there's the map to know about (%s)" % hud.lesson.current())
+	said = await _talk_through()
+	_check(said.any(func(s: String) -> bool: return s.contains("linen cupboard")), "Biscuit has a hint for the green one")
 	await _walk_to(22.5)
-	var stuck := await _climb([[25.0, 18], [20.0, 14], [25.0, 10], [20.0, 6], [26.0, 3]])
+	stuck = await _climb([[25.0, 18], [20.0, 14], [25.0, 10], [20.0, 6], [26.0, 3]])
 	_check(stuck.is_empty(), "the shelves up to the landing are single jumps %s" % str(stuck))
 	await _walk_to(25.6)
 	Input.action_press(&"jump")
@@ -4150,7 +4246,7 @@ func _intro_checks() -> void:
 	await _walk_to(19.5)
 	await _tap(&"move_up")
 	await _until(func() -> bool: return player.is_asleep() and not game.crossing, 300)
-	_check(player.is_asleep() and Quests.is_objective_done("bad_cat", "rest") and GameState.current_bed == "house_landing", "resting in it counts")
+	_check(player.is_asleep() and GameState.current_bed == "house_landing", "and rested in")
 	await _frames(40)
 	await _tap(&"move_right")
 	await _until(func() -> bool: return player.state == Player.State.NORMAL, 200)
@@ -4170,7 +4266,7 @@ func _intro_checks() -> void:
 	player.facing = 1
 	await _tap(&"attack")
 	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:landing_vase"), 90)
-	_check(broke and Quests.current_step("bad_cat").id == "report_again", "the green one goes too")
+	_check(broke and Quests.current_step("three_vases").id == "vases", "the green one goes too")
 	await _walk_to(9.5)
 	stuck = await _climb([[10.4, 18], [11.0, 15]])
 	_check(stuck.is_empty(), "and there's a way back out %s" % str(stuck))
@@ -4178,12 +4274,12 @@ func _intro_checks() -> void:
 	game.load_room(load(WorldData.room("house_hall").scene))
 	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
 	await _frames(20)
-	var said := await _talk_through()
-	_check(Quests.current_step("bad_cat").id == "third" and said.any(func(s: String) -> bool: return s.contains("Deep voices")), "the urn's left, and an odd thing to say")
+	said = await _talk_through()
+	_check(said.any(func(s: String) -> bool: return s.contains("Deep voices")), "the urn's left, and an odd thing to say")
 	await _walk_to(33.0)
-	var kitchen := await _until_room("house_kitchen", 120)
+	await _until_room("house_kitchen", 120)
 	await _until(player.is_on_floor, 120)
-	_check(kitchen, "the stairs go down to the kitchen")
+	_check(game.current_room.find_children("*", "Enemy", true, false).is_empty(), "Crumbs doesn't come back")
 	# The tea chests: a scratch won't, a pounce will.
 	await _walk_to(17.0)
 	await _until(player.is_on_floor, 60)
@@ -4228,17 +4324,19 @@ func _intro_checks() -> void:
 	_check(_breakable("Urn") != null and not GameState.has_world_flag("broke:urn"), "the urn only rocks when it's scratched")
 	await _walk_to(33.0)
 	stuck = await _climb([[32.0, 18]])
-	GameState.refill()
-	Input.action_press(&"jump")
-	Input.action_press(&"move_left")
-	await _until(func() -> bool: return player.global_position.x < 29.4 * TILE, 60)
-	Input.action_release(&"jump")
-	Input.action_release(&"move_left")
-	Input.action_press(&"move_down")
-	await _tap(&"special")
-	Input.action_release(&"move_down")
+	await _onto_the_urn()
 	broke = await _until(func() -> bool: return GameState.has_world_flag("broke:urn"), 60)
-	_check(stuck.is_empty() and broke and Quests.state("bad_cat") == Quests.DONE and Quests.milestones.has("thrown_out"), "from above, it goes, and that's the quest done %s" % str(stuck))
+	_check(stuck.is_empty() and broke and Quests.current_step("three_vases").id == "next" and not Quests.milestones.has("thrown_out"), "from above, it goes, and that's all three %s" % str(stuck))
+	await _frames(90)
+	_check(not game.crossing, "nothing comes of it yet")
+	# What's next?
+	game.load_room(load(WorldData.room("house_hall").scene))
+	player.place_at(_npc("biscuit").global_position + Vector2(-20, 0))
+	await _frames(20)
+	_check(_npc("biscuit").mark_kind() == "ready", "Biscuit has the last of it")
+	said = await _talk_through()
+	_check(said.size() > 2 and said[0].ends_with("What's next?") and said[1].contains("out of my hair") and said[-1].begins_with("WOOF!"), "what's next is that he tells on the cat %s" % str(said))
+	_check(Quests.state("three_vases") == Quests.DONE and Quests.milestones.has("thrown_out"), "and that's the quest done")
 	# A game left just then picks up where it was: about to be caught.
 	var between: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
 	_check(await _close_banner(), "with a banner")
@@ -4249,7 +4347,7 @@ func _intro_checks() -> void:
 	await _tap_action(&"pause")
 	_check(scene.t < 1.0 and not hud.map_screen.visible, "a press in its first moment doesn't skip it")
 	await _until(func() -> bool: return game.current_room_id == "alley_yard", 900)
-	_check(scene.t >= ThrownOut.BLACK and scene.t > 9.0, "carried off, and thrown out")
+	_check(scene.t >= ThrownOut.BLACK and scene.t > 11.0, "carried off, and thrown out")
 	await _until(func() -> bool: return hud.card.showing, 200)
 	_check(hud.card.showing and get_tree().paused and GameState.current_bed == "alley_yard" and Saves.read(1).run.bed == "alley_yard", "to be continued, saved in the yard")
 	await _tap_action(&"nav_ok")
@@ -4311,7 +4409,7 @@ func _intro_checks() -> void:
 	var wide := []
 	for s: int in ControlHints.Scheme.values():
 		ControlHints.scheme = s as ControlHints.Scheme
-		for id: String in ["walk", "jump", "scratch", "map", "rest", "drop", "pounce", "urn"]:
+		for id: String in ["walk", "jump", "scratch", "fight", "map", "rest", "drop", "pounce", "urn"]:
 			for line in Lesson.words(QuestData.lesson(id).text).split("\n"):
 				if line.length() > 74 or line.contains("{"):
 					wide.append(line)
@@ -4329,6 +4427,19 @@ func _intro_checks() -> void:
 func _breakable(id: String) -> Breakable:
 	var thing := game.current_room.find_child(id, true, false) as Breakable
 	return thing if thing != null and not thing.is_queued_for_deletion() else null
+
+
+## From the shelf beside the dining room's urn: a jump, and a pounce on it.
+func _onto_the_urn() -> void:
+	GameState.refill()
+	Input.action_press(&"jump")
+	Input.action_press(&"move_left")
+	await _until(func() -> bool: return player.global_position.x < 29.4 * TILE, 60)
+	Input.action_release(&"jump")
+	Input.action_release(&"move_left")
+	Input.action_press(&"move_down")
+	await _tap(&"special")
+	Input.action_release(&"move_down")
 
 
 func _thrown_out() -> ThrownOut:

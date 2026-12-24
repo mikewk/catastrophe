@@ -1,8 +1,8 @@
 class_name ThrownOut
 extends Control
-## The end of the introduction: the owner finds the cat beside what's left of
-## the urn, carries it through the house by the scruff (past Biscuit) and
-## throws it out into the yard. Nobody ever sees more of the owner than legs
+## The end of the introduction: Biscuit barks, the owner comes and finds the
+## cat, carries it through the house by the scruff (past what's left of the
+## urn) and throws it out into the yard. Nobody ever sees more of the owner than legs
 ## and an arm. Any press after the first moment skips to the end.
 ##
 ## Game plays it over everything, held still; once it's faded to black
@@ -13,7 +13,8 @@ signal finished
 
 const FONT := preload("res://assets/fonts/PressStart2P.ttf")
 const URN := preload("res://assets/breakables/urn.png")
-const PLINTH := preload("res://assets/tilesets/house/Props/Plinth.png")
+const FRONT_DOOR := preload("res://assets/tilesets/house/Props/FrontDoor.png")
+const COATS := preload("res://assets/tilesets/house/Props/CoatStand.png")
 const OWNER: Array[Texture2D] = [preload("res://assets/story/owner_0.png"), preload("res://assets/story/owner_1.png"), preload("res://assets/story/owner_2.png")]
 const ARM := preload("res://assets/story/owner_arm.png")
 const DOORWAY := preload("res://assets/story/doorway.png")
@@ -23,12 +24,20 @@ const BINS := preload("res://assets/tilesets/alley/Props/DumpsterOpen.png")
 const CAN := preload("res://assets/tilesets/alley/Props/TrashCanTipped.png")
 const BISCUIT := preload("res://assets/npcs/biscuit.png")
 const FURNITURE: Array[Texture2D] = [preload("res://assets/tilesets/house/Props/Dresser.png"), preload("res://assets/tilesets/house/Props/GrandfatherClock.png"),
-		preload("res://assets/tilesets/house/Props/CoatStand.png"), preload("res://assets/tilesets/house/Props/InnerDoor.png"), preload("res://assets/tilesets/house/Props/HallTable.png")]
+		preload("res://assets/tilesets/house/Props/Plinth.png"), preload("res://assets/tilesets/house/Props/InnerDoor.png"), preload("res://assets/tilesets/house/Props/HallTable.png")]
 
 ## When each part starts: caught, carried, out; when it's black; and the end.
-const CARRIED := 3.7
-const OUT := 6.9
-const BLACK := 10.2
+const CARRIED := 5.4
+const OUT := 8.6
+const BLACK := 11.9
+## Biscuit's barks, and how long his mouth's open for each.
+const BARKS := [0.45, 1.0, 1.55, 2.3]
+const BARK := 0.3
+## When the owner walks in, and stops; when the arm comes down, and has it.
+const COMES := 1.9
+const STOPS := 3.2
+const REACHES := 4.6
+const HAS := 4.9
 const FADE := 0.35
 const LIFT := 0.7
 const SKIP_AFTER := 0.5
@@ -40,6 +49,10 @@ const HELD := Vector2(300.0, 196.0)
 const DOOR_X := 150.0
 const LANDING := Vector2(432.0, 262.0)
 const LANDS := OUT + 1.75
+## Where the cat sits, by the basket.
+const SAT := 262.0
+## Which of the furniture on the way is what the urn was on.
+const PLINTH := 2
 
 const WALL := Color("a4686c")
 const WALL_STRIPE := Color("b27a7a")
@@ -130,7 +143,7 @@ func _dark() -> float:
 
 ## Where the owner's legs are, being walked to the cat.
 func _owner_x() -> float:
-	return lerpf(size.x + 80.0, 440.0, smoothstep(0.0, 1.0, _part(0.7, 2.0)))
+	return lerpf(size.x + 80.0, 440.0, smoothstep(0.0, 1.0, _part(COMES, STOPS)))
 
 
 ## The cat, wherever it's got to.
@@ -142,9 +155,10 @@ func _place() -> void:
 	_cat.rotation = 0.0
 	_cat.flip_h = true
 	if t < CARRIED:
-		_cat.position = Vector2(236.0, FLOOR - 32.0)
-		if t > 3.2:  # up it goes
-			_cat.position.y -= 150.0 * pow(_part(3.2, CARRIED), 2.0)
+		_cat.position = Vector2(SAT, FLOOR - 32.0)
+		_cat.flip_h = t >= COMES + 0.3  # at Biscuit, and then at what's coming
+		if t > HAS:  # up it goes
+			_cat.position.y -= 150.0 * pow(_part(HAS, CARRIED), 2.0)
 	elif t < OUT:
 		anim = &"hurt"
 		var swing := sin((t - CARRIED) * 5.2)
@@ -178,12 +192,12 @@ func _put(on: CanvasItem, tex: Texture2D, foot: Vector2, flip := false) -> void:
 func _draw() -> void:
 	if t < CARRIED:
 		_draw_wall(0.0)
-		_put(self, PLINTH, Vector2(330.0, FLOOR))
-		for i in 9:  # what's left of it
-			draw_texture_rect_region(URN, Rect2(Vector2(292.0 + i * 17.0 + (i * 7) % 5, FLOOR - 8.0 - (i % 3) * 2.0), Vector2(12, 8)), Rect2(6 + (i * 5) % 18, 4 + (i * 3) % 16, 6, 4))
-		var walking := t > 0.7 and t < 2.0
+		_put(self, FRONT_DOOR, Vector2(330.0, FLOOR))
+		_put(self, COATS, Vector2(420.0, FLOOR))
+		_draw_dog(Vector2(150.0, FLOOR))
+		var walking := t > COMES and t < STOPS
 		var step: int = [1, 0, 2, 0][int(t * 9.0) % 4] if walking else 0
-		if t > 2.3 and t < 3.2 and int(t * 6.0) % 2 == 0:
+		if t > STOPS + 0.3 and t < REACHES - 0.2 and int(t * 6.0) % 2 == 0:
 			step = 2  # tapping a foot
 		_put(self, OWNER[step], Vector2(_owner_x(), FLOOR + 4.0))
 	elif t < OUT:
@@ -192,13 +206,29 @@ func _draw() -> void:
 		for i in FURNITURE.size():
 			var x := 90.0 + i * 230.0 - gone + 60.0
 			_put(self, FURNITURE[i], Vector2(x, FLOOR))
-		# Past the basket.
-		var dog := Vector2(860.0 - gone, FLOOR)
-		var row := 1 if t > 5.0 and t < 6.4 else 0
-		var frame := int(t * 7.0) % (4 if row == 1 else 8)
-		draw_texture_rect_region(BISCUIT, Rect2((dog - Vector2(68.0, 80.0)).round(), Vector2(136, 80)), Rect2(frame * 68, row * 40, 68, 40))
+			if i == PLINTH:
+				for j in 9:  # what's left of what was on it
+					draw_texture_rect_region(URN, Rect2(Vector2(x - 74.0 + j * 17.0 + (j * 7) % 5, FLOOR - 8.0 - (j % 3) * 2.0).round(), Vector2(12, 8)), Rect2(6 + (j * 5) % 18, 4 + (j * 3) % 16, 6, 4))
 	else:
 		_draw_yard()
+
+
+## Whether Biscuit's in the middle of a bark.
+func _barking() -> bool:
+	return BARKS.any(func(at: float) -> bool: return t >= at and t < at + BARK)
+
+
+## Biscuit in his basket, facing the cat (his sheet has him facing left). He
+## comes up a little out of it with each bark.
+func _draw_dog(foot: Vector2) -> void:
+	var row := 1 if _barking() else 0
+	var frame := 2 if row == 1 else int(t * 4.0) % 8  # its open mouth
+	var hop := 4.0 if row == 1 else 0.0
+	draw_set_transform(foot.round(), 0.0, Vector2(-1, 1))
+	# The basket (the bottom of the picture) stays where it is.
+	draw_texture_rect_region(BISCUIT, Rect2(-68.0, -80.0 - hop, 136.0, 52.0 + hop), Rect2(frame * 68, row * 40, 68, 26))
+	draw_texture_rect_region(BISCUIT, Rect2(-68.0, -28.0, 136.0, 28.0), Rect2(frame * 68, row * 40 + 26, 68, 14))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_wall(gone: float) -> void:
@@ -244,10 +274,10 @@ func _draw_yard() -> void:
 
 ## What's in front of the cat: the owner's arm, the bags, the words, the bars.
 func _draw_front() -> void:
-	if t >= 2.9 and t < CARRIED:
-		var down := 1.0 if t < 3.2 else 1.0 - pow(_part(3.2, CARRIED), 2.0)
-		var reach := _part(2.9, 3.2)
-		_put(_front, ARM, Vector2(246.0, lerpf(20.0, FLOOR - 60.0, reach) - (1.0 - down) * 150.0))
+	if t >= REACHES and t < CARRIED:
+		var down := 1.0 if t < HAS else 1.0 - pow(_part(HAS, CARRIED), 2.0)
+		var reach := _part(REACHES, HAS)
+		_put(_front, ARM, Vector2(SAT + 10.0, lerpf(20.0, FLOOR - 60.0, reach) - (1.0 - down) * 150.0))
 	elif t >= CARRIED and t < OUT:
 		_put(_front, ARM, HELD + Vector2(sin((t - CARRIED) * 5.2) * 4.0 + 6.0, -18.0 + absf(cos((t - CARRIED) * 5.2)) * 4.0))
 	elif t >= OUT:
@@ -266,10 +296,14 @@ func _draw_front() -> void:
 
 func _words() -> void:
 	for line: Array in [
-			[1.3, 3.1, "What have you DONE?", Vector2(size.x - 210.0, 66.0), 1.0],
-			[2.4, 3.2, "Mrow?", Vector2(196.0, 196.0), 0.0],
-			[CARRIED + 0.3, CARRIED + 1.5, "That was GRANDMOTHER!", Vector2(size.x - 230.0, 60.0), 1.0],
-			[5.1, 6.6, "Good cat.", Vector2(maxf(900.0 - (t - CARRIED) * 190.0 - 40.0, 40.0), 186.0), 0.0],
+			[BARKS[0], BARKS[0] + 0.45, "WOOF!", Vector2(196.0, 176.0), 1.0],
+			[BARKS[1], BARKS[1] + 0.45, "WOOF!", Vector2(180.0, 164.0), 1.0],
+			[BARKS[2], BARKS[2] + 0.45, "WOOF! WOOF!", Vector2(172.0, 176.0), 1.0],
+			[BARKS[3], BARKS[3] + 0.45, "WOOF!", Vector2(196.0, 168.0), 1.0],
+			[COMES + 0.4, STOPS + 0.3, "So THERE you are!", Vector2(size.x - 200.0, 66.0), 1.0],
+			[STOPS + 0.35, HAS, "Good boy, Biscuit.", Vector2(size.x - 220.0, 72.0), 0.0],
+			[HAS - 0.2, CARRIED, "Mrow?", Vector2(SAT - 70.0, 196.0), 0.0],
+			[CARRIED + 0.9, CARRIED + 2.6, "That was GRANDMOTHER!", Vector2(size.x - 230.0, 60.0), 1.0],
 			[LANDS + 0.35, BLACK, "And STAY out!", Vector2(96.0, 142.0), 1.0]]:
 		if t < line[0] or t >= line[1]:
 			continue

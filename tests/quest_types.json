@@ -226,7 +226,7 @@
 					"lines": [{"text": "a"}]
 				},
 				{
-					"id": "idle",
+					"id": "idle", "last": true,
 					"lines": [{"text": "a"}]
 				}
 			]

@@ -374,6 +374,8 @@ def _reward_refs(rewards, label):
 def _lesson_refs(data):
     for id, x in data.get("lessons", {}).items():
         yield from _when_refs(x.get("when"), "Lesson: %s" % id)
+    for id, x in data.get("breakables", {}).items():
+        yield from _when_refs(x.get("when"), "Thing to break: %s" % (x.get("name") or id))
 
 
 def references(model):
@@ -516,8 +518,8 @@ ORDER = {
     "objective": ["id", "type", "either", "item", "creature", "rank", "foe", "spot", "breakable", "what", "room", "zone", "object", "flag", "count", "with", "npc", "text", "optional", "hint"],
     "reward": ["type", "id", "door", "flag", "room", "zone", "closed", "amount", "count", "text", "of"],
     "npc": ["name", "draft", "kind", "look", "understands", "sprite", "places", "scratched", "talks"],
-    "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "lines", "again", "accept", "decline"],
-    "thing": ["name", "slot", "icon", "art", "about", "creature", "size", "prompt", "effect", "says", "locked", "with", "sturdy", "solid", "shout", "gives", "text", "when"],
+    "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "last", "lines", "again", "accept", "decline"],
+    "thing": ["name", "slot", "icon", "art", "about", "creature", "size", "prompt", "effect", "says", "locked", "with", "sturdy", "early", "solid", "shout", "gives", "text", "when"],
     "line": ["who", "text", "mood", "replies", "then"],
     "place": ["when", "room"],
 }
@@ -633,6 +635,9 @@ def tidy(model):
     for table in ("items", "equipment"):
         for item in model["data"].get(table, {}).values():
             prune(item, ["gives", "icon"])
+    for table in ("breakables", "lessons"):
+        for thing in model["data"].get(table, {}).values():
+            prune(thing, ["when", "early"])
     for npc in model["npcs"].values():
         prune(npc, ["draft", "look", "scratched"])
         if npc.get("understands") is True:
@@ -640,7 +645,7 @@ def tidy(model):
         for p in _dicts(npc.get("places")):
             prune(p, ["when"])
         for t in _dicts(npc.get("talks")):
-            prune(t, ["draft", "when", "again"])
+            prune(t, ["draft", "when", "last", "again"])
             for line in _all_lines(t):
                 if line.get("mood") == "plain":
                     del line["mood"]

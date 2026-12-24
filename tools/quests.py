@@ -443,6 +443,8 @@ class Checker:
         kinds = [k for k in KINDS if k in t]
         if len(kinds) > 1:
             self.bad(where, "one of %s, not several" % ", ".join(kinds))
+        if t.get("last") and kinds:
+            self.bad(where, "only small talk can be kept for last")
         for k in kinds:
             quest = str(t[k]).split("/")[0]
             if not self.known(where, "quest", quest, self.quests):
@@ -534,7 +536,8 @@ class Checker:
                 self.bad(id, "no move called %r" % b["with"])
             if b.get("solid") and b.get("with") != "pounce":
                 self.bad(id, "something solid is broken with a pounce")
-            self.letters(id, b.get("sturdy", "") + b.get("shout", ""))
+            self.letters(id, b.get("sturdy", "") + b.get("early", "") + b.get("shout", ""))
+            self.when(id, b.get("when", {}))
         for id, l in self.section("lessons").items():
             self.scope = ("lesson", id, "")
             if not l.get("text"):
@@ -652,6 +655,7 @@ def selftest():
     expect("a spot there isn't", "no spot called", objective(type="spot", spot="ledge"))
     expect("a spot in no room", "isn't in any room", lambda m: (objective(type="spot", spot="shelf")(m), m["placed"]["one"].pop(-3)))
     expect("a breakable there isn't", "no breakable called", objective(type="break", breakable="vaze"))
+    expect("a breakable waiting for what isn't", "no quest called", lambda m: m["data"]["breakables"]["vase"].update({"when": {"quest": {"fetsh": "done"}}}))
     expect("a picture there isn't", "no move called", lambda m: m["data"]["breakables"]["vase"].update({"with": "bite"}))
     expect("a control there isn't", "no control called", lambda m: m["data"]["lessons"]["hop"].update(text="{leap}: jump"))
     expect("a rest with no bed", "no bed to rest in", objective(type="use", flag="rested:two"))

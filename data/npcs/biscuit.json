@@ -6,39 +6,95 @@
 	"scratched": ["Ow. Thank you.", "Left a bit.", "That's my good ear."],
 	"talks": [
 		{
-			"id": "offer",
-			"offer": "bad_cat",
+			"id": "offer_crumbs",
+			"offer": "crumbs",
 			"lines": [
 				{"text": "You're looking at that door again."},
 				{"text": "I've been looking at it for nine years. It doesn't open for looking."},
 				{"replies": [
-					{"text": "How does it open?", "then": [{"text": "For good dogs. Slowly. With a lead on."}]},
+					{"text": "How does it open?", "then": [{"text": "I know a way. I know several. I'd want something first."}]},
 					{"text": "I want to be out.", "then": [{"text": "Of course you do. You're a cat. If you were out, you'd want to be in."}]}
 				]},
+				{"text": "It's the rat. Crumbs. He's in the kitchen."},
+				{"text": "He eats my dinner, and he looks at me while he does it. I can't think with that going on.", "mood": "cross"}
+			],
+			"again": [{"text": "The rat first, and then the door. I can't think on half a dinner."}],
+			"accept": {"text": "I'll see to him.", "then": [{"text": "Good. Down the stairs, at the far end of the hall.", "mood": "happy"}, {"text": "Use your claws. He bites, but he isn't brave about it."}]},
+			"decline": {"text": "Catch your own rats.", "then": [{"text": "I'm a dog. We have people for that. You're people."}]}
+		},
+		{
+			"id": "about_crumbs",
+			"during": "crumbs",
+			"lines": [
+				{"text": "The kitchen. It's down the stairs, at the far end."},
+				{"text": "He'll run at you, and then he'll run away. Be there for the second part."}
+			],
+			"again": [{"text": "Crumbs. Grey. Smug. In the kitchen."}]
+		},
+		{
+			"id": "crumbs_gone",
+			"hand_in": "crumbs",
+			"lines": [
+				{"text": "It's gone quiet down there."},
+				{"text": "I'd have seen to him myself, but there were stairs."},
+				{"text": "A whole dinner. I'd forgotten what the bottom of the bowl looks like.", "mood": "happy"},
+				{"text": "So. The door. Ask me about the door."}
+			]
+		},
+		{
+			"id": "offer_vases",
+			"offer": "three_vases",
+			"lines": [
+				{"text": "The door opens for good dogs. Slowly. With a lead on."},
 				{"text": "There's a quicker way. They only throw out what they can't stand."},
 				{"text": "Three vases ought to do it. I've given it some thought. No reason.", "mood": "happy"}
 			],
 			"again": [{"text": "Three vases, and you're out. I'd do it myself, but I'm comfortable."}],
-			"accept": {"text": "I can be unbearable.", "then": [{"text": "I've always said so.", "mood": "happy"}, {"text": "Start with the blue one. It's on the parlour mantelpiece, looking pleased with itself."}]},
+			"accept": {"text": "I can be unbearable.", "then": [{"text": "I've always said so.", "mood": "happy"}, {"text": "Any order you like. The blue one's nearest. It's on the parlour mantelpiece, looking pleased with itself."}, {"text": "If you lose track, ask me. I'm not going anywhere."}]},
 			"decline": {"text": "I'm a good cat.", "then": [{"text": "Are you? Well. The door's there, if you'd like to go on looking at it."}]}
 		},
 		{
-			"id": "one_down",
-			"objective": "bad_cat/tell",
+			"id": "whats_next",
+			"objective": "three_vases/ask",
 			"lines": [
-				{"text": "I heard that. Lovely. It went on for ages.", "mood": "happy"},
-				{"text": "\"What was that?\" they said. That's the first stage. It's going very well."},
-				{"replies": [
-					{"text": "You've planned this.", "then": [{"text": "Me? I'm asleep most of the day. Ask anyone."}]},
-					{"text": "How do you know so much?", "then": [{"text": "I'm old, and I lie still. People say all sorts of things over a dog."}]}
-				]},
-				{"text": "The green one next. Top of the stairs, in the linen cupboard. The door's shut, but there's a hatch in the top."},
-				{"text": "And have a lie down in the cat bed while you're up there. Never do anything dreadful tired."}
+				{"who": "cat", "text": "That's all three. What's next?"},
+				{"text": "Now I tell them where you are, and you're finally out of my hair.", "mood": "happy"},
+				{"who": "cat", "text": "You what?"},
+				{"text": "It's nothing personal. Mind the step."},
+				{"text": "WOOF! WOOF! WOOF!", "mood": "cross"}
 			]
 		},
 		{
-			"id": "two_down",
-			"objective": "bad_cat/tell_again",
+			"id": "hint_blue",
+			"during": "three_vases",
+			"when": {"none": [{"flag": "broke:mantel_vase"}]},
+			"lines": [
+				{"text": "The blue one next. The parlour's through there, on your left. Up on the mantelpiece."},
+				{"text": "Don't rush it. Look them in the eye, if there's anyone to look at."}
+			],
+			"again": [{"text": "The blue one. The parlour. The mantelpiece. Gravity does most of it."}]
+		},
+		{
+			"id": "hint_green",
+			"during": "three_vases",
+			"when": {"flag": "broke:mantel_vase", "none": [{"flag": "broke:landing_vase"}]},
+			"lines": [
+				{"text": "I heard that. Lovely. It went on for ages.", "mood": "happy"},
+				{"text": "\"What was that?\" they said. They always start with that. It's going very well."},
+				{"replies": [
+					{"text": "You've planned this.", "then": [{"text": "Me? I'm asleep most of the day. Ask anyone."}]},
+					{"text": "How do you know so much?", "then": [{"text": "I'm old, and I lie still. People say all sorts of things over a dog."}]},
+					{"text": "What's under the blanket?", "then": [{"text": "Nothing. It's a nothing I've had for years."}, {"text": "It's a drawing. Of a park. Go and break something.", "mood": "cross"}]}
+				]},
+				{"text": "The green one next. Up the shelves, to the landing. It's in the linen cupboard. The door's shut, but there's a hatch in the top."},
+				{"text": "And have a lie down in the cat bed while you're up there. Never do anything dreadful tired."}
+			],
+			"again": [{"text": "The green one. Top of the stairs, in the linen cupboard. You drop in through the hatch. I'm told it's easy, if you're not me."}]
+		},
+		{
+			"id": "hint_urn",
+			"during": "three_vases",
+			"when": {"flag": ["broke:mantel_vase", "broke:landing_vase"], "none": [{"flag": "broke:urn"}]},
 			"lines": [
 				{"text": "Two. They've stopped saying \"What was that?\" They've started saying your name.", "mood": "happy"},
 				{"text": "That leaves the urn. The dining room. It was her grandmother's. It may be her grandmother."},
@@ -49,47 +105,13 @@
 					{"text": "What cats?", "then": [{"text": "Did I say cats? I'm very tired."}]},
 					{"text": "You know them?", "then": [{"text": "I don't know anyone. I'm a house dog."}]}
 				]},
-				{"text": "Off you go. It's been nice, having you in."}
-			]
-		},
-		{
-			"id": "hint_blue",
-			"during": "bad_cat",
-			"when": {"step": {"bad_cat": "first"}},
-			"lines": [
-				{"text": "The blue one. The parlour's through there, on your left. Up on the mantelpiece."},
-				{"text": "Don't rush it. Look them in the eye, if there's anyone to look at."}
+				{"text": "Then come back and see me. There's one last bit, and it's my favourite."}
 			],
-			"again": [{"text": "The parlour. The mantelpiece. Gravity does most of it."}]
-		},
-		{
-			"id": "hint_green",
-			"during": "bad_cat",
-			"when": {"step": {"bad_cat": "second"}},
-			"lines": [{"text": "Up the shelves, and then up again. It's green. It has feathers in it. I never trusted it."}],
-			"again": [{"text": "The hatch is in the top of the cupboard. You drop through. I'm told it's easy, if you're not me."}]
-		},
-		{
-			"id": "blanket",
-			"when": {"step": {"bad_cat": "second"}},
-			"lines": [
-				{"text": "What's under my blanket? Nothing. It's a nothing I've had for years."},
-				{"text": "It's a drawing. Of a park. Go and break something.", "mood": "cross"}
-			],
-			"again": [{"text": "I sleep on it so I don't lose it. The nothing."}]
-		},
-		{
-			"id": "hint_urn",
-			"during": "bad_cat",
-			"when": {"step": {"bad_cat": "third"}},
-			"lines": [
-				{"text": "Down the stairs, through the kitchen, and up the other side."},
-				{"text": "You'll know the urn. You'll wish you didn't."}
-			],
-			"again": [{"text": "From above, remember. Land on it."}]
+			"again": [{"text": "The urn. Down through the kitchen, and up the other side. From above, remember. Land on it."}]
 		},
 		{
 			"id": "idle",
+			"last": true,
 			"lines": [{"text": "Mm? Oh. Still in, are we?"}],
 			"again": [{"text": "Mind the draught. It comes from under that door. It's lovely."}]
 		}

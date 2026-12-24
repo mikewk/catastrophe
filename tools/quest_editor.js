@@ -568,10 +568,11 @@ function drawTalk(npc, t, i) {
   };
   return h("div", { class: "card" }, head, wrongs("npc", npc, t.id),
     h("div", { class: "line" }, choose(kind, Object.entries(TALKS), v => {
-      for (const k of ["offer", "hand_in", "objective", "during"]) delete t[k];
+      for (const k of ["offer", "hand_in", "objective", "during", "last"]) delete t[k];
       if (v) t[v] = ""; if (v === "offer") { t.accept = t.accept || { text: "I'll do it." }; t.decline = t.decline || { text: "Not now." }; } else { delete t.accept; delete t.decline; }
       changed(true); }, "Kind of conversation"), target()),
     h("div", { class: "cap" }, "Only when"), conditions(t, "when", kind ? "Whenever the quest calls for it." : "Any time."),
+    kind ? null : tick("Kept for last: only when there's nothing else to say", !!t.last, on => { if (on) t.last = true; else delete t.last; changed(true); }),
     h("h2", {}, "The first time"), linesEditor(t.lines),
     kind === "offer" ? h("div", { class: "nest" }, ["accept", "decline"].map(k => { t[k] = t[k] || { text: "" }; return replyEditor(t[k], k === "accept" ? "Takes the quest" : "Turns it down (the offer stays open)"); })) : null,
     ["objective", "hand_in"].includes(kind) ? null : [h("h2", {}, "After that"), (t.again || []).length ? linesEditor(t.again, () => { delete t.again; }) :
@@ -710,6 +711,8 @@ function drawThings(p) {
           x.with ? cell("Otherwise, it says", text(x, "sturdy", { optional: true, label: "Otherwise", hint: "It hardly moved." })) : null,
           cell("Shouted from another room when it goes", text(x, "shout", { optional: true, label: "Shout", hint: "Nothing" })));
         if (x.with === "pounce") row(tick("In the way: the cat stands on it, and pounces through", !!x.solid, on => { if (on) x.solid = true; else delete x.solid; changed(true); }));
+        bits.push(h("div", { class: "cap" }, "Can't be broken until"), conditions(x, "when", "It can be from the start."));
+        if (x.when && Object.keys(x.when).length) row(cell("Until then, it says", text(x, "early", { optional: true, label: "Until then", hint: "Not yet." })));
       }
       if (kind === "lesson") {
         row(cell("Shown while the cat's there. The controls, as they're bound: " + C.lists.controls.map(c => "{" + c + "}").join(" "), text(x, "text", { long: true, label: "Text" })));

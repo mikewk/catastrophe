@@ -160,8 +160,10 @@ class Sim:
                 if t.get(k):
                     return t
         ordered = [t for t in fit if t.get("during")] + [t for t in fit if not any(t.get(k) for k in KINDS)]
+        last = [t for t in ordered if t.get("last") and not t.get("during")]
+        ordered = [t for t in ordered if not t.get("last")]
         fresh = [t for t in ordered if "%s/%s" % (npc, t.get("id")) not in self.s["heard"]]
-        return (fresh or ordered or [None])[0]
+        return (fresh or ordered or last or [None])[0]
 
     def lines(self, npc, t):
         again = t.get("again")
