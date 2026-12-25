@@ -16,7 +16,7 @@ const LEVELS := {
 	"walk_wood": -21.0, "run_wood": -19.0, "land_wood": -14.0,
 	"walk_stone": -26.0, "run_stone": -23.0, "land_stone": -17.0,
 	"walk_carpet": -25.0, "run_carpet": -22.0, "land_carpet": -15.0,
-	"jump": -20.0, "scratch": -12.0, "hit": -10.0,
+	"jump": -15.0, "scratch": -12.0, "hit": -10.0,
 	"snore": -21.0, "grunt": -15.0, "grumble": -17.0, "bark": -14.0,
 	"alarm": -13.0, "babble": -16.0,
 	"scurry": -20.0, "squeak": -17.0, "warning": -12.0, "defeat": -13.0,
@@ -38,6 +38,7 @@ var _structure: TileMapLayer
 var _surfaces := {}
 var _loops := {}
 var _effects := {}
+var _jumps: Array[AudioStreamPlayer] = []
 # Accelerated headless tests have no audio device to drain playing streams.
 var _silent := AudioServer.get_driver_name() == "Dummy"
 var _dog: Npc
@@ -82,6 +83,14 @@ func setup(cat: Player) -> void:
 		effect.max_polyphony = 2
 		add_child(effect)
 		_effects[key] = effect
+	# Separate players keep a double jump from retuning the first jump's tail.
+	var jump: AudioStreamPlayer = _effects["jump"]
+	_jumps.append(jump)
+	for semitones in [-1, 1]:
+		var variant := jump.duplicate() as AudioStreamPlayer
+		variant.pitch_scale = pow(2.0, semitones / 12.0)
+		add_child(variant)
+		_jumps.append(variant)
 	_sprite.frame_changed.connect(_step)
 	cat.jumped.connect(play.bind("jump"))
 	cat.landed.connect(_land)
@@ -236,9 +245,17 @@ func _process(delta: float) -> void:
 			loop.stop()
 
 
+# Ten equally likely rolls. Eight use the original, one lower and one higher.
+func _jump_player(roll: int) -> AudioStreamPlayer:
+	return _jumps[0] if roll < 8 else _jumps[roll - 7]
+
+
 func play(key: String) -> void:
 	var effect: AudioStreamPlayer = _effects[key]
-	effect.pitch_scale = _random.randf_range(0.95, 1.05)
+	if key == "jump":
+		effect = _jump_player(_random.randi_range(0, 9))
+	else:
+		effect.pitch_scale = _random.randf_range(0.95, 1.05)
 	if not _silent:
 		effect.play()
 	cue_played.emit(key)

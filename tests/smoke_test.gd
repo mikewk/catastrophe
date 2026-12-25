@@ -68,6 +68,12 @@ func _run() -> void:
 		if effect.stream == null or effect.playback_type != AudioServer.PLAYBACK_TYPE_STREAM or effect.bus != expected:
 			unmixable.append(key)
 	_check(unmixable.is_empty(), "all voices and effects use the stream mixer on their assigned bus %s" % str(unmixable))
+	var jump_pitches := []
+	for roll in 10:
+		var jump_voice: AudioStreamPlayer = game.sound._jump_player(roll)
+		if jump_voice.stream == game.sound._effects["jump"].stream and jump_voice.bus == "Effects" and jump_voice.playback_type == AudioServer.PLAYBACK_TYPE_STREAM:
+			jump_pitches.append(roundi(12.0 * log(jump_voice.pitch_scale) / log(2.0)))
+	_check(jump_pitches.count(0) == 8 and jump_pitches.count(-1) == 1 and jump_pitches.count(1) == 1, "jump uses eight normal, one lower and one higher pitch on Effects")
 	var specials := {}
 	var record_special := func(key: String) -> void: specials[key] = true
 	game.sound.cue_played.connect(record_special)
