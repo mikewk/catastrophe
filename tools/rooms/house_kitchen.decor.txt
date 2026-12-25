@@ -35,7 +35,7 @@ object dog_bowl 51 21 24
 BackDoorInside 55 21
 object back_door 55 21 44
 door cellar_door 58 18 1 4
-# Crumbs, Izzy's rat: the first fight, and the only one in the house.
+# Crumbs, Biscuit's rat: the first fight, and the only one in the house.
 enemy rat_grey 15 21 normal named crumbs
 lesson fight 8 1 14 21
 lesson pounce 15 2 14 8

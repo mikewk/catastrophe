@@ -349,7 +349,7 @@ test` (or `CAT_WORLD=test`). Room maps are all in `tools/rooms/`.
 Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
 one to finish, a speech bubble for a part in one. The **Journal** on the pause
 screen has the quests and what the cat's carrying, and the map marks where to
-go next in rooms it shows. The story has three so far: Bored, the cat's own, then Izzy's Crumbs and Bad Cat. The test world has five: from Barnaby (the hub), then
+go next in rooms it shows. The story has three so far: Bored, the cat's own, then Biscuit's Crumbs and Bad Cat. The test world has five: from Barnaby (the hub), then
 Pip (the pantry), Mrs. Tulk (the kitchen) and Barnaby again (The Rounds, which
 tries out exploring, a spot to reach, either-or objectives and a choice of
 reward), and one that starts with half a sheet of music in the music room. The linen room, off the hall, is

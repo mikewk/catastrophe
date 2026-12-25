@@ -1,7 +1,7 @@
 {
-	"name": "Izzy",
+	"name": "Biscuit",
 	"kind": "dog",
-	"sprite": {"cell": [84, 58], "scale": 1, "idle": [8, 4], "talk": [4, 7], "react": [4, 8]},
+	"sprite": {"cell": [68, 40], "scale": 1, "idle": [8, 4], "talk": [4, 7], "react": [4, 8]},
 	"places": [{"room": "house_hall"}],
 	"scratched": ["Ow. Thank you.", "Left a bit.", "That's my good ear."],
 	"talks": [
@@ -94,7 +94,7 @@
 				{"text": "\"What was that?\" they said. They always start with that. It's going very well."},
 				{"replies": [
 					{"text": "You've planned this.", "then": [{"text": "Me? I'm asleep most of the day. Ask anyone."}]},
-					{"text": "How do you know so much?", "then": [{"text": "I'm quiet, and I put my chin on people's knees. They'll say all sorts of things over a dog."}]},
+					{"text": "How do you know so much?", "then": [{"text": "I'm old, and I lie still. People say all sorts of things over a dog."}]},
 					{"text": "What's under the blanket?", "then": [{"text": "Nothing. It's a nothing I've had for years."}, {"text": "It's a drawing. Of a park. Go and break something.", "mood": "cross"}]}
 				]},
 				{"text": "The blue one next. It's in the nursery, along from the landing. They put it right up at the top, where the children couldn't reach."},

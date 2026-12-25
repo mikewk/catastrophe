@@ -707,196 +707,143 @@ def door():
     return img
 
 
-# --- Izzy --------------------------------------------------------------------------
+# --- Biscuit -----------------------------------------------------------------------
 
 DOG = {
-    "gold": rgb("dfae6c"), "gold_l": rgb("efcb90"), "cream": rgb("f8e6c4"), "gold_d": rgb("bd8848"), "deep": rgb("966436"),
-    "ear": rgb("cf9854"), "ear_d": rgb("ab7639"), "ear_l": rgb("e4b677"), "far": rgb("d6b07c"), "far_d": rgb("b98f5c"),
-    "nose": rgb("9c5c50"), "nose_l": rgb("c98a7a"), "eye": rgb("33201c"), "white": rgb("ffffff"),
-    "band": rgb("a8325c"), "band_l": rgb("cf5a80"), "band_d": rgb("74203f"), "patch": rgb("2b2433"), "ring": rgb("d8dce4"),
-    "quilt": rgb("54709c"), "quilt_l": rgb("7c9ac4"), "quilt_d": rgb("3c5078"),
+    "tan": rgb("c07c42"), "tan_l": rgb("dba065"), "tan_d": rgb("8f5630"), "ear": rgb("8a4d2a"), "ear_d": rgb("693820"), "ear_l": rgb("a76238"),
+    "black": rgb("4a3634"), "black_d": rgb("33262a"), "white": rgb("f5ebda"), "white_d": rgb("d3c2ae"), "nose": rgb("241a20"), "nose_l": rgb("5c4a54"),
+    "eye": rgb("2c1a18"), "lid": rgb("c8625a"), "wick": rgb("c08c54"), "wick_d": rgb("8f6238"), "wick_l": rgb("dcb27c"),
+    "quilt": rgb("54709c"), "quilt_l": rgb("7c9ac4"), "tag": rgb("ecc25c"), "band": rgb("a83c40"),
 }
-DOG_W, DOG_H = 84, 58
 
 
-def despiked(img):
-    """The same without the odd pixel a polygon's corner leaves sticking out."""
-    out = img.copy()
-    for y in range(img.height):
-        for x in range(img.width):
-            if img.getpixel((x, y))[3] and sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < img.width and 0 <= y + dy < img.height and img.getpixel((x + dx, y + dy))[3]) < 2:
-                out.putpixel((x, y), CLEAR)
-    return out
-
-
-def izzy_body(breath=0, tail=0, mouth=0, blink=False, nod=0, ear=0):
-    """A yellow Labrador on her feet, her head held low, on an old blue blanket.
-    The shapes are in hundredths of her height, more or less, off the life.
-    `nod`: her head this many pixels lower (higher, less than none); `tail`:
-    0 down, 1 out, 2 up; `ear`: swung this many pixels."""
+def biscuit_body(breath=0, tail=0, mouth=0, blink=False, up=0):
+    """An old basset hound, spilling out of a basket that fitted him once.
+    `up`: his head lifted, this many pixels."""
     c = DOG
-    k = 0.0388
-
-    def at(pts, dx=0, dy=0):
-        return [(round(4 + (x - 50) * k) + dx, round(2 + (y - 195) * k) + dy) for x, y in pts]
-
-    img = new(DOG_W, DOG_H)
-    # The blanket, rumpled: folds along the top, a check, corners lying flat.
-    fold = [56, 55, 55, 54, 54, 54, 55, 55, 54, 53, 53, 53, 54, 54, 55, 55, 55, 54, 54, 54, 54, 55, 55, 54, 53, 53, 54, 54]
-    for x in range(3, 82):
-        edge = min(x - 3, 81 - x)
-        top = max(fold[(x // 2) % len(fold)], 56 - edge // 2)
-        for y in range(top, 57):
-            img.putpixel((x, y), c["quilt_l"] if (x + y) % 9 < 2 and y > top or y == top and x % 11 < 4 else c["quilt_d"] if y == 56 and x % 4 == 0 else c["quilt"])
-    img = outlined(img, c["quilt_d"])
-    # Her tail, from the end of her back.
-    t = new(DOG_W, DOG_H)
-    root = (75, 14 - breath)
-    bend, tip = [((78, 20), (78, 28)), ((79, 15), (82, 20)), ((79, 9), (81, 4))][tail]
-    d = ImageDraw.Draw(t)
-    d.line([root, bend], fill=c["gold"], width=4)
-    d.line([bend, tip], fill=c["gold"], width=3)
-    put(t, [tip, (tip[0] - 1, tip[1])], c["cream"])
-    img.alpha_composite(outlined(t))
-    # The far legs, in shade.
-    f = new(DOG_W, DOG_H)
-    poly(f, at([(800, 900), (835, 1150), (840, 1330), (820, 1430), (725, 1475), (715, 1520), (900, 1520), (930, 1350), (960, 950)]), c["far"])
-    poly(f, at([(1470, 690), (1540, 920), (1610, 1090), (1615, 1330), (1555, 1430), (1545, 1510), (1680, 1510), (1700, 1330), (1690, 1090), (1720, 760)]), c["far"])
-    f = despiked(f)
-    for y in range(DOG_H):  # shaded down the back of each
-        row = [x for x in range(DOG_W) if f.getpixel((x, y))[3]]
-        put(f, [(x, y) for x in row if x + 1 not in row], c["far_d"])
-    f = outlined(f)
-    img.alpha_composite(f)
-    # Neck, chest, back, haunch and the near legs, all in one.
-    up = -breath
-    b = new(DOG_W, DOG_H)
-    back = at([(560, 250), (740, 265), (900, 288), (1150, 290), (1300, 240), (1450, 208), (1600, 197), (1720, 217), (1800, 282), (1850, 380)], 0, up)
-    poly(b, back + at([(1885, 500), (1890, 680), (1880, 850), (1868, 1010), (1888, 1110), (1888, 1400), (1908, 1470), (1908, 1540), (1770, 1540), (1770, 1490), (1812, 1410), (1808, 1180),
-                       (1780, 1040), (1735, 900), (1690, 760), (1590, 610), (1500, 690), (1400, 750), (1250, 865), (1085, 945), (1060, 1080), (1040, 1250), (1035, 1420), (1010, 1540),
-                       (860, 1540), (870, 1500), (925, 1430), (930, 1200), (920, 1000), (830, 905), (740, 800), (690, 690), (560, 640)]), c["gold_l"])
-    # Gold along her back, cream underneath and down her legs; the edges broken up.
-    for x in range(DOG_W):
-        column = [y for y in range(DOG_H) if b.getpixel((x, y))[3]]
-        if not column:
-            continue
-        top, belly = column[0], next((y for y in column if y + 1 not in column), column[-1])
-        for y in column:
-            rag = (x * 5 + y * 3) % 4 - 1
-            if y < top + 8 + rag // 2 + (3 if x > 58 else 0):
-                b.putpixel((x, y), c["gold"])
-            elif y > min(30, belly - 3) + rag or (y > 25 + rag and x < 40):
-                b.putpixel((x, y), c["cream"])
-    b = outlined(despiked(b))
-    # Her shoulder, ribs and thigh, and the toes.
-    d = ImageDraw.Draw(b)
-    d.line(at([(1075, 480), (1105, 560), (1095, 660), (1060, 760)]), fill=c["gold"])
-    d.line(at([(1590, 470), (1545, 530), (1545, 590), (1590, 650)]), fill=c["gold"])
-    put(b, at([(1400, 330), (1450, 340), (1200, 400), (1250, 410), (1660, 330), (1700, 345), (1300, 480), (1350, 490)]), c["gold_l"])
-    put(b, at([(1300, 780), (1250, 800), (1400, 700), (1170, 850)]), c["gold_l"])
-    put(b, [(x, y) for x, y in at([(925, 1520), (975, 1520), (1820, 1520), (1865, 1520)])], c["gold_d"])
-    img.alpha_composite(b)
-    # Her head: a broad skull, a long soft muzzle.
-    h = new(DOG_W, DOG_H)
+    w, h = 68, 40
+    img = new(w, h)
+    # The tail, over the basket's far end.
+    tip = [(63, 8), (65, 11), (61, 6)][tail]
+    line = ImageDraw.Draw(img)
+    line.line([(55, 20), (60, 15), tip], fill=c["black"], width=3)
+    put(img, [tip, (tip[0], tip[1] + 1), (tip[0] - 1, tip[1])], c["white"])
+    # The long back, his haunch, and a tan flank under the saddle.
+    y0 = 13 - breath
+    oval(img, 18, y0, 60, 36, c["tan"])
+    poly(img, [(20, y0 + 6), (28, y0 + 1), (46, y0), (56, y0 + 4), (59, y0 + 11), (48, y0 + 12), (30, y0 + 11), (20, y0 + 12)], c["black"])
+    put(img, [(x, y0 + 1) for x in range(32, 46)], rgb("6a504a"))
+    oval(img, 45, 18, 60, 36, c["tan"])
+    put(img, [(46, 23), (46, 24), (45, 25), (45, 26), (46, 21), (47, 20), (48, 19)], c["tan_d"])
+    img = outlined(img)
+    # The basket's front, and the quilt hanging out of it.
+    b = new(w, h)
+    poly(b, [(12, 27), (66, 27), (62, 39), (16, 39)], c["wick"])
+    for y in range(28, 40):
+        for x in range(w):
+            if b.getpixel((x, y))[3]:
+                if (x // 3 + (y // 2)) % 2 == 0:
+                    b.putpixel((x, y), c["wick_l"] if y < 32 else c["wick"])
+                elif (x + y) % 3 == 0:
+                    b.putpixel((x, y), c["wick_d"])
+    box(b, 11, 26, 66, 28, c["wick_l"])
+    put(b, [(x, 28) for x in range(11, 67)] + [(x, 26) for x in range(13, 66, 4)], c["wick_d"])
+    poly(b, [(34, 26), (47, 26), (48, 35), (44, 33), (40, 36), (36, 33), (33, 35)], c["quilt"])
+    for x, y in ((36, 28), (40, 30), (44, 28), (37, 32), (43, 32)):
+        put(b, [(x, y), (x + 1, y)], c["quilt_l"])
+    img.alpha_composite(outlined(b))
+    # The front paws, hanging over the edge.
+    for x in (13, 21):
+        p = new(w, h)
+        oval(p, x, 24, x + 8, 31, c["white"])
+        put(p, [(x + 2, 30), (x + 5, 30), (x + 2, 29), (x + 5, 29)], c["white_d"])
+        img.alpha_composite(outlined(p))
+    # The head, resting on them.
+    f = new(w, h)
+    oval(f, 8, 6, 28, 24, c["tan"])
+    oval(f, 12, 5, 27, 15, c["tan_l"])
+    poly(f, [(14, 5), (18, 5), (15, 14), (12, 14)], c["white"])  # the blaze
+    oval(f, 1, 13, 18, 25, c["white"])
+    put(f, [(4, 17), (6, 19), (5, 21), (8, 17), (9, 20)], c["white_d"])
     if mouth:
-        poly(h, at([(130, 560), (400, 560), (380, 640), (180, 640)], 0, nod + mouth - 1), c["cream"])
-        poly(h, at([(140, 560), (380, 560), (360, 610), (170, 610)], 0, nod + mouth - 1), MOUTH)
+        box(f, 4, 25, 14, 25 + mouth, c["white_d"])
+        box(f, 5, 24, 13, 24 + mouth, MOUTH)
         if mouth > 1:
-            box(h, *at([(170, 610)], 0, nod + 1)[0], *at([(300, 625)], 0, nod + 1)[0], TONGUE)
-    poly(h, at([(235, 290), (330, 235), (470, 206), (600, 232), (740, 280), (765, 420), (700, 600), (590, 660), (480, 600), (380, 575), (270, 595), (160, 590), (95, 555), (70, 510), (60, 455), (130, 415), (225, 372)], 0, nod), c["gold_l"])
-    poly(h, at([(260, 290), (330, 240), (470, 210), (600, 236), (735, 285), (735, 360), (440, 340), (300, 320)], 0, nod), c["gold"])
-    poly(h, at([(100, 520), (200, 470), (330, 470), (430, 520), (480, 590), (380, 570), (270, 590), (160, 585), (105, 550)], 0, nod), c["cream"])
-    h = outlined(despiked(h))
-    put(h, at([(130, 440), (165, 425), (200, 410)], 0, nod), c["gold"])
-    nose = at([(65, 480)], 0, nod)[0]
-    box(h, nose[0] - 1, nose[1] - 1, nose[0] + 1, nose[1] + 1, c["nose"])
-    put(h, [(nose[0], nose[1] - 1)], c["nose_l"])
-    if not mouth:
-        put(h, at([(110, 555), (150, 562), (190, 562), (230, 556), (270, 545), (310, 535)], 0, nod), c["gold_d"])
-    # A dark, soft, hopeful eye.
-    ex, ey = at([(275, 372)], 0, nod)[0]
+            box(f, 6, 25, 11, 26, TONGUE)
+    oval(f, 1, 19, 17, 25, c["white"])  # the jowl, over it
+    put(f, [(x, 25) for x in range(5, 14)] + [(15, 24), (16, 23), (3, 24)], c["white_d"])
+    oval(f, 0, 12, 6, 17, c["nose"])
+    put(f, [(2, 13), (3, 13)], c["nose_l"])
+    f = outlined(f)
     if blink:
-        put(h, [(ex - 1, ey + 1), (ex, ey + 1), (ex + 1, ey + 1)], c["deep"])
+        put(f, [(11, 12), (12, 13), (13, 13), (14, 12)], c["eye"])
     else:
-        box(h, ex, ey, ex + 1, ey + 1, c["eye"])
-        put(h, [(ex, ey)], c["white"])
-        put(h, [(ex - 1, ey), (ex + 2, ey), (ex + 2, ey + 1)], c["gold_d"])
-    put(h, [(ex, ey - 2), (ex + 1, ey - 2)], c["gold_l"])
-    # The collar, with its patch and its ring.
-    a = new(DOG_W, DOG_H)
-    poly(a, at([(735, 290), (790, 320), (790, 440), (715, 690), (630, 690), (700, 540), (740, 440)], 0, nod // 2), c["band"])
-    a = outlined(despiked(a), c["band_d"])
-    put(a, at([(765, 330), (765, 370), (765, 410), (680, 640)], 0, nod // 2), c["band_l"])
-    put(a, at([(730, 500), (720, 540), (705, 575)], 0, nod // 2), c["patch"])
-    rx, ry = at([(650, 700)], 0, nod // 2)[0]
-    put(a, [(rx, ry), (rx + 1, ry), (rx - 1, ry + 1), (rx + 2, ry + 1), (rx, ry + 2), (rx + 1, ry + 2)], c["ring"])
-    img.alpha_composite(a)
-    img.alpha_composite(h)
-    # An ear like a folded glove.
-    e = new(DOG_W, DOG_H)
-    s = ear
-    poly(e, at([(450, 340), (560, 350)], 0, nod) + at([(600, 400)], 0, nod) + at([(640, 495), (610, 570), (490, 630), (445, 590), (440, 490)], s, nod), c["ear"])
-    poly(e, at([(590, 400), (640, 495), (610, 570), (490, 630), (560, 540)], s, nod), c["ear_d"])
-    e = outlined(despiked(e))
-    put(e, at([(480, 380), (520, 380), (480, 430), (480, 480)], 0, nod), c["ear_l"])
-    img.alpha_composite(e)
+        box(f, 11, 11, 13, 13, c["eye"])
+        put(f, [(11, 11)], c["white"])
+        put(f, [(10, 10), (11, 9), (12, 9), (13, 9), (14, 10)], c["tan_d"])
+        put(f, [(11, 14), (12, 14), (13, 14)], c["lid"])
+    put(f, [(15, 7), (16, 7), (17, 8)], c["tan_d"])  # a worried brow
+    # An ear like a sock.
+    e = new(w, h)
+    poly(e, [(20, 7), (27, 8), (31, 16), (32, 27), (28, 32), (22, 31), (20, 24), (21, 15)], c["ear"])
+    poly(e, [(27, 9), (31, 16), (32, 27), (28, 32), (27, 24)], c["ear_d"])
+    put(e, [(21, 9), (22, 10), (22, 12), (23, 14), (22, 16), (22, 18)], c["ear_l"])
+    f.alpha_composite(outlined(e))
+    img.alpha_composite(shifted(f, 0, -up) if up else f)
     return img
 
 
-def izzy():
-    idle = [izzy_body(), izzy_body(tail=1), izzy_body(1), izzy_body(1, tail=1), izzy_body(), izzy_body(nod=1), izzy_body(1, nod=1, blink=True), izzy_body(1)]
-    talk = [izzy_body(), izzy_body(mouth=1, nod=-1), izzy_body(mouth=2, nod=-2, tail=1, ear=1), izzy_body(mouth=1, nod=-1, tail=2)]
-    react = [izzy_body(nod=-2, tail=1, ear=1), izzy_body(nod=-3, mouth=2, tail=2, ear=1), izzy_body(nod=-2, mouth=1, tail=1, blink=True), izzy_body(nod=-1, tail=2)]
-    save(sheet([idle, talk, react], DOG_W, DOG_H), "izzy")
+def biscuit():
+    w, h = 68, 40
+    idle = [biscuit_body(), biscuit_body(), biscuit_body(1), biscuit_body(1, 1), biscuit_body(0, 0), biscuit_body(0, 2), biscuit_body(1, blink=True), biscuit_body(1)]
+    talk = [biscuit_body(), biscuit_body(mouth=1), biscuit_body(mouth=2, tail=1), biscuit_body(mouth=1, tail=2)]
+    react = [biscuit_body(up=3, tail=1), biscuit_body(up=4, mouth=1, tail=2), biscuit_body(up=2, tail=1), biscuit_body()]
+    save(sheet([idle, talk, react], w, h), "biscuit")
 
     def head(mood, kind):
         c = DOG
         img = new(HEAD, HEAD)
-        # Her neck and collar, a broad skull, a long cream muzzle.
-        poly(img, [(9, 17), (21, 11), (23, 23), (10, 23)], c["gold_l"])
-        poly(img, [(9, 20), (22, 18), (23, 21), (10, 23)], c["band"])
-        oval(img, 6, 1, 20, 15, c["gold"])
-        oval(img, 5, 5, 17, 17, c["gold_l"])
-        if kind >= 2:  # her jaw, dropped
-            oval(img, 4, 14, 14, 18 + kind, c["cream"])
-        oval(img, 1, 9, 15, 18, c["gold_l"])
-        oval(img, 2, 12, 15, 18, c["cream"])
-        img = outlined(img)
-        if kind >= 2:
-            box(img, 5, 17, 12, 15 + kind, MOUTH)
-            put(img, [(13, 16)], MOUTH)
+        # Both ears behind, the skull, and a collar with a biscuit on it.
+        box(img, 8, 20, 21, 23, c["tan"])
+        oval(img, 5, 1, 19, 16, c["tan"])
+        oval(img, 7, 1, 18, 9, c["tan_l"])
+        poly(img, [(10, 1), (13, 1), (11, 9), (8, 9)], c["white"])
+        oval(img, 1, 9, 16, 20, c["white"])
         if kind == 3:
-            box(img, 6, 18, 10, 18, TONGUE)
-        put(img, [(11, 21), (14, 21), (18, 20), (21, 19)], c["band_l"])
-        put(img, [(15, 21), (16, 21), (15, 20), (16, 20)], c["patch"])
-        put(img, [(10, 22), (11, 23), (12, 23)], c["ring"])
-        put(img, [(5, 14), (7, 15), (8, 13)], c["gold"])
-        oval(img, 1, 9, 5, 13, c["nose"])
-        put(img, [(2, 9), (3, 10)], c["nose_l"])
-        put(img, [(1, 12), (4, 12)], c["eye"])
-        if kind < 2:
-            put(img, [(4, 15), (5, 16), (6, 17), (7, 17), (8, 17), (9, 17), (10, 16)] + ([(11, 15), (12, 14)] if mood == "happy" else [(11, 17)] if mood == "cross" else [(11, 16)]), c["gold_d"])
+            box(img, 4, 19, 13, 22, MOUTH)
+            box(img, 6, 21, 11, 22, TONGUE)
+        elif kind == 2:
+            box(img, 4, 19, 12, 20, MOUTH)
+        oval(img, 1, 13, 15, 19, c["white"])
+        img = outlined(img)
+        put(img, [(4, 13), (6, 15), (5, 17), (9, 13), (10, 16)], c["white_d"])
+        oval(img, 1, 8, 7, 13, c["nose"])
+        put(img, [(3, 9), (4, 9)], c["nose_l"])
+        put(img, [(4, 14), (4, 15), (4, 16)], c["white_d"])
         # The near ear.
         e = new(HEAD, HEAD)
-        poly(e, [(15, 4), (20, 4), (22, 8), (22, 15), (19, 18), (16, 16), (15, 10)], c["ear"])
-        poly(e, [(20, 5), (22, 8), (22, 15), (19, 18), (19, 11)], c["ear_d"])
-        put(e, [(16, 5), (17, 5), (16, 7), (16, 9)], c["ear_l"])
+        poly(e, [(16, 3), (20, 5), (22, 12), (22, 20), (19, 22), (16, 20), (15, 12)], c["ear"])
+        poly(e, [(20, 6), (22, 12), (22, 20), (19, 22), (19, 14)], c["ear_d"])
+        put(e, [(16, 6), (17, 8), (16, 10), (17, 12)], c["ear_l"])
         img.alpha_composite(outlined(e))
+        box(img, 9, 21, 15, 22, c["band"])
+        put(img, [(11, 23), (12, 23), (12, 22)], c["tag"])
+        # The eye: heavy, hopeful.
         if mood == "happy":
-            put(img, [(8, 8), (9, 7), (10, 7), (11, 8)], c["eye"])
+            put(img, [(9, 7), (10, 6), (11, 6), (12, 7)], c["eye"])
         elif kind == 1:
-            put(img, [(8, 7), (9, 8), (10, 8), (11, 7)], c["eye"])
+            put(img, [(9, 6), (10, 7), (11, 7), (12, 6)], c["eye"])
         else:
-            box(img, 8, 6, 10, 8, c["eye"])
-            put(img, [(8, 6)], c["white"])
-            put(img, [(7, 7), (11, 7), (8, 9), (9, 9), (10, 9)], c["gold_d"])
-        if mood == "cross":  # as near as she gets: grave
-            put(img, [(7, 5), (8, 5), (9, 4), (10, 4), (11, 4)], c["deep"])
+            box(img, 9, 5, 11, 7, c["eye"])
+            put(img, [(9, 5)], c["white"])
+            put(img, [(9, 8), (10, 8), (11, 8)], c["lid"])
+        if mood == "cross":  # as near as he gets: grave
+            put(img, [(8, 4), (9, 4), (10, 3), (11, 3), (12, 3)], c["tan_d"])
         else:
-            put(img, [(8, 4), (9, 3), (10, 3), (11, 4)], c["gold_d"])
+            put(img, [(9, 3), (10, 2), (11, 2), (12, 3)], c["tan_d"])
         return img
 
-    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "izzy_head")
+    save(sheet([[head(m, k) for k in range(4)] for m in MOODS], HEAD, HEAD), "biscuit_head")
 
 
 # --- Maggie -----------------------------------------------------------------
@@ -1153,7 +1100,7 @@ def main():
     pip()
     tulk()
     ottoline()
-    izzy()
+    biscuit()
     maggie()
     for name, rows in MARKS.items():
         save(grid(rows, PAL), "mark_" + name)

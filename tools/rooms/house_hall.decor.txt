@@ -1,4 +1,4 @@
-# The front hall: Izzy by the front door, stairs up to the landing and
+# The front hall: Biscuit by the front door, stairs up to the landing and
 # down to the kitchen.
 tileset house
 background house
@@ -14,7 +14,7 @@ object umbrellas 3 21 20
 Barometer 10 16
 CoatStand 9 21
 object coats 9 21 28
-npc izzy 13 21
+npc biscuit 13 21
 Landscape 13 13
 HallTable 19 21
 breakable portrait 19 21 10 -34

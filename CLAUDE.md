@@ -96,7 +96,7 @@
 | Cat beds, their menu, fast travel, saved games, dying | `docs/design/save-points.md` |
 | Healing beams (sunlight that gives hearts back) | `docs/design/healing-beams.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
-| The story's opening: the house, Izzy's quest, the lessons, the throwing out | `docs/design/introduction.md` |
+| The story's opening: the house, Biscuit's quest, the lessons, the throwing out | `docs/design/introduction.md` |
 | NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
 | Arena, the local two-player duel (built on Astra) | `docs/design/arena.md` |
 | Achievements (ideas only) | `docs/design/achievements.md` |

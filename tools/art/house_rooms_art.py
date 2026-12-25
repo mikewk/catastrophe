@@ -467,7 +467,7 @@ def portrait(kind):
     img = new(24, 30)
     bx(img, 0, 0, 24, 30, P["brass2"], P["brass3"], P["brass1"])
     bx(img, 2, 2, 20, 26, P["brass1"], P["brass1"], P["brass3"])
-    ground = {"General": P["w1"], "Lady": P["velvet1"], "Dog": P["b1"], "Cat": P["iron2"]}[kind]
+    ground = {"General": P["w1"], "Lady": P["velvet1"], "Hound": P["b1"], "Cat": P["iron2"]}[kind]
     rect(img, 3, 3, 18, 24, ground)
     if kind == "General":
         rect(img, 5, 18, 14, 9, P["c2"])
@@ -489,23 +489,18 @@ def portrait(kind):
         px(img, 13, 12, P["black"])
         hline(img, 11, 12, 15, P["c3"])
         ellipse(img, 8, 3, 8, 5, P["w3"])
-    elif kind == "Dog":  # looks familiar
-        gold, light, cream = (223, 174, 108, 255), (239, 203, 144, 255), (248, 230, 196, 255)
-        ear, nose = (171, 118, 57, 255), (156, 92, 80, 255)
-        ellipse(img, 6, 16, 12, 13, light)
-        rect(img, 10, 20, 4, 7, cream)
+    elif kind == "Hound":  # looks familiar
+        ellipse(img, 6, 15, 12, 14, P["o2"])
         rect(img, 3, 27, 18, 1, P["brass3"])
-        ellipse(img, 7, 5, 10, 11, gold)
-        rect(img, 11, 7, 2, 5, light)
+        ellipse(img, 7, 6, 10, 11, P["p4"])
         for x in (5, 16):
-            rect(img, x, 7, 3, 8, ear)
-        ellipse(img, 9, 11, 6, 6, cream)
-        rect(img, 11, 11, 2, 2, nose)
-        px(img, 9, 9, P["black"])
-        px(img, 14, 9, P["black"])
-        hline(img, 8, 15, 18, P["velvet2"])
-        hline(img, 8, 15, 19, P["velvet2"])
-        px(img, 12, 20, P["gold"])
+            rect(img, x, 8, 3, 11, P["o1"])
+        ellipse(img, 9, 12, 6, 5, P["white"])
+        rect(img, 11, 12, 2, 2, P["black"])
+        px(img, 9, 10, P["black"])
+        px(img, 14, 10, P["black"])
+        hline(img, 8, 15, 20, P["c3"])
+        px(img, 12, 21, P["gold"])
     else:  # a cat, with its face turned to the wall? No: scratched out
         ellipse(img, 6, 14, 12, 15, P["black"])
         ellipse(img, 7, 7, 10, 9, P["black"])
@@ -569,7 +564,7 @@ PIECES = {
 def main():
     for name, draw in PIECES.items():
         save(draw(), PROPS, name)
-    for kind in ("General", "Lady", "Dog", "Cat"):
+    for kind in ("General", "Lady", "Hound", "Cat"):
         save(portrait(kind), PROPS, "Portrait" + kind)
     print("Wrote the further rooms' furniture")
 

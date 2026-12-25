@@ -1,6 +1,6 @@
 class_name ThrownOut
 extends Control
-## The end of the introduction: Izzy barks, the owner comes and finds the
+## The end of the introduction: Biscuit barks, the owner comes and finds the
 ## cat, carries it through the house by the scruff (past what's left of the
 ## urn) and throws it out into the yard. Nobody ever sees more of the owner than legs
 ## and an arm. Any press after the first moment skips to the end.
@@ -22,8 +22,7 @@ const BACK_DOOR := preload("res://assets/tilesets/alley/Props/BackDoor.png")
 const BAGS := preload("res://assets/tilesets/alley/Props/TrashBags.png")
 const BINS := preload("res://assets/tilesets/alley/Props/DumpsterOpen.png")
 const CAN := preload("res://assets/tilesets/alley/Props/TrashCanTipped.png")
-const IZZY := preload("res://assets/npcs/izzy.png")
-const IZZY_CELL := Vector2(84, 58)
+const BISCUIT := preload("res://assets/npcs/biscuit.png")
 const FURNITURE: Array[Texture2D] = [preload("res://assets/tilesets/house/Props/Dresser.png"), preload("res://assets/tilesets/house/Props/GrandfatherClock.png"),
 		preload("res://assets/tilesets/house/Props/Plinth.png"), preload("res://assets/tilesets/house/Props/InnerDoor.png"), preload("res://assets/tilesets/house/Props/HallTable.png")]
 
@@ -31,7 +30,7 @@ const FURNITURE: Array[Texture2D] = [preload("res://assets/tilesets/house/Props/
 const CARRIED := 5.4
 const OUT := 8.6
 const BLACK := 11.9
-## Izzy's barks, and how long her mouth's open for each.
+## Biscuit's barks, and how long his mouth's open for each.
 const BARKS := [0.45, 1.0, 1.55, 2.3]
 const BARK := 0.3
 ## When the owner walks in, and stops; when the arm comes down, and has it.
@@ -50,7 +49,7 @@ const HELD := Vector2(300.0, 196.0)
 const DOOR_X := 150.0
 const LANDING := Vector2(432.0, 262.0)
 const LANDS := OUT + 1.75
-## Where the cat sits, by the dog.
+## Where the cat sits, by the basket.
 const SAT := 262.0
 ## Which of the furniture on the way is what the urn was on.
 const PLINTH := 2
@@ -157,7 +156,7 @@ func _place() -> void:
 	_cat.flip_h = true
 	if t < CARRIED:
 		_cat.position = Vector2(SAT, FLOOR - 32.0)
-		_cat.flip_h = t >= COMES + 0.3  # at Izzy, and then at what's coming
+		_cat.flip_h = t >= COMES + 0.3  # at Biscuit, and then at what's coming
 		if t > HAS:  # up it goes
 			_cat.position.y -= 150.0 * pow(_part(HAS, CARRIED), 2.0)
 	elif t < OUT:
@@ -195,7 +194,7 @@ func _draw() -> void:
 		_draw_wall(0.0)
 		_put(self, FRONT_DOOR, Vector2(330.0, FLOOR))
 		_put(self, COATS, Vector2(420.0, FLOOR))
-		_draw_dog(Vector2(136.0, FLOOR))
+		_draw_dog(Vector2(150.0, FLOOR))
 		var walking := t > COMES and t < STOPS
 		var step: int = [1, 0, 2, 0][int(t * 9.0) % 4] if walking else 0
 		if t > STOPS + 0.3 and t < REACHES - 0.2 and int(t * 6.0) % 2 == 0:
@@ -214,17 +213,21 @@ func _draw() -> void:
 		_draw_yard()
 
 
-## Whether Izzy's in the middle of a bark.
+## Whether Biscuit's in the middle of a bark.
 func _barking() -> bool:
 	return BARKS.any(func(at: float) -> bool: return t >= at and t < at + BARK)
 
 
-## Izzy on her blanket, facing the cat (her sheet has her facing left).
+## Biscuit in his basket, facing the cat (his sheet has him facing left). He
+## comes up a little out of it with each bark.
 func _draw_dog(foot: Vector2) -> void:
 	var row := 1 if _barking() else 0
 	var frame := 2 if row == 1 else int(t * 4.0) % 8  # its open mouth
+	var hop := 4.0 if row == 1 else 0.0
 	draw_set_transform(foot.round(), 0.0, Vector2(-1, 1))
-	draw_texture_rect_region(IZZY, Rect2(Vector2(-IZZY_CELL.x, -IZZY_CELL.y * 2.0), IZZY_CELL * 2.0), Rect2(Vector2(frame, row) * IZZY_CELL, IZZY_CELL))
+	# The basket (the bottom of the picture) stays where it is.
+	draw_texture_rect_region(BISCUIT, Rect2(-68.0, -80.0 - hop, 136.0, 52.0 + hop), Rect2(frame * 68, row * 40, 68, 26))
+	draw_texture_rect_region(BISCUIT, Rect2(-68.0, -28.0, 136.0, 28.0), Rect2(frame * 68, row * 40 + 26, 68, 14))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -293,12 +296,12 @@ func _draw_front() -> void:
 
 func _words() -> void:
 	for line: Array in [
-			[BARKS[0], BARKS[0] + 0.45, "WOOF!", Vector2(196.0, 144.0), 1.0],
-			[BARKS[1], BARKS[1] + 0.45, "WOOF!", Vector2(180.0, 132.0), 1.0],
-			[BARKS[2], BARKS[2] + 0.45, "WOOF! WOOF!", Vector2(172.0, 144.0), 1.0],
-			[BARKS[3], BARKS[3] + 0.45, "WOOF!", Vector2(196.0, 136.0), 1.0],
+			[BARKS[0], BARKS[0] + 0.45, "WOOF!", Vector2(196.0, 176.0), 1.0],
+			[BARKS[1], BARKS[1] + 0.45, "WOOF!", Vector2(180.0, 164.0), 1.0],
+			[BARKS[2], BARKS[2] + 0.45, "WOOF! WOOF!", Vector2(172.0, 176.0), 1.0],
+			[BARKS[3], BARKS[3] + 0.45, "WOOF!", Vector2(196.0, 168.0), 1.0],
 			[COMES + 0.4, STOPS + 0.3, "So THERE you are!", Vector2(size.x - 200.0, 66.0), 1.0],
-			[STOPS + 0.35, HAS, "Good girl, Izzy.", Vector2(size.x - 220.0, 72.0), 0.0],
+			[STOPS + 0.35, HAS, "Good boy, Biscuit.", Vector2(size.x - 220.0, 72.0), 0.0],
 			[HAS - 0.2, CARRIED, "Mrow?", Vector2(SAT - 70.0, 196.0), 0.0],
 			[CARRIED + 0.9, CARRIED + 2.6, "That was GRANDMOTHER!", Vector2(size.x - 230.0, 60.0), 1.0],
 			[LANDS + 0.35, BLACK, "And STAY out!", Vector2(96.0, 142.0), 1.0]]:

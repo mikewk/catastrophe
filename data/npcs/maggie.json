@@ -87,7 +87,7 @@
 				{"text": "Kih-kah wide?", "means": "Can I ride on you?"},
 				{"who": "cat", "text": "No."},
 				{"text": "Goggy wide?", "means": "Can I ride on the dog?"},
-				{"who": "cat", "text": "Ask her. Ask her loudly, and early."}
+				{"who": "cat", "text": "Ask him. Ask him loudly, and early."}
 			],
 			"again": [{"text": "Kih-kah! Mwah!", "means": "Hello, best one.", "mood": "happy"}]
 		},

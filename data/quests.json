@@ -65,7 +65,7 @@
 	"objects": {
 		"window": {"name": "The parlour window", "prompt": "look out", "says": ["Shut. The garden's right there, doing nothing.", "A bird. It knows you can't get out.", "Still shut."]},
 		"food_bowl": {"name": "Your bowl", "prompt": "sniff", "says": ["Biscuits. The same biscuits. You had them on principle, and now you regret it.", "There's one left. You're saving it, to be disappointed by later."]},
-		"sofa": {"name": "The sofa", "prompt": "sniff", "says": ["It's yours. The scratches on the arm are your signature.", "Under the cushion: a coin, a thimble, and eleven hairpins you've been meaning to swallow.", "The dog isn't allowed on it. You've checked that she knows."]},
+		"sofa": {"name": "The sofa", "prompt": "sniff", "says": ["It's yours. The scratches on the arm are your signature.", "Under the cushion: a coin, a thimble, and eleven hairpins you've been meaning to swallow.", "The dog isn't allowed on it. You've checked that he knows."]},
 		"aspidistra": {"name": "The aspidistra", "prompt": "chew", "says": ["You've bitten this before. It tastes of dust, and being told off.", "It has never once flowered. You respect that."]},
 		"fireplace": {"name": "The fireplace", "prompt": "look", "says": ["Cold. They only light it when you're somewhere else.", "Something up the chimney is cooing. It'll keep.", "Soot. You could walk in it, and then on the sofa. Not yet."]},
 		"parlour_books": {"name": "The bookcase", "prompt": "look", "says": ["\"The Care of Cats\". There's a bookmark at page two.", "\"Dogs of Distinction\", volumes one to nine. Somebody has chewed volume four.", "Behind the books there's a gap just wide enough for a cat. You've had many a good sulk in there."]},
@@ -73,7 +73,7 @@
 		"globe": {"name": "The globe", "prompt": "spin", "says": ["Round it goes. The sea looks full of fish. The land looks full of dogs.", "It stops at somewhere called Peru. You dislike it.", "You spin it until you feel ill. That's travel."]},
 		"fish_bowl": {"name": "The goldfish", "prompt": "stare", "says": ["It looks at you. You look at it. It opens its mouth. You open yours.", "His name's Admiral. He was told you're a kind of furniture.", "One day, Admiral. Not today. You had biscuits."]},
 		"study_clock": {"name": "The study clock", "prompt": "listen", "says": ["Tick. Tock. It's two minutes behind the one in the hall. They've stopped speaking.", "It says ten past nine. It always says ten past nine."]},
-		"study_books": {"name": "The study bookcase", "prompt": "look", "says": ["Ledgers. Somebody's written down what everything costs. There's a page for you. It's a long page.", "\"A History of the Lead\". Izzy speaks highly of it."]},
+		"study_books": {"name": "The study bookcase", "prompt": "look", "says": ["Ledgers. Somebody's written down what everything costs. There's a page for you. It's a long page.", "\"A History of the Lead\". Biscuit speaks highly of it."]},
 		"trophy": {"name": "The stuffed trout", "prompt": "look", "says": ["A trout, on a board. You've been climbing up to it for years. It's plaster.", "\"Caught 1887.\" He looks as if he's only just heard."]},
 		"wastepaper": {"name": "The umbrella pot", "prompt": "look in", "says": ["No umbrellas. A great many crumpled letters, all beginning \"Dear Sir, regarding your dog\".", "You've been sick in this. Nobody's found it yet."]},
 		"garden_door": {"name": "The garden door", "prompt": "look", "says": ["Locked, and the key's on a hook you can't reach. You've measured.", "Grass. Real grass. You press your nose on the glass and leave a print. That's eleven."]},
@@ -111,7 +111,7 @@
 		"sink": {"name": "The sink", "prompt": "look in", "says": ["Drip. You could watch this all day. You have.", "Fish, recently. Not recently enough."]},
 		"range": {"name": "The range", "prompt": "sniff", "says": ["Something's been in it since breakfast. It smells better than biscuits. Most things do.", "Warm. If you lie just here, everybody has to step over you."]},
 		"dresser": {"name": "The dresser", "prompt": "look", "says": ["The good china. Twelve plates. There were sixteen, before you.", "You could walk along the top shelf without touching anything. You've never wanted to find out."]},
-		"dog_bowl": {"name": "The dog's bowl", "prompt": "sniff", "says": ["\"IZZY\". You thought for years that it was a question. Is he what?", "Licked clean, and not by her."]},
+		"dog_bowl": {"name": "The dog's bowl", "prompt": "sniff", "says": ["\"BISCUIT\". You thought for years that it was a menu.", "Licked clean, and not by him."]},
 		"back_door": {"name": "The back door", "prompt": "look", "says": ["The cat flap's been screwed shut. Someone's met you.", "It smells of bins out there. Wonderful."]},
 		"dining_table": {"name": "The dining table", "prompt": "look", "says": ["Laid for six. There's a place card for everybody. You turn over your chair. Nothing.", "You're allowed under it, not on it. You've read the rule both ways."]},
 		"dining_clock": {"name": "The dining room clock", "prompt": "listen", "says": ["It strikes one, whatever the time. It's the only clock here you trust.", "Tick. Tock. Fast, by a dinner."]},
@@ -120,9 +120,9 @@
 		"armour_two": {"name": "The other suit of armour", "prompt": "look in", "says": ["\"Sir Percival's Brother.\" Nobody wrote down the name.", "There's a mouse living in the helmet. You've come to an arrangement."]},
 		"portrait_general": {"name": "The General", "prompt": "look", "says": ["\"General Sir Hector.\" Lost at sea. He was in the cavalry.", "The moustache follows you round the room."]},
 		"portrait_lady": {"name": "The Lady Augusta", "prompt": "look", "says": ["\"The Lady Augusta, with cat.\" There's no cat. There's a cat-shaped bit where the paint's newer.", "She looks as if she knows who did it. She won't be saying."]},
-		"portrait_dog": {"name": "A dog", "prompt": "look", "says": ["\"A Good Dog. 1791.\" Yellow coat. Soft ears. A tag with an I on it.", "It's the same dog. It can't be the same dog. They must all look like that."]},
+		"portrait_hound": {"name": "A hound", "prompt": "look", "says": ["\"A Good Dog. 1791.\" Long ears. Sad eyes. A tag that says B.", "It's the same dog. It can't be the same dog. They must all look like that."]},
 		"portrait_cat": {"name": "The scratched portrait", "prompt": "look", "says": ["It was a cat. Somebody's scratched it out, face and all. The marks are much too wide to be a cat's.", "The name's gone from the plate. All that's left is \"NEVER LET IT\"."]},
-		"butterflies": {"name": "The curiosities", "prompt": "look", "says": ["A gold coin, a bone and a china egg. \"FOUND IN THE GARDEN.\" By a dog, then.", "The bone has a label of its own. \"Hers. Do not move.\""]},
+		"butterflies": {"name": "The curiosities", "prompt": "look", "says": ["A gold coin, a bone and a china egg. \"FOUND IN THE GARDEN.\" By a dog, then.", "The bone has a label of its own. \"His. Do not move.\""]},
 		"bust": {"name": "A marble gentleman", "prompt": "look", "says": ["The nose has been glued back on. Twice. You know nothing about the first time.", "You could reach it from the clock. There's no clock. It was a good plan, though."]},
 		"bust_two": {"name": "A marble lady", "prompt": "look", "says": ["She's looking the other way. Everybody here's looking away from that urn.", "Cold, and smooth, and nice to lean on. She doesn't mind."]},
 		"east_door": {"name": "The east wing", "prompt": "listen", "says": ["Shut. The dust on the handle's as thick as felt. Except for one paw print.", "The rest of the house. You've not been in for years. You don't remember why."]},
@@ -152,7 +152,7 @@
 		"toys": {
 			"title": "Bored",
 			"about": "You had five toys. You put them away yourself, in five very good places, and now none of them is here.",
-			"needs": {"none": [{"heard": "izzy/offer_crumbs"}]},
+			"needs": {"none": [{"heard": "biscuit/offer_crumbs"}]},
 			"start": {"room": "house_parlour"},
 			"thinks": {
 				"start": [
@@ -183,9 +183,9 @@
 		},
 		"crumbs": {
 			"title": "Crumbs",
-			"about": "Izzy knows a way out, but she can't think straight with a rat about. It eats her dinner, and it looks at her while it does it.",
-			"needs": {"any": [{"quest": {"toys": "done"}}, {"heard": "izzy/offer_crumbs"}]},
-			"start": {"npc": "izzy"},
+			"about": "Biscuit knows a way out, but he can't think straight with a rat about. It eats his dinner, and it looks at him while it does it.",
+			"needs": {"any": [{"quest": {"toys": "done"}}, {"heard": "biscuit/offer_crumbs"}]},
+			"start": {"npc": "biscuit"},
 			"steps": [
 				{
 					"id": "rat",
@@ -194,14 +194,14 @@
 					]
 				}
 			],
-			"hand_in": "izzy",
-			"rewards": [{"type": "milestone", "id": "crumbs_gone", "text": "What Izzy knows about doors"}]
+			"hand_in": "biscuit",
+			"rewards": [{"type": "milestone", "id": "crumbs_gone", "text": "What Biscuit knows about doors"}]
 		},
 		"three_vases": {
 			"title": "Bad Cat",
-			"about": "Izzy says the front door opens for good dogs, slowly, and for bad cats, all at once. You haven't the patience to be a good dog.",
+			"about": "Biscuit says the front door opens for good dogs, slowly, and for bad cats, all at once. You haven't the patience to be a good dog.",
 			"needs": {"quest": {"crumbs": "done"}},
-			"start": {"npc": "izzy"},
+			"start": {"npc": "biscuit"},
 			"steps": [
 				{
 					"id": "vases",
@@ -214,7 +214,7 @@
 				{
 					"id": "next",
 					"objectives": [
-						{"id": "ask", "type": "talk", "npc": "izzy", "text": "Ask Izzy what's next"}
+						{"id": "ask", "type": "talk", "npc": "biscuit", "text": "Ask Biscuit what's next"}
 					]
 				}
 			],

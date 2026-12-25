@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh3seok6y7i5h"
-path="res://.godot/imported/izzy_head.png-52dbd800b78285409e4e973d203febe5.ctex"
+uid="uid://dcemjvy6eeepf"
+path="res://.godot/imported/PortraitHound.png-27c40ee0ba295235e0f8d1776f32ea64.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/npcs/izzy_head.png"
-dest_files=["res://.godot/imported/izzy_head.png-52dbd800b78285409e4e973d203febe5.ctex"]
+source_file="res://assets/tilesets/house/Props/PortraitHound.png"
+dest_files=["res://.godot/imported/PortraitHound.png-27c40ee0ba295235e0f8d1776f32ea64.ctex"]
 
 [params]
 

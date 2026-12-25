@@ -1,23 +1,23 @@
 # The introduction
 
 New Game, up to the cat being thrown out of the house. Its files are the
-story's: `data/quests.json`, `data/npcs/izzy.json`, `data/npcs/maggie.json`, the `house_*` rooms and
+story's: `data/quests.json`, `data/npcs/biscuit.json`, `data/npcs/maggie.json`, the `house_*` rooms and
 `alley_yard`.
 
 ## What happens
 
 The cat's bored. It says so to itself as the game opens, and that's the first
-quest; the rest are Izzy's, a yellow Labrador on her blanket in the hall, who knows
+quest; the rest are Biscuit's, an old basset hound asleep in the hall, who knows
 the way out but wants something first.
 
 1. **Bored** (`toys`): five toys, one each in the parlour, the study, the
    conservatory, the music room and the hall, in any order. Moving, jumping, the
    map and journal, climbing shelves. These rooms have the most to look at (30
    and more objects with something to say). With all five, the cat's still bored,
-   and thinks of bothering the dog. Izzy has nothing to offer till then, only
+   and thinks of bothering the dog. Biscuit has nothing to offer till then, only
    a word on where to look.
 2. **Crumbs** (`crumbs`): a rat (`rat_grey`, normal) in the kitchen, the first
-   fight. Talking, scratching. Handed in to Izzy. Until then the three vases can't be broken:
+   fight. Talking, scratching. Handed in to Biscuit. Until then the three vases can't be broken:
    they rock, and say why not (`when` and `early` in `breakables`).
 3. **Bad Cat** (`three_vases`): the front door opens for good dogs, slowly, and
    for bad cats all at once. Three vases to break, in any order:
@@ -43,14 +43,14 @@ They aren't there till she's asked (`when` on the items), and she'll take them o
 at a time or all together. With all three she's drawn holding them, and the cat gets one more heart.
 It can be left undone: then it waits for the House to open again, in Act 3.
 
-Izzy has a hint every time she's asked, for the first of green, blue and urn
+Biscuit has a hint every time he's asked, for the first of green, blue and urn
 that's still standing (`hint_blue`, `hint_green`, `hint_urn`).
 
-With all three gone, the cat asks her what's next. "Now I tell them where you
-are, and you're finally out of my hair": she barks, and that's the quest done,
+With all three gone, the cat asks him what's next. "Now I tell them where you
+are, and you're finally out of my hair": he barks, and that's the quest done,
 with the milestone `thrown_out`. `ThrownOut` plays (about twelve seconds; any
-press after the first half second skips it): she goes on barking, the owner comes
-("Good girl, Izzy."), carries the cat past what's left of the urn and throws it
+press after the first half second skips it): he goes on barking, the owner comes
+("Good boy, Biscuit."), carries the cat past what's left of the urn and throws it
 out among the bins. The
 cat's put in the yard, by its bed, the game's saved, and `ChapterCard` says To Be
 Continued: back to the title, or stay and look round. Later, going on from the
@@ -73,7 +73,7 @@ The five on the ends (study, conservatory, music room, nursery, long gallery)
 came in v0.1.46 and doubled the house. Their furniture is drawn by
 `tools/art/house_rooms_art.py`. In the long gallery, up out of the way, there's a
 portrait of a cat with its face scratched out by something bigger than a cat, and
-one of a dog very like Izzy, dated 1791: hints, with nothing decided behind
+one of a hound very like Biscuit, dated 1791: hints, with nothing decided behind
 them.
 
 ## Rules it keeps
@@ -100,15 +100,15 @@ Seen from the start, and for later (the House again, in Act 3):
 | The cellar door, the dining room's side door | The story |
 
 The quest was `bad_cat` in v0.1.44, with the vases in order. A game saved in the
-middle of that starts again at Crumbs. One that's met Izzy already skips the
+middle of that starts again at Crumbs. One that's met Biscuit already skips the
 toys.
 
 The `intro` test checks a single jump doesn't reach the ledges.
 
-## Izzy
+## Biscuit
 
 Friendly, sleepy, and better at getting a cat thrown out than an old dog should
-be. She lets a few things slip: a drawing of a park under her blanket, and that
-any big cats out there with deep voices should be treated politely. What she's
-hiding isn't decided; those lines leave it open, and `izzy.json` is the place
+be. He lets a few things slip: a drawing of a park under his blanket, and that
+any big cats out there with deep voices should be treated politely. What he's
+hiding isn't decided; those lines leave it open, and `biscuit.json` is the place
 to sharpen them.

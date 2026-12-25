@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccj71xcl2fyt1"
-path="res://.godot/imported/izzy.png-aeb01c653d42258d4db88e1480361513.ctex"
+uid="uid://bky7kvrx7fsry"
+path="res://.godot/imported/biscuit_head.png-f2be7cec32ba5bd6dbeaea3b844f332c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/npcs/izzy.png"
-dest_files=["res://.godot/imported/izzy.png-aeb01c653d42258d4db88e1480361513.ctex"]
+source_file="res://assets/npcs/biscuit_head.png"
+dest_files=["res://.godot/imported/biscuit_head.png-f2be7cec32ba5bd6dbeaea3b844f332c.ctex"]
 
 [params]
 
