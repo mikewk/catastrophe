@@ -13,9 +13,10 @@ const THEMES := {
 }
 # Peak-normalized one-shots. Keep repeated paws well below combat cues.
 const LEVELS := {
-	"walk_wood": -17.0, "run_wood": -16.0, "land_wood": -10.0,
+	"walk_wood": -21.0, "run_wood": -19.0, "land_wood": -14.0,
+	"walk_stone": -26.0, "run_stone": -23.0, "land_stone": -17.0,
 	"walk_carpet": -25.0, "run_carpet": -22.0, "land_carpet": -15.0,
-	"jump": -13.0, "scratch": -12.0, "hit": -10.0,
+	"jump": -20.0, "scratch": -12.0, "hit": -10.0,
 	"snore": -21.0, "grunt": -15.0, "grumble": -17.0, "bark": -14.0,
 	"alarm": -13.0, "babble": -16.0,
 	"scurry": -20.0, "squeak": -17.0, "warning": -12.0, "defeat": -13.0,
@@ -34,7 +35,7 @@ var theme := ""
 var _cat: Player
 var _sprite: AnimatedSprite2D
 var _structure: TileMapLayer
-var _carpet := {}
+var _surfaces := {}
 var _loops := {}
 var _effects := {}
 # Accelerated headless tests have no audio device to drain playing streams.
@@ -60,7 +61,9 @@ func setup(cat: Player) -> void:
 	var tiles: Dictionary = HOUSE.get_meta(&"tiles")
 	for key: String in tiles:
 		if key.begins_with("Carpet_"):
-			_carpet[tiles[key]] = true
+			_surfaces[tiles[key]] = "carpet"
+		elif key.begins_with("Quarry_"):
+			_surfaces[tiles[key]] = "stone"
 	for key: String in THEMES:
 		var loop := AudioStreamPlayer.new()
 		loop.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
@@ -265,7 +268,7 @@ func surface() -> String:
 			return "carpet" if prop.begins_with("Sofa") or prop.begins_with("Armchair") else "wood"
 	var feet := _structure.to_local(_cat.global_position + Vector2.DOWN * 2.0)
 	var cell := _structure.local_to_map(feet)
-	return "carpet" if _structure.get_cell_atlas_coords(cell) in _carpet else "wood"
+	return _surfaces.get(_structure.get_cell_atlas_coords(cell), "wood")
 
 
 func _step() -> void:

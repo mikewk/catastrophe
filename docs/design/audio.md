@@ -34,7 +34,10 @@ outside the window.
 2. In the hall approach Biscuit and wait for a snore. Talk to him. The cat
    meows, then Biscuit grunts and occasionally grumbles or barks. Pause or
    talk to hear the music and ambience duck.
-3. Find Crumbs in the kitchen. Check tense music, scurrying, the dash warning,
+3. Drop from the kitchen worktop to the quarry floor. Compare the quiet stone
+   landing and steps with the boards in the hall. Listen for a soft paw
+   push-off on repeated jumps. Only conversation should trigger the meow.
+   Find Crumbs and check tense music, scurrying, the dash warning,
    a landed scratch, damage and defeat. Exploration music returns on defeat.
 4. Rest at a bed. Listen for settling, continuous purring, confirmation of
    a successful save and a yawn on waking. Fast travel also confirms a save.
@@ -52,12 +55,15 @@ outside the window.
 - The three instrumental arrangements are independent Ogg Vorbis loops in
   `assets/audio/music/house_*.ogg`. The indoor bed is `assets/audio/sfx/house_room.ogg`.
   Keep Loop enabled on import. The cues crossfade without beat synchronization.
-- The 42 WAV effects in `assets/audio/sfx/` use the keys in
+- The 45 WAV effects in `assets/audio/sfx/` use the keys in
   `scripts/main/game_audio.gd`. Replace a file in place and reimport it.
   Keep the purr on forward loop. Tune gain in LEVELS. Each cue has a single source with slight pitch variation.
 - Walk and run use two frame contacts per gait cycle. The structure atlas
-  determines carpet at the cat's feet. Sofas and armchairs use carpet.
-  Other House surfaces, including quarry tile, use wood for this pass.
+  determines the surface at the cat's feet. Carpet and upholstered furniture
+  use soft steps. Quarry tiles in the kitchen and conservatory use stone
+  steps and landings. Remaining House floors use wood with occasional creaks.
+  Furniture retains a separate landing sound. The jump uses the same short
+  paw push-off on all surfaces and for double jumps.
   Other zones keep shared action cues, with material sounds and scores pending.
 - The intended score for each future zone has normal, tense and energetic
   arrangements. Select these for exploration, authored danger and boss/story

@@ -4317,7 +4317,7 @@ func _intro_checks() -> void:
 	var kitchen := await _until_room("house_kitchen", 120)
 	await _until(player.is_on_floor, 120)
 	_check(kitchen, "the stairs go down to the kitchen")
-	_check(game.sound.theme == "tense" and game.sound.surface() == "wood", "Crumbs triggers tense music and the kitchen uses hard-floor steps")
+	_check(game.sound.theme == "tense", "Crumbs triggers tense music")
 	await _walk_to(13.6)
 	for drops in 3:
 		if player.global_position.y < 21.0 * TILE:
@@ -4327,6 +4327,7 @@ func _intro_checks() -> void:
 			await _frames(16)
 			await _until(player.is_on_floor, 120)
 	_check(player.global_position.y > 17.0 * TILE and hud.lesson.current().begins_with("J: scratch\nIn the air"), "down to the floor, with a word on scratching (%s)" % str([hud.lesson.current(), player.global_position / TILE]))
+	_check(game.sound.surface() == "stone" and cues.has("land_stone"), "the kitchen quarry floor gets a stone landing")
 	var beaten := false
 	for i in 1500:
 		var rat: Array = game.current_room.find_children("*", "Enemy", true, false).filter(func(e: Enemy) -> bool: return e.foe_id == "crumbs" and not e.is_queued_for_deletion())
