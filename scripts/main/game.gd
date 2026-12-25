@@ -76,6 +76,7 @@ const ARENA := "res://scenes/rooms/test_arena.tscn"
 func _ready() -> void:
 	add_child(sound)
 	sound.setup(player)
+	hud.dialogue.speaking.connect(sound.speaking)
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 90
 	add_child(fade_layer)
@@ -184,7 +185,7 @@ func talk(npc: Npc) -> void:
 	if what.is_empty():
 		npc.pop("...")
 		return
-	sound.play("meow")
+	sound.conversation(npc.npc_id)
 	hud.dialogue.open(npc, player, what)
 
 
@@ -403,6 +404,7 @@ func rest(bed: CatBed) -> void:
 	if crossing or not player.can_rest():
 		return
 	crossing = true  # no pausing or leaving meanwhile
+	sound.play("curl")
 	player.rest_at(bed.global_position)
 	while not player.is_asleep():
 		await get_tree().physics_frame
@@ -415,7 +417,10 @@ func rest(bed: CatBed) -> void:
 	bed = _bed()
 	player.rest_at(bed.global_position, true)
 	if Saves.slot > 0:
-		hud.say("Game saved" if Saves.save_now() else "Couldn't save the game")
+		var saved := Saves.save_now()
+		if saved:
+			sound.play("save")
+		hud.say("Game saved" if saved else "Couldn't save the game")
 	bed.shine()
 	get_tree().paused = false
 	await _fade_to(0.0, FADE_IN)
@@ -493,7 +498,10 @@ func travel(to: String) -> void:
 	layer.queue_free()
 	player.show()
 	if Saves.slot > 0:
-		hud.say("Game saved" if Saves.save_now() else "Couldn't save the game")
+		var saved := Saves.save_now()
+		if saved:
+			sound.play("save")
+		hud.say("Game saved" if saved else "Couldn't save the game")
 	bed.shine()
 	get_tree().paused = false
 	player.stay_asleep()

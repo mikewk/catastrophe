@@ -5,6 +5,7 @@ extends Node
 
 signal room_visited(id: String)
 signal damaged
+signal heart_added
 signal hearts_changed(current: float, maximum: int)
 signal energy_changed(current: float, maximum: float)
 signal ability_unlocked(ability: StringName)
@@ -476,6 +477,7 @@ func heal(amount: float = 1.0) -> void:
 
 
 func add_max_heart() -> void:
+	heart_added.emit()
 	max_hearts += 1
 	hearts = max_hearts
 	hearts_changed.emit(hearts, max_hearts)

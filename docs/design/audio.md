@@ -1,33 +1,46 @@
 # House audio
 
-The first audio pass is in Game (story and test rooms). GameAudio belongs
-to the session so the music and indoor ambience carry over between rooms.
-Title and local Arena have no audio hookup yet.
+GameAudio lives with the story or test session. Music and indoor ambience
+continue across House doors. Local Arena has no audio hookup yet.
+
+## Mix
+
+AudioMix sets up the Master, Music, Ambience, Voices and Effects buses.
+Voices includes the cats, NPCs and rat calls. Footsteps, UI cues and other
+foley use Effects. Master affects every channel. Both Options menus use the
+same settings in `user://audio.cfg`, separate from game saves. Adjust in 5%
+steps or tap the bar. OK or a tap on the label toggles mute and restores the
+last nonzero level. Automated tests use `user://test_audio.cfg`.
 
 ## Playtest route
 
-1. Start New Game in the parlour. Listen for the normal House cue and
-   room tone. Push the stick gently to walk, then fully to run. Cross
-   from carpet to bare boards at the right end of the floor. Jump and
-   land on both finishes. Keyboard movement reaches running speed.
-2. Scratch the vase before the quest. The swipe plays but the ceramic
-   crash must wait for the actual break. Talk to Biscuit for a meow.
-   Music and ambience drop in level during dialogue and pause.
-3. Enter the kitchen with Crumbs present. The tense cue should crossfade
-   in. Check the difference between a missed scratch, a hit and damage
-   to the cat. Defeating Crumbs restores the normal score.
-4. Break the vases and urn. Check the crash against the tea chests, which
-   should have no ceramic sound. Finish Bad Cat. The energetic cue plays
-   through the paused eviction scene and fades out in the alley.
+1. Start Bored. Compare carpet, bare boards and upholstered landings. Listen
+   for occasional creaks and the feather, jingle ball and general pickups.
+   The objective tick follows a pickup. Completion takes priority over the tick.
+2. In the hall approach Biscuit and wait for a snore. Talk to him. The cat
+   meows, then Biscuit grunts and occasionally grumbles or barks. Pause or
+   talk to hear the music and ambience duck.
+3. Find Crumbs in the kitchen. Check tense music, scurrying, the dash warning,
+   a landed scratch, damage and defeat. Exploration music returns on defeat.
+4. Rest at a bed. Listen for settling, continuous purring, confirmation of
+   a successful save and a yawn on waking. Fast travel also confirms a save.
+5. Visit Maggie for Baby Talk. Check her babbling, the plush squeak on each
+   pickup and the extra heart reward. Separate giggle and squeal clips are
+   still pending.
+6. Pounce through the tea chests and compare their crack with the ceramic
+   crash. Finish Bad Cat for the alarm barking and energetic music. Skipping
+   the scene or reaching the alley should stop the barking.
+7. In Test World try ladder contacts, Spin, Dash attack, Pounce and its impact.
+   Try the mixer while paused, then reload to check that levels persist.
 
 ## Replacing and extending clips
 
 - The three instrumental arrangements are independent Ogg Vorbis loops in
   `assets/audio/music/house_*.ogg`. The indoor bed is `assets/audio/sfx/house_room.ogg`.
   Keep Loop enabled on import. The cues crossfade without beat synchronization.
-- The twelve WAV effects in `assets/audio/sfx/` use the keys in
+- The 42 WAV effects in `assets/audio/sfx/` use the keys in
   `scripts/main/game_audio.gd`. Replace a file in place and reimport it.
-  Tune gain in LEVELS. Each cue has a single source with slight pitch variation.
+  Keep the purr on forward loop. Tune gain in LEVELS. Each cue has a single source with slight pitch variation.
 - Walk and run use two frame contacts per gait cycle. The structure atlas
   determines carpet at the cat's feet. Sofas and armchairs use carpet.
   Other House surfaces, including quarry tile, use wood for this pass.

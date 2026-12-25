@@ -17,6 +17,7 @@ extends Control
 ## they think it said.
 
 signal finished
+signal speaking(id: String, expression: String)
 
 const FONT := preload("res://assets/fonts/PressStart2P.ttf")
 const CREAM := Color("fbf4e2")
@@ -133,6 +134,8 @@ func _next() -> void:
 
 
 func _say(who: String, text: String, how: String, means := "") -> void:
+	if who == "npc" and npc != null:
+		speaking.emit(npc.npc_id, how)
 	phase = Phase.SAYING
 	speaker = who
 	mood = how

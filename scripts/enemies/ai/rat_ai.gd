@@ -59,6 +59,8 @@ const PLAGUE := {
 ## keeping within `range` px of home.
 const PATROL := {"speed": 70.0, "run": [1.2, 2.8], "sniff": [0.5, 1.1], "range": 64.0}
 
+signal rushing
+
 var state := State.RUN
 var is_plague := false
 var _p: Dictionary
@@ -227,6 +229,7 @@ func _engage() -> void:
 		_timer = 0.0
 	else:
 		state = State.DASH
+		rushing.emit()
 		_timer = GREY.dash_time
 		squash = Vector2(1.2, 0.85)
 

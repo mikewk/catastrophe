@@ -61,6 +61,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var specials := {}
+	var record_special := func(key: String) -> void: specials[key] = true
+	game.sound.cue_played.connect(record_special)
 	# Abilities are unlocked explicitly below, so remove the room's pickups,
 	# and keep only the rat the combat check fights so others don't interfere.
 	var test_rat := _nearest_rat(Vector2(22 * TILE, 42 * TILE))
@@ -269,6 +272,9 @@ func _run() -> void:
 	_check(player.state == Player.State.POUNCE, "down + special in the air starts the Pounce")
 	await _frames(60)
 
+	game.sound.cue_played.disconnect(record_special)
+	for key in ["spin", "dash", "pounce", "impact"]:
+		_check(specials.has(key), "special plays " + key)
 	# Soft blocks need Dig.
 	var block := _block_at(53, 41)
 	player.global_position = Vector2(51 * TILE + 8, 42 * TILE)
@@ -1365,6 +1371,7 @@ func _block_at(cell_x: int, cell_y: int) -> Node2D:
 ## New Game does nothing yet, Test Rooms starts the game as it was (the AI
 ## arena); the background shots take turns.
 func _title_checks() -> void:
+	AudioMix.set_level("Music", 100)
 	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/main/title.tscn", "the game opens on the title screen")
 	var title: TitleScreen = load("res://scenes/main/title.tscn").instantiate()
 	title.change_scene = false
@@ -1419,6 +1426,19 @@ func _title_checks() -> void:
 	InputMap.action_erase_event(&"jump", extra)
 	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
 	_check(title.options.section == 0, "LB returns to Appearance")
+	await _press_button(JOY_BUTTON_LEFT_SHOULDER)
+	_check(title.options.section == 2, "LB wraps to Audio")
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_left")
+	var music_bus := AudioServer.get_bus_index("Music")
+	_check(AudioMix.levels.Music == 95 and AudioServer.get_bus_volume_db(music_bus) < 0.0, "music adjusts independently")
+	await _tap_action(&"nav_ok")
+	AudioMix.load_levels()
+	_check(AudioServer.is_bus_mute(music_bus) and not AudioServer.is_bus_mute(0), "mute persists independently of Master")
+	await _tap_action(&"nav_ok")
+	_check(AudioMix.levels.Music == 95, "unmute restores the previous level")
+	await _tap_action(&"nav_right")
+	await _press_button(JOY_BUTTON_RIGHT_SHOULDER)
 	var original := GameState.coat
 	await _tap_action(&"nav_ok")
 	_check(GameState.coat != original and player.get_node("Visual/Sprite").sprite_frames == GameState.COATS[GameState.coat], "switching coats updates the player")
@@ -1804,6 +1824,7 @@ func _world_checks() -> void:
 	await _tap_action(&"nav_down")
 	await _tap_action(&"nav_ok")
 	_check(map.options.visible and get_tree().paused, "pause Options holds gameplay")
+	_check(map.z_index > game.hud.lesson.z_index, "tutorial text stays behind the Options tabs")
 	await _tap_action(&"nav_back")
 	_check(not map.options.visible and map.visible and get_tree().paused, "Back returns to paused map")
 	await _tap_action(&"nav_down")
@@ -2551,6 +2572,9 @@ func _living() -> int:
 
 ## Cat beds, saved games, dying on Hard and the map's bed marks.
 func _save_checks() -> void:
+	var bed_audio := {}
+	var listen := func(key: String) -> void: bed_audio[key] = true
+	game.sound.cue_played.connect(listen)
 	_check(Saves.path(1).begins_with(Saves.TEST_DIR) and Saves.all_empty(), "the tests keep to saves of their own, and start with none")
 	WorldData.forget()
 	var with_beds := WorldData.rooms().keys().filter(WorldData.has_bed)
@@ -2594,6 +2618,10 @@ func _save_checks() -> void:
 	_check(player.is_asleep(), "it sleeps on")
 	await _tap(&"move_up")
 	_check(player.state == Player.State.NORMAL and player.is_invulnerable() and not player.is_flickering(), "a press gets it up, safe for a moment")
+	game.sound.cue_played.disconnect(listen)
+	for key in ["curl", "save", "purr", "yawn"]:
+		_check(bed_audio.has(key), "rest plays " + key)
+	_check(not game.sound._purring, "waking ends the purr")
 	await _frames(40)
 	_check(player.state == Player.State.NORMAL and player.is_on_floor(), "and doesn't put it straight back")
 	# It saves by itself as the run goes on; the test rooms don't.
@@ -4514,7 +4542,7 @@ func _intro_checks() -> void:
 	var scene := _thrown_out()
 	_check(scene != null and get_tree().paused, "and then the cat's caught")
 	_check(game.sound.theme == "energetic", "the chase cue takes over while the tree is paused")
-	for cue in ["jump", "run_carpet", "land_wood", "scratch", "meow", "vase"]:
+	for cue in ["jump", "run_carpet", "land_wood", "scratch", "meow", "vase", "ball", "feather", "pickup", "chest", "pounce", "impact", "grunt", "defeat", "accepted", "complete", "alarm"]:
 		_check(cues.has(cue), "intro plays " + cue)
 	game.sound.cue_played.disconnect(record)
 	await _tap_action(&"pause")
@@ -4601,6 +4629,9 @@ func _intro_checks() -> void:
 
 ## Maggie, in the nursery: baby talk, and her three toys.
 func _maggie_checks() -> void:
+	var reactions := {}
+	var record_maggie := func(key: String) -> void: reactions[key] = true
+	game.sound.cue_played.connect(record_maggie)
 	var hud: Hud = game.hud
 	GameState.new_game()
 	hud.quest_banner.forget()
@@ -4691,6 +4722,9 @@ func _maggie_checks() -> void:
 	await _frames(20)
 	said = await _talk_through()
 	_check(await _close_banner() and Quests.state("baby_talk") == Quests.DONE and GameState.max_hearts == hearts + 1, "and the cat's the best one: one more heart %s" % str(said))
+	game.sound.cue_played.disconnect(record_maggie)
+	for key in ["babble", "plush", "heart"]:
+		_check(reactions.has(key), "Baby Talk plays " + key)
 	Quests.break_thing("blue_vase")
 	_check(Talks.pick("maggie").id == "crash", "she saw what happened to the vase")
 	# Everything she says fits a bubble.

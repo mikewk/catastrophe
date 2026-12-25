@@ -346,8 +346,11 @@ test` (or `CAT_WORLD=test`). Room maps are all in `tools/rooms/`.
 
 ### Audio
 
-See [House audio](docs/design/audio.md) for the first playable music and effects,
-the test route and how to replace clips.
+Options → Audio on the title or pause screen adjusts Master, Music, Ambience,
+Voices and Effects. Use LB/RB or Q/E to change tabs, up/down to pick a channel,
+left/right for 5% steps and OK to mute or restore. Tap a bar to set its level
+or the channel name to mute. Settings persist across save slots on this device.
+See [House audio](docs/design/audio.md) for the playtest route and clip layout.
 
 ### NPCs and quests
 

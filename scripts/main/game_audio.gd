@@ -16,8 +16,18 @@ const LEVELS := {
 	"walk_wood": -17.0, "run_wood": -16.0, "land_wood": -10.0,
 	"walk_carpet": -25.0, "run_carpet": -22.0, "land_carpet": -15.0,
 	"jump": -13.0, "scratch": -12.0, "hit": -10.0,
+	"snore": -21.0, "grunt": -15.0, "grumble": -17.0, "bark": -14.0,
+	"alarm": -13.0, "babble": -16.0,
+	"scurry": -20.0, "squeak": -17.0, "warning": -12.0, "defeat": -13.0,
+	"ball": -13.0, "plush": -15.0, "feather": -13.0, "pickup": -14.0,
+	"spin": -12.0, "pounce": -13.0, "impact": -10.0, "dash": -12.0,
+	"chest": -11.0, "rung": -21.0, "furniture": -14.0, "creak": -22.0,
+	"accepted": -14.0, "objective": -17.0, "complete": -13.0, "heart": -12.0,
+	"curl": -16.0, "purr": -19.0, "yawn": -16.0, "save": -13.0,
 	"hurt": -14.0, "vase": -8.0, "meow": -14.0,
 }
+const VOICES := ["hurt", "meow", "snore", "grunt", "grumble", "bark", "alarm",
+	"babble", "squeak", "warning", "defeat", "purr", "yawn"]
 const HOUSE := preload("res://resources/tilesets/house_tileset.tres")
 
 var theme := ""
@@ -29,6 +39,16 @@ var _loops := {}
 var _effects := {}
 # Accelerated headless tests have no audio device to drain playing streams.
 var _silent := AudioServer.get_driver_name() == "Dummy"
+var _dog: Npc
+var _rat: BestiaryEnemy
+var _snore_in := 0.0
+var _scurry_in := 0.0
+var _creak_in := 0.0
+var _reply := ""
+var _voice_in := 0.0
+var _purring := false
+var _notice := ""
+var _notice_in := 0.0
 var _random := RandomNumberGenerator.new()
 
 
@@ -44,6 +64,7 @@ func setup(cat: Player) -> void:
 	for key: String in THEMES:
 		var loop := AudioStreamPlayer.new()
 		loop.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		loop.bus = "Ambience" if key == "room" else "Music"
 		loop.stream = THEMES[key]
 		loop.volume_linear = 0.0
 		add_child(loop)
@@ -51,6 +72,9 @@ func setup(cat: Player) -> void:
 	for key: String in LEVELS:
 		var effect := AudioStreamPlayer.new()
 		effect.stream = load("res://assets/audio/sfx/%s.wav" % key)
+		effect.bus = "Voices" if key in VOICES else "Effects"
+		if key == "purr":
+			effect.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		effect.volume_db = LEVELS[key]
 		effect.max_polyphony = 2
 		add_child(effect)
@@ -61,9 +85,27 @@ func setup(cat: Player) -> void:
 	cat.stats.damaged.connect(play.bind("hurt"))
 	cat.scratch_started.connect(func(_dir: int) -> void: play("scratch"))
 	cat.scratch_hitbox.hit_landed.connect(_hit)
+	cat.state_entered.connect(_action)
+	cat.woke.connect(play.bind("yawn"))
+	cat.stats.heart_added.connect(play.bind("heart"))
+	Quests.item_gained.connect(_pickup)
+	Quests.started.connect(func(_id: String) -> void: _notify("accepted"))
+	Quests.progressed.connect(func(_id: String, _goal: Dictionary) -> void: _notify("objective"))
+	Quests.completed.connect(func(_id: String, _gains: Array) -> void: _notify("complete"))
 
 
 func enter(room: Room) -> void:
+	_reply = ""
+	_dog = null
+	_rat = null
+	_snore_in = 0.5
+	_scurry_in = 0.0
+	_creak_in = 2.0
+	for key in ["alarm", "snore", "scurry", "warning", "grumble", "babble"]:
+		_effects[key].stop()
+	for npc: Npc in room.find_children("*", "Npc", true, false):
+		if npc.npc_id == "biscuit":
+			_dog = npc
 	_structure = room.get_node_or_null("Structure")
 	var in_house := _structure != null and _structure.tile_set == HOUSE
 	theme = "normal" if in_house else ""
@@ -71,18 +113,105 @@ func enter(room: Room) -> void:
 		for enemy: Enemy in room.find_children("*", "Enemy", true, false):
 			if enemy is BestiaryEnemy and enemy.foe_id == "crumbs":
 				theme = "tense"
+				_rat = enemy
 				enemy.defeated.connect(_calm)
+				if _rat.ai is RatAI:
+					(_rat.ai as RatAI).rushing.connect(play.bind("warning"))
 	for object: Breakable in room.find_children("*", "Breakable", true, false):
 		object.smashed.connect(_smash)
 
 
 func _calm() -> void:
+	_rat = null
+	_effects.warning.stop()
+	play("defeat")
 	if theme == "tense":
 		theme = "normal"
 
 
 func thrown_out() -> void:
 	theme = "energetic"
+	play("alarm")
+
+
+func _action(state: Player.State) -> void:
+	match state:
+		Player.State.SPIN: play("spin")
+		Player.State.DASH_ATTACK: play("dash")
+		Player.State.POUNCE: play("pounce")
+		Player.State.POUNCE_LAND: play("impact")
+
+
+func _pickup(id: String) -> void:
+	match id:
+		"toy_ball": play("ball")
+		"toy_feather": play("feather")
+		"squashy_bear", "squashy_penguin", "squashy_duck": play("plush")
+		_: play("pickup")
+
+
+# Item and quest signals can arrive in the same frame. Leave space after
+# the pickup, and let completion replace an individual progress tick.
+func _notify(key: String) -> void:
+	if _notice == "complete" or (_notice == "accepted" and key == "objective"):
+		return
+	_notice = key
+	_notice_in = 0.65 if key == "complete" else 0.32
+
+
+func conversation(id: String) -> void:
+	play("meow")
+	_voice_in = 0.7
+	_reply = ""
+	if id == "biscuit":
+		_effects.snore.stop()
+		_snore_in = 4.0
+		_reply = "grunt"
+	elif id == "maggie":
+		_reply = "babble"
+
+
+func speaking(id: String, mood: String) -> void:
+	if _voice_in > 0.0:
+		return
+	if id == "biscuit":
+		play("bark" if mood == "happy" else "grumble")
+	elif id == "maggie":
+		play("babble")
+	_voice_in = 2.2
+
+
+func _physics_process(delta: float) -> void:
+	# Dialogue and quest banners freeze the world, but their cues continue.
+	_voice_in -= delta
+	if _reply != "" and _voice_in <= 0.0:
+		play(_reply)
+		_reply = ""
+		_voice_in = 1.5
+	if _notice != "":
+		_notice_in -= delta
+		if _notice_in <= 0.0:
+			play(_notice)
+			_notice = ""
+	if _cat.is_asleep() != _purring:
+		_purring = _cat.is_asleep()
+		if _purring:
+			play("purr")
+		else:
+			_effects.purr.stop()
+	if get_tree().paused:
+		return
+	_creak_in -= delta
+	_snore_in -= delta
+	_scurry_in -= delta
+	if is_instance_valid(_dog) and _dog.visible and not _dog.talking and _snore_in <= 0.0:
+		if _dog.global_position.distance_to(_cat.global_position) < 270:
+			play("snore")
+			_snore_in = _random.randf_range(7.0, 11.0)
+	if is_instance_valid(_rat) and _scurry_in <= 0.0 and absf(_rat.velocity.x) > 15.0:
+		if _rat.global_position.distance_to(_cat.global_position) < 275:
+			play("scurry")
+			_scurry_in = 1.5
 
 
 func _process(delta: float) -> void:
@@ -115,11 +244,15 @@ func play(key: String) -> void:
 func _hit(target: Node) -> void:
 	if target is Hurtbox and target.get_parent() is Enemy:
 		play("hit")
+		if target.get_parent() == _rat:
+			play("squeak")
 
 
 func _smash(art: String) -> void:
 	if art in ["vase_blue", "vase_green", "urn", "teapot"]:
 		play("vase")
+	elif art == "crates":
+		play("chest")
 
 
 func surface() -> String:
@@ -137,14 +270,29 @@ func surface() -> String:
 
 func _step() -> void:
 	var gait := _sprite.animation
+	if gait == &"ladder_climb":
+		var half := _sprite.sprite_frames.get_frame_count(gait) >> 1
+		if absf(_cat.velocity.y) > 1 and _sprite.frame in [1, half + 1]:
+			play("rung")
+		return
 	if theme.is_empty() or gait not in [&"walk", &"run"] or not _cat.is_on_floor():
 		return
 	if absf(_cat.velocity.x) < 10.0 or _cat.is_pushing_wall():
 		return
 	if _sprite.frame in [1, 1 + (_sprite.sprite_frames.get_frame_count(gait) >> 1)]:
-		play(String(gait) + "_" + surface())
+		var material := surface()
+		play(String(gait) + "_" + material)
+		if material == "wood" and _creak_in <= 0.0 and _random.randf() < 0.12:
+			play("creak")
+			_creak_in = 6.0
 
 
 func _land() -> void:
-	if not theme.is_empty():
-		play("land_" + surface())
+	if theme.is_empty() or _cat.state == Player.State.POUNCE:
+		return
+	for i in _cat.get_slide_collision_count():
+		var contact := _cat.get_slide_collision(i)
+		if contact.get_normal().y < -0.7 and contact.get_collider() is PropTop:
+			play("furniture")
+			return
+	play("land_" + surface())

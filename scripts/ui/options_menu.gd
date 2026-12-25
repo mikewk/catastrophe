@@ -5,12 +5,13 @@ const FONT := preload("res://assets/fonts/PressStart2P.ttf")
 const GOLD := Color("ffda67")
 const PALE := Color("e5edf9")
 const MUTED := Color("a5b5d4")
-const SECTIONS := ["Appearance", "Controls"]
+const SECTIONS := ["Appearance", "Controls", "Audio"]
 const NAMES := ["Sam", "Rosie"]
 const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"wall_slide", &"ladder_climb", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt", &"curl", &"sleep"]
 const BACK := Rect2(250, 303, 140, 38)
 var editor := preload("res://scripts/ui/binding_editor.gd").new()
-var _leave_section := false
+var _destination := -1
+var _channel := 0
 var section := 0
 var _menu: MenuList
 var _time := 0.0
@@ -76,27 +77,27 @@ func _process(delta: float) -> void:
 
 
 func _step(by: int) -> void:
-	if section == 1:
-		_leave(true)
-		return
-	section = wrapi(section + by, 0, SECTIONS.size())
-	editor.begin()
-	queue_redraw()
+	_destination = wrapi(section + by, 0, SECTIONS.size())
+	_leave(true)
 
 
 func _leave(tab: bool) -> void:
-	_leave_section = tab
-	if section == 0 or editor.request_leave():
+	if not tab:
+		_destination = -1
+	if section != 1 or editor.request_leave():
 		_finish()
 	queue_redraw()
 
 
 func _finish() -> void:
-	if _leave_section:
-		section = 0
-	else:
+	if _destination < 0:
 		close()
-	_leave_section = false
+	else:
+		section = _destination
+		if section == 1:
+			editor.begin()
+		_channel = 0
+	_destination = -1
 	queue_redraw()
 
 
@@ -142,23 +143,25 @@ func _input(event: InputEvent) -> void:
 	elif Bindings.pressed(event,"nav_back") or (event is InputEventAction and event.is_action_pressed("pause")):
 		if section == 1 and editor.confirm:
 			editor.confirm = false
-			_leave_section = false
+			_destination = -1
 		else:
 			_leave(false)
 		return
 	elif Bindings.pressed(event,"nav_prev") or Bindings.pressed(event,"nav_next"):
-		if section == 0 or not editor.confirm:
+		if section != 1 or not editor.confirm:
 			_step(1 if Bindings.pressed(event,"nav_next") else -1)
 		return
 	elif Bindings.pressed(event,"nav_ok"):
-		if section == 0:
+		if section == 2:
+			AudioMix.toggle(AudioMix.CHANNELS[_channel])
+		elif section == 0:
 			_move(1 if _eyes_row or GameState.coat == 0 else -1)
 		else:
 			var confirming := editor.confirm
 			if editor.choose():
 				_finish()
 			elif confirming and not editor.confirm:
-				_leave_section = false
+				_destination = -1
 		return
 	else:
 		dx = int(Bindings.pressed(event,"nav_right")) - int(Bindings.pressed(event,"nav_left"))
@@ -166,6 +169,11 @@ func _input(event: InputEvent) -> void:
 	if dx or dy:
 		if section == 1:
 			editor.move(dx, dy)
+		elif section == 2:
+			_channel = wrapi(_channel + dy, 0, AudioMix.CHANNELS.size())
+			if dx:
+				var key: String = AudioMix.CHANNELS[_channel]
+				AudioMix.set_level(key, AudioMix.levels[key] + dx * 5)
 		elif dy:
 			_eyes_row = dy > 0
 		else:
@@ -189,12 +197,23 @@ func _gui_input(event: InputEvent) -> void:
 			if editor.click(at):
 				_finish()
 			elif confirming and not editor.confirm:
-				_leave_section = false
-		elif section == 0 and BACK.has_point(at):
+				_destination = -1
+		elif section != 1 and BACK.has_point(at):
 			close()
 		elif at.y >= 45 and at.y < 88:
-			if at.x >= 92 and at.x <= 548 and section != int(at.x >= 320) and editor.remaining <= 0:
-				_step(1)
+			if at.x >= 92 and at.x < 548 and editor.remaining <= 0:
+				var tab := int((at.x - 92) / 152)
+				if section != tab:
+					_step(tab - section)
+		elif section == 2:
+			for i in AudioMix.CHANNELS.size():
+				if Rect2(92, 91 + i * 37, 456, 37).has_point(at):
+					_channel = i
+					var key: String = AudioMix.CHANNELS[i]
+					if at.x < 214:
+						AudioMix.toggle(key)
+					else:
+						AudioMix.set_level(key, roundi((at.x - 228) / 12.0) * 5)
 		elif section == 0:
 			for j in GameState.EYES.size():
 				if _swatch(j).has_point(at):
@@ -222,11 +241,11 @@ func _draw() -> void:
 	draw_set_transform(_offset())
 	_text("OPTIONS", 320, 34, PALE, 16)
 	for i in SECTIONS.size():
-		var tab := Rect2(92 + 228 * i, 49, 228, 34)
+		var tab := Rect2(92 + 152 * i, 49, 152, 34)
 		draw_rect(tab, Color("303d5b") if section == i else Color("1d263f"))
-		_text(SECTIONS[i], 206 + 228 * i, 71, GOLD if section == i else MUTED)
+		_text(SECTIONS[i], 168 + 152 * i, 71, GOLD if section == i else MUTED)
 		if section == i:
-			draw_rect(Rect2(tab.position.x, 81, 228, 2), GOLD)
+			draw_rect(Rect2(tab.position.x, 81, 152, 2), GOLD)
 	_text(ControlHints.binding("nav_prev", true), 55, 71, MUTED)
 	_text(ControlHints.binding("nav_next", true), 585, 71, MUTED)
 	for i in _cats.size():
@@ -249,8 +268,30 @@ func _draw() -> void:
 		_text(ControlHints.pick("%s / %s: row    %s / %s: change" % [ControlHints.binding("nav_up",true),ControlHints.binding("nav_down",true),ControlHints.binding("nav_left",true),ControlHints.binding("nav_right",true)], ControlHints.stick(true) + ": choose row and change", "Tap a cat or eye color"), 320, 296, MUTED)
 		draw_rect(BACK, Color("303d5b"))
 		_text((ControlHints.binding("nav_back", true) + "  Back").strip_edges(), 320, 328, GOLD)
+	elif section == 2:
+		_draw_audio()
 	else:
 		editor.draw(self)
+
+
+func _draw_audio() -> void:
+	for i in AudioMix.CHANNELS.size():
+		var key: String = AudioMix.CHANNELS[i]
+		var value: int = AudioMix.levels[key]
+		var y := 109 + i * 37
+		var ink := GOLD if i == _channel else PALE
+		draw_rect(Rect2(92, y - 16, 456, 33), Color("344361") if i == _channel else Color("1d263f"))
+		_text(key, 153, y + 4, ink)
+		draw_rect(Rect2(228, y - 4, 240, 8), Color("111629"))
+		var fill := roundi(value * 2.4)
+		draw_rect(Rect2(228, y - 4, fill, 8), ink)
+		draw_rect(Rect2(224 + fill, y - 9, 8, 18), ink)
+		_text("%d%%" % value if value else "Mute", 510, y + 4, ink)
+	var mute := ControlHints.binding("nav_ok", true)
+	_text(ControlHints.pick("Up/Down: row   Left/Right: level   " + mute + ": mute",
+			"Stick: row and level   " + mute + ": mute", "Tap a bar to adjust or a label to mute"), 320, 294, MUTED)
+	draw_rect(BACK, Color("303d5b"))
+	_text((ControlHints.binding("nav_back", true) + "  Back").strip_edges(), 320, 328, GOLD)
 
 
 func _swatch(i: int) -> Rect2:

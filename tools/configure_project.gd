@@ -28,6 +28,7 @@ func _set_general() -> void:
 	ProjectSettings.set_setting("autoload/Bindings", "*res://scripts/autoload/bindings.gd")
 	ProjectSettings.set_setting("autoload/Saves", "*res://scripts/autoload/saves.gd")
 	ProjectSettings.set_setting("autoload/Quests", "*res://scripts/autoload/quests.gd")
+	ProjectSettings.set_setting("autoload/AudioMix", "*res://scripts/autoload/audio_mix.gd")
 
 
 func _set_display() -> void:

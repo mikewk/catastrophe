@@ -19,6 +19,7 @@ signal slammed
 ## Any jump: off the ground, in the air, or off a wall.
 signal jumped
 signal landed
+signal state_entered(next: State)
 
 enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD, REST }
 enum ScratchDir { SIDE, UP, DOWN }
@@ -878,6 +879,7 @@ func _change_state(new_state: State) -> void:
 		State.DASH_ATTACK:
 			dash_attack_hitbox.deactivate()
 	state = new_state
+	state_entered.emit(new_state)
 
 
 func _enter_wall_state(wall_state: State) -> void:

@@ -37,6 +37,7 @@ var _toggles: Label
 func _ready() -> void:
 	map_screen = MapScreen.new()
 	map_screen.name = "Map"
+	map_screen.z_index = 1  # Keep paused options above frozen lessons and captions.
 	add_child(map_screen)
 	bed_menu = BedMenu.new()
 	bed_menu.name = "BedMenu"
