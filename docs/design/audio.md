@@ -34,8 +34,8 @@ outside the window.
 2. In the hall approach Biscuit and wait for a snore. Talk to him. The cat
    meows, then Biscuit grunts and occasionally grumbles or barks. Pause or
    talk to hear the music and ambience duck.
-3. Drop from the kitchen worktop to the quarry floor. Compare the quiet stone
-   landing and steps with the boards in the hall. Listen for a soft paw
+3. Drop from the kitchen worktop to the quarry floor. Compare the stone steps
+   with the boards in the hall. Both should have the same padded landing. Listen for a soft paw
    push-off on repeated jumps. Only conversation should trigger the meow.
    Find Crumbs and check tense music, scurrying, the dash warning,
    a landed scratch, damage and defeat. Exploration music returns on defeat.
@@ -55,18 +55,20 @@ outside the window.
 - The three instrumental arrangements are independent Ogg Vorbis loops in
   `assets/audio/music/house_*.ogg`. The indoor bed is `assets/audio/sfx/house_room.ogg`.
   Keep Loop enabled on import. The cues crossfade without beat synchronization.
-- The 45 WAV effects in `assets/audio/sfx/` use the keys in
+- The 42 active WAV effects in `assets/audio/sfx/` use the keys in
   `scripts/main/game_audio.gd`. Replace a file in place and reimport it.
   Keep the purr on forward loop. Tune gain in LEVELS. Most cues vary
-  continuously by up to 5% in pitch. The jump uses fixed pitches instead.
+  continuously by up to 5% in pitch. Takeoff and landing use fixed pitches instead.
 - Walk and run use two frame contacts per gait cycle. The structure atlas
   determines the surface at the cat's feet. Carpet and upholstered furniture
   use soft steps. Quarry tiles in the kitchen and conservatory use stone
-  steps and landings. Remaining House floors use wood with occasional creaks.
-  Furniture retains a separate landing sound. Each jump, including
-  a double jump, independently picks the softened B2 push-off at its original
-  pitch (80%), one semitone down (10%) or one semitone up (10%). All three
-  share the single 385 ms jump.wav. Separate players let their tails overlap.
+  steps. Remaining House floors use wood with occasional creaks.
+- Jump Studio playtest uses J1 Soft pad (jump.wav) and L1 Padded (land.wav)
+  at equal gain. Each takeoff, double jump and ordinary landing rolls its
+  own pitch (80% main, 10% down one semitone, 10% up one semitone).
+  L1 applies across surfaces and zones. The old land_wood, land_carpet,
+  land_stone and furniture clips are retained for comparison. Pounce
+  keeps its dedicated impact.
   Other zones keep shared action cues, with material sounds and scores pending.
 - The intended score for each future zone has normal, tense and energetic
   arrangements. Select these for exploration, authored danger and boss/story

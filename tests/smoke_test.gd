@@ -68,12 +68,13 @@ func _run() -> void:
 		if effect.stream == null or effect.playback_type != AudioServer.PLAYBACK_TYPE_STREAM or effect.bus != expected:
 			unmixable.append(key)
 	_check(unmixable.is_empty(), "all voices and effects use the stream mixer on their assigned bus %s" % str(unmixable))
-	var jump_pitches := []
-	for roll in 10:
-		var jump_voice: AudioStreamPlayer = game.sound._jump_player(roll)
-		if jump_voice.stream == game.sound._effects["jump"].stream and jump_voice.bus == "Effects" and jump_voice.playback_type == AudioServer.PLAYBACK_TYPE_STREAM:
-			jump_pitches.append(roundi(12.0 * log(jump_voice.pitch_scale) / log(2.0)))
-	_check(jump_pitches.count(0) == 8 and jump_pitches.count(-1) == 1 and jump_pitches.count(1) == 1, "jump uses eight normal, one lower and one higher pitch on Effects")
+	for cue in ["jump", "land"]:
+		var pitches := []
+		for roll in 10:
+			var voice: AudioStreamPlayer = game.sound._pitch_player(cue, roll)
+			if voice.stream == game.sound._effects[cue].stream and voice.bus == "Effects" and voice.playback_type == AudioServer.PLAYBACK_TYPE_STREAM:
+				pitches.append(roundi(12.0 * log(voice.pitch_scale) / log(2.0)))
+		_check(pitches.count(0) == 8 and pitches.count(-1) == 1 and pitches.count(1) == 1, "%s uses eight normal, one lower and one higher pitch on Effects" % cue)
 	var specials := {}
 	var record_special := func(key: String) -> void: specials[key] = true
 	game.sound.cue_played.connect(record_special)
@@ -4320,6 +4321,7 @@ func _intro_checks() -> void:
 	_check(said.size() > 0 and said[0].contains("kitchen"), "he says where it is")
 	# Crumbs, down in the kitchen.
 	await _walk_to(33.0)
+	cues.erase("land")
 	var kitchen := await _until_room("house_kitchen", 120)
 	await _until(player.is_on_floor, 120)
 	_check(kitchen, "the stairs go down to the kitchen")
@@ -4333,7 +4335,7 @@ func _intro_checks() -> void:
 			await _frames(16)
 			await _until(player.is_on_floor, 120)
 	_check(player.global_position.y > 17.0 * TILE and hud.lesson.current().begins_with("J: scratch\nIn the air"), "down to the floor, with a word on scratching (%s)" % str([hud.lesson.current(), player.global_position / TILE]))
-	_check(game.sound.surface() == "stone" and cues.has("land_stone"), "the kitchen quarry floor gets a stone landing")
+	_check(game.sound.surface() == "stone" and cues.has("land"), "the kitchen quarry floor gets the padded landing")
 	var beaten := false
 	for i in 1500:
 		var rat: Array = game.current_room.find_children("*", "Enemy", true, false).filter(func(e: Enemy) -> bool: return e.foe_id == "crumbs" and not e.is_queued_for_deletion())
@@ -4556,7 +4558,7 @@ func _intro_checks() -> void:
 	var scene := _thrown_out()
 	_check(scene != null and get_tree().paused, "and then the cat's caught")
 	_check(game.sound.theme == "energetic", "the chase cue takes over while the tree is paused")
-	for cue in ["jump", "run_carpet", "land_wood", "scratch", "meow", "vase", "ball", "feather", "pickup", "chest", "pounce", "impact", "grunt", "defeat", "accepted", "complete", "alarm"]:
+	for cue in ["jump", "run_carpet", "land", "scratch", "meow", "vase", "ball", "feather", "pickup", "chest", "pounce", "impact", "grunt", "defeat", "accepted", "complete", "alarm"]:
 		_check(cues.has(cue), "intro plays " + cue)
 	game.sound.cue_played.disconnect(record)
 	await _tap_action(&"pause")
