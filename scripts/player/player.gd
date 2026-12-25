@@ -18,7 +18,7 @@ signal woke
 signal slammed
 ## Any jump: off the ground, in the air, or off a wall.
 signal jumped
-signal landed
+signal landed(drop: float)
 signal state_entered(next: State)
 
 enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD, REST }
@@ -137,6 +137,7 @@ var _double_jump_velocity := 0.0
 var _wall_jump_velocity := 0.0
 
 var _coyote_timer := 0.0
+var _drop_from_peak := 0.0
 var _jump_buffer_timer := 0.0
 var _air_jumps_used := 0
 var _input_lock_timer := 0.0
@@ -232,6 +233,7 @@ func place_at(spawn: Vector2) -> void:
 	if state == State.REST:
 		_change_state(State.NORMAL)  # taken out of bed
 	global_position = spawn
+	_drop_from_peak = 0.0
 	spawn_position = spawn
 	_last_safe_position = spawn
 	velocity = Vector2.ZERO
@@ -244,6 +246,7 @@ func place_at(spawn: Vector2) -> void:
 ## floor onto the ledge beside it).
 func enter_at(pos: Vector2, vel: Vector2, hold := 0.0) -> void:
 	global_position = pos
+	_drop_from_peak = 0.0
 	velocity = vel
 	_last_safe_position = pos
 	_input_lock_timer = maxf(_input_lock_timer, hold)
@@ -531,10 +534,15 @@ func _physics_process(delta: float) -> void:
 		State.REST:
 			_state_rest()
 
-	var falling := not is_on_floor() and velocity.y > 100.0
+	# Accumulate actual vertical travel. Rising past the peak starts a new one.
+	var start_y := global_position.y
+	var airborne := not is_on_floor()
+	if not airborne or state in [State.LADDER, State.HELD, State.REST, State.DEAD]:
+		_drop_from_peak = 0.0
 	move_and_slide()
-	if falling and is_on_floor():
-		landed.emit()
+	_drop_from_peak = maxf(0.0, _drop_from_peak + (global_position.y - start_y))
+	if airborne and is_on_floor() and _drop_from_peak > 0.0:
+		landed.emit(_drop_from_peak)
 	_find_slope()
 	_hazard_while_unhurtable()
 	_track_safe_ground(delta)
@@ -852,6 +860,7 @@ func _state_hurt(delta: float) -> void:
 		if _state_timer <= 0.0:
 			_hazard_pending = false
 			global_position = _last_safe_position
+			_drop_from_peak = 0.0
 			camera.snap()
 			_change_state(State.NORMAL)
 		return
@@ -1474,6 +1483,7 @@ func rest_at(spot: Vector2, asleep := false) -> void:
 		_pins.clear()
 		_bed_time = BED_STEP_TIME + CURL_TIME
 		global_position = spot
+		_drop_from_peak = 0.0
 		camera.snap()
 
 
@@ -1534,6 +1544,7 @@ func _respawn() -> void:
 	_riders.clear()
 	_pins.clear()
 	global_position = spawn_position
+	_drop_from_peak = 0.0
 	_last_safe_position = spawn_position
 	velocity = Vector2.ZERO
 	_invulnerable_timer = invulnerable_time

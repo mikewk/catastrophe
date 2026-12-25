@@ -95,7 +95,14 @@ func _run() -> void:
 	# Single jump height, and no double jump before the ability.
 	_teleport(5, 41)
 	await _frames(10)
+	var drops: Array[float] = []
+	var record_drop := func(distance: float) -> void: drops.append(distance)
+	player.landed.connect(record_drop)
+	var half_screen := player.get_viewport_rect().size.y * 0.5 / player.camera.zoom.y
+	_check(game.sound._landing_gain(1.0) < 0.01 and is_equal_approx(game.sound._landing_gain(half_screen / 2), 0.5), "near-apex landings are quiet and quarter-screen drops give half gain")
+	_check(game.sound._landing_gain(half_screen) == 1.0 and game.sound._landing_gain(half_screen * 2) == 1.0, "landing gain caps at half a screen")
 	var peak := await _jump_peak(false)
+	_check(not drops.is_empty() and absf(drops.back() - peak) < 1.0, "landing measures the single jump from its apex")
 	_check(peak > 60 and peak < 85, "single jump reaches about 72 px (got %.0f)" % peak)
 	_teleport(5, 41)
 	await _frames(10)
@@ -105,7 +112,10 @@ func _run() -> void:
 	GameState.unlock_ability(GameState.DOUBLE_JUMP)
 	_teleport(5, 41)
 	await _frames(10)
+	drops.clear()
 	var peak_dj := await _jump_peak(true)
+	player.landed.disconnect(record_drop)
+	_check(not drops.is_empty() and absf(drops.back() - peak_dj) < 1.0, "landing measures the higher double-jump apex")
 	_check(peak_dj > 115, "Double Jump reaches the 112 px ledge height (got %.0f)" % peak_dj)
 
 	# Stamina: double jumps cost 5, and it only comes back on the ground.

@@ -251,10 +251,11 @@ func _pitch_player(key: String, roll: int) -> AudioStreamPlayer:
 	return _pitched[key][0 if roll < 8 else roll - 7]
 
 
-func play(key: String) -> void:
+func play(key: String, gain := 1.0) -> void:
 	var effect: AudioStreamPlayer = _effects[key]
 	if key in _pitched:
 		effect = _pitch_player(key, _random.randi_range(0, 9))
+		effect.volume_db = LEVELS[key] + linear_to_db(gain)
 	else:
 		effect.pitch_scale = _random.randf_range(0.95, 1.05)
 	if not _silent:
@@ -308,6 +309,11 @@ func _step() -> void:
 			_creak_in = 6.0
 
 
-func _land() -> void:
+func _landing_gain(drop: float) -> float:
+	var half_screen := _cat.get_viewport_rect().size.y * 0.5 / _cat.camera.zoom.y
+	return clampf(drop / half_screen, 0.0, 1.0)
+
+
+func _land(drop: float) -> void:
 	if _cat.state != Player.State.POUNCE:
-		play("land")
+		play("land", _landing_gain(drop))

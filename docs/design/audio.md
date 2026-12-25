@@ -64,9 +64,12 @@ outside the window.
   use soft steps. Quarry tiles in the kitchen and conservatory use stone
   steps. Remaining House floors use wood with occasional creaks.
 - Jump Studio playtest uses J1 Soft pad (jump.wav) and L1 Padded (land.wav)
-  at equal gain. Each takeoff, double jump and ordinary landing rolls its
+  at equal peak gain. Each takeoff, double jump and ordinary landing rolls its
   own pitch (80% main, 10% down one semitone, 10% up one semitone).
-  L1 applies across surfaces and zones. The old land_wood, land_carpet,
+  L1 scales linearly in amplitude with the distance below the highest point
+  reached in the air. A quarter-screen descent gives half gain. Half a screen
+  (180 px at default zoom) or more gives the full -11 dB across all surfaces.
+  The old land_wood, land_carpet,
   land_stone and furniture clips are retained for comparison. Pounce
   keeps its dedicated impact.
   Other zones keep shared action cues, with material sounds and scores pending.
