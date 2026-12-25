@@ -67,7 +67,7 @@ outside the window.
   at equal peak gain. Each takeoff, double jump and ordinary landing rolls its
   own pitch (80% main, 10% down one semitone, 10% up one semitone).
   L1 scales linearly in amplitude with the distance below the highest point
-  reached in the air. A quarter-screen descent gives half gain. Half a screen
+  reached in the air. Gain starts at 20% and reaches 60% at a quarter screen. Half a screen
   (180 px at default zoom) or more gives the full -11 dB across all surfaces.
   The old land_wood, land_carpet,
   land_stone and furniture clips are retained for comparison. Pounce

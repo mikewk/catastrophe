@@ -311,7 +311,7 @@ func _step() -> void:
 
 func _landing_gain(drop: float) -> float:
 	var half_screen := _cat.get_viewport_rect().size.y * 0.5 / _cat.camera.zoom.y
-	return clampf(drop / half_screen, 0.0, 1.0)
+	return lerpf(0.2, 1.0, clampf(drop / half_screen, 0.0, 1.0))
 
 
 func _land(drop: float) -> void:

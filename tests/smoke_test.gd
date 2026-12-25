@@ -99,7 +99,7 @@ func _run() -> void:
 	var record_drop := func(distance: float) -> void: drops.append(distance)
 	player.landed.connect(record_drop)
 	var half_screen := player.get_viewport_rect().size.y * 0.5 / player.camera.zoom.y
-	_check(game.sound._landing_gain(1.0) < 0.01 and is_equal_approx(game.sound._landing_gain(half_screen / 2), 0.5), "near-apex landings are quiet and quarter-screen drops give half gain")
+	_check(is_equal_approx(game.sound._landing_gain(0.0), 0.2) and is_equal_approx(game.sound._landing_gain(half_screen / 2), 0.6), "landing gain starts at 20% and reaches 60% at a quarter screen")
 	_check(game.sound._landing_gain(half_screen) == 1.0 and game.sound._landing_gain(half_screen * 2) == 1.0, "landing gain caps at half a screen")
 	var peak := await _jump_peak(false)
 	_check(not drops.is_empty() and absf(drops.back() - peak) < 1.0, "landing measures the single jump from its apex")
