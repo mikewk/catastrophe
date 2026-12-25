@@ -211,11 +211,25 @@ it.
 
 ## Art
 
-`tools/art/npc_art.py` draws the lot. A head sheet is 4 columns (still,
+`tools/art/npc_art.py` draws the active NPC art. A head sheet is 4 columns (still,
 blinking, two talking) by 3 rows (the moods), 24x24, shown at 2x. A character's
 `sprite` says its cell, scale, and `[frames, frames a second]` for `idle`, `talk`
 and `react`. Nobody walks yet. The cat's own heads come from each coat's IDLE
 sheet and keep the eye keys.
+
+### Izzy (approved art, not yet in game)
+
+[Izzy’s sheets](../../assets/npcs/izzy/) are stored under `.gdignore` for later use.
+Keep the originals there. They are independent of `tools/art/npc_art.py`.
+
+- `izzy_standing.png` and `izzy_bed.png` each contain one left-facing idle row.
+  Read 40 cells of 68×40 from left to right at 10 fps, looping at native scale.
+  Anchor at the bottom centre. Neither sheet has world talk or react rows.
+- `izzy_head.png` uses the standard 24×24 dialogue layout above. Both idles use
+  the same face as this portrait.
+
+When integrating Izzy, copy the portrait to the active NPC folder and prepare
+the world sheet for the chosen pose and required animation rows.
 
 ## Debug controls
 
