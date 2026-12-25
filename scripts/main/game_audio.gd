@@ -73,8 +73,8 @@ func setup(cat: Player) -> void:
 		var effect := AudioStreamPlayer.new()
 		effect.stream = load("res://assets/audio/sfx/%s.wav" % key)
 		effect.bus = "Voices" if key in VOICES else "Effects"
-		if key == "purr":
-			effect.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+		# Web samples can go silent on custom buses. Mix every cue like the score.
+		effect.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		effect.volume_db = LEVELS[key]
 		effect.max_polyphony = 2
 		add_child(effect)

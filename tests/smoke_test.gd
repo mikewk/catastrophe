@@ -61,6 +61,13 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var unmixable := []
+	for key: String in GameAudio.LEVELS:
+		var effect: AudioStreamPlayer = game.sound._effects[key]
+		var expected := "Voices" if key in GameAudio.VOICES else "Effects"
+		if effect.stream == null or effect.playback_type != AudioServer.PLAYBACK_TYPE_STREAM or effect.bus != expected:
+			unmixable.append(key)
+	_check(unmixable.is_empty(), "all voices and effects use the stream mixer on their assigned bus %s" % str(unmixable))
 	var specials := {}
 	var record_special := func(key: String) -> void: specials[key] = true
 	game.sound.cue_played.connect(record_special)

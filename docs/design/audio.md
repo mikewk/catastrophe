@@ -12,6 +12,20 @@ same settings in `user://audio.cfg`, separate from game saves. Adjust in 5%
 steps or tap the bar. OK or a tap on the label toggles mute and restores the
 last nonzero level. Automated tests use `user://test_audio.cfg`.
 
+## Web playback
+
+Use AudioServer.PLAYBACK_TYPE_STREAM for all players, including short WAV
+effects. The browser's default sample path went silent for one-shots on
+the custom buses in v0.1.54. Checking the master output with music running
+can hide this regression. The headless suite checks routing and cue events.
+
+For a local web check, mute Music and Ambience in Options, leave Master,
+Effects and Voices on, and enter the parlour. After the opening conversation,
+check scratch, jump and running separately. Then mute Effects and approach
+Biscuit in the hall to check Voices alone. Restore the levels afterwards.
+The Ambience channel alone should have a quiet clock with occasional birds
+outside the window.
+
 ## Playtest route
 
 1. Start Bored. Compare carpet, bare boards and upholstered landings. Listen
