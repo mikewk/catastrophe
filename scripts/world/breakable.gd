@@ -12,6 +12,8 @@ extends Node2D
 ## Placed by a room's decor file: `breakable <id> x y [dx dy]`. Its origin is
 ## its picture's bottom middle.
 
+signal smashed(art: String)
+
 const ART := "res://assets/breakables/%s.png"
 const GRAVITY := 900.0
 const WOBBLE := 0.45
@@ -154,6 +156,7 @@ func smash() -> void:
 	if is_broken:
 		return
 	is_broken = true
+	smashed.emit(_info.art)
 	var shards := BreakableShards.new()
 	shards.position = position + _sprite.position
 	shards.burst(_sprite.texture)

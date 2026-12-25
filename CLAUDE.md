@@ -99,5 +99,6 @@
 | The story's opening: the house, Biscuit's quest, the lessons, the throwing out | `docs/design/introduction.md` |
 | NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
 | Arena, the local two-player duel (built on Astra) | `docs/design/arena.md` |
+| Music, ambience and sound effects (built on Astra) | `docs/design/audio.md` |
 | Achievements (ideas only) | `docs/design/achievements.md` |
 | Small things to check | `TODO.md` |

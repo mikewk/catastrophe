@@ -52,6 +52,7 @@ var _rt_down := false
 ## The spawn point the cat comes back to after dying ("Portal<id>" for the
 ## portal it came in through, or Default); empty for none.
 var spawn_point := &""
+@onready var sound := GameAudio.new()
 var current_room: Room
 ## The current room's id in the world ("" for a room that isn't in it).
 var current_room_id := ""
@@ -73,6 +74,8 @@ const ARENA := "res://scenes/rooms/test_arena.tscn"
 
 
 func _ready() -> void:
+	add_child(sound)
+	sound.setup(player)
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 90
 	add_child(fade_layer)
@@ -140,6 +143,7 @@ func _swap_room(room_scene: PackedScene) -> void:
 		current_room_id = ""
 	_leave_out_beaten()
 	rooms.add_child(current_room)
+	sound.enter(current_room)
 	player.set_camera_limits(current_room.get_bounds())
 	for bed in current_room.find_children("*", "CatBed", true, false):
 		(bed as CatBed).rest_wanted.connect(rest)
@@ -180,6 +184,7 @@ func talk(npc: Npc) -> void:
 	if what.is_empty():
 		npc.pop("...")
 		return
+	sound.play("meow")
 	hud.dialogue.open(npc, player, what)
 
 
@@ -236,6 +241,7 @@ func _is_time_to_go() -> bool:
 
 
 func _throw_out() -> void:
+	sound.thrown_out()
 	crossing = true
 	get_tree().paused = true
 	hud.notes.clear()
