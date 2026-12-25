@@ -4065,6 +4065,9 @@ func _until(what: Callable, frames: int) -> bool:
 ## The introduction, played from the start as a player would, by the buttons
 ## alone: Biscuit's three vases, the lessons on the way, and out.
 func _intro_checks() -> void:
+	var cues := {}
+	var record := func(key: String) -> void: cues[key] = true
+	game.sound.cue_played.connect(record)
 	WorldData.use(WorldData.STORY)
 	QuestData.use()
 	GameState.new_game()
@@ -4089,6 +4092,7 @@ func _intro_checks() -> void:
 	Saves.begin(1)
 	await _frames(20)
 	_check(game.current_room_id == "house_parlour" and hud.lesson.current() == "WASD / Arrows: move", "it starts in the parlour, and says how to move (%s)" % hud.lesson.current())
+	_check(game.sound.theme == "normal" and game.sound.surface() == "carpet", "the parlour starts with the House theme and carpet underfoot")
 	var window := game.current_room.find_child("Window", true, false) as WorldObject
 	await _walk_to(6.5)
 	await _tap(&"move_up")
@@ -4138,6 +4142,7 @@ func _intro_checks() -> void:
 	var kitchen := await _until_room("house_kitchen", 120)
 	await _until(player.is_on_floor, 120)
 	_check(kitchen, "the stairs go down to the kitchen")
+	_check(game.sound.theme == "tense" and game.sound.surface() == "wood", "Crumbs triggers tense music and the kitchen uses hard-floor steps")
 	await _walk_to(13.6)
 	for drops in 3:
 		if player.global_position.y < 21.0 * TILE:
@@ -4165,6 +4170,7 @@ func _intro_checks() -> void:
 			Input.action_release(&"move_left")
 	await _frames(4)
 	_check(beaten and GameState.hearts > 0.0 and Quests.state("crumbs") == Quests.READY, "Crumbs can be beaten with scratches (%.1f hearts left)" % GameState.hearts)
+	_check(game.sound.theme == "normal" and cues.has("hit"), "scratching Crumbs scores a hit and defeating him restores exploration music")
 	_check(not Quests.fits(QuestData.breakable("urn").when), "the vases still wait for Biscuit to hear of it")
 	await _walk_to(14.6)
 	var stuck := await _climb([[18.0, 18], [13.0, 14], [18.0, 10], [16.6, 6], [12.5, 3]])
@@ -4348,12 +4354,17 @@ func _intro_checks() -> void:
 	await _frames(4)
 	var scene := _thrown_out()
 	_check(scene != null and get_tree().paused, "and then the cat's caught")
+	_check(game.sound.theme == "energetic", "the chase cue takes over while the tree is paused")
+	for cue in ["jump", "run_carpet", "land_wood", "scratch", "meow", "vase"]:
+		_check(cues.has(cue), "intro plays " + cue)
+	game.sound.cue_played.disconnect(record)
 	await _tap_action(&"pause")
 	_check(scene.t < 1.0 and not hud.map_screen.visible, "a press in its first moment doesn't skip it")
 	await _until(func() -> bool: return game.current_room_id == "alley_yard", 900)
 	_check(scene.t >= ThrownOut.BLACK and scene.t > 11.0, "carried off, and thrown out")
 	await _until(func() -> bool: return hud.card.showing, 200)
 	_check(hud.card.showing and get_tree().paused and GameState.current_bed == "alley_yard" and Saves.read(1).run.bed == "alley_yard", "to be continued, saved in the yard")
+	_check(game.sound.theme.is_empty(), "the House music and ambience end in the alley")
 	await _tap_action(&"nav_ok")
 	_check(hud.card.showing, "a press straight away doesn't choose")
 	await _frames(60)

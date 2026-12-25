@@ -4,6 +4,7 @@ extends Node
 ## to its signals (the HUD, ability gates, pickups).
 
 signal room_visited(id: String)
+signal damaged
 signal hearts_changed(current: float, maximum: int)
 signal energy_changed(current: float, maximum: float)
 signal ability_unlocked(ability: StringName)
@@ -464,6 +465,7 @@ func damage(amount: float = 1.0) -> bool:
 	if god_mode:
 		return false  # a debug toggle: the cat takes no damage
 	hearts = maxf(snappedf(hearts - amount, 0.5), 0.0)
+	damaged.emit()
 	hearts_changed.emit(hearts, max_hearts)
 	return hearts <= 0.0
 

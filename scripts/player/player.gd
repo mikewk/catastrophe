@@ -18,6 +18,7 @@ signal woke
 signal slammed
 ## Any jump: off the ground, in the air, or off a wall.
 signal jumped
+signal landed
 
 enum State { NORMAL, WALL_SLIDE, WALL_CLIMB, SPIN, POUNCE, POUNCE_LAND, DASH_ATTACK, HURT, DEAD, LADDER, HELD, REST }
 enum ScratchDir { SIDE, UP, DOWN }
@@ -532,7 +533,10 @@ func _physics_process(delta: float) -> void:
 		State.REST:
 			_state_rest()
 
+	var falling := not is_on_floor() and velocity.y > 100.0
 	move_and_slide()
+	if falling and is_on_floor():
+		landed.emit()
 	_find_slope()
 	_hazard_while_unhurtable()
 	_track_safe_ground(delta)

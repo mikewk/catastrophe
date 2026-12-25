@@ -342,6 +342,11 @@ from before there were two are the test world's.
 `tools/world.py`, `tools/quests.py` and `tools/world_editor.py` all take `--world
 test` (or `CAT_WORLD=test`). Room maps are all in `tools/rooms/`.
 
+### Audio
+
+See [House audio](docs/design/audio.md) for the first playable music and effects,
+the test route and how to replace clips.
+
 ### NPCs and quests
 
 Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
