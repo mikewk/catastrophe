@@ -23,6 +23,7 @@ const ANIMATIONS := {
 	"attack": ["ATTACK 1.png", 20.0, false],
 	"attack_up": ["ATTACK_UP.png", 25.0, false],
 	"attack_down": ["ATTACK_DOWN.png", 25.0, false],
+	"spin": ["SPIN.png", 0.0, false],
 	"curl": ["CURL.png", 0.0, false],
 	"sleep": ["SLEEP.png", 3.0, true],
 	"hurt": ["HURT.png", 12.0, false],

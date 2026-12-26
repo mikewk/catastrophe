@@ -18,7 +18,7 @@ resource_local_to_scene = true
 size = Vector2(24, 22)
 
 [sub_resource type="CircleShape2D" id="spin_shape"]
-radius = 28.0
+radius = 42.0
 
 [sub_resource type="RectangleShape2D" id="pounce_shape"]
 size = Vector2(22, 12)
@@ -71,7 +71,7 @@ can_dig = true
 shape = SubResource("scratch_shape")
 
 [node name="SpinHitbox" type="Area2D" parent="." unique_id=1509591381]
-position = Vector2(0, -9)
+position = Vector2(0, -14)
 collision_layer = 0
 collision_mask = 32
 script = ExtResource("4_hitbox")

@@ -744,6 +744,11 @@ func _state_wall(delta: float) -> void:
 		velocity.y = minf(velocity.y + _gravity * delta, wall_slide_speed)
 
 
+## How far through a Spin the cat is, 0 to 1.
+func spin_progress() -> float:
+	return clampf(1.0 - _state_timer / spin_duration, 0.0, 1.0)
+
+
 func _state_spin(delta: float) -> void:
 	_apply_horizontal(delta, _input_x(), is_on_floor(), 0.5)
 	_apply_gravity(delta)

@@ -7,7 +7,8 @@ const PALE := Color("e5edf9")
 const MUTED := Color("a5b5d4")
 const SECTIONS := ["Appearance", "Controls", "Audio"]
 const NAMES := ["Sam", "Rosie"]
-const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"wall_slide", &"ladder_climb", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"hurt", &"curl", &"sleep"]
+const CAT_VISUAL := preload("res://scripts/player/cat_visual.gd")
+const POSES := [&"idle", &"walk", &"run", &"wall_climb", &"wall_hang", &"wall_sprint", &"wall_slide", &"ladder_climb", &"jump", &"running_jump", &"attack", &"attack_up", &"attack_down", &"spin", &"hurt", &"curl", &"sleep"]
 const BACK := Rect2(250, 303, 140, 38)
 var editor := preload("res://scripts/ui/binding_editor.gd").new()
 var _destination := -1
@@ -330,6 +331,11 @@ func _draw_cat(i: int) -> void:
 		index = int(t * 2.0)
 	elif pose == &"curl":
 		index = mini(int(t * 4.0), count - 1)  # down, and into the sleep loop
+	elif pose == &"spin":  # as it's played in the game, at half the speed
+		index = CAT_VISUAL.spin_frame(t / 0.8)
+		if t > 0.8:
+			pose = &"idle"
+			index = 0
 	elif not frames.get_animation_loop(pose):
 		index = int(t * 8.0)
 		if index >= count:

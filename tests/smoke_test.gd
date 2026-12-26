@@ -291,6 +291,15 @@ func _run() -> void:
 	await _frames(10)
 	await _tap(&"special")
 	_check(player.state == Player.State.SPIN, "special on the ground starts the Spin (state %d, energy %.0f)" % [player.state, GameState.energy])
+	var spin_cells := {}
+	while player.state == Player.State.SPIN and spin_cells.size() < 19:
+		await _frames(1)
+		var cat_sprite: AnimatedSprite2D = player.get_node("Visual/Sprite")
+		if cat_sprite.animation == &"spin":
+			spin_cells[cat_sprite.frame] = true
+	_check(spin_cells.size() >= 10 and spin_cells.has(17), "the Spin rolls through its own animation (%d cells)" % spin_cells.size())
+	var spin_reach: float = (player.spin_hitbox.get_node("CollisionShape2D").shape as CircleShape2D).radius
+	_check(is_equal_approx(spin_reach, 42.0) and player.spin_hitbox.position == Vector2(0, -14), "it reaches 42 px, about the middle of the cat")
 	await _frames(40)
 
 	# Not enough energy.
@@ -2571,6 +2580,8 @@ func _check_eye_keys() -> void:
 		if pose == &"wall_hang":
 			expected = 23 * 11  # Frame 17 is a closed-eye blink.
 			valid = valid and GameState.COATS[0].get_frame_count(pose) == 24
+		if pose == &"spin":
+			expected = 125  # Narrowed to a glare, and turned.
 		if pose == &"curl":
 			expected = 11  # The eyes shut after the first cell.
 		if pose == &"sleep":

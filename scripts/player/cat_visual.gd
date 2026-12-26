@@ -2,7 +2,7 @@ extends Node2D
 ## Drives the cat's AnimatedSprite2D from the Player's state, and spawns the
 ## shader effects for its attacks (see ShaderBurst):
 ##   Scratch      claw slash through the hitbox (claw_slash.gdshader)
-##   Spin         whirling ring of energy (energy_spin.gdshader)
+##   Spin         two great arcs of claw marks (energy_spin.gdshader)
 ##   Pounce       chevron and speed streaks for the dive (energy_pounce), then
 ##                a shockwave on landing (energy_shockwave)
 ##   Dash attack  bow of energy and speed streaks (energy_dash.gdshader)
@@ -10,7 +10,7 @@ extends Node2D
 ## (claw_impact.gdshader): cream for scratches, cyan energy for specials.
 ##
 ## The sheets face left, so the sprite is flipped when facing right. Moves
-## without their own animation reuse frames: Spin twirls a curled jump frame, and Pounce tilts
+## without their own animation reuse frames: Pounce tilts
 ## a stretched running-jump frame into a dive.
 
 ## The sprite pivots around the cat's body centre (feet are at y = 0).
@@ -19,7 +19,10 @@ const BODY_CENTER := Vector2(0, -14)
 const ENERGY_CORE := Color.WHITE
 const ENERGY := Color("7fd8ff")
 const ENERGY_GLOW := Color("3d9be9bf")
-const SPIN_SPEED := 22.0
+## Full turns in a Spin, quick at first and slowing as the cat lands
+## (energy_spin.gdshader turns its arcs the same), and the sheet's steps in one.
+const SPIN_TURNS := 2.0
+const SPIN_STEPS := 16
 const POUNCE_TILT := deg_to_rad(60.0)
 const VERTICAL_CLAWS := preload("res://shaders/vertical_claws.gdshader")
 const POGO_SPLASH := preload("res://shaders/pogo_splash.gdshader")
@@ -34,7 +37,7 @@ const SPIN_SHADER := preload("res://shaders/energy_spin.gdshader")
 const POUNCE_SHADER := preload("res://shaders/energy_pounce.gdshader")
 const DASH_SHADER := preload("res://shaders/energy_dash.gdshader")
 const SHOCKWAVE_SHADER := preload("res://shaders/energy_shockwave.gdshader")
-const SPIN_SIZE := Vector2i(64, 64)
+const SPIN_SIZE := Vector2i(104, 104)
 const POUNCE_SIZE := Vector2i(32, 56)
 const DASH_SIZE := Vector2i(72, 32)
 const SHOCKWAVE_SIZE := Vector2i(72, 24)
@@ -68,7 +71,6 @@ enum PogoImpact { GOLDEN_SHOCKWAVE, SPARK_SHOWER }
 @export var pogo_impact := PogoImpact.GOLDEN_SHOCKWAVE
 
 var _attacking := false
-var _spin_angle := 0.0
 ## The effect for the special move in progress, if any.
 var _special_fx: ShaderBurst
 
@@ -212,9 +214,7 @@ func _update_sprite(delta: float, entered: bool) -> void:
 			sprite.position.x -= f * 4.0
 			_play(&"wall_slide")
 		Player.State.SPIN:
-			_spin_angle += SPIN_SPEED * delta * -f
-			sprite.rotation = _spin_angle
-			_hold(&"jump", 1)
+			_hold(&"spin", spin_frame(player.spin_progress()))
 		Player.State.POUNCE:
 			sprite.rotation = f * POUNCE_TILT
 			_hold(&"running_jump", 2)
@@ -238,6 +238,16 @@ func _update_sprite(delta: float, entered: bool) -> void:
 				_hold(&"curl", mini(int(player.curl_progress() * 4.0), 3))
 		_:
 			_update_normal()
+
+
+## The cell of the Spin's sheet at `progress`: gathering itself, round and
+## round, and out of it.
+static func spin_frame(progress: float) -> int:
+	if progress < 0.05:
+		return 0
+	if progress > 0.95:
+		return SPIN_STEPS + 1
+	return 1 + int((1.0 - pow(1.0 - progress, 1.5)) * SPIN_TURNS * SPIN_STEPS) % SPIN_STEPS
 
 
 func _update_normal() -> void:
@@ -379,10 +389,11 @@ func _on_state_changed(old_state: int, new_state: int) -> void:
 	var f := float(player.facing)
 	match new_state:
 		Player.State.SPIN:
-			# Turn with the sprite: as many turns as it makes, the same way.
+			# The claws lead its paws: as many turns as it makes, rolling forward.
 			_special_fx = _spawn_special(SPIN_SHADER, SPIN_SIZE, player.spin_duration) \
-					.with(&"turns", player.spin_duration * SPIN_SPEED / TAU)
-			_special_fx.scale.x = -f
+					.with(&"turns", SPIN_TURNS) \
+					.with(&"radius", (player.spin_hitbox.get_node(^"CollisionShape2D") as CollisionShape2D).shape.radius)
+			_special_fx.scale.x = f
 		Player.State.POUNCE:
 			_special_fx = _spawn_special(POUNCE_SHADER, POUNCE_SIZE, 1.0)
 			# Lean the streaks along the dive (a little forward of straight down).

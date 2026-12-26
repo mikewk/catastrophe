@@ -43,7 +43,7 @@ Each numbered task can be picked up independently after its prerequisites. Count
 - [x] 03b. Refined rear shoulder roll for ladder_climb (64 frames, two strides per head cycle). Reverse down and hold frame 0 at rest. Test on the hub ladder beside the sofa.
 - [ ] 04. Add push (6) at 8 FPS. Plant front paws, cycle rear paws. Keep is_pushing_wall() and check walls and blocked bales.
 - [ ] 05. Add trap_tug (3) and jump_fail (3) sampled over 0.18 s. Keep displacement, bright trap flash and red lockout flash. Update the grub AI test that expects jump.
-- [ ] 06. Add spin (3). Curl, tighten and hold, retaining signed 22 rad/s rotation and the existing 0.4 s ring.
+- [x] 06. Spin (18 cells, picked in code over 0.4 s): gathering itself, a forward roll drawn in 16 steps played twice round, and out of it. Stretched into a pinwheel, its front claws lead one arc of the effect and its back claws the other. `tools/art/cat_spin_art.py` draws it, and two alternatives (buzzsaw, pirouette): give it a folder to see all three.
 - [ ] 07. Add pounce (3) and pounce_land (3). Draw a 75–80 degree dive directly, extend over 0.10 s then hold. Compress on ground impact for the existing 0.15 s. Skip landing on enemy bounce.
 - [ ] 08. Add dash_attack (4). Show immediate extension and hold the strike until 0.25 s or early collision.
 - [ ] 09. Add held (4) at 8 FPS inside the cube and pinned (4) at 8 FPS for the grave hand. Respect holder offsets, escape, scratch, jump, interruption and death.
