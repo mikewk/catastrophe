@@ -1,0 +1,140 @@
+# Act 1: plan
+
+From the back yard to the moment the "alley cats" have all six things for the
+spell. The tasks, and where the work has got to, are in
+[act-1-tasks.md](act-1-tasks.md). Story: the project doc "claude/Story Outline".
+
+**Status: a plan. Nothing here is built.** Lines marked * are Claude's
+suggestions and wait for the user's word; names are all suggestions.
+
+## Decided (December 25, 2026)
+
+- The main quest alone takes a first-time player about **3 hours**. Side quests
+  come on top.
+- About **360 screens, 80 rooms** (the introduction is 12 screens, 10 rooms).
+  That guesses 20 seconds a screen for new ground. The pilot rooms are timed
+  first, and the count is corrected from that.
+- Rooms of mixed sizes, still at most 3 screens wide and 4 tall, shaped to the
+  zone: the **Alley** large and open, the **Basement** every size from cupboard
+  to hall, the **Sewer** passages that wind back and forth.
+- The zones grow: Alley 25%, Basement 35%, Sewer 40%.
+- About a fifth of the time is spent going back. New abilities open shortcuts,
+  and going back always reaches somewhere new.
+- The main quest can't be finished without Dash, Wall Jump and Dig.
+- The whole act is built rough first, then finished zone by zone.
+- Bosses are large named stand-ins first; the real fights are later batches.
+- The three undecided spell items are secretly dog things.
+- Maggie is back, and Izzy is lost.
+
+## Regions
+
+Sizes are in screens (40 x 23 tiles). "Needs" is to get in from the region before.
+
+| | Region | Rooms | Screens | Needs | What's there |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Back yard and Bin Lane | 5 | 20 | - | The start, the alley cats, Spin's lesson |
+| A2 | Market Court, the hub | 4 | 24 | - | Fishmonger, tomcat, garden gate |
+| A3 | Cooper's Cut | 3 | 14 | - | **Paper scrap 1**, **Dash** |
+| A4 | The fire escapes | 4 | 22 | Wall Jump | The Bird |
+| A5 | The boarded lot | 2 | 10 | Dash, Dig | **Paper scrap 2** |
+| B1 | Coal chute and cellars | 5 | 18 | Dash | The way in from A2 |
+| B2 | The storage maze | 7 | 32 | - | The spider (**string**), the ghost |
+| B3 | The boiler house | 5 | 24 | Dash | **Wall Jump** |
+| B4 | The flues | 4 | 20 | Wall Jump | The way to the Sewer; latch up to A1 |
+| B5 | The walled-up larder | 3 | 12 | Dig | The cheese; the house's cellar door from below |
+| B6 | The Queen's nursery | 4 | 20 | All three | The Spider Queen (**whistle**) |
+| S1 | The overflow | 6 | 24 | Wall Jump | The way in from B4; latch up to A2 |
+| S2 | The long drains | 9 | 40 | Dash | The rat (**tag**, for the cheese), the toad |
+| S3 | The pump works | 6 | 26 | Dash, Wall Jump | **Dig** |
+| S4 | The silted tunnels | 6 | 24 | Dig | Ways through to B5 and A5 |
+| S5 | The Rat King's court | 4 | 18 | Wall Jump, Dig | The Rat King (**bone**) |
+| S6 | The dry culvert | 3 | 12 | Dig | Izzy (side quest) |
+
+Alley 18 rooms, 90 screens; Basement 28, 126; Sewer 34, 144.
+
+```
+              A4 fire escapes          A5 boarded lot ----------+
+                   | WJ                  | Dash+Dig             | Dig
+ A1 yard ------- A2 Market Court --------+--- A3 Cooper's Cut   |
+   ^ latch         | Dash        ^ latch                        |
+   |             B1 cellars      +--------------- S1 overflow   |
+   |               |                         WJ /   | Dash      |
+   |             B2 maze --Dash-- B3 --WJ-- B4 +   S2 drains    |
+   |              | Dig  | all            |         | Dash+WJ   |
+   |             B5     B6                |        S3 pumps     |
+   |              |                       |         | Dig       |
+   +--------------|-----------------------+        S4 silt -----+
+                  +------------- Dig --------------+  | WJ+Dig  \ Dig
+                                                     S5          S6
+```
+
+A **latch** opens from one side only, and stays open: from B4 and from S1 here.
+The links to S4 are two-way once dug.
+
+A script run over this table on December 25, 2026 found that every region and
+item can be reached in the order Dash, Wall Jump, Dig. Without Dash or Wall Jump
+only paper scrap 1 can be had; without Dig, only scrap 1 and the string.
+Batch 2 does the same check on the rooms themselves.
+
+Each region past an ability uses it harder than the last: a gate to teach it,
+then a room that's about it, then one that mixes it with what came before.
+
+On the map the Alley lies right of the yard, the Basement under the house, and
+the Sewer beneath both. The kitchen's cellar door stays shut until Act 3.
+
+## The main quest
+
+The three "alley cats" at the end of Bin Lane are eyes in the dark and deep
+voices. They want six things, so that cats everywhere can rule the world.
+
+| | Item | Where | How |
+| --- | --- | --- | --- |
+| 1 | A scrap of magic paper | Cooper's Cut | Found, before any ability |
+| 2 | The other scrap | The boarded lot | Found, with Dash and Dig |
+| 3 | The magical string | The storage maze | The spider's thanks for killing the Bird |
+| 4 | A whistle that makes no sound* | The Queen's nursery | Taken from the Spider Queen |
+| 5 | A worn brass tag* | The long drains | The rat's, in exchange for the cheese |
+| 6 | A very old bone* | The Rat King's court | Taken from the Rat King |
+
+Every one is a clue. The whistle isn't silent to a cat, and three pairs of eyes
+flinch at it. The tag has a name on it, scratched out. They're very careful with
+the bone.
+
+| Quest | From | Asks | Gives |
+| --- | --- | --- | --- |
+| A Little Spell | The alley cats | Items 1 and 3 | Fast travel* |
+| The Rest of It | The alley cats | Items 2, 4, 5 and 6 (things already held count) | The end of Act 1 |
+| Something With Wings | The spider | Kill the Bird, tell her | The string |
+| The Cheese | The rat | The cheese from the walled-up larder | The tag |
+
+The act ends in Bin Lane with a short scene and a card that sends the cat to the
+park.
+
+## Cast and side quests
+
+| Who | Where | Quest | Gives |
+| --- | --- | --- | --- |
+| The alley cats | A1 | The main quest | |
+| The spider* (in exile from the Queen) | B2 | Something With Wings | |
+| The rat | S2 | The Cheese | |
+| Maggie, and Izzy | A2; S6 | **Goggy**: Izzy's got out. Follow what she left behind (paw prints in the Alley, a chewed slipper in the Basement) to the dry culvert, where she's asleep in her bed. She followed three nice dogs with deep voices*. Then she's standing at Maggie's side | One more heart |
+| The old tomcat* | A2 | **My Old Haunts**: he's never seen those three before. Clear elite rats from three of his places | Max energy |
+| The fishmonger* | A2 | **Gulls, He Says**: he thinks the cat wants work. Beat the crows that rob his stall | A choice of two |
+| The ghost* | B2 | **Lights Out**: a lodger who went down to mend a fuse. Find three fuses, then use the fuse box | The Basement's map |
+| The toad* | S2 | **High Water**: put the water back with three valves | The Sewer's map |
+| The snail* | All | **Slow Post**: a postman, years behind. Deliver four letters to people the cat's met | One more heart |
+| Nobody* | All | **A Torn Photograph**: starts with a piece found. Three pieces, one a zone: three big dogs in a park | Max energy |
+
+Izzy's art has her asleep in her bed and standing; she isn't seen walking.
+People don't understand the cat, but for Maggie.
+
+## Things the game hasn't got yet
+
+- A latch that opens from one side.
+- An end for the act, and going on from the yard (`Game._throw_out` shows the To
+  Be Continued card now).
+- Art: the alley cats, spider, rat, tomcat, fishmonger, ghost, toad and snail,
+  the Bird and the Rat King (the pack has a broodmother for the Queen), Izzy's
+  sheets made ready, Maggie outdoors.
+- Portal wallpapers for the three zones.
+- Music, ambience and footsteps for the three zones: left to Astra.

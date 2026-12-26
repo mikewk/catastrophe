@@ -97,6 +97,8 @@
 | Healing beams (sunlight that gives hearts back) | `docs/design/healing-beams.md` |
 | Equipment, transmog (planned; decisions approved so far) | `docs/design/player-customization.md` |
 | The story's opening: the house, Biscuit's quest, the lessons, the throwing out | `docs/design/introduction.md` |
+| Act 1: regions, gates, cast and quests (a plan) | `docs/design/act-1.md` |
+| Act 1: the batches, what's next, the handoff prompt | `docs/design/act-1-tasks.md` |
 | NPCs, conversations, quests, items, the journal | `docs/design/npcs-and-quests.md` |
 | Arena, the local two-player duel (built on Astra) | `docs/design/arena.md` |
 | Music, ambience and sound effects (built on Astra) | `docs/design/audio.md` |
