@@ -4869,7 +4869,7 @@ func _act1_checks() -> void:
 	_check(await _play_route("alley_bins", "W38", "E38", "alley_row"), "over the warehouse and through the skip, to Cobbler's Row")
 	_check(await _play_route("alley_row", "W38", "N75", "alley_tenements"), "up over the shops, to the tenements")
 	_check(await _play_route("alley_tenements", "S70", "W8", "alley_dead_end"), "back and forth to the top, and the dead end")
-	game.clear_enemies()
+	await _ambush_checks()
 	await _walk_to(26.0, 900)
 	await _tap(&"move_up")
 	await _frames(4)
@@ -4889,6 +4889,10 @@ func _act1_checks() -> void:
 	await _frames(120)
 	_check(not hud.card.showing, "and it's only the once")
 	_check(await _play_route("alley_dead_end", "E17", "S10", "alley_bins"), "the hole in the ground drops back into Bin Lane")
+	game.load_room(load(WorldData.room("alley_dead_end").scene))
+	await _walk_to(66.0)
+	await _frames(60)
+	_check(not (game.current_room.find_children("*", "Ambush", true, false)[0] as Ambush).is_on(), "the fight's only the once")
 	await _latch_checks()
 	GameState.new_game()
 	GameState.set_world_flag("scene:thrown_out")
@@ -4908,6 +4912,58 @@ func _act1_checks() -> void:
 	GameState.new_game()
 
 
+## The dead end's four waves: shut in, one wave after another, and out. Dying puts
+## it all back; beating it is for good.
+func _ambush_checks() -> void:
+	var hud: Hud = game.hud
+	var ambush := game.current_room.find_children("*", "Ambush", true, false)[0] as Ambush
+	var sizes := range(1, ambush.waves() + 1).map(func(n: int) -> int: return ambush.foes.filter(func(f: Dictionary) -> bool: return f.wave == n).size())
+	_check(sizes.size() == 4 and sizes.min() >= 2 and sizes.max() <= 4, "four waves, of two to four %s" % str(sizes))
+	await _frames(60)
+	_check(ambush.phase == Ambush.Phase.WAITING, "nothing starts while the cat's in the way in")
+	await _walk_to(71.0)
+	_check(ambush.is_on() and hud.caption.current().contains("shut"), "well inside, it does")
+	await _until(func() -> bool: return ambush.phase == Ambush.Phase.FIGHTING, 200)
+	_check(ambush.left().size() == sizes[0] and hud.notes.current() == "Wave 1 of 4", "the first wave comes (%s)" % hud.notes.current())
+	# They come for it, wherever it is. (Standing still, it's hit.)
+	GameState.refill()
+	await _until(func() -> bool: return GameState.hearts < GameState.max_hearts, 900)
+	_check(GameState.hearts < GameState.max_hearts, "they come for the cat")
+	GameState.god_mode = true
+	player.place_at(Vector2(74, 21) * TILE)
+	await _hold(&"move_right", 90)
+	_check(game.current_room_id == "alley_dead_end" and player.global_position.x < 78.0 * TILE, "there's no way back")
+	game.clear_enemies()
+	await _until(func() -> bool: return ambush.wave == 2 and ambush.phase == Ambush.Phase.FIGHTING, 300)
+	_check(ambush.left().size() == sizes[1], "beaten, the second comes")
+	# Dying calls it off.
+	GameState.god_mode = false
+	GameState.damage(99.0)
+	player._die()
+	await _frames(4)
+	_check(not ambush.is_on() and ambush.left().is_empty(), "the cat dies, and it's called off")
+	await _until(func() -> bool: return player.state == Player.State.NORMAL and player.is_on_floor(), 300)
+	await _frames(60)
+	_check(ambush.phase == Ambush.Phase.WAITING and player.global_position.x > 72.0 * TILE and not ambush.is_over(), "it's back by the way in, with it all to do again")
+	GameState.god_mode = true
+	await _walk_to(70.0)
+	for n in range(1, 5):
+		await _until(func() -> bool: return ambush.wave == n and ambush.phase == Ambush.Phase.FIGHTING, 400)
+		_check(ambush.wave == n and ambush.left().size() == sizes[n - 1], "wave %d" % n)
+		if n == 4:
+			player.place_at(Vector2(39, 21) * TILE)
+			await _hold(&"move_left", 60)
+			_check(player.global_position.x > 38.0 * TILE, "or on")
+		game.clear_enemies()
+	await _until(func() -> bool: return ambush.phase == Ambush.Phase.OVER, 300)
+	_check(ambush.is_over() and Saves.read(1).run.flags.has("ambush:alley_dead_end"), "after the last, it's won, and saved")
+	GameState.god_mode = false
+	await _frames(60)
+	player.place_at(Vector2(39, 21) * TILE)
+	await _hold(&"move_left", 60)
+	_check(player.global_position.x < 36.0 * TILE, "and the way on's open")
+
+
 ## A door bolted on one side: only a scratch from there opens it.
 func _latch_checks() -> void:
 	QuestData._all().get("doors", {})["latch_test"] = {"locked": "Shut, from this side.", "latch": "right"}
@@ -4917,18 +4973,18 @@ func _latch_checks() -> void:
 		var door := (load("res://scenes/world/quest_door.tscn") as PackedScene).instantiate() as QuestDoor
 		door.door_id = "latch_test"
 		door.size_cells = Vector2i(1, 4)
-		door.position = Vector2(48, 17) * TILE
+		door.position = Vector2(57, 17) * TILE
 		game.current_room.add_child(door)
 		if again == 1:
 			_check(door.is_open, "and it's still open when the cat's back")
 			break
-		player.place_at(Vector2(45, 21) * TILE)
+		player.place_at(Vector2(54, 21) * TILE)
 		await _frames(10)
 		await _hold(&"move_right", 40)
 		await _tap(&"attack")
 		await _frames(20)
-		_check(not door.is_open and caption.current() == "Shut, from this side." and player.global_position.x < 48.0 * TILE, "a latched door's shut from the wrong side, scratched or not")
-		player.place_at(Vector2(52, 21) * TILE)
+		_check(not door.is_open and caption.current() == "Shut, from this side." and player.global_position.x < 57.0 * TILE, "a latched door's shut from the wrong side, scratched or not")
+		player.place_at(Vector2(61, 21) * TILE)
 		await _frames(10)
 		await _hold(&"move_left", 60)
 		_check(not door.is_open and caption.current() == QuestDoor.BOLTED, "the bolt's on the other")
@@ -4936,7 +4992,7 @@ func _latch_checks() -> void:
 		await _frames(60)
 		_check(door.is_open and GameState.has_world_flag("door:latch_test"), "a scratch there opens it")
 		await _hold(&"move_left", 60)
-		_check(player.global_position.x < 48.0 * TILE, "and the cat's through")
+		_check(player.global_position.x < 57.0 * TILE, "and the cat's through")
 	QuestData._all().get("doors", {}).erase("latch_test")
 
 

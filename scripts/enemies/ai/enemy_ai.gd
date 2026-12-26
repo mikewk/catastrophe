@@ -10,6 +10,8 @@ extends Node2D
 ## and checking the ground ahead.
 
 const SOLID_MASK := 1
+## How much further one that's hunting (BestiaryEnemy.hunting) notices the cat.
+const HUNTING := 6.0
 
 var enemy: BestiaryEnemy
 ## Squash and stretch for the sprite (1, 1 = normal). Eases back to normal on
@@ -119,9 +121,16 @@ func is_cat_attack(hitbox: Hitbox) -> bool:
 	return p != null and not hitbox.is_hazard and p.is_ancestor_of(hitbox)
 
 
+## How many times further off than usual it notices the cat.
+func keenness() -> float:
+	return HUNTING if enemy.hunting else 1.0
+
+
 ## The cat if it's within `range_px` (and `height_px` up or down) and in
 ## view (no solid ground in between), else null.
 func cat_in_sight(range_px: float, height_px: float) -> Node2D:
+	range_px *= keenness()
+	height_px *= keenness()
 	var c := cat()
 	if c == null:
 		return null

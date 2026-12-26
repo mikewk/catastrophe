@@ -214,7 +214,7 @@ def zones_and_beds():
 
 
 # Decor lines that aren't decorations (beds are kept: they take up).
-COMMANDS = {"tileset", "background", "wallpaper", "ground", "platform", "wind", "bees", "path", "enemy", "spawn", "hazard", "shrine", "sun",
+COMMANDS = {"tileset", "background", "wallpaper", "ground", "platform", "wind", "bees", "path", "enemy", "spawn", "hazard", "shrine", "sun", "ambush", "shut", "wave",
             *PLACED}
 
 

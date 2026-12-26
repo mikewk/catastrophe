@@ -16,7 +16,8 @@ The plan is [act-1.md](act-1.md). This file says where the work has got to.
 ## Next
 
 Batch 3, starting with region A2. The user may have a word on how the harder pilot
-(v0.1.66) feels first: act-1.md, Timing and How rooms are made hard.
+(v0.1.66) and the dead end's ambush (v0.1.67) feel first: act-1.md, Timing, How
+rooms are made hard, and Ambushes. They play on Easy.
 
 For each region: its rooms go in its space on the map (act-1.md, Regions), and what
 it opens and shuts goes in `tools/world/gates.json`. Check with `tools/reach.py`

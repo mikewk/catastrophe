@@ -188,6 +188,7 @@ bubble when they've a part in one.
 | `spot <id> x y w h` | Nothing to see: a block of cells the cat reaches |
 | `breakable <id> x y [dx dy]` | Something to break, nudged by so many pixels (onto a mantelpiece) |
 | `lesson <id> x y w h` | A block of cells where a control's explained |
+| `ambush <id> x y w h`, then `shut x y w h` and `wave <n> <creature> x y [rank]` | A fight in waves, shut in till it's won, once a saved game (`Ambush`; [act-1.md](act-1.md), Ambushes) |
 | `enemy <creature> x y <rank> named <foe id>` | Its name shows; once beaten it never comes back. `size` in its data draws it bigger |
 
 An object can have `says`: what the cat makes of it, a line each time, in turn.

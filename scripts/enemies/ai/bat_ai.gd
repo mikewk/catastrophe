@@ -205,7 +205,7 @@ func _behave_brown(delta: float) -> void:
 		State.SLEEP:
 			enemy.velocity = Vector2.ZERO
 			squash = Vector2(0.6, -1.0)  # wings folded, upside down
-			if c and absf(c.global_position.x - enemy.global_position.x) <= BROWN.wake_range and _sees(c):
+			if c and absf(c.global_position.x - enemy.global_position.x) <= BROWN.wake_range * keenness() and _sees(c):
 				_wake()
 		State.DROP:
 			enemy.velocity = Vector2(0.0, BROWN.drop_speed)
@@ -257,7 +257,7 @@ func _behave_brown(delta: float) -> void:
 				_flutter()
 				_cd = BROWN.dive_every / ability_rate
 		State.ROOST:
-			if c and absf(c.global_position.x - enemy.global_position.x) <= BROWN.wake_range and _sees(c):
+			if c and absf(c.global_position.x - enemy.global_position.x) <= BROWN.wake_range * keenness() and _sees(c):
 				_flutter()
 				return
 			var to := _roost - enemy.global_position

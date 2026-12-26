@@ -159,6 +159,17 @@ extends Node
 ##                                       of its own (Bed). After adding or
 ##                                       moving one in a room of the world,
 ##                                       run tools/world.py build
+##   ambush <id> x y w h                 a fight there's no way out of till it's won
+##                                       (Ambush), once a saved game: the block
+##                                       of cells it's in, gates not included.
+##                                       It starts with the cat 5 cells in
+##   shut x y w h                        a gate that drops over one way out of the
+##                                       ambush above it (solid ground over the
+##                                       gate, at least as tall as it is)
+##   wave <n> <creature id> x y [rank]   one of its nth wave (from 1): on the
+##                                       bottom of that cell, or, a flyer, at its
+##                                       middle. 2 to 4 a wave, the fewer the
+##                                       harder they are
 ##   sun x y                             a healing beam (HealingBeam) standing
 ##                                       on the bottom of cell (x, y): a shaft
 ##                                       of sun outdoors, a curtain of light
@@ -290,6 +301,7 @@ var _scenes := {
 	"spot": preload("res://scenes/world/quest_spot.tscn"),
 	"breakable": preload("res://scenes/world/breakable.tscn"),
 	"lesson": preload("res://scenes/world/lesson.tscn"),
+	"ambush": preload("res://scenes/world/ambush.tscn"),
 	"E": preload("res://scenes/enemies/bestiary_enemy.tscn"),
 	"C": preload("res://scenes/world/pulley_crate.tscn"),
 	"W": preload("res://scenes/world/cobweb.tscn"),
@@ -761,6 +773,8 @@ func _apply_decor(room_name: String, root: Node2D, terrain: TileMapLayer, lines:
 				shrine.set("ability", parts[1])
 			"npc", "item", "object", "door", "spot", "breakable", "lesson":
 				_place_quest_thing(root, parts)
+			"ambush", "shut", "wave":
+				_place_ambush(root, parts)
 			"sun":
 				suns.append(Vector2i(int(parts[1]), int(parts[2])))
 			"bed":
@@ -1840,6 +1854,34 @@ func _place_enemy(root: Node, parts: PackedStringArray) -> void:
 	if parts.size() > 6 and parts[5] == "named":
 		enemy.set("foe_id", parts[6])
 		enemy.name = parts[6].to_pascal_case()
+
+
+## A room's ambush (Ambush), and its gates and waves, which come after it.
+func _place_ambush(root: Node, parts: PackedStringArray) -> void:
+	var entities := root.get_node("Entities")
+	if parts[0] == "ambush":
+		var made := _spawn(root, entities, _scenes["ambush"], Vector2(int(parts[2]), int(parts[3])) * TILE) as Ambush
+		made.name = parts[1].to_pascal_case() + "Ambush"
+		made.ambush_id = parts[1]
+		made.size_cells = Vector2i(int(parts[4]), int(parts[5]))
+		return
+	var all := entities.find_children("*", "Ambush", false, false)
+	if all.is_empty():
+		push_error("%s: put it after the ambush it's for" % parts[0])
+		return
+	var ambush := all[-1] as Ambush
+	if parts[0] == "shut":
+		ambush.gates.append(Rect2i(int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4])))
+		return
+	var ranks := {"normal": Enemy.Rank.NORMAL, "elite": Enemy.Rank.ELITE, "ultra": Enemy.Rank.ULTRA}
+	var rank_name := parts[5] if parts.size() > 5 else "normal"
+	if Bestiary.load_frames(parts[2]) == null or not ranks.has(rank_name):
+		push_error("wave: unknown creature or rank: %s %s" % [parts[2], rank_name])
+		return
+	var cell := Vector2(int(parts[3]), int(parts[4]))
+	var flies := BestiaryEnemy.movement_for(parts[2]) == BestiaryEnemy.Movement.FLY
+	var at := (cell + Vector2(0.5, 0.5 if flies else 1.0)) * TILE
+	ambush.foes.append({"wave": int(parts[1]), "id": parts[2], "at": at - ambush.position, "rank": ranks[rank_name]})
 
 
 ## An NPC, item, usable object, locked door, spot to reach, thing to break or

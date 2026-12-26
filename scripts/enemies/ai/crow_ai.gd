@@ -165,8 +165,8 @@ func _perch(c: Node2D) -> void:
 				enemy.velocity = Vector2(dir * BLACK.hop.x, BLACK.hop.y)
 		else:
 			squash = squash.lerp(Vector2.ONE, 0.2)
-	if c and absf(c.global_position.x - enemy.global_position.x) <= BLACK.notice_x \
-			and absf(c.global_position.y - enemy.global_position.y) <= BLACK.notice_y and _sees(c):
+	if c and absf(c.global_position.x - enemy.global_position.x) <= BLACK.notice_x * keenness() \
+			and absf(c.global_position.y - enemy.global_position.y) <= BLACK.notice_y * keenness() and _sees(c):
 		_caw()
 
 

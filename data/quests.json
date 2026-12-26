@@ -141,7 +141,7 @@
 		"east_door": {"name": "The east wing", "prompt": "listen", "says": ["Shut. The dust on the handle's as thick as felt. Except for one paw print.", "The rest of the house. You've not been in for years. You don't remember why."]},
 		"alley_door": {"name": "The back door, from outside", "prompt": "look", "says": ["Shut. From this side, this time.", "You could go back in. You won't, but you could. You can't."]},
 		"yard_fence": {"name": "The yard's fence", "prompt": "listen", "says": ["Something moved, past the fence. Several somethings.", "Low voices. They stopped when you came over."]},
-		"alley_eyes": {"name": "Three pairs of eyes", "prompt": "say hello", "says": ["\"It's a cat,\" says a very deep voice, from rather high up. \"Like us. We're cats.\"", "\"Miaow,\" says another one. It sounds as if it's reading it.", "\"Come back later, fellow cat. We'll have something for you. It's a cat thing.\""]}
+		"alley_eyes": {"name": "Three pairs of eyes", "prompt": "say hello", "says": ["\"Nicely scratched,\" says a very deep voice, from rather high up. \"You're a cat. Like us. We're cats.\"", "\"Miaow,\" says another one. It sounds as if it's reading it.", "\"Come back later, fellow cat. We'll have something for you. It's a cat thing.\""]}
 	},
 	"breakables": {
 		"blue_vase": {"name": "The blue vase", "art": "vase_blue", "early": "Tempting. But what would it get you?", "shout": "What was THAT?", "when": {"quest": {"crumbs": "done"}}},

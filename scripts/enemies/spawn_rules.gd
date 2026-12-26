@@ -151,4 +151,13 @@ static func violations(room: Node) -> Array:
 			var d := (s as Node2D).position.distance_to(enemy.position)
 			if d < least:
 				out.append([String(enemy.name), String(s.name), roundf(d), least])
+	# An ambush's waves (Ambush) keep off beds and the like; they come with the
+	# cat already well in, so ways in don't matter.
+	for a in room.find_children("*", "Ambush", true, false):
+		for foe: Dictionary in (a as Ambush).foes:
+			for s in spots:
+				var least := min_bed_distance(foe.id, foe.rank)
+				var d := (s as Node2D).position.distance_to((a as Ambush).position + foe.at)
+				if is_haven(s.name) and d < least:
+					out.append(["%s, wave %d" % [foe.id, foe.wave], String(s.name), roundf(d), least])
 	return out

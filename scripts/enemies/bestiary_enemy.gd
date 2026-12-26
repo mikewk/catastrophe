@@ -73,6 +73,9 @@ var _bob_time := 0.0
 var _player: Node2D
 var _flash_material: ShaderMaterial
 var ai: EnemyAI
+## It knows the cat's about, and comes for it from much further off than it
+## would (an Ambush's).
+var hunting := false
 ## Size of the creature's artwork (its opaque pixels, after art_scale), feet
 ## at the origin.
 var art_size := Vector2.ZERO

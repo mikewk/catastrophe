@@ -58,6 +58,31 @@ rooms are cut rather than softened.
 - A beaten enemy gives a heart back one time in four (`Enemy.heal_chance`; it was
   one in two, which paid for nearly every mistake).
 
+## Ambushes
+
+A stretch of a room that shuts the cat in and sends waves at it, to be won before
+going on (`Ambush`: `ambush`, `shut` and `wave` lines in a decor file). Asked for by
+the user on December 25, 2026.
+
+- **Once a saved game** for each: won, it's never back (the world flag `ambush:<id>`).
+- Waves are **2 to 4 enemies**, the fewer the harder they are, each once the last is
+  beaten. Places show for 0.9 seconds before anything comes up.
+- What comes hunts the cat all over the arena, where it'd usually wait to be found.
+- Dying calls it off: the gates go up, and it starts again from the first wave. So
+  keep a way in with nothing to fight just outside, and a bed not far off.
+- The arena is a screen wide or a bit over, and the view holds to it.
+- Glass in one hurts only the cat. Nails in a pit hurt what falls in too, and make
+  it easier.
+- One in A1, of four waves. Where the other regions have theirs is settled as each
+  is built.
+
+| Dead end | |
+| --- | --- |
+| 1 | 2 grey rats, 2 green slimes |
+| 2 | 2 elite crows, a plague rat |
+| 3 | 2 red slimes, an elite bat |
+| 4 | An ultra grey rat, an elite red slime |
+
 ## Regions
 
 Sizes are in screens (40 x 23 tiles). "Needs" is to get in from the region before.
@@ -178,7 +203,7 @@ People don't understand the cat, but for Maggie.
 | Bin Lane | 3 x 2 | Up the fire escapes over nails, along the warehouse's glass, down through a big skip full of slimes (Spin's lesson). A pint of milk (energy) at the back, under the terrace |
 | Cobbler's Row | 2.5 x 2 | Nail pits, up and over the shops (under a low awning), up the bakery's back. A healing beam in the arcade |
 | The tenements | 2 x 3 | Back and forth across a tall yard. A bed; a kipper (one more heart) up at the top right, beside a chest that isn't one |
-| The dead end | 2 x 1 | Three pairs of eyes; a bed; a hole that drops into Bin Lane |
+| The dead end | 2 x 1 | An ambush of four waves in the yard (above); through the arch, three pairs of eyes, a bed, and a hole that drops into Bin Lane |
 
 - **Low Voices** is a small quest that starts in the yard: find out who's
   talking. It ends at the eyes (`alley_eyes`), with the milestone `met_eyes`.
@@ -188,7 +213,7 @@ People don't understand the cat, but for Maggie.
 - Up the hole again takes Wall Jump: the two walls hanging under it in Bin Lane.
 - The warehouse's ground floor is shut with boxes, for Dig. It's empty so far.
 - The way through, played by the tests with no enemies and no wrong turnings,
-  takes about two and a half minutes.
+  takes a little over two minutes, without the ambush.
 
 ## Things the game hasn't got yet
 

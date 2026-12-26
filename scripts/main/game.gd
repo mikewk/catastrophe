@@ -145,15 +145,36 @@ func _swap_room(room_scene: PackedScene) -> void:
 	_leave_out_beaten()
 	rooms.add_child(current_room)
 	sound.enter(current_room)
+	player.camera.limit_smoothed = false
 	player.set_camera_limits(current_room.get_bounds())
 	for bed in current_room.find_children("*", "CatBed", true, false):
 		(bed as CatBed).rest_wanted.connect(rest)
 	for npc in current_room.find_children("*", "Npc", true, false):
 		(npc as Npc).talk_wanted.connect(talk)
+	for ambush in current_room.find_children("*", "Ambush", true, false):
+		_watch(ambush as Ambush)
 	hud.set_hint(current_room.hud_hint)  # shown with the debug controls on
 	GameState.visit_room(current_room_id)
 	Quests.enter_room(current_room_id)
 	room_changed.emit(current_room_id)
+
+
+## An ambush, as it goes: what's said of it, how it sounds, and the view held to
+## where it's fought.
+func _watch(ambush: Ambush) -> void:
+	ambush.started.connect(func() -> void:
+			hud.caption.put("That's the way out, shut. Something's coming.")
+			player.camera.limit_smoothed = true
+			player.set_camera_limits(ambush.view(current_room.get_bounds())))
+	ambush.shut.connect(sound.play.bind("impact"))
+	ambush.wave_coming.connect(func(number: int, of: int) -> void:
+			sound.play("warning")
+			hud.notes.add("Wave %d of %d" % [number, of]))
+	ambush.called_off.connect(func() -> void: player.set_camera_limits(current_room.get_bounds()))
+	ambush.cleared.connect(func() -> void:
+			sound.play("complete")
+			hud.caption.put("That's the last of them.")
+			player.set_camera_limits(current_room.get_bounds()))
 
 
 ## In the world, enemies beaten since the cat last rested aren't there when

@@ -1,25 +1,41 @@
-# The dead end: three pairs of eyes in the dark. The hole on the left drops into
-# Bin Lane. Rough: more furniture to come. The ground is the bottom of row 20.
+# The dead end. First a yard with the way out shut and four waves to beat (once a
+# saved game), then, through the arch, three pairs of eyes in the dark. The hole on
+# the left drops into Bin Lane.
+# Rough: more furniture to come. The ground is the bottom of row 20.
 tileset alley
 background alley
 wallpaper BrickBack 10 21 13 22
-wallpaper BrickBack 2 4 38 20
-wallpaper BrickStained 2 4 38 6
-wallpaper Planks 39 12 63 20
+wallpaper BrickBack 2 4 37 20
+wallpaper BrickStained 2 4 35 6
+wallpaper Planks 38 12 63 20
 wallpaper Concrete 64 6 77 20
 WatchingEyes 26 20
 object alley_eyes 26 20 88
-TrashBags 19 20
+bed 18 20
+TrashBags 32 20
 TrashCanTipped 34 20
-DrainPipe 38 20
-DrainPipe 38 13
 WindowBarred 8 11
-Poster 45 18
-StreetLamp 59 20
-FishBones 38 20
-Newspaper 43 20
-bed 52 20
-Fence 68 20
-Fence 71 20
-TrashCan 65 20
-AirCon 70 10
+Poster 41 17
+StreetLamp 55 20
+Newspaper 58 20
+Fence 60 20
+TrashCan 68 20
+AirCon 74 10
+WindowBarred 72 13
+
+# The fight.
+ambush alley_dead_end 38 1 40 20
+shut 37 17 1 4
+shut 78 17 1 4
+wave 1 rat_grey 45 20
+wave 1 rat_grey 75 20
+wave 1 slime_green 48 20
+wave 1 slime_green 58 20
+wave 2 crow_black 46 16 elite
+wave 2 crow_black 69 16 elite
+wave 2 rat_plague 42 20
+wave 3 slime_blood 43 20
+wave 3 slime_blood 75 20
+wave 3 bat_brown 57 15 elite
+wave 4 rat_grey 42 20 ultra
+wave 4 slime_blood 75 20 elite
