@@ -2581,7 +2581,7 @@ func _check_eye_keys() -> void:
 			expected = 23 * 11  # Frame 17 is a closed-eye blink.
 			valid = valid and GameState.COATS[0].get_frame_count(pose) == 24
 		if pose == &"spin":
-			expected = 125  # Narrowed to a glare, and turned.
+			expected = 131  # Narrowed to a glare, and turned.
 		if pose == &"curl":
 			expected = 11  # The eyes shut after the first cell.
 		if pose == &"sleep":

@@ -2,7 +2,7 @@ extends Node2D
 ## Drives the cat's AnimatedSprite2D from the Player's state, and spawns the
 ## shader effects for its attacks (see ShaderBurst):
 ##   Scratch      claw slash through the hitbox (claw_slash.gdshader)
-##   Spin         two great arcs of claw marks (energy_spin.gdshader)
+##   Spin         two great claw-torn crescents (energy_spin.gdshader)
 ##   Pounce       chevron and speed streaks for the dive (energy_pounce), then
 ##                a shockwave on landing (energy_shockwave)
 ##   Dash attack  bow of energy and speed streaks (energy_dash.gdshader)
