@@ -109,7 +109,7 @@ on an iPad (whose Safari says it's a Mac, so: `web_macos` with a touchscreen),
 or a native Android / iOS build. `GameState.touch_controls` holds the choice;
 elsewhere it's off and there's no way yet to turn it on.
 
-Specials: **Spin** (press Special), **Pounce** (down + Special in the air),
+Specials: **Spin** (press Special, 42 px radius), **Pounce** (down + Special in the air),
 **Dash attack** (Special while sprinting). With **Pounce Slam**, every Pounce
 smashes cracked floors and lands with a shockwave. With **Thick Coat**,
 brambles, nettles and cacti don't hurt. See [abilities](docs/design/abilities.md).

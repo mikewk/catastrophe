@@ -292,7 +292,9 @@ func _run() -> void:
 	await _tap(&"special")
 	_check(player.state == Player.State.SPIN, "special on the ground starts the Spin (state %d, energy %.0f)" % [player.state, GameState.energy])
 	var spin_cells := {}
-	while player.state == Player.State.SPIN and spin_cells.size() < 19:
+	for tick in 30:
+		if player.state != Player.State.SPIN:
+			break
 		await _frames(1)
 		var cat_sprite: AnimatedSprite2D = player.get_node("Visual/Sprite")
 		if cat_sprite.animation == &"spin":
@@ -301,6 +303,8 @@ func _run() -> void:
 	var spin_reach: float = (player.spin_hitbox.get_node("CollisionShape2D").shape as CircleShape2D).radius
 	_check(is_equal_approx(spin_reach, 42.0) and player.spin_hitbox.position == Vector2(0, -14), "it reaches 42 px, about the middle of the cat")
 	await _frames(40)
+
+	_check(player.state == Player.State.NORMAL and player.get_node("Visual/Sprite").animation != &"spin", "Spin releases its pose after the special")
 
 	# Not enough energy.
 	GameState.energy = 10
