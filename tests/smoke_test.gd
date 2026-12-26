@@ -68,6 +68,20 @@ func _run() -> void:
 		if effect.stream == null or effect.playback_type != AudioServer.PLAYBACK_TYPE_STREAM or effect.bus != expected:
 			unmixable.append(key)
 	_check(unmixable.is_empty(), "all voices and effects use the stream mixer on their assigned bus %s" % str(unmixable))
+	for cue: String in GameAudio.SCRATCHES:
+		var takes := game.sound._effects[cue].stream as AudioStreamRandomizer
+		var clips := {}
+		for i in takes.streams_count:
+			clips[takes.get_stream(i)] = true
+		_check(clips.size() == {"scratch_side": 12, "scratch_up": 4, "scratch_down": 4}[cue] and not clips.has(null) and takes.playback_mode == AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+				and is_equal_approx(takes.random_pitch, 1.12) and is_equal_approx(takes.random_volume_offset_db, 3.5), "%s varies between %d takes, in pitch and volume" % [cue, clips.size()])
+	var swings := []
+	var record_swing := func(key: String) -> void: swings.append(key)
+	game.sound.cue_played.connect(record_swing)
+	for dir: Player.ScratchDir in [Player.ScratchDir.SIDE, Player.ScratchDir.UP, Player.ScratchDir.DOWN]:
+		player.scratch_started.emit(dir)
+	game.sound.cue_played.disconnect(record_swing)
+	_check(swings == ["scratch_side", "scratch_up", "scratch_down"], "each way of scratching has its own sound %s" % str(swings))
 	for cue in ["jump", "land"]:
 		var pitches := []
 		for roll in 10:
@@ -4568,7 +4582,7 @@ func _intro_checks() -> void:
 	var scene := _thrown_out()
 	_check(scene != null and get_tree().paused, "and then the cat's caught")
 	_check(game.sound.theme == "energetic", "the chase cue takes over while the tree is paused")
-	for cue in ["jump", "run_carpet", "land", "scratch", "meow", "vase", "ball", "feather", "pickup", "chest", "pounce", "impact", "grunt", "defeat", "accepted", "complete", "alarm"]:
+	for cue in ["jump", "run_carpet", "land", "scratch_side", "meow", "vase", "ball", "feather", "pickup", "chest", "pounce", "impact", "grunt", "defeat", "accepted", "complete", "alarm"]:
 		_check(cues.has(cue), "intro plays " + cue)
 	game.sound.cue_played.disconnect(record)
 	await _tap_action(&"pause")

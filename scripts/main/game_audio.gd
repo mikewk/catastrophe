@@ -16,7 +16,8 @@ const LEVELS := {
 	"walk_wood": -21.0, "run_wood": -19.0,
 	"walk_stone": -26.0, "run_stone": -23.0,
 	"walk_carpet": -25.0, "run_carpet": -22.0,
-	"jump": -11.0, "land": -11.0, "scratch": -12.0, "hit": -10.0,
+	"jump": -11.0, "land": -11.0, "hit": -10.0,
+	"scratch_side": -12.0, "scratch_up": -12.0, "scratch_down": -12.0,
 	"snore": -21.0, "grunt": -15.0, "grumble": -17.0, "bark": -14.0,
 	"alarm": -13.0, "babble": -16.0,
 	"scurry": -20.0, "squeak": -17.0, "warning": -12.0, "defeat": -13.0,
@@ -27,6 +28,17 @@ const LEVELS := {
 	"curl": -16.0, "purr": -19.0, "yawn": -16.0, "save": -13.0,
 	"hurt": -14.0, "vase": -8.0, "meow": -14.0,
 }
+## The scratches: what each way can sound like, four takes of each. Every
+## swing picks a take at random, never the last one again, and moves its
+## pitch and volume about.
+const SCRATCHES := {
+	"scratch_side": ["side_soft", "side_clawed", "side_slow"],
+	"scratch_up": ["up_shwip"],
+	"scratch_down": ["down_halfway"],
+}
+const SCRATCH_TAKES := 4
+const SCRATCH_PITCH := 1.12  # up to 12% either way
+const SCRATCH_VOLUME := 3.5  # dB, either way
 const VOICES := ["hurt", "meow", "snore", "grunt", "grumble", "bark", "alarm",
 	"babble", "squeak", "warning", "defeat", "purr", "yawn"]
 const HOUSE := preload("res://resources/tilesets/house_tileset.tres")
@@ -75,7 +87,7 @@ func setup(cat: Player) -> void:
 		_loops[key] = loop
 	for key: String in LEVELS:
 		var effect := AudioStreamPlayer.new()
-		effect.stream = load("res://assets/audio/sfx/%s.wav" % key)
+		effect.stream = _scratch(key) if key in SCRATCHES else load("res://assets/audio/sfx/%s.wav" % key)
 		effect.bus = "Voices" if key in VOICES else "Effects"
 		# Web samples can go silent on custom buses. Mix every cue like the score.
 		effect.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
@@ -96,7 +108,7 @@ func setup(cat: Player) -> void:
 	cat.jumped.connect(play.bind("jump"))
 	cat.landed.connect(_land)
 	cat.stats.damaged.connect(play.bind("hurt"))
-	cat.scratch_started.connect(func(_dir: int) -> void: play("scratch"))
+	cat.scratch_started.connect(func(dir: Player.ScratchDir) -> void: play(["scratch_side", "scratch_up", "scratch_down"][dir]))
 	cat.scratch_hitbox.hit_landed.connect(_hit)
 	cat.state_entered.connect(_action)
 	cat.woke.connect(play.bind("yawn"))
@@ -105,6 +117,17 @@ func setup(cat: Player) -> void:
 	Quests.started.connect(func(_id: String) -> void: _notify("accepted"))
 	Quests.progressed.connect(func(_id: String, _goal: Dictionary) -> void: _notify("objective"))
 	Quests.completed.connect(func(_id: String, _gains: Array) -> void: _notify("complete"))
+
+
+func _scratch(key: String) -> AudioStreamRandomizer:
+	var takes := AudioStreamRandomizer.new()
+	takes.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	takes.random_pitch = SCRATCH_PITCH
+	takes.random_volume_offset_db = SCRATCH_VOLUME
+	for sound: String in SCRATCHES[key]:
+		for take in SCRATCH_TAKES:
+			takes.add_stream(-1, load("res://assets/audio/sfx/scratch/%s_%d.wav" % [sound, take + 1]))
+	return takes
 
 
 func enter(room: Room) -> void:
@@ -256,7 +279,7 @@ func play(key: String, gain := 1.0) -> void:
 	if key in _pitched:
 		effect = _pitch_player(key, _random.randi_range(0, 9))
 		effect.volume_db = LEVELS[key] + linear_to_db(gain)
-	else:
+	elif not key in SCRATCHES:  # those see to it themselves
 		effect.pitch_scale = _random.randf_range(0.95, 1.05)
 	if not _silent:
 		effect.play()

@@ -28,7 +28,8 @@ outside the window.
 
 ## Playtest route
 
-1. Start Bored. Compare carpet, bare boards and upholstered landings. Listen
+1. Scratch to the side, up, and down in the air, a few times each: three
+   different sounds, no two swings quite the same. Start Bored. Compare carpet, bare boards and upholstered landings. Listen
    for occasional creaks and the feather, jingle ball and general pickups.
    The objective tick follows a pickup. Completion takes priority over the tick.
 2. In the hall approach Biscuit and wait for a snore. Talk to him. The cat
@@ -55,7 +56,14 @@ outside the window.
 - The three instrumental arrangements are independent Ogg Vorbis loops in
   `assets/audio/music/house_*.ogg`. The indoor bed is `assets/audio/sfx/house_room.ogg`.
   Keep Loop enabled on import. The cues crossfade without beat synchronization.
-- The 42 active WAV effects in `assets/audio/sfx/` use the keys in
+- Scratches (picked in the Scratch sound studio, December 25, 2026): the side is
+  a soft shwoop, a clawed one or a slow scratch, at random; up is a quick
+  shwip; down is halfway between a shwoop and the old scratch. Each has four
+  takes in `assets/audio/sfx/scratch/`. Every swing picks one, never the last
+  again, and moves its pitch by up to 12% and its volume by up to 3.5 dB
+  (SCRATCHES and the constants by it). `tools/audio/scratch_sounds.py` makes
+  the clips. The old scratch.wav is only kept as its raw material.
+- The other 41 active WAV effects in `assets/audio/sfx/` use the keys in
   `scripts/main/game_audio.gd`. Replace a file in place and reimport it.
   Keep the purr on forward loop. Tune gain in LEVELS. Most cues vary
   continuously by up to 5% in pitch. Takeoff and landing use fixed pitches instead.
