@@ -566,6 +566,10 @@ class Checker:
                     self.bad(id, "no control called {%s}: %s" % (name, ", ".join(CONTROLS)))
             self.letters(id, l.get("text", "").replace("\n", " "))
             self.when(id, l.get("when", {}))
+        for id, d in self.section("doors").items():
+            self.scope = ("door", id, "")
+            if d.get("latch", "left") not in ("left", "right", "above", "below"):
+                self.bad(id, "its latch is on the left, right, above or below, not %r" % d["latch"])
         # Nothing placed that isn't in the data.
         for kind, table in (("item", self.section("items")), ("object", self.section("objects")), ("door", self.section("doors")),
                             ("spot", self.section("spots")), ("breakable", self.section("breakables")), ("lesson", self.section("lessons")), ("foe", self.section("foes")), ("npc", self.npcs)):
@@ -582,7 +586,7 @@ class Checker:
         used = {(r.kind, r.id) for r in quest_files.references(self.model)}
         opened = {r.get("door") for q in self.quests.values() if not q.get("draft") for r in all_rewards(q)}
         for id in self.placed["door"]:
-            if id not in opened:
+            if id not in opened and not self.section("doors").get(id, {}).get("latch"):
                 out.append({"kind": "door", "id": id, "what": "nothing in the game opens this door"})
         for id, item in self.section("items").items():
             if id not in self.placed["item"] and ("item", id) not in used:

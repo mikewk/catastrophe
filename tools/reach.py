@@ -17,7 +17,7 @@ tests to play). `--skill perfect` is a little better than the
 cat: use it to show that something can NOT be reached.
 
 It knows ground, platforms, hazards, water, soft blocks (dig), pulley crates
-(dash), wall jumps and ladders. It doesn't know furniture's tops, doors, moving
+(dash), wall jumps and ladders. It takes doors as shut. It doesn't know furniture's tops, moving
 things or bouncing off enemies: keep those away from anything that's gated.
 Needs numpy.
 """
@@ -47,8 +47,21 @@ SLIDE = 0.05  # seconds at its landing speed: how far it goes on before it stops
 ABILITIES = ("dash", "wall_jump", "dig")
 
 
+def find_doors(name):
+    """The room's locked and latched doors: {id: (x, y, w, h)}, in cells."""
+    path = os.path.join(world.ROOMS_DIR, name + ".decor.txt")
+    out = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            for line in f:
+                p = line.split("#")[0].split()
+                if len(p) >= 6 and p[0] == "door":
+                    out[p[1]] = tuple(int(v) for v in p[2:6])
+    return out
+
+
 class Room:
-    def __init__(self, name, abilities=(), skill="careful"):
+    def __init__(self, name, abilities=(), skill="careful", opened=()):
         self.name = name
         self.has = set(abilities)
         self.speed, self.spring, self.clear, self.run_up = SKILL[skill]
@@ -58,6 +71,9 @@ class Room:
         self.h, self.w = self.grid.shape
         solid = "#KG" + ("" if "dig" in self.has else "S") + ("" if "dash" in self.has else "C")
         self.solid = np.isin(self.grid, list(solid))
+        for id, (x, y, w, h) in find_doors(name).items():
+            if id not in opened:
+                self.solid[y:y + h, x:x + w] = True
         self.one_way = np.isin(self.grid, list("-F"))
         self.stings = self._hazards()
         self.portals = world.find_portals(rows)

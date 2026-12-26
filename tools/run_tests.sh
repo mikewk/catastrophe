@@ -14,7 +14,8 @@
 # `python3 tools/world.py check`: no problems in tools/world/world.json, and
 # data/world.json up to date with it and the room maps; and the quests with
 # `python3 tools/quests.py check`, for the story and the test world
-# (`--world test`).
+# (`--world test`), and the story's ability gates with `python3 tools/gates.py`
+# (needs numpy).
 #
 # For a small change (one enemy type, one mechanic), run just its section;
 # run everything when a change reaches into shared code or several files.
@@ -92,6 +93,11 @@ world() {
 		python3 tools/world.py check --world "$which" || w=1
 		python3 tools/quests.py check --world "$which" || w=1
 	done
+	if python3 -c "import numpy" 2>/dev/null; then
+		python3 tools/gates.py || w=1
+	else
+		echo "  (numpy not found: the story's gates not checked)"
+	fi
 	return $w
 }
 

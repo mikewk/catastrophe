@@ -1,0 +1,10 @@
+{
+  "start": ["alley_yard", 22, 21],
+  "reach": [
+    {"with": [], "get": ["alley_bins", "alley_row", "alley_tenements", "alley_dead_end", "item:alley_milk", "item:alley_kipper"]},
+    {"with": ["wall_jump"], "get": ["alley_bins:N17"]}
+  ],
+  "gates": [
+    {"needs": "wall_jump", "shut": ["alley_bins:N17"]}
+  ]
+}

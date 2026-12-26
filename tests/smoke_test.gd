@@ -4889,6 +4889,7 @@ func _act1_checks() -> void:
 	await _frames(120)
 	_check(not hud.card.showing, "and it's only the once")
 	_check(await _play_route("alley_dead_end", "E17", "S10", "alley_bins"), "the hole in the ground drops back into Bin Lane")
+	await _latch_checks()
 	GameState.new_game()
 	GameState.set_world_flag("scene:thrown_out")
 	Quests.reach_milestone("met_eyes")
@@ -4905,6 +4906,38 @@ func _act1_checks() -> void:
 	WorldData.use(WorldData.TEST)
 	QuestData.use()
 	GameState.new_game()
+
+
+## A door bolted on one side: only a scratch from there opens it.
+func _latch_checks() -> void:
+	QuestData._all().get("doors", {})["latch_test"] = {"locked": "Shut, from this side.", "latch": "right"}
+	var caption: Caption = game.hud.caption
+	for again in 2:
+		game.load_room(load(WorldData.room("alley_dead_end").scene))
+		var door := (load("res://scenes/world/quest_door.tscn") as PackedScene).instantiate() as QuestDoor
+		door.door_id = "latch_test"
+		door.size_cells = Vector2i(1, 4)
+		door.position = Vector2(48, 17) * TILE
+		game.current_room.add_child(door)
+		if again == 1:
+			_check(door.is_open, "and it's still open when the cat's back")
+			break
+		player.place_at(Vector2(45, 21) * TILE)
+		await _frames(10)
+		await _hold(&"move_right", 40)
+		await _tap(&"attack")
+		await _frames(20)
+		_check(not door.is_open and caption.current() == "Shut, from this side." and player.global_position.x < 48.0 * TILE, "a latched door's shut from the wrong side, scratched or not")
+		player.place_at(Vector2(52, 21) * TILE)
+		await _frames(10)
+		await _hold(&"move_left", 60)
+		_check(not door.is_open and caption.current() == QuestDoor.BOLTED, "the bolt's on the other")
+		await _tap(&"attack")
+		await _frames(60)
+		_check(door.is_open and GameState.has_world_flag("door:latch_test"), "a scratch there opens it")
+		await _hold(&"move_left", 60)
+		_check(player.global_position.x < 48.0 * TILE, "and the cat's through")
+	QuestData._all().get("doors", {}).erase("latch_test")
 
 
 func _can_reach() -> bool:

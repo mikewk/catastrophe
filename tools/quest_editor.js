@@ -713,7 +713,8 @@ function drawThings(p) {
       }
       if (kind === "foe") row(cell("Name", text(x, "name", { label: "Name" })), cell("Creature", choose(x.creature, C.lists.creatures.map(c => [c, nameOf("creature", c)]), v => {
         x.creature = v; for (const a of whereIs("foe", id)) a.t.creature = v; changed(true); }, "Creature")), cell("Size", choose(String(x.size || 1), [["1", "Normal"], ["2", "Twice as big"], ["3", "Three times"]], v => { x.size = +v; changed(true); }, "Size")));
-      if (kind === "door") row(cell("What a cat's told while it's locked", text(x, "locked", { label: "While locked" })));
+      if (kind === "door") row(cell("What a cat's told while it's locked", text(x, "locked", { label: "While locked" })),
+        cell("Bolted on", choose(x.latch || "", [["", "Neither side: a quest opens it"], ["left", "The left"], ["right", "The right"], ["above", "The top"], ["below", "The underside"]], v => { if (v) x.latch = v; else delete x.latch; changed(true); }, "Bolted on")));
       if (kind === "object") row(cell("Name", text(x, "name", { label: "Name" })), cell("The prompt (Up: ...)", text(x, "prompt", { label: "Prompt" })),
         cell("Effect", choose(x.effect || "", [["", "None"], ["notes", "Musical notes"]], v => { if (v) x.effect = v; else delete x.effect; changed(true); }, "Effect"))),
         row(cell("What the cat makes of it: a line each time, in turn (a line each)", lines(x, "says", "What it says")));

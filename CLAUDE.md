@@ -65,7 +65,9 @@
   `intro`, run in it.
 - New rooms: `python3 tools/reach.py <room>` says which ways out each way in leads
   to by plain jumps, `--with dash,wall_jump,dig` with abilities, and `--skill
-  perfect` that a gate can't be got past. Check both before baking.
+  perfect` that a gate can't be got past. Check both before baking. What each
+  ability must open or keep shut goes in `tools/world/gates.json`;
+  `python3 tools/gates.py` checks it over all the story's rooms (the tests run it).
 - The introduction is played through by the `intro` smoke section, by single
   jumps. Crumbs the rat is the only thing in it that can hurt the cat, and what's
   gated there must stay out of

@@ -190,6 +190,9 @@ get to in a room from each way in, from its text map, with the abilities given:
 `--with wall_jump`, `--map` to draw it, `--skill perfect` to be sure something
 can't be reached. The smoke tests' `act1` section plays the ways it finds through
 the story's rooms, button by button (and skips that without numpy).
+`python3 tools/gates.py` does it for all of the story's rooms at once, across their
+links: that each ability opens what it should and nothing sooner
+(`tools/world/gates.json`), and that there's always a way back.
 
 A room can also have `tools/rooms/<name>.decor.txt`, which picks its tileset,
 wallpaper, floor and platform finishes and furniture (format at the top of

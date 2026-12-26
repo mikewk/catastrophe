@@ -15,8 +15,13 @@ The plan is [act-1.md](act-1.md). This file says where the work has got to.
 
 ## Next
 
-Batch 2. The pilot's been timed, the screen count kept, and its rooms made harder
-(v0.1.66; act-1.md, Timing and How rooms are made hard).
+Batch 3, starting with region A2. The user may have a word on how the harder pilot
+(v0.1.66) feels first: act-1.md, Timing and How rooms are made hard.
+
+For each region: its rooms go in its space on the map (act-1.md, Regions), and what
+it opens and shuts goes in `tools/world/gates.json`. Check with `tools/reach.py`
+(each room) and `tools/gates.py` (all of them). A one-way shortcut is a `door` with a
+`latch`.
 
 ## Handoff prompt
 
@@ -32,9 +37,10 @@ Rough act:
 - [x] **1. Pilot** (A1, 5 rooms, 20 screens). Open the yard, go on from the
       throwing out, Bin Lane, first enemies, Spin's lesson. The user plays and
       times it.
-- [ ] **2. Groundwork.** Correct the screen count from the timing. The latch. A
+- [x] **2. Groundwork.** The screen count from the timing (kept). The latch. A
       checker that reads the rooms' maps and works out what each set of
-      abilities reaches, run with the tests. All 80 rooms' places on the map.
+      abilities reaches (`tools/gates.py`), run with the tests. Every region's
+      place on the map.
 - [ ] **3. Rough Alley** (A2 to A5, 13 rooms, 70 screens), with Dash's shrine.
 - [ ] **4. Rough Basement, upper** (B1 to B3, 17 rooms, 74 screens), with Wall
       Jump's shrine.

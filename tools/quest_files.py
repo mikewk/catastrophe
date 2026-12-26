@@ -521,7 +521,7 @@ ORDER = {
     "reward": ["type", "id", "door", "flag", "room", "zone", "closed", "amount", "count", "text", "of"],
     "npc": ["name", "draft", "kind", "look", "understands", "sprite", "later", "places", "scratched", "talks"],
     "talk": ["id", "draft", "offer", "hand_in", "objective", "during", "when", "last", "lines", "again", "accept", "decline"],
-    "thing": ["name", "slot", "icon", "art", "about", "creature", "size", "prompt", "effect", "says", "locked", "with", "sturdy", "early", "solid", "shout", "gives", "text", "when"],
+    "thing": ["name", "slot", "icon", "art", "about", "creature", "size", "prompt", "effect", "says", "locked", "latch", "bolt", "with", "sturdy", "early", "solid", "shout", "gives", "text", "when"],
     "line": ["who", "text", "means", "mood", "replies", "then"],
     "place": ["when", "room"],
 }

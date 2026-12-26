@@ -184,7 +184,7 @@ bubble when they've a part in one.
 | --- | --- |
 | `item <id> x y` | Lying there till it's picked up, then gone for good |
 | `object <id> x y [width]` | Something to use by pressing up, over a decoration |
-| `door <id> x y w h` | A locked door, opened for good by an `open` reward |
+| `door <id> x y w h` | A locked door, opened for good by an `open` reward, or by a scratch from the side its `latch` is on (`left`, `right`, `above`, `below`; `bolt` is what's said there) |
 | `spot <id> x y w h` | Nothing to see: a block of cells the cat reaches |
 | `breakable <id> x y [dx dy]` | Something to break, nudged by so many pixels (onto a mantelpiece) |
 | `lesson <id> x y w h` | A block of cells where a control's explained |

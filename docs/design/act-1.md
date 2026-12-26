@@ -62,25 +62,25 @@ rooms are cut rather than softened.
 
 Sizes are in screens (40 x 23 tiles). "Needs" is to get in from the region before.
 
-| | Region | Rooms | Screens | Needs | What's there |
-| --- | --- | --- | --- | --- | --- |
-| A1 | Back yard and Bin Lane | 5 | 20 | - | The start, the alley cats, Spin's lesson |
-| A2 | Market Court, the hub | 4 | 24 | - | Fishmonger, tomcat, garden gate |
-| A3 | Cooper's Cut | 3 | 14 | - | **Paper scrap 1**, **Dash** |
-| A4 | The fire escapes | 4 | 22 | Wall Jump | The Bird |
-| A5 | The boarded lot | 2 | 10 | Dash, Dig | **Paper scrap 2** |
-| B1 | Coal chute and cellars | 5 | 18 | Dash | The way in from A2 |
-| B2 | The storage maze | 7 | 32 | - | The spider (**string**), the ghost |
-| B3 | The boiler house | 5 | 24 | Dash | **Wall Jump** |
-| B4 | The flues | 4 | 20 | Wall Jump | The way to the Sewer; latch up to A1 |
-| B5 | The walled-up larder | 3 | 12 | Dig | The cheese; the house's cellar door from below |
-| B6 | The Queen's nursery | 4 | 20 | All three | The Spider Queen (**whistle**) |
-| S1 | The overflow | 6 | 24 | Wall Jump | The way in from B4; latch up to A2 |
-| S2 | The long drains | 9 | 40 | Dash | The rat (**tag**, for the cheese), the toad |
-| S3 | The pump works | 6 | 26 | Dash, Wall Jump | **Dig** |
-| S4 | The silted tunnels | 6 | 24 | Dig | Ways through to B5 and A5 |
-| S5 | The Rat King's court | 4 | 18 | Wall Jump, Dig | The Rat King (**bone**) |
-| S6 | The dry culvert | 3 | 12 | Dig | Izzy (side quest) |
+| | Region | Rooms | Screens | Needs | What's there | On the map |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | Back yard and Bin Lane | 5 | 20 | - | The start, the alley cats, Spin's lesson | 27, 0 to 57, 11 |
+| A2 | Market Court, the hub | 4 | 24 | - | Fishmonger, tomcat, garden gate | 60, 4 to 83, 15 |
+| A3 | Cooper's Cut | 3 | 14 | - | **Paper scrap 1**, **Dash** | 60, -8 to 77, 1 |
+| A4 | The fire escapes | 4 | 22 | Wall Jump | The Bird | 80, -15 to 96, 1 |
+| A5 | The boarded lot | 2 | 10 | Dash, Dig | **Paper scrap 2** | 86, 5 to 96, 16 |
+| B1 | Coal chute and cellars | 5 | 18 | Dash | The way in from A2 | 59, 18 to 74, 31 |
+| B2 | The storage maze | 7 | 32 | - | The spider (**string**), the ghost | 35, 13 to 57, 30 |
+| B3 | The boiler house | 5 | 24 | Dash | **Wall Jump** | 35, 33 to 57, 46 |
+| B4 | The flues | 4 | 20 | Wall Jump | The way to the Sewer; latch up to A1 | 24, 13 to 33, 44 |
+| B5 | The walled-up larder | 3 | 12 | Dig | The cheese; the house's cellar door from below | 8, 13 to 22, 24 |
+| B6 | The Queen's nursery | 4 | 20 | All three | The Spider Queen (**whistle**) | 59, 34 to 74, 49 |
+| S1 | The overflow | 6 | 24 | Wall Jump | The way in from B4; latch up to A2 | 20, 48 to 49, 58 |
+| S2 | The long drains | 9 | 40 | Dash | The rat (**tag**, for the cheese), the toad | 52, 52 to 82, 68 |
+| S3 | The pump works | 6 | 26 | Dash, Wall Jump | **Dig** | 85, 38 to 105, 53 |
+| S4 | The silted tunnels | 6 | 24 | Dig | Ways through to B1 and A5 | 76, 20 to 95, 35 |
+| S5 | The Rat King's court | 4 | 18 | Wall Jump, Dig | The Rat King (**bone**) | 98, 20 to 112, 35 |
+| S6 | The dry culvert | 3 | 12 | Dig | Izzy (side quest) | 108, 38 to 119, 50 |
 
 Alley 18 rooms, 90 screens; Basement 28, 126; Sewer 34, 144.
 
@@ -89,15 +89,16 @@ Alley 18 rooms, 90 screens; Basement 28, 126; Sewer 34, 144.
                    | WJ                  | Dash+Dig             | Dig
  A1 yard ------- A2 Market Court --------+--- A3 Cooper's Cut   |
    ^ latch         | Dash        ^ latch                        |
-   |             B1 cellars      +--------------- S1 overflow   |
-   |               |                         WJ /   | Dash      |
-   |             B2 maze --Dash-- B3 --WJ-- B4 +   S2 drains    |
-   |              | Dig  | all            |         | Dash+WJ   |
-   |             B5     B6                |        S3 pumps     |
-   |              |                       |         | Dig       |
-   +--------------|-----------------------+        S4 silt -----+
-                  +------------- Dig --------------+  | WJ+Dig  \ Dig
-                                                     S5          S6
+   |             B1 cellars -----|---------------- Dig ---------+
+   |               |             +--------------- S1 overflow   |
+   |             B2 maze --Dash-- B3 --WJ-- B4 --WJ-/ | Dash    |
+   |              | Dig  | all            |         S2 drains   |
+   |             B5     B6                |           | Dash+WJ |
+   +--------------------------------------+         S3 pumps    |
+                                                      | Dig     |
+                                      S6 --Dig-- S4 silt -------+
+                                                      | WJ+Dig
+                                                     S5
 ```
 
 A **latch** opens from one side only, and stays open: from B4 and from S1 here.
@@ -106,13 +107,16 @@ The links to S4 are two-way once dug.
 A script run over this table on December 25, 2026 found that every region and
 item can be reached in the order Dash, Wall Jump, Dig. Without Dash or Wall Jump
 only paper scrap 1 can be had; without Dig, only scrap 1 and the string.
-Batch 2 does the same check on the rooms themselves.
+`tools/gates.py` does the same check on the rooms themselves, as they're built: what
+each region opens and shuts goes in `tools/world/gates.json` with it.
 
 Each region past an ability uses it harder than the last: a gate to teach it,
 then a room that's about it, then one that mixes it with what came before.
 
-On the map the Alley lies right of the yard, the Basement under the house, and
-the Sewer beneath both. The kitchen's cellar door stays shut until Act 3.
+"On the map" is the space a region has to itself, in world cells (left, top to
+right, bottom), about 1.6 times what its rooms need. A region's rooms go inside it,
+with links running between. The Alley lies right of the yard, the Basement under
+the house, and the Sewer beneath both and round to the right. The kitchen's cellar door stays shut until Act 3.
 
 ## The main quest
 
@@ -188,7 +192,6 @@ People don't understand the cat, but for Maggie.
 
 ## Things the game hasn't got yet
 
-- A latch that opens from one side.
 - An end for the act.
 - Art: the alley cats, spider, rat, tomcat, fishmonger, ghost, toad and snail,
   the Bird and the Rat King (the pack has a broodmother for the Queen), Izzy's
