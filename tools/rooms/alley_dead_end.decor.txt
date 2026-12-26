@@ -1,0 +1,25 @@
+# The dead end: three pairs of eyes in the dark. The hole on the left drops into
+# Bin Lane. Rough: more furniture to come. The ground is the bottom of row 20.
+tileset alley
+background alley
+wallpaper BrickBack 10 21 13 22
+wallpaper BrickBack 2 4 38 20
+wallpaper BrickStained 2 4 38 6
+wallpaper Planks 39 12 63 20
+wallpaper Concrete 64 6 77 20
+WatchingEyes 26 20
+object alley_eyes 26 20 88
+TrashBags 19 20
+TrashCanTipped 34 20
+DrainPipe 38 20
+DrainPipe 38 13
+WindowBarred 8 11
+Poster 45 18
+StreetLamp 59 20
+FishBones 38 20
+Newspaper 43 20
+bed 52 20
+Fence 68 20
+Fence 71 20
+TrashCan 65 20
+AirCon 70 10

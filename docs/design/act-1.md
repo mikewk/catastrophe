@@ -4,7 +4,7 @@ From the back yard to the moment the "alley cats" have all six things for the
 spell. The tasks, and where the work has got to, are in
 [act-1-tasks.md](act-1-tasks.md). Story: the project doc "claude/Story Outline".
 
-**Status: a plan. Nothing here is built.** Lines marked * are Claude's
+**Status: region A1 is built, rough (the pilot, below). The rest is a plan.** Lines marked * are Claude's
 suggestions and wait for the user's word; names are all suggestions.
 
 ## Decided (December 25, 2026)
@@ -128,13 +128,38 @@ park.
 Izzy's art has her asleep in her bed and standing; she isn't seen walking.
 People don't understand the cat, but for Maggie.
 
+## Built: the pilot (A1)
+
+```
+ the dead end  <------- the tenements
+      | (down only)          ^
+ yard - Bin Lane ----- Cobbler's Row
+```
+
+| Room | Screens | What |
+| --- | --- | --- |
+| Back yard | 1 | The introduction's last room, now open on the right |
+| Bin Lane | 3 x 2 | Up the fire escapes, over the warehouse, down through a big skip with three slimes in it (Spin's lesson). A pint of milk (energy) at the back, under the terrace |
+| Cobbler's Row | 2.5 x 2 | Nail pits, up and over the shops, up the bakery's back. A healing beam in the arcade |
+| The tenements | 2 x 3 | Back and forth across a tall yard. A bed; a kipper (one more heart) up at the top right |
+| The dead end | 2 x 1 | Three pairs of eyes; a bed; a hole that drops into Bin Lane |
+
+- **Low Voices** is a small quest that starts in the yard: find out who's
+  talking. It ends at the eyes (`alley_eyes`), with the milestone `met_eyes`.
+- For now a card comes up then, with how long each room took
+  (`GameState.room_seconds`, saved; menus, talk and the map don't count). It's
+  `Game._stop_here`, and goes once there's more alley.
+- Up the hole again takes Wall Jump: the two walls hanging under it in Bin Lane.
+- The warehouse's ground floor is shut with boxes, for Dig. It's empty so far.
+- The way through, played by the tests with no enemies and no wrong turnings,
+  takes about two and a half minutes.
+
 ## Things the game hasn't got yet
 
 - A latch that opens from one side.
-- An end for the act, and going on from the yard (`Game._throw_out` shows the To
-  Be Continued card now).
+- An end for the act.
 - Art: the alley cats, spider, rat, tomcat, fishmonger, ghost, toad and snail,
   the Bird and the Rat King (the pack has a broodmother for the Queen), Izzy's
   sheets made ready, Maggie outdoors.
-- Portal wallpapers for the three zones.
+- Portal wallpapers for the Sewer (the Alley and Basement have theirs).
 - Music, ambience and footsteps for the three zones: left to Astra.

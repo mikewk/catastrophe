@@ -2,7 +2,8 @@
 	"milestones": {
 		"toys_found": "The cat's found all its toys, and it's still bored",
 		"crumbs_gone": "Crumbs the rat is out of the kitchen",
-		"thrown_out": "The cat's been thrown out of the house (the introduction's over)"
+		"thrown_out": "The cat's been thrown out of the house (the introduction's over)",
+		"met_eyes": "The cat's met the three in the dead end"
 	},
 	"items": {
 		"toy_mouse": {
@@ -51,6 +52,18 @@
 			"icon": "max_energy",
 			"about": "Somebody was saving this.",
 			"gives": [{"type": "max_energy", "amount": 25}]
+		},
+		"alley_milk": {
+			"name": "A pint of milk",
+			"icon": "max_energy",
+			"about": "Left on a step for somebody. You're somebody.",
+			"gives": [{"type": "max_energy", "amount": 25}]
+		},
+		"alley_kipper": {
+			"name": "A kipper on a windowsill",
+			"icon": "max_heart",
+			"about": "It was cooling. It's stopped.",
+			"gives": [{"type": "max_heart"}]
 		}
 	},
 	"equipment": {},
@@ -127,7 +140,8 @@
 		"bust_two": {"name": "A marble lady", "prompt": "look", "says": ["She's looking the other way. Everybody here's looking away from that urn.", "Cold, and smooth, and nice to lean on. She doesn't mind."]},
 		"east_door": {"name": "The east wing", "prompt": "listen", "says": ["Shut. The dust on the handle's as thick as felt. Except for one paw print.", "The rest of the house. You've not been in for years. You don't remember why."]},
 		"alley_door": {"name": "The back door, from outside", "prompt": "look", "says": ["Shut. From this side, this time.", "You could go back in. You won't, but you could. You can't."]},
-		"yard_fence": {"name": "The yard's fence", "prompt": "listen", "says": ["Something moved, past the fence. Several somethings.", "Low voices. They stopped when you came over."]}
+		"yard_fence": {"name": "The yard's fence", "prompt": "listen", "says": ["Something moved, past the fence. Several somethings.", "Low voices. They stopped when you came over."]},
+		"alley_eyes": {"name": "Three pairs of eyes", "prompt": "say hello", "says": ["\"It's a cat,\" says a very deep voice, from rather high up. \"Like us. We're cats.\"", "\"Miaow,\" says another one. It sounds as if it's reading it.", "\"Come back later, fellow cat. We'll have something for you. It's a cat thing.\""]}
 	},
 	"breakables": {
 		"blue_vase": {"name": "The blue vase", "art": "vase_blue", "early": "Tempting. But what would it get you?", "shout": "What was THAT?", "when": {"quest": {"crumbs": "done"}}},
@@ -146,7 +160,8 @@
 		"rest": {"text": "{up} at a cat bed: rest\nIt makes you well again, and saves the game", "when": {"none": [{"flag": "rested:house_landing"}]}},
 		"drop": {"text": "Hold {down} and press {jump}: drop through a hatch or a shelf", "when": {"none": [{"flag": "broke:landing_vase"}]}},
 		"pounce": {"text": "Jump, then hold {down} and press {special}: Pounce", "when": {"flag": "foe:crumbs", "none": [{"flag": "broke:tea_chests"}]}},
-		"urn": {"text": "Get above it, then Pounce: {down} and {special} in mid-air", "when": {"none": [{"flag": "broke:urn"}]}}
+		"urn": {"text": "Get above it, then Pounce: {down} and {special} in mid-air", "when": {"none": [{"flag": "broke:urn"}]}},
+		"spin": {"text": "{special}: Spin\nFor when they're on every side", "when": {"none": [{"room": "alley_row"}]}}
 	},
 	"quests": {
 		"toys": {
@@ -236,6 +251,28 @@
 			],
 			"hand_in": "maggie",
 			"rewards": [{"type": "max_heart"}]
+		},
+		"low_voices": {
+			"title": "Low Voices",
+			"about": "You're out. It's bigger than it looked. Somebody's talking, somewhere past the yard, and they stop whenever you get near.",
+			"needs": {"milestone": "thrown_out"},
+			"start": {"room": "alley_yard"},
+			"thinks": {
+				"start": [
+					{"text": "Out. At last. I'm out."},
+					{"text": "There's rather a lot of it.", "mood": "cross"},
+					{"text": "Somebody's talking, past the fence. Low voices. I'll go and see who it is."}
+				]
+			},
+			"steps": [
+				{
+					"id": "find",
+					"objectives": [
+						{"id": "eyes", "type": "use", "object": "alley_eyes", "text": "Find out who's talking", "hint": "It's coming from high up, past Bin Lane. There must be a way round"}
+					]
+				}
+			],
+			"rewards": [{"type": "milestone", "id": "met_eyes", "text": "Three new friends, by the sound of it"}]
 		}
 	}
 }

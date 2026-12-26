@@ -15,7 +15,8 @@ Space, or with the mouse; the
 selected one glows yellow; Difficulty sets how hard a new game is
 (see Spawn points, dying and difficulty). **Continue**, there once a game's been saved, goes on
 with one (see Cat beds and saved games). **New Game** starts the story: so far, the
-[introduction](docs/design/introduction.md), in the house. **Arena** starts a [local two-player duel](docs/design/arena.md). The first
+[introduction](docs/design/introduction.md), in the house, and the first rooms of
+[Act 1](docs/design/act-1.md), in the alley. **Arena** starts a [local two-player duel](docs/design/arena.md). The first
 controller to press OK joins as Sam, the next as Rosie. One player can
 use the keyboard. Both start with nine hearts and Dash.
 **Testing → Test World** is the
@@ -183,6 +184,12 @@ top of `tools/bake_room.gd`) and baked into scenes:
 ```
 godot --headless res://tools/bake_room.tscn -- test_room
 ```
+
+`python3 tools/reach.py <room>` (Python 3 with numpy) works out where the cat can
+get to in a room from each way in, from its text map, with the abilities given:
+`--with wall_jump`, `--map` to draw it, `--skill perfect` to be sure something
+can't be reached. The smoke tests' `act1` section plays the ways it finds through
+the story's rooms, button by button (and skips that without numpy).
 
 A room can also have `tools/rooms/<name>.decor.txt`, which picks its tileset,
 wallpaper, floor and platform finishes and furniture (format at the top of
@@ -357,7 +364,7 @@ See [House audio](docs/design/audio.md) for the playtest route and clip layout.
 Press up at someone to talk. Marks over their heads: `!` a quest to give, `?`
 one to finish, a speech bubble for a part in one. The **Journal** on the pause
 screen has the quests and what the cat's carrying, and the map marks where to
-go next in rooms it shows. The story has three so far: Bored, the cat's own, then Biscuit's Crumbs and Bad Cat. The test world has five: from Barnaby (the hub), then
+go next in rooms it shows. The story has three so far: Bored, the cat's own, then Biscuit's Crumbs and Bad Cat; Low Voices, out in the alley, leads into Act 1. The test world has five: from Barnaby (the hub), then
 Pip (the pantry), Mrs. Tulk (the kitchen) and Barnaby again (The Rounds, which
 tries out exploring, a spot to reach, either-or objectives and a choice of
 reward), and one that starts with half a sheet of music in the music room. The linen room, off the hall, is

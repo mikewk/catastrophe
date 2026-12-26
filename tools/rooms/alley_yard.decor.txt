@@ -1,4 +1,4 @@
-# Out. The yard behind the house, where the introduction ends.
+# Out. The yard behind the house, where the introduction ends and Act 1 starts.
 tileset alley
 background alley
 wallpaper BrickBack 3 6 13 21

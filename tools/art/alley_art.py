@@ -27,8 +27,12 @@ Output:
 
 import os
 import random
+import sys
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixelkit import portal_side  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TILES = os.path.join(ROOT, "assets/tilesets/alley/Tiles")
@@ -285,6 +289,16 @@ def make_tiles():
     for name in ("BrickBack", "BrickStained", "Concrete", "Planks"):
         for v in range(3):
             save(wallpaper(name, v), TILES, "%s_Tile%d" % (name, v))
+    for v in range(2):  # a hole in the ground: brick going down into the dark
+        hole = wallpaper("BrickBack", v)
+        for y in range(8):
+            for x in range(8):
+                k = 0.45 + 0.5 * (y + (0 if v == 1 else 8)) / 16.0
+                px(hole, x, y, tuple(round(a + (b - a) * k) for a, b in zip(hole.getpixel((x, y))[:3], (14, 12, 16))) + (255,))
+        save(hole, TILES, "PortalFloor_Tile%d" % v)
+    for v in range(2):  # the shadow of a way out (a portal) in either side
+        save(portal_side((20, 18, 20), v), TILES, "PortalSide_Tile%d" % v)
+        save(portal_side((20, 18, 20), v, right=True), TILES, "PortalSideRight_Tile%d" % v)
 
 
 # --- Soft blocks -----------------------------------------------------------------------
@@ -637,6 +651,27 @@ def poster():
     return img
 
 
+def watching_eyes():
+    """The three "alley cats": a black recess, and three pairs of eyes in it.
+    They're set wide, and one pair's rather high up."""
+    w, h = 56, 32
+    img = new(w, h)
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5 - w / 2.0) / (w / 2.0), (h - y - 0.5) / h
+            k = 1.35 * (1.0 - dx * dx) * (1.0 - max(0.0, dy - 0.35) ** 1.5 * 1.9)
+            k = max(0.0, min(0.94, k))
+            # Ordered dither at its edge, so it thins out rather than stops.
+            step = ((x * 3 + y * 5) % 8) / 8.0
+            if k > 0.12 + step * 0.5:
+                px(img, x, y, (13, 11, 15, 255 if k > 0.7 else 200))
+    for x, y, c in ((12, 17, (222, 196, 92)), (25, 9, (196, 214, 118)), (38, 15, (226, 170, 84))):
+        for side in (0, 5):
+            rect(img, x + side, y, 2, 2, c + (255,))
+            px(img, x + side + (1 if side == 0 else 0), y + 1, (40, 30, 24, 255))
+    return img
+
+
 def make_props():
     props = {
         "Dumpster": dumpster(False),
@@ -660,6 +695,7 @@ def make_props():
         "Fence": fence(),
         "Mattress": mattress(),
         "Poster": poster(),
+        "WatchingEyes": watching_eyes(),
     }
     pile = new(18, 9)
     bags(pile, 0, 1, random.Random(STYLE["seed"] + 8), 3)

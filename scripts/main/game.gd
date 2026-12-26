@@ -189,13 +189,17 @@ func talk(npc: Npc) -> void:
 	hud.dialogue.open(npc, player, what)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if crossing or get_tree().paused or current_room == null or current_room_id == "":
 		return
+	GameState.room_seconds[current_room_id] = GameState.room_seconds.get(current_room_id, 0.0) + delta
 	if player.is_out_of_play():
 		return
 	if _is_time_to_go():
 		_throw_out()
+		return
+	if _is_time_to_stop():
+		_stop_here()
 		return
 	if _is_time_to_think():
 		var thought := Quests.thought()
@@ -266,7 +270,44 @@ func _throw_out() -> void:
 	layer.queue_free()
 	get_tree().paused = false
 	crossing = false
-	hud.card.open("TO BE CONTINUED", "Out at last. Something's moving, past the fence.")
+
+
+## As far as Act 1 goes for now (docs/design/act-1-tasks.md): once the cat's met
+## the three in the dead end, a card says so, with how long each room of the alley
+## took, for working out how big the act should be. Once only.
+const MET_EYES := "met_eyes"
+const STOP_FLAG := "scene:act1_pilot"
+const ALLEY := ["alley_yard", "alley_bins", "alley_row", "alley_tenements", "alley_dead_end"]
+var _stopping := 0.0
+
+
+func _is_time_to_stop() -> bool:
+	if not Quests.milestones.has(MET_EYES) or GameState.has_world_flag(STOP_FLAG):
+		_stopping = 0.0
+		return false
+	if hud.quest_banner.is_busy() or hud.caption.current() != "":
+		return false
+	_stopping += get_physics_process_delta_time()
+	return _stopping >= 0.5 and player.is_on_floor()
+
+
+func _stop_here() -> void:
+	GameState.set_world_flag(STOP_FLAG)
+	Saves.save_now()
+	var total := 0.0
+	var each := PackedStringArray()
+	for id: String in ALLEY:
+		var spent: float = GameState.room_seconds.get(id, 0.0)
+		total += spent
+		each.append("%s %s" % [WorldData.room(id).name, clock(spent)])
+	hud.card.open("TO BE CONTINUED", PackedStringArray(["That's as far as the alley goes, for now. It took %s." % clock(total),
+			"   ".join(each.slice(0, 3)), "   ".join(each.slice(3))]), "Look round some more")
+
+
+## Seconds as minutes and seconds: 2:05.
+static func clock(seconds: float) -> String:
+	var s := roundi(seconds)
+	return "%d:%02d" % [s / 60, s % 60]
 
 
 ## The portal the cat's passing out through, if any: {side, portal, along}

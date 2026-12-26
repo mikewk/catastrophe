@@ -1,0 +1,50 @@
+# Bin Lane: the first of the alley. Up the fire escapes, over the warehouse, and
+# down through the big skip, where Spin's taught. The hole at the top left is the
+# way down from the dead end: up it again takes Wall Jump. The warehouse takes Dig.
+# Rough: more furniture to come. The ground is the bottom of row 41.
+tileset alley
+background alley
+wallpaper BrickBack 2 19 43 41
+wallpaper BrickStained 2 14 14 18
+wallpaper BrickBack 48 34 70 41
+wallpaper Concrete 107 22 117 41
+wallpaper BrickStained 107 18 117 21
+wallpaper Planks 75 36 106 41
+wallpaper Concrete 84 28 98 31
+BackDoor 10 41
+WindowBarred 38 33
+WindowBarred 22 28
+WindowBarred 7 36
+AirCon 17 34
+Dumpster 18 41
+TrashBags 23 41
+TrashCan 27 41
+Puddle 31 41
+StreetLamp 42 41
+Newspaper 35 41
+AirCon 49 15
+TrashCan 72 15
+BoxStack 50 41
+Pallet 60 37
+Mattress 66 41
+TrashBags 86 31
+TrashCanTipped 92 31
+FishBones 95 31
+Crate 77 27
+Box 103 27
+DumpsterOpen 104 41
+Tyres 97 41
+Bottle 82 41
+BackDoor 113 41
+WindowBarred 115 26
+item alley_milk 77 41
+lesson spin 82 20 19 12
+enemy slime_green 28 41
+enemy grub_pale 17 29
+enemy crow_black 50 15
+enemy crow_black 63 15
+enemy crow_black 72 15
+enemy slime_green 88 31
+enemy slime_green 91 31
+enemy slime_green 95 31
+enemy rat_grey 98 41

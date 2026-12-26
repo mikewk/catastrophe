@@ -1,0 +1,50 @@
+# The tenements: a tall yard with a building either side, climbed by going back and
+# forth across it. In by the hole in the ground, out at the top left.
+# Rough: more furniture to come. The ground is the bottom of row 63.
+tileset alley
+background alley
+wallpaper BrickBack 70 64 73 68
+wallpaper BrickBack 2 18 21 63
+wallpaper BrickStained 2 15 21 17
+wallpaper Concrete 56 14 77 63
+wallpaper BrickStained 56 12 77 13
+wallpaper Planks 22 57 55 63
+BackDoor 16 63
+WindowBarred 6 55
+WindowBarred 16 55
+WindowBarred 11 40
+WindowBarred 6 32
+WindowBarred 16 32
+WindowBarred 8 23
+WindowBarred 62 45
+WindowBarred 72 45
+WindowBarred 60 29
+WindowBarred 74 18
+AirCon 19 50
+AirCon 59 40
+StreetLamp 30 63
+TrashBags 22 63
+Dumpster 48 63
+Mattress 38 63
+TrashCan 56 63
+Crate 15 45
+Box 5 45
+TrashCan 60 33
+TrashBags 69 33
+AirCon 41 17
+Box 5 11
+DrainPipe 21 63
+DrainPipe 56 63
+bed 8 63
+item alley_kipper 75 9
+enemy rat_grey 36 63
+enemy slime_green 46 63
+enemy crow_black 30 47
+enemy grub_pale 17 45
+enemy crow_black 27 35
+enemy crow_black 42 37
+enemy rat_grey 72 33
+enemy crow_black 58 33
+enemy grub_pale 72 21
+enemy rat_grey 42 17
+enemy crow_black 52 17

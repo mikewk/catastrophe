@@ -10,7 +10,13 @@
     "house_kitchen": {"zone": "house", "name": "Kitchen", "pos": [18, 9]},
     "house_dining": {"zone": "house", "name": "Dining room", "pos": [22, 6]},
     "house_gallery": {"zone": "house", "name": "Long gallery", "pos": [27, 6]},
-    "alley_yard": {"zone": "alley", "name": "Back yard", "pos": [27, 9]}
+    "alley_yard": {"zone": "alley", "name": "Back yard", "pos": [27, 9]},
+    "alley_bins": {"zone": "alley", "name": "Bin Lane", "pos": [34, 7]},
+    "alley_row": {"zone": "alley", "name": "Cobbler's Row", "pos": [48, 7]},
+    "alley_tenements": {"zone": "alley", "name": "The tenements", "pos": [48, 0]},
+    "alley_dead_end": {"zone": "alley", "name": "The dead end", "pos": [34, 3]}
   },
-  "links": []
+  "links": [
+    ["alley_tenements:W8", "alley_dead_end:E17"]
+  ]
 }

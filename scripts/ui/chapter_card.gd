@@ -26,14 +26,16 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func open(title: String, words: String) -> void:
+## `lines`, one under the other, then the two choices: `stay` is the second.
+func open(title: String, lines: PackedStringArray, stay: String) -> void:
 	for child in get_children():
 		child.queue_free()
-	_line(title, 16, GOLD, 128.0)
-	_line(words, 8, Color(0.85, 0.85, 0.95), 160.0)
+	_line(title, 16, GOLD, 116.0)
+	for i in lines.size():
+		_line(lines[i], 8, Color(0.85, 0.85, 0.95), 146.0 + 15.0 * i)
 	list = ReplyList.new([], 8, 18.0)
 	list.on_dark = true
-	for text: String in ["Back to the title", "Look round the yard"]:
+	for text: String in ["Back to the title", stay]:
 		list.add_option(text)
 	list.enabled = false  # a press from before doesn't pick one
 	list.position = Vector2(roundf((size.x - list.size.x) / 2.0), 200.0)

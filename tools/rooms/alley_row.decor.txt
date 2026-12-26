@@ -1,0 +1,44 @@
+# Cobbler's Row: rusty nails along the ground, then up the front of the shops and
+# along over them, and up the back of the bakery. The arcade under the shops is off
+# the way, with sun to heal in.
+# Rough: more furniture to come. The ground is the bottom of row 41.
+tileset alley
+background alley
+wallpaper Planks 2 34 45 41
+wallpaper BrickBack 51 30 71 41
+wallpaper BrickBack 79 1 97 41
+wallpaper BrickStained 79 1 97 5
+wallpaper BrickBack 72 34 78 41
+wallpaper BrickStained 73 26 78 33
+Fence 6 41
+Fence 9 41
+Poster 21 37
+TrashCan 12 41
+Pallet 31 41
+StreetLamp 44 41
+AirCon 51 25
+Crate 60 25
+TrashCan 70 25
+WindowBarred 56 36
+WindowBarred 64 36
+BackDoor 69 41
+Newspaper 66 41
+BoxStack 76 41
+Dumpster 94 41
+WindowBarred 87 31
+WindowBarred 81 23
+WindowBarred 91 17
+WindowBarred 84 6
+AirCon 95 10
+DrainPipe 97 41
+DrainPipe 97 34
+sun 54 41
+enemy crow_black 12 41
+enemy crow_black 31 41
+enemy slime_green 44 41
+enemy crow_black 51 25
+enemy crow_black 70 25
+enemy rat_grey 60 25
+enemy grub_pale 68 41
+enemy slime_green 84 41
+enemy rat_grey 88 21

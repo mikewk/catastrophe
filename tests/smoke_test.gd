@@ -16,7 +16,7 @@ var _failures: Array[String] = []
 ## ("core"), then each zone's mechanics, test room switching and the look
 ## camera. Run some with
 ##   godot --headless res://tests/smoke_test.tscn -- core sewer
-const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim", "intro"]
+const SECTIONS := ["core", "basement", "sewer", "barn", "rooftop", "park", "dark_forest", "rooms", "camera", "title", "world", "test_world", "touch", "stick", "prop_tops", "bindings", "saves", "abilities", "travel", "sun", "quests", "quest_types", "quest_sim", "intro", "act1"]
 
 
 func _ready() -> void:
@@ -50,6 +50,7 @@ func _ready() -> void:
 		"quest_types": _quest_type_checks,
 		"quest_sim": _quest_sim_checks,
 		"intro": _intro_checks,
+		"act1": _act1_checks,
 	}
 	for section: String in pick.run:
 		print("-- ", section)
@@ -4195,11 +4196,12 @@ func _intro_checks() -> void:
 	var banner: QuestBanner = hud.quest_banner
 	banner.forget()
 	hud.notes.clear()
-	_check(WorldData.rooms().size() == 11 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
+	var house: Array = WorldData.rooms().keys().filter(func(id: String) -> bool: return id.begins_with("house_") or id == "alley_yard")
+	_check(house.size() == 11 and not WorldData.has_room("test_world_hub") and QuestData.npc("barnaby").is_empty(), "the story's world has only its own rooms and people")
 	ControlHints.scheme = ControlHints.Scheme.KEYBOARD
 	ControlHints.changed.emit()
 	var foes := []
-	for id: String in WorldData.rooms():
+	for id: String in house:
 		var room: Node = load(WorldData.room(id).scene).instantiate()
 		for foe: Node in room.find_children("*", "Enemy", true, false) + room.find_children("*", "Spikes", true, false):
 			foes.append([id, foe.get("foe_id")])
@@ -4238,7 +4240,7 @@ func _intro_checks() -> void:
 	var fresh: Dictionary = JSON.parse_string(JSON.stringify(GameState.snapshot()))
 	var dull := []
 	var near := 0
-	for id: String in WorldData.rooms():
+	for id: String in house:
 		var things: Dictionary = WorldData.room(id).get("objects", {})
 		if id in ["house_parlour", "house_study", "house_conservatory", "house_music", "house_hall"]:
 			near += things.size()
@@ -4600,16 +4602,13 @@ func _intro_checks() -> void:
 	_check(scene.t < 1.0 and not hud.map_screen.visible, "a press in its first moment doesn't skip it")
 	await _until(func() -> bool: return game.current_room_id == "alley_yard", 900)
 	_check(scene.t >= ThrownOut.BLACK and scene.t > 11.0, "carried off, and thrown out")
-	await _until(func() -> bool: return hud.card.showing, 200)
-	_check(hud.card.showing and get_tree().paused and GameState.current_bed == "alley_yard" and Saves.read(1).run.bed == "alley_yard", "to be continued, saved in the yard")
+	await _until(func() -> bool: return not game.crossing and not get_tree().paused, 200)
+	_check(not hud.card.showing and GameState.current_bed == "alley_yard" and Saves.read(1).run.bed == "alley_yard", "and up again in the yard, saved there")
 	_check(game.sound.theme.is_empty(), "the House music and ambience end in the alley")
-	await _tap_action(&"nav_ok")
-	_check(hud.card.showing, "a press straight away doesn't choose")
-	await _frames(60)
-	await _tap_action(&"nav_down")
-	await _tap_action(&"nav_ok")
-	await _frames(6)
-	_check(not hud.card.showing and not get_tree().paused and player.state == Player.State.NORMAL, "the cat can stay for a look round")
+	_check(Quests.state("low_voices") == Quests.ACTIVE, "there are voices to look into")
+	said = await _think_through()
+	_check(said.size() == 3 and said[-1].contains("Low voices"), "and the cat says so %s" % str(said))
+	_check(not get_tree().paused and player.state == Player.State.NORMAL, "the cat can have a look round")
 	await _walk_to(33.0)
 	await _tap(&"move_up")
 	await _frames(2)
@@ -4629,15 +4628,8 @@ func _intro_checks() -> void:
 	await _until(func() -> bool: return game.crossing, 300)
 	await _frames(40)
 	await _tap_action(&"jump")
-	await _until(func() -> bool: return hud.card.showing, 200)
-	_check(hud.card.showing and game.current_room_id == "alley_yard", "one saved before the scene goes on to it, and a press skips it")
-	var exits := []
-	game.exit_to_title_scene = false
-	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
-	await _frames(60)
-	await _tap_action(&"nav_ok")
-	await _frames(6)
-	_check(exits.size() == 1 and not get_tree().paused, "or it's back to the title")
+	await _until(func() -> bool: return not game.crossing and not get_tree().paused, 200)
+	_check(game.current_room_id == "alley_yard" and not hud.card.showing, "one saved before the scene goes on to it, and a press skips it")
 	await _maggie_checks()
 	# What's not to be got at yet, with the cat as it is.
 	GameState.new_game()
@@ -4835,3 +4827,164 @@ func _onto_the_urn() -> void:
 func _thrown_out() -> ThrownOut:
 	var found := game.find_children("*", "ThrownOut", true, false)
 	return found[0] as ThrownOut if not found.is_empty() else null
+
+
+## Act 1 as far as it's built (docs/design/act-1.md): the rooms' rules, the way
+## through them played jump by jump, and where it stops for now.
+func _act1_checks() -> void:
+	WorldData.use(WorldData.STORY)
+	QuestData.use()
+	if game.hud.dialogue.showing:  # the cat, still thinking in the parlour
+		await _think_through()
+	GameState.new_game()
+	GameState.difficulty = GameState.Difficulty.EASY
+	ControlHints.scheme = ControlHints.Scheme.KEYBOARD
+	ControlHints.changed.emit()
+	var hud: Hud = game.hud
+	hud.quest_banner.forget()
+	hud.notes.clear()
+	Quests.reach_milestone("thrown_out")
+	GameState.set_world_flag("scene:thrown_out")
+	hud.quest_banner.forget()
+	var near := []
+	for id: String in WorldData.rooms():
+		if id.begins_with("house_"):
+			continue
+		var room: Node = load(WorldData.room(id).scene).instantiate()
+		near.append_array(SpawnRules.violations(room))
+		room.free()
+	_check(near.is_empty(), "no enemy's too near a way in, or a bed %s" % str(near))
+	game.load_room(load(WorldData.room("alley_yard").scene))
+	Saves.begin(1)
+	await _frames(10)
+	var said := await _think_through()
+	_check(Quests.state("low_voices") == Quests.ACTIVE and said.size() == 3 and said[0].begins_with("Out"), "out in the yard, there are voices to look into")
+	await _walk_to(38.0)
+	Input.action_press(&"move_right")
+	_check(await _until_room("alley_bins", 120), "the yard's open, on to Bin Lane")
+	Input.action_release(&"move_right")
+	if not _can_reach():
+		print("  (python3 with numpy not found: the way through Act 1 not played)")
+		return
+	_check(await _play_route("alley_bins", "W38", "E38", "alley_row"), "over the warehouse and through the skip, to Cobbler's Row")
+	_check(await _play_route("alley_row", "W38", "N75", "alley_tenements"), "up over the shops, to the tenements")
+	_check(await _play_route("alley_tenements", "S70", "W8", "alley_dead_end"), "back and forth to the top, and the dead end")
+	game.clear_enemies()
+	await _walk_to(26.0, 900)
+	await _tap(&"move_up")
+	await _frames(4)
+	_check(Quests.state("low_voices") == Quests.DONE and Quests.milestones.has("met_eyes"), "that's who's talking")
+	_check(await _close_banner(), "with a banner")
+	_check(not hud.card.showing, "they're heard out first")
+	await _until(func() -> bool: return hud.card.showing, 900)
+	_check(hud.card.showing and get_tree().paused, "and that's as far as it goes, for now")
+	_check(GameState.room_seconds.get("alley_tenements", 0.0) > 5.0 and Saves.read(1).run.seconds.has("alley_row"), "with how long each room took, saved %s" % str(GameState.room_seconds))
+	await _tap_action(&"nav_ok")
+	_check(hud.card.showing, "a press straight away doesn't choose")
+	await _frames(60)
+	await _tap_action(&"nav_down")
+	await _tap_action(&"nav_ok")
+	await _frames(6)
+	_check(not hud.card.showing and not get_tree().paused and player.state == Player.State.NORMAL, "the cat can stay for a look round")
+	await _frames(120)
+	_check(not hud.card.showing, "and it's only the once")
+	_check(await _play_route("alley_dead_end", "E17", "S10", "alley_bins"), "the hole in the ground drops back into Bin Lane")
+	GameState.new_game()
+	GameState.set_world_flag("scene:thrown_out")
+	Quests.reach_milestone("met_eyes")
+	hud.quest_banner.forget()
+	game.load_room(load(WorldData.room("alley_dead_end").scene))
+	await _until(func() -> bool: return hud.card.showing, 300)
+	var exits := []
+	game.exit_to_title_scene = false
+	game.exited.connect(func() -> void: exits.append(true), CONNECT_ONE_SHOT)
+	await _frames(60)
+	await _tap_action(&"nav_ok")
+	await _frames(6)
+	_check(exits.size() == 1 and not get_tree().paused, "or it's back to the title")
+	WorldData.use(WorldData.TEST)
+	QuestData.use()
+	GameState.new_game()
+
+
+func _can_reach() -> bool:
+	return OS.execute("python3", ["-c", "import numpy"]) == 0
+
+
+## Plays the way through `room` that tools/reach.py finds from where the cat is
+## (or portal `from`, if it's not in there) to another portal, by the buttons, with its enemies gone. Whether it comes out in `into`.
+func _play_route(room: String, from: String, to: String, into: String) -> bool:
+	if game.current_room_id != room:
+		game.load_room(load(WorldData.room(room).scene), StringName("Portal" + from))
+	game.clear_enemies()
+	await _frames(40)
+	await _until(func() -> bool: return player.is_on_floor(), 200)
+	var said := []
+	var at := "%d,%d" % [floori(player.global_position.x / TILE), roundi(player.global_position.y / TILE) - 1]
+	if OS.execute("python3", [ProjectSettings.globalize_path("res://tools/reach.py"), room, "--at", at, "--route", to], said) != 0:
+		return false
+	var moves: Variant = JSON.parse_string("".join(said))
+	if moves == null:
+		print("  no way through ", room, " from ", at)
+		return false
+	for move: Dictionary in moves:
+		var way := signf(float(move.get("run", 0.0)))
+		if move.do == "walk":
+			if move.to.has("portal"):
+				await _press_until_out(&"move_left" if String(move.to.portal).begins_with("W") else &"move_right", room)
+				break
+			await _walk_near(float(move.to.x))
+			continue
+		await _walk_near(float(move.from) - way * 10.0)
+		_steer(way)
+		if way != 0.0:
+			await _until(func() -> bool: return (player.global_position.x - float(move.from)) * way >= -1.0, 60)
+		var feet := player.global_position.y
+		var dropping: bool = move.do == "fall" and way == 0.0 and fmod(float(move.feet), 16.0) == 1.0
+		if dropping:
+			Input.action_press(&"move_down")
+		if move.do == "jump" or dropping:
+			Input.action_press(&"jump")
+		for frame in 420:
+			if dropping and frame == 3:
+				Input.action_release(&"move_down")
+			_steer(float(move.first) if frame < float(move.change) else float(move.after))
+			if frame == int(move.cut):
+				Input.action_release(&"jump")
+			await _frames(1)
+			if game.crossing or game.current_room_id != room or (frame > 6 and player.is_on_floor()):
+				break
+		Input.action_release(&"jump")
+		_steer(0.0)
+		if game.crossing or game.current_room_id != room:
+			break
+		await _frames(4)
+		if move.to.has("portal") or absf(player.global_position.y - float(move.to.y)) > 4.0:
+			print("  %s: from (%.0f, %.0f) to (%.0f, %.0f), not %s, by %s" % [room, move.from, feet, player.global_position.x, player.global_position.y, str(move.to), str(move)])
+			return false
+	return await _until_room(into, 90)
+
+
+func _steer(way: float) -> void:
+	for pair: Array in [[&"move_left", way < 0.0], [&"move_right", way > 0.0]]:
+		if pair[1]:
+			Input.action_press(pair[0])
+		else:
+			Input.action_release(pair[0])
+
+
+func _walk_near(x: float) -> void:
+	for i in 200:
+		var off := x - player.global_position.x
+		if absf(off) < 3.0:
+			break
+		_steer(signf(off) if absf(off) > 12.0 or i % 3 == 0 else 0.0)
+		await _frames(1)
+	_steer(0.0)
+	await _until(func() -> bool: return absf(player.velocity.x) < 1.0, 20)
+
+
+func _press_until_out(action: StringName, room: String) -> void:
+	Input.action_press(action)
+	await _until(func() -> bool: return game.crossing or game.current_room_id != room, 200)
+	Input.action_release(action)

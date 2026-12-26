@@ -137,6 +137,9 @@ func returns_to_bed_on_death() -> bool:
 
 ## Rooms the cat has been in (by room id): the map shows these.
 var visited_rooms := {}
+## Seconds spent in play in each room (not in menus, talk or the map), by room
+## id: how long a stretch of the story takes. Game adds to it.
+var room_seconds := {}
 ## What the world flag for having rested in a room's bed starts with.
 const REST_FLAG := "rested:"
 ## Rooms the map shows though the cat's never been in them, fainter: someone's
@@ -279,6 +282,7 @@ func is_on_map(id: String) -> bool:
 
 func new_game() -> void:
 	visited_rooms.clear()
+	room_seconds.clear()
 	revealed_rooms.clear()
 	rests = 0
 	found_beds.clear()
@@ -308,6 +312,7 @@ func snapshot() -> Dictionary:
 		"difficulty": DIFFICULTY_NAMES[difficulty],
 		"abilities": ALL_ABILITIES.filter(has_ability).map(func(a: StringName) -> String: return String(a)),
 		"rooms": visited_rooms.keys(),
+		"seconds": room_seconds.duplicate(),
 		"revealed": revealed_rooms.keys(),
 		"rests": rests,
 		"beds": found_beds.keys(),
@@ -344,6 +349,11 @@ func restore(run: Dictionary) -> void:
 	for id: Variant in _list(run.get("rooms")):
 		if id is String and WorldData.has_room(id):
 			visited_rooms[id] = true
+	var seconds: Variant = run.get("seconds")
+	if seconds is Dictionary:
+		for id: Variant in seconds:
+			if id is String and WorldData.has_room(id):
+				room_seconds[id] = maxf(_number(seconds[id], 0.0), 0.0)
 	for id: Variant in _list(run.get("revealed")):
 		if id is String and WorldData.has_room(id):
 			revealed_rooms[id] = true

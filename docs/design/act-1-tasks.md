@@ -15,7 +15,13 @@ The plan is [act-1.md](act-1.md). This file says where the work has got to.
 
 ## Next
 
-Waiting for the user's go-ahead on the plan. Then batch 1.
+The user plays the pilot (New Game, or a saved game in the back yard) and says how
+long it took, and how it felt: too easy, too hard, too empty. The end card has the
+times. Then batch 2, starting with the screen count.
+
+`tools/reach.py` is there already, a room at a time: what's left of the checker is
+to go through all the rooms and links with each set of abilities, and run in the
+tests.
 
 ## Handoff prompt
 
@@ -28,7 +34,7 @@ Waiting for the user's go-ahead on the plan. Then batch 1.
 
 Rough act:
 
-- [ ] **1. Pilot** (A1, 5 rooms, 20 screens). Open the yard, go on from the
+- [x] **1. Pilot** (A1, 5 rooms, 20 screens). Open the yard, go on from the
       throwing out, Bin Lane, first enemies, Spin's lesson. The user plays and
       times it.
 - [ ] **2. Groundwork.** Correct the screen count from the timing. The latch. A

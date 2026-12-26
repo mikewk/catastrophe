@@ -379,6 +379,7 @@ const ZONE_ART := {
 		"pit_hazard": ["res://assets/tilesets/alley/Hazards/Nails_%d.png", 2],
 		"floor_hazard": ["res://assets/tilesets/alley/Hazards/Glass_%d.png", 2],
 		"wall_hazard": ["res://assets/tilesets/alley/Hazards/Glass_%d.png", 2],
+		"portals": {"left": ["PortalSide", 2], "right": ["PortalSideRight", 2], "floor": ["PortalFloor", 2]},
 		"mechanics": "",
 	},
 	"basement": {
@@ -955,7 +956,7 @@ static func _nearest_wallpaper(wallpapers: Array, cell: Vector2i) -> String:
 
 ## Draws the room with a generated zone's tiles (tools/art/<zone>_art.py,
 ## see ZONE_ART), at 2x. Behind its portals, zones with portal wallpaper
-## (the house, basement and park, for now) get it (_portal_papers: side ones a shadow over the
+## (the house, alley, basement and park, for now) get it (_portal_papers: side ones a shadow over the
 ## room's own wallpaper, so they suit any). Solid ground is picked by which sides
 ## are open (a top surface, dark edges on the sides and underneath) with a
 ## few random variants (Ground_ tiles, or another finish where "ground" decor

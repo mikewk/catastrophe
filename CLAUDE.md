@@ -63,6 +63,9 @@
   (README, The story and the test world). Tools take `--world test` for the
   second. Story work leaves the test world's files alone; the tests, all but
   `intro`, run in it.
+- New rooms: `python3 tools/reach.py <room>` says which ways out each way in leads
+  to by plain jumps, `--with dash,wall_jump,dig` with abilities, and `--skill
+  perfect` that a gate can't be got past. Check both before baking.
 - The introduction is played through by the `intro` smoke section, by single
   jumps. Crumbs the rat is the only thing in it that can hurt the cat, and what's
   gated there must stay out of

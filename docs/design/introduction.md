@@ -52,9 +52,8 @@ with the milestone `thrown_out`. `ThrownOut` plays (about twelve seconds; any
 press after the first half second skips it): he goes on barking, the owner comes
 ("Good boy, Biscuit."), carries the cat past what's left of the urn and throws it
 out among the bins. The
-cat's put in the yard, by its bed, the game's saved, and `ChapterCard` says To Be
-Continued: back to the title, or stay and look round. Later, going on from the
-yard replaces the card (`Game._throw_out`).
+cat's put in the yard, by its bed, and the game's saved (`Game._throw_out`). The
+yard's open on the right, and [Act 1](act-1.md) goes on from there.
 
 A game saved between that and the scene goes on to the scene. It's only the
 once (`scene:thrown_out`).
