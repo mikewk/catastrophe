@@ -12,7 +12,8 @@ jump held or let go early, steering or not. From those it works out which ways
 out each way in leads to.
 
 By default it's a little worse than the cat (`--skill careful`), so what it says
-can be reached is comfortable. `--skill perfect` is a little better than the
+can be reached is comfortable (`--skill exact` is the cat just as it is, for the
+tests to play). `--skill perfect` is a little better than the
 cat: use it to show that something can NOT be reached.
 
 It knows ground, platforms, hazards, water, soft blocks (dig), pulley crates
@@ -40,8 +41,9 @@ JUMP, WALL_JUMP = (2.0 * GRAVITY * 72.0) ** 0.5, (2.0 * GRAVITY * 64.0) ** 0.5
 FALL, MAX_FALL, CUT = 1.6, 420.0, 0.45
 # How fast, how high, how near a hazard it dares go (px it keeps clear; less than
 # nothing, it brushes it), and the run-up it needs for a running jump (px).
-SKILL = {"careful": (0.96, 0.96, 3.0, 12.0), "exact": (1.0, 1.0, 0.0, 8.0), "perfect": (1.03, 1.03, -3.0, 0.0)}
+SKILL = {"careful": (0.96, 0.96, 3.0, 12.0), "exact": (1.0, 1.0, 2.0, 12.0), "perfect": (1.03, 1.03, -3.0, 0.0)}
 LADDER_ROWS = 6
+SLIDE = 0.05  # seconds at its landing speed: how far it goes on before it stops
 ABILITIES = ("dash", "wall_jump", "dig")
 
 
@@ -227,6 +229,7 @@ class Room:
         n = len(self.place) + len(self.air_from)
         # {where it leads: the try that got there, or None for a walk or a climb}
         self.leads = [{} for _ in range(n)]
+        self.fatal = np.zeros(len(tries), bool)  # the tries that end in a hazard
         num = np.arange(len(tries))
         src = tries[:, 0].astype(int)
         x, y, vx, vy = (tries[:, k].copy() for k in range(1, 5))
@@ -275,6 +278,9 @@ class Room:
                 lands |= here
             y = np.where(lands, line, ny)
             dead = self.stung(x, y)
+            if self.run_up > 0.0:  # it slides a little as it lands
+                dead |= lands & self.stung(x + vx * SLIDE, y)
+            self.fatal[num[dead]] = True
             # Out by a portal: the body's middle past the edge.
             mid = y - TALL / 2.0
             out = (x < 0) | (x > self.w * T) | (mid < 0) | (mid > self.h * T)
@@ -396,6 +402,12 @@ class Room:
             at = i
         return moves[::-1]
 
+    def danger(self, places):
+        """The share of all the jumps and drops from those places that end in a
+        hazard: how much the room's hazards matter, rather than just being there."""
+        tried = np.isin(self.tries[:, 0].astype(int), [i for i in places if i < len(self.place)])
+        return float(self.fatal[tried].mean()) if tried.any() else 0.0
+
     def cells(self, places):
         return {self.place[i][1:] for i in places if i < len(self.place) and self.place[i][0] == "on"}
 
@@ -437,8 +449,9 @@ def main():
         places, out = room.reach(room.starts(pid))
         got = room.cells(places)
         total = int((room.stand >= 0).sum())
-        print("%s from %s: out by %s; stands on %d of %d cells" % (
-            args.room, pid, ", ".join(sorted(out - {pid})) or "nothing else", len(got), total))
+        print("%s from %s: out by %s; stands on %d of %d cells; %d%% of jumps end in a hazard" % (
+            args.room, pid, ", ".join(sorted(out - {pid})) or "nothing else", len(got), total,
+            round(room.danger(places) * 100.0)))
         if args.map:
             print(room.draw(places))
 

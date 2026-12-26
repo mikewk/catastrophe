@@ -22,29 +22,33 @@ WindowBarred 60 29
 WindowBarred 74 18
 AirCon 19 50
 AirCon 59 40
-StreetLamp 30 63
+StreetLamp 33 63
 TrashBags 22 63
-Dumpster 48 63
-Mattress 38 63
+TrashBags 44 63
+Mattress 34 63
 TrashCan 56 63
-Crate 15 45
-Box 5 45
-TrashCan 60 33
-TrashBags 69 33
-AirCon 41 17
-Box 5 11
+Crate 18 45
+Box 10 45
+TrashCan 58 33
+TrashBags 74 33
+AirCon 43 17
+Box 9 11
 DrainPipe 21 63
 DrainPipe 56 63
 bed 8 63
-item alley_kipper 75 9
-enemy rat_grey 36 63
-enemy slime_green 46 63
-enemy crow_black 30 47
-enemy grub_pale 17 45
-enemy crow_black 27 35
-enemy crow_black 42 37
-enemy rat_grey 72 33
-enemy crow_black 58 33
-enemy grub_pale 72 21
-enemy rat_grey 42 17
-enemy crow_black 52 17
+item alley_kipper 77 9
+enemy rat_grey 33 63
+enemy slime_green 43 63 elite
+enemy bat_brown 45 49
+enemy crow_black 36 47
+enemy bat_brown 27 49
+enemy grub_pale 10 45 elite
+enemy crow_black 38 37
+enemy bat_brown 45 37
+enemy rat_grey 59 33
+enemy rat_plague 74 33
+enemy crow_black 69 21 elite
+enemy bat_brown 62 19
+enemy rat_grey 42 17 elite
+enemy crow_black 53 17
+enemy mimic_wood 75 9

@@ -13,10 +13,10 @@ wallpaper BrickStained 73 26 78 33
 Fence 6 41
 Fence 9 41
 Poster 21 37
-TrashCan 12 41
-Pallet 31 41
-StreetLamp 44 41
-AirCon 51 25
+TrashCan 11 41
+Pallet 28 41
+StreetLamp 28 41
+AirCon 53 25
 Crate 60 25
 TrashCan 70 25
 WindowBarred 56 36
@@ -24,7 +24,7 @@ WindowBarred 64 36
 BackDoor 69 41
 Newspaper 66 41
 BoxStack 76 41
-Dumpster 94 41
+TrashCan 96 41
 WindowBarred 87 31
 WindowBarred 81 23
 WindowBarred 91 17
@@ -33,12 +33,15 @@ AirCon 95 10
 DrainPipe 97 41
 DrainPipe 97 34
 sun 54 41
-enemy crow_black 12 41
-enemy crow_black 31 41
-enemy slime_green 44 41
-enemy crow_black 51 25
+enemy crow_black 20 39
+enemy crow_black 29 41 elite
+enemy bat_brown 30 31
+enemy crow_black 47 25
+enemy rat_grey 53 25 elite
+enemy rat_plague 62 25
 enemy crow_black 70 25
-enemy rat_grey 60 25
-enemy grub_pale 68 41
-enemy slime_green 84 41
-enemy rat_grey 88 21
+enemy grub_pale 69 41 elite
+enemy slime_green 76 41
+enemy crow_black 81 29
+enemy bat_brown 84 23
+enemy bat_brown 85 15

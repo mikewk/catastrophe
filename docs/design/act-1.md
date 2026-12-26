@@ -11,9 +11,8 @@ suggestions and wait for the user's word; names are all suggestions.
 
 - The main quest alone takes a first-time player about **3 hours**. Side quests
   come on top.
-- About **360 screens, 80 rooms** (the introduction is 12 screens, 10 rooms).
-  That guesses 20 seconds a screen for new ground. The pilot rooms are timed
-  first, and the count is corrected from that.
+- About **360 screens, 80 rooms** (the introduction is 12 screens, 10 rooms),
+  from 20 seconds a screen of new ground for a first-time player. See Timing.
 - Rooms of mixed sizes, still at most 3 screens wide and 4 tall, shaped to the
   zone: the **Alley** large and open, the **Basement** every size from cupboard
   to hall, the **Sewer** passages that wind back and forth.
@@ -25,6 +24,39 @@ suggestions and wait for the user's word; names are all suggestions.
 - Bosses are large named stand-ins first; the real fights are later batches.
 - The three undecided spell items are secretly dog things.
 - Maggie is back, and Izzy is lost.
+
+## Timing (December 25, 2026)
+
+The user, an experienced metroidvania player, cleared the first pilot (v0.1.65) in
+3:51, both hidden upgrades and all: 231 seconds for 20 screens, **11.6 a screen**.
+Taking a first-time player as 1.7 times that (a guess) makes 20, so the count
+stays at 360 screens.
+
+| | New ground, a screen | Main quest, in all |
+| --- | --- | --- |
+| First-time player | 20 s | about 3 hours |
+| Experienced player | 11.6 s | about 1 hour 45 |
+
+They found the fights a bit too easy and the hazards easy to ignore. Tougher rooms
+should bring the experienced time up to 14 or 15 seconds. If it goes past that,
+rooms are cut rather than softened.
+
+## How rooms are made hard (from the pilot, v0.1.66)
+
+- **A hazard goes where a miss lands**, not beside the way: nails under a climb,
+  glass either side of a landing. `tools/reach.py` gives the share of all jumps that
+  end in one. The first pilot had 4 to 10%, and could be ignored. Aim for **15 to
+  20%** in the Alley, and up to 30% later on. Rest rooms and links can have none.
+- Glass on the flat is 3 cells at most, in chains with 3-cell landings between.
+  Four isn't a comfortable jump. Pits are 5 cells, or more with a lower far side.
+- A low ceiling of glass over a patch asks for a short hop.
+- Jumping up 4 rows, leave a gap of 3 cells at most; 4 or 5 going up 2 rows or fewer.
+- Climbing platforms are 4 or 5 cells wide, or 3 over nails, not 7.
+- **Enemies share the space with hazards**, and mix: something in the air with
+  something on the ground, a bat under the next platform. About 2 a screen, a
+  quarter of them elite in the Alley.
+- A beaten enemy gives a heart back one time in four (`Enemy.heal_chance`; it was
+  one in two, which paid for nearly every mistake).
 
 ## Regions
 
@@ -139,9 +171,9 @@ People don't understand the cat, but for Maggie.
 | Room | Screens | What |
 | --- | --- | --- |
 | Back yard | 1 | The introduction's last room, now open on the right |
-| Bin Lane | 3 x 2 | Up the fire escapes, over the warehouse, down through a big skip with three slimes in it (Spin's lesson). A pint of milk (energy) at the back, under the terrace |
-| Cobbler's Row | 2.5 x 2 | Nail pits, up and over the shops, up the bakery's back. A healing beam in the arcade |
-| The tenements | 2 x 3 | Back and forth across a tall yard. A bed; a kipper (one more heart) up at the top right |
+| Bin Lane | 3 x 2 | Up the fire escapes over nails, along the warehouse's glass, down through a big skip full of slimes (Spin's lesson). A pint of milk (energy) at the back, under the terrace |
+| Cobbler's Row | 2.5 x 2 | Nail pits, up and over the shops (under a low awning), up the bakery's back. A healing beam in the arcade |
+| The tenements | 2 x 3 | Back and forth across a tall yard. A bed; a kipper (one more heart) up at the top right, beside a chest that isn't one |
 | The dead end | 2 x 1 | Three pairs of eyes; a bed; a hole that drops into Bin Lane |
 
 - **Low Voices** is a small quest that starts in the yard: find out who's

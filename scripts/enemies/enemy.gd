@@ -31,7 +31,7 @@ const RANK_DAMAGE: Array[float] = [1.0, 1.0, 2.0]
 @export var max_health := 3
 @export var move_speed := 40.0
 ## Chance (0–1) that defeating this enemy restores one heart.
-@export_range(0.0, 1.0) var heal_chance := 0.5
+@export_range(0.0, 1.0) var heal_chance := 0.25
 ## 0 = full knockback, 1 = immovable (useful for bosses).
 @export_range(0.0, 1.0) var knockback_resistance := 0.0
 @export var gravity := 900.0

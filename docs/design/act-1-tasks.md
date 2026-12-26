@@ -15,13 +15,8 @@ The plan is [act-1.md](act-1.md). This file says where the work has got to.
 
 ## Next
 
-The user plays the pilot (New Game, or a saved game in the back yard) and says how
-long it took, and how it felt: too easy, too hard, too empty. The end card has the
-times. Then batch 2, starting with the screen count.
-
-`tools/reach.py` is there already, a room at a time: what's left of the checker is
-to go through all the rooms and links with each set of abilities, and run in the
-tests.
+Batch 2. The pilot's been timed, the screen count kept, and its rooms made harder
+(v0.1.66; act-1.md, Timing and How rooms are made hard).
 
 ## Handoff prompt
 

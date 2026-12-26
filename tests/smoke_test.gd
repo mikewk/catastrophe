@@ -4913,7 +4913,9 @@ func _can_reach() -> bool:
 
 ## Plays the way through `room` that tools/reach.py finds from where the cat is
 ## (or portal `from`, if it's not in there) to another portal, by the buttons, with its enemies gone. Whether it comes out in `into`.
-func _play_route(room: String, from: String, to: String, into: String) -> bool:
+## A jump that comes down somewhere else (the cat's a shade quicker than the
+## tool reckons) is planned again from there, but never one that cost a heart.
+func _play_route(room: String, from: String, to: String, into: String, again := 3) -> bool:
 	if game.current_room_id != room:
 		game.load_room(load(WorldData.room(room).scene), StringName("Portal" + from))
 	game.clear_enemies()
@@ -4921,9 +4923,10 @@ func _play_route(room: String, from: String, to: String, into: String) -> bool:
 	await _until(func() -> bool: return player.is_on_floor(), 200)
 	var said := []
 	var at := "%d,%d" % [floori(player.global_position.x / TILE), roundi(player.global_position.y / TILE) - 1]
-	if OS.execute("python3", [ProjectSettings.globalize_path("res://tools/reach.py"), room, "--at", at, "--route", to], said) != 0:
+	if OS.execute("python3", [ProjectSettings.globalize_path("res://tools/reach.py"), room, "--skill", "exact", "--at", at, "--route", to], said) != 0:
 		return false
 	var moves: Variant = JSON.parse_string("".join(said))
+	var hearts := GameState.hearts
 	if moves == null:
 		print("  no way through ", room, " from ", at)
 		return false
@@ -4959,7 +4962,9 @@ func _play_route(room: String, from: String, to: String, into: String) -> bool:
 		if game.crossing or game.current_room_id != room:
 			break
 		await _frames(4)
-		if move.to.has("portal") or absf(player.global_position.y - float(move.to.y)) > 4.0:
+		if move.to.has("portal") or absf(player.global_position.y - float(move.to.y)) > 4.0 or GameState.hearts < hearts:
+			if again > 0 and GameState.hearts >= hearts:
+				return await _play_route(room, from, to, into, again - 1)
 			print("  %s: from (%.0f, %.0f) to (%.0f, %.0f), not %s, by %s" % [room, move.from, feet, player.global_position.x, player.global_position.y, str(move.to), str(move)])
 			return false
 	return await _until_room(into, 90)

@@ -16,35 +16,37 @@ WindowBarred 38 33
 WindowBarred 22 28
 WindowBarred 7 36
 AirCon 17 34
-Dumpster 18 41
-TrashBags 23 41
-TrashCan 27 41
-Puddle 31 41
+Dumpster 38 41
+TrashBags 28 41
 StreetLamp 42 41
-Newspaper 35 41
-AirCon 49 15
-TrashCan 72 15
+Newspaper 41 41
+AirCon 52 15
+TrashCan 62 15
 BoxStack 50 41
 Pallet 60 37
 Mattress 66 41
 TrashBags 86 31
 TrashCanTipped 92 31
 FishBones 95 31
-Crate 77 27
+Crate 81 27
 Box 103 27
-DumpsterOpen 104 41
+DumpsterOpen 103 41
 Tyres 97 41
-Bottle 82 41
-BackDoor 113 41
+Bottle 84 41
+BackDoor 115 41
 WindowBarred 115 26
 item alley_milk 77 41
 lesson spin 82 20 19 12
-enemy slime_green 28 41
-enemy grub_pale 17 29
-enemy crow_black 50 15
-enemy crow_black 63 15
-enemy crow_black 72 15
-enemy slime_green 88 31
-enemy slime_green 91 31
-enemy slime_green 95 31
-enemy rat_grey 98 41
+enemy slime_green 38 41 elite
+enemy bat_brown 27 35
+enemy grub_pale 19 29
+enemy bat_brown 27 19
+enemy crow_black 52 15
+enemy crow_black 62 15 elite
+enemy crow_black 68 15
+enemy slime_green 87 31
+enemy slime_green 90 31 elite
+enemy slime_blood 93 31
+enemy slime_green 96 31
+enemy rat_plague 98 41
+enemy bat_brown 111 32
