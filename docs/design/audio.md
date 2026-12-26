@@ -61,9 +61,14 @@ outside the window.
   shwip; down is halfway between a shwoop and the old scratch. Each has four
   takes in `assets/audio/sfx/scratch/`. Every swing picks one, never the last
   again, and moves its pitch by up to 12% and its volume by up to 3.5 dB
-  (SCRATCHES and the constants by it). `tools/audio/scratch_sounds.py` makes
+  (VARIED and the constants by it). `tools/audio/scratch_sounds.py` makes
   the clips. The old scratch.wav is only kept as its raw material.
-- The other 41 active WAV effects in `assets/audio/sfx/` use the keys in
+- The Spin (picked in the Spin sound studio, the same day) is Whirl or Ringing
+  blades at random, varied just as much, from `assets/audio/sfx/spin/`: a rush
+  of air each of the four times an arc comes by, the second with a glassy hum.
+  Change the Spin's timing and `tools/audio/spin_sounds.py` wants its PASS
+  times changed to match.
+- The other 40 active WAV effects in `assets/audio/sfx/` use the keys in
   `scripts/main/game_audio.gd`. Replace a file in place and reimport it.
   Keep the purr on forward loop. Tune gain in LEVELS. Most cues vary
   continuously by up to 5% in pitch. Takeoff and landing use fixed pitches instead.

@@ -8,7 +8,7 @@ import os
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import resample_poly, butter, sosfilt
-SR=48000; SFX=os.path.join(os.path.dirname(__file__),"../../assets/audio/sfx"); OUT=SFX+"/scratch"
+SR=48000; SFX=os.path.join(os.path.dirname(__file__),"../../assets/audio/sfx")
 cur24=wavfile.read(SFX+"/scratch.wav")[1]/32768.; cur=resample_poly(cur24,2,1)
 
 def curve(pts,n):
@@ -58,11 +58,12 @@ aw=butter(2,[500,9000],'band',fs=24000,output='sos')
 def loud(x):  # weighted level of the loudest 90 ms
     w=sosfilt(aw,np.pad(x,(0,2400))); k=int(24000*.09); return np.sqrt(np.convolve(w**2,np.ones(k)/k,'valid').max())
 ref=loud(cur24)
-def save(name,f,seed):
+def save(folder,name,f,seed,level=ref,loudness=loud,tail=4):
     for k in range(4):
-        x=f(np.random.default_rng(seed*10+k)); x=sosfilt(butter(2,70,'high',fs=SR,output='sos'),x); n=ms(4); x[-n:]*=np.linspace(1,0,n)
-        y=resample_poly(x,1,2); y*=ref/loud(y); pk=np.abs(y).max()
+        x=f(np.random.default_rng(seed*10+k)); x=sosfilt(butter(2,70,'high',fs=SR,output='sos'),x); n=ms(tail); x[-n:]*=np.linspace(1,0,n)
+        y=resample_poly(x,1,2); y*=level/loudness(y); pk=np.abs(y).max()
         if pk>.92: y=np.tanh(y/pk*1.5)/np.tanh(1.5)*.92
         y=y[:np.nonzero(np.abs(y)>.0008)[0][-1]+120]
-        wavfile.write(f"{OUT}/{name}_{k+1}.wav",24000,(np.clip(y,-1,1)*32767).astype(np.int16))
-for name,f,seed in [("side_soft",soft,4),("side_clawed",clawed,6),("side_slow",slowed,7),("down_halfway",half,8),("up_shwip",shwip,9)]: save(name,f,seed)
+        wavfile.write(f"{SFX}/{folder}/{name}_{k+1}.wav",24000,(np.clip(y,-1,1)*32767).astype(np.int16))
+if __name__=="__main__":
+    for name,f,seed in [("side_soft",soft,4),("side_clawed",clawed,6),("side_slow",slowed,7),("down_halfway",half,8),("up_shwip",shwip,9)]: save("scratch",name,f,seed)

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://763aymylifgo"
-path="res://.godot/imported/spin.wav-800ca57b9560343cc388ecfcc7238a41.sample"
+uid="uid://cc8ar435rwqis"
+path="res://.godot/imported/ring_3.wav-96e29e88a9ed94d130fe8bcbe958649c.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/spin.wav"
-dest_files=["res://.godot/imported/spin.wav-800ca57b9560343cc388ecfcc7238a41.sample"]
+source_file="res://assets/audio/sfx/spin/ring_3.wav"
+dest_files=["res://.godot/imported/ring_3.wav-96e29e88a9ed94d130fe8bcbe958649c.sample"]
 
 [params]
 
